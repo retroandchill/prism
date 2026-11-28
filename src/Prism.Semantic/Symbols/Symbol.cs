@@ -123,9 +123,24 @@ public closed class Symbol : IEquatable<Symbol>
         return other is not null && Equals(other, SymbolCompareKind.ConsiderEverything);
     }
 
-    public virtual bool Equals(Symbol other, SymbolCompareKind kind)
+    public bool Equals(Symbol? other, SymbolCompareKind kind)
     {
-        return ReferenceEquals(this, other);
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
+
+        if (other is null)
+            return false;
+
+        if (Data is IEquatableSymbolData equatable)
+            return equatable.EqualsSymbolData(Data, kind);
+        return EqualsCore(other, kind);
+    }
+
+    protected virtual bool EqualsCore(Symbol other, SymbolCompareKind kind)
+    {
+        return false;
     }
 
     public override int GetHashCode()
@@ -133,7 +148,14 @@ public closed class Symbol : IEquatable<Symbol>
         return GetHashCode(SymbolCompareKind.ConsiderEverything);
     }
 
-    public virtual int GetHashCode(SymbolCompareKind kind)
+    public int GetHashCode(SymbolCompareKind kind)
+    {
+        return Data is IEquatableSymbolData equatable
+            ? equatable.GetHashCode(kind)
+            : GetHashCodeCore(kind);
+    }
+
+    protected virtual int GetHashCodeCore(SymbolCompareKind kind)
     {
         return RuntimeHelpers.GetHashCode(this);
     }

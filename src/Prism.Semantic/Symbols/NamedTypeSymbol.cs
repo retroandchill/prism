@@ -207,6 +207,25 @@ public sealed class NamedTypeSymbol : TypeSymbol
         return new StructLayout(new TypeLayoutInfo(size, alignment), builder.DrainToImmutable());
     }
 
+    protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)
+    {
+        if (ReferenceEquals(this, other))
+            return true;
+
+        var thisOriginalDefinition = OriginalDefinition;
+        var otherOriginalDefinition = other.OriginalDefinition;
+
+        var thisIsOriginalDefinition = ReferenceEquals(thisOriginalDefinition, this);
+        var otherIsOriginalDefinition = ReferenceEquals(otherOriginalDefinition, other);
+
+        if (thisIsOriginalDefinition && otherIsOriginalDefinition)
+        {
+            return false;
+        }
+
+        return thisOriginalDefinition.Equals(otherOriginalDefinition, kind);
+    }
+
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         switch (SpecialType)

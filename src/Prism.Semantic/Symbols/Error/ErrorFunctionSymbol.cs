@@ -3,7 +3,7 @@ using Prism.Semantic.Symbols.Data;
 
 namespace Prism.Semantic.Symbols.Error;
 
-internal sealed class ErrorFunctionSymbol : IFunctionSymbolData
+internal sealed class ErrorFunctionSymbol : IFunctionSymbolData, IEquatableSymbolData
 {
     private ErrorFunctionSymbol(
         string name,
@@ -36,4 +36,31 @@ internal sealed class ErrorFunctionSymbol : IFunctionSymbolData
     public FunctionKind Kind => FunctionKind.Ordinary;
     public AbiKind AbiKind => AbiKind.Internal;
     public bool IsExtern => false;
+
+    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    {
+        return other is ErrorTypeSymbol && other.Name == Name && CompareContainingSymbols();
+
+        bool CompareContainingSymbols()
+        {
+            if (ContainingSymbol is null)
+            {
+                return other.ContainingSymbol is null;
+            }
+
+            return ContainingSymbol.Equals(other.ContainingSymbol, kind);
+        }
+    }
+
+    public int GetHashCode(SymbolCompareKind kind)
+    {
+        var hashCode = new HashCode();
+        hashCode.Add(Name);
+        if (ContainingSymbol is not null)
+        {
+            hashCode.Add(ContainingSymbol.GetHashCode(kind));
+        }
+
+        return hashCode.ToHashCode();
+    }
 }

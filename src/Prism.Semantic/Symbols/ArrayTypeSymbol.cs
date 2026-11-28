@@ -50,7 +50,7 @@ public sealed class ArrayTypeSymbol : TypeSymbol
         builder.Append(']');
     }
 
-    public override bool Equals(TypeSymbol other, SymbolCompareKind kind)
+    protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)
     {
         return Equals(other as ArrayTypeSymbol, kind);
     }
@@ -65,7 +65,7 @@ public sealed class ArrayTypeSymbol : TypeSymbol
             && Size == other.Size;
     }
 
-    public override int GetHashCode(SymbolCompareKind kind)
+    protected override int GetHashCodeCore(SymbolCompareKind kind)
     {
         return HashCode.Combine(ElementType.GetHashCode(kind), Size);
     }

@@ -57,7 +57,7 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         };
     }
 
-    public override bool Equals(TypeSymbol other, SymbolCompareKind kind)
+    protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)
     {
         return Equals(other as ReferenceTypeSymbol, kind);
     }
@@ -78,7 +78,7 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         return IsMutable == other.IsMutable;
     }
 
-    public override int GetHashCode(SymbolCompareKind kind)
+    protected override int GetHashCodeCore(SymbolCompareKind kind)
     {
         var hashCode = new HashCode();
 

@@ -44,7 +44,7 @@ public sealed class NullableTypeSymbol : TypeSymbol
         return CachedNullableLayouts.GetOrAdd(innerLayout, MakeNullableLayout, cancellationToken);
     }
 
-    public override bool Equals(TypeSymbol other, SymbolCompareKind kind)
+    protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)
     {
         return Equals(other as NullableTypeSymbol, kind);
     }
@@ -57,7 +57,7 @@ public sealed class NullableTypeSymbol : TypeSymbol
         return other is not null && ElementType.Equals(other.ElementType, kind);
     }
 
-    public override int GetHashCode(SymbolCompareKind kind) =>
+    protected override int GetHashCodeCore(SymbolCompareKind kind) =>
         HashCode.Combine(ElementType.GetHashCode(kind));
 
     private sealed record DataInternal(TypeSymbol ElementType) : ITypeSymbolData

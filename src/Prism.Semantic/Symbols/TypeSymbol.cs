@@ -43,20 +43,37 @@ public closed class TypeSymbol : MemberContainerSymbol
         return typeSymbol;
     }
 
-    public sealed override bool Equals(Symbol other, SymbolCompareKind kind)
+    protected sealed override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
         return other switch
         {
-            TypeAliasSymbol typeAliasSymbol => Equals(typeAliasSymbol.AliasedType, kind),
-            TypeSymbol typeSymbol => Equals(typeSymbol, kind),
+            TypeAliasSymbol typeAliasSymbol => EqualsCore(
+                typeAliasSymbol.AliasedType.UnwrapTypeAlias(),
+                kind
+            ),
+            TypeSymbol typeSymbol => EqualsCore(typeSymbol, kind),
             _ => false,
         };
     }
 
-    public virtual bool Equals(TypeSymbol other, SymbolCompareKind kind)
+    public bool Equals(TypeSymbol? other, SymbolCompareKind kind)
     {
-        return ReferenceEquals(this, other);
+        if (ReferenceEquals(this, other))
+        {
+            return true;
+        }
+
+        if (other is null)
+            return false;
+
+        other = other.UnwrapTypeAlias();
+        if (Data is IEquatableSymbolData data)
+            return data.EqualsSymbolData(other.Data, kind);
+
+        return EqualsCore(other, kind);
     }
+
+    protected abstract bool EqualsCore(TypeSymbol other, SymbolCompareKind kind);
 
     internal static readonly IntegerLayout BoolLayout = new(
         8,

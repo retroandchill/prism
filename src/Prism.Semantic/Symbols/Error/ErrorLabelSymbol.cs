@@ -7,7 +7,7 @@ using Prism.Semantic.Symbols.Data;
 
 namespace Prism.Semantic.Symbols.Error;
 
-internal sealed class ErrorLabelSymbol : ILabelSymbolData
+internal sealed class ErrorLabelSymbol : ILabelSymbolData, IEquatableSymbolData
 {
     public ErrorLabelSymbol(string name, FunctionSymbol containingFunction)
     {
@@ -21,4 +21,14 @@ internal sealed class ErrorLabelSymbol : ILabelSymbolData
     public string Name { get; }
     public Symbol ContainingSymbol => ContainingFunction;
     public FunctionSymbol ContainingFunction { get; }
+
+    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    {
+        throw new NotImplementedException();
+    }
+
+    public int GetHashCode(SymbolCompareKind kind)
+    {
+        return HashCode.Combine(Name, ContainingFunction.GetHashCode(kind));
+    }
 }

@@ -3,7 +3,7 @@ using Prism.Semantic.Symbols.Data;
 
 namespace Prism.Semantic.Symbols.Error;
 
-public class ErrorFieldSymbol : IVariableSymbolData
+internal sealed class ErrorFieldSymbol : IVariableSymbolData, IEquatableSymbolData
 {
     internal ErrorFieldSymbol(string name, TypeSymbol containingSymbol)
     {
@@ -26,4 +26,19 @@ public class ErrorFieldSymbol : IVariableSymbolData
     public VariableKind Kind => VariableKind.Instance;
     public bool HasInitializer => false;
     public ConstantValue? ConstantValue => null;
+
+    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    {
+        return other is ErrorTypeSymbol
+            && other.Name == Name
+            && ContainingSymbol.Equals(other.ContainingSymbol, kind);
+    }
+
+    public int GetHashCode(SymbolCompareKind kind)
+    {
+        var hashCode = new HashCode();
+        hashCode.Add(Name);
+        hashCode.Add(ContainingSymbol.GetHashCode(kind));
+        return hashCode.ToHashCode();
+    }
 }

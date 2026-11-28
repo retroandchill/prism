@@ -32,15 +32,13 @@ public sealed class TypeAliasSymbol : TypeSymbol
         return AliasedType.GetLayout(cancellationToken);
     }
 
-    public override bool Equals(TypeSymbol other, SymbolCompareKind kind)
+    protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)
     {
-        if (other is TypeAliasSymbol typeAliasSymbol)
-            return AliasedType.Equals(typeAliasSymbol.AliasedType, kind);
-
+        other = other.UnwrapTypeAlias();
         return AliasedType.Equals(other, kind);
     }
 
-    public override int GetHashCode(SymbolCompareKind kind)
+    protected override int GetHashCodeCore(SymbolCompareKind kind)
     {
         return AliasedType.GetHashCode(kind);
     }

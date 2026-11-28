@@ -11,7 +11,7 @@ using Prism.Semantic.Symbols.Error;
 
 namespace Prism.Compiler.Symbols;
 
-internal sealed class MissingAssemblySymbol : IAssemblySymbolData
+internal sealed class MissingAssemblySymbol : IAssemblySymbolData, IEquatableSymbolData
 {
     public MissingAssemblySymbol(AssemblyIdentity identity, TargetInfo targetInfo)
     {
@@ -36,6 +36,18 @@ internal sealed class MissingAssemblySymbol : IAssemblySymbolData
     public NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
     {
         return new ErrorTypeSymbol(specialType.BuiltInTypeName).PublicSymbol;
+    }
+
+    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    {
+        return other is MissingAssemblySymbol otherAssembly
+            && otherAssembly.Identity == Identity
+            && otherAssembly.TargetInfo == TargetInfo;
+    }
+
+    public int GetHashCode(SymbolCompareKind kind)
+    {
+        return HashCode.Combine(Identity, TargetInfo);
     }
 }
 

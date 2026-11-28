@@ -2,7 +2,7 @@
 
 namespace Prism.Semantic.Symbols.Error;
 
-internal sealed class ErrorTypeSymbol : INamedTypeSymbolData
+internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolData
 {
     internal ErrorTypeSymbol(
         string name,
@@ -12,6 +12,7 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData
     {
         Name = name;
         ContainingSymbol = containingSymbol;
+        SpecialType = specialType;
         PublicSymbol = new NamedTypeSymbol(this);
     }
 
@@ -26,6 +27,8 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData
 
     public Symbol? ContainingSymbol { get; }
 
+    public SpecialType SpecialType { get; }
+
     public NamedTypeKind Kind => NamedTypeKind.Class;
 
     public static readonly ErrorTypeSymbol Unnamed = new();
@@ -34,4 +37,31 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData
 
     public bool IsDynamicallySized => false;
     public bool IsDefaultConstructible => false;
+
+    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    {
+        return other is ErrorTypeSymbol && other.Name == Name && CompareContainingSymbols();
+
+        bool CompareContainingSymbols()
+        {
+            if (ContainingSymbol is null)
+            {
+                return other.ContainingSymbol is null;
+            }
+
+            return ContainingSymbol.Equals(other.ContainingSymbol, kind);
+        }
+    }
+
+    public int GetHashCode(SymbolCompareKind kind)
+    {
+        var hashCode = new HashCode();
+        hashCode.Add(Name);
+        if (ContainingSymbol is not null)
+        {
+            hashCode.Add(ContainingSymbol.GetHashCode(kind));
+        }
+
+        return hashCode.ToHashCode();
+    }
 }
