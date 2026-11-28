@@ -75,8 +75,6 @@ public closed class Symbol : IEquatable<Symbol>
             && declaredSymbolData.IsDefinedInSourceTree(tree, definedWithin);
     }
 
-    internal bool NeedsCompletion => Data is ICompletableSymbolData;
-
     internal void ForceComplete(
         SourceLocation? location,
         Predicate<Symbol>? filter,

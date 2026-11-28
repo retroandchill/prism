@@ -1,0 +1,47 @@
+﻿// @file ConstantParameterSymbol.cs
+//
+// @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+using System.Runtime.CompilerServices;
+using Cysharp.Text;
+using Prism.Semantic.Symbols.Data;
+using Prism.Utils;
+
+namespace Prism.Semantic.Symbols;
+
+public sealed class ConstantParameterSymbol : ValueSymbol
+{
+    internal ConstantParameterSymbol(IConstantParameterSymbolData data)
+        : base(data) { }
+
+    internal new IConstantParameterSymbolData Data =>
+        Unsafe.As<IConstantParameterSymbolData>(base.Data);
+
+    public int Ordinal => Data.Ordinal;
+
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
+    {
+        return Equals(other as ConstantParameterSymbol, kind);
+    }
+
+    private bool Equals(ConstantParameterSymbol? other, SymbolCompareKind kind)
+    {
+        if (other is null || !OriginalDefinition.Equals(other.OriginalDefinition))
+            return false;
+
+        // We should confirm that both come from the same original definition and then compare the containing symbols
+        return ContainingSymbol.RequireNonNull().Equals(other.ContainingSymbol, kind)
+            && Ordinal == other.Ordinal;
+    }
+
+    protected override int GetHashCodeCore(SymbolCompareKind kind)
+    {
+        return HashCode.Combine(ContainingSymbol.RequireNonNull().GetHashCode(kind), Ordinal);
+    }
+
+    public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
+    {
+        builder.Append(Name);
+    }
+}

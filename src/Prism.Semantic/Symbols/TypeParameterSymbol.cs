@@ -1,8 +1,8 @@
-﻿using System.Diagnostics;
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Semantic.Layout;
 using Prism.Semantic.Symbols.Data;
+using Prism.Utils;
 
 namespace Prism.Semantic.Symbols;
 
@@ -13,6 +13,8 @@ public sealed class TypeParameterSymbol : TypeSymbol
 
     internal new ITypeParameterSymbolData Data => Unsafe.As<ITypeParameterSymbolData>(base.Data);
 
+    public int Ordinal => Data.Ordinal;
+
     public new TypeParameterSymbol OriginalDefinition => Data.OriginalDefinition;
 
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
@@ -22,23 +24,22 @@ public sealed class TypeParameterSymbol : TypeSymbol
 
     protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)
     {
-        throw new NotImplementedException();
+        return Equals(other as TypeParameterSymbol, kind);
     }
 
     private bool Equals(TypeParameterSymbol? other, SymbolCompareKind kind)
     {
-        if (other is null || !ReferenceEquals(OriginalDefinition, other.OriginalDefinition))
+        if (other is null || !OriginalDefinition.Equals(other.OriginalDefinition))
             return false;
 
-        // We should just compare the original containing types against each other
-        var thisContainingSymbol = ContainingSymbol;
-        Debug.Assert(thisContainingSymbol is not null);
-        return thisContainingSymbol.Equals(other.ContainingSymbol, kind);
+        // We should confirm that both come from the same original definition and then compare the containing symbols
+        return ContainingSymbol.RequireNonNull().Equals(other.ContainingSymbol, kind)
+            && Ordinal == other.Ordinal;
     }
 
     protected override int GetHashCodeCore(SymbolCompareKind kind)
     {
-        return base.GetHashCodeCore(kind);
+        return HashCode.Combine(ContainingSymbol.RequireNonNull().GetHashCode(kind), Ordinal);
     }
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)

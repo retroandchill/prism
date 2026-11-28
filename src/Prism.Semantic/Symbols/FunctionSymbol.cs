@@ -3,7 +3,6 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Buffers;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
@@ -49,6 +48,12 @@ public sealed class FunctionSymbol : Symbol
             return field;
         }
     }
+
+    public ImmutableArray<GenericParameterSymbol> GenericParameters =>
+        Data is IGenericSymbolData data ? data.GenericParameters : [];
+
+    public ImmutableArray<GenericArgument> GenericArguments =>
+        Data is IGenericSymbolData data ? data.GenericArguments : [];
 
     public new FunctionSymbol OriginalDefinition => Data.OriginalDefinition;
 
