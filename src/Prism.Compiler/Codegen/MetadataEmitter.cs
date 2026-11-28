@@ -5,10 +5,12 @@
 
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler.Mappers;
 using Prism.Constants;
 using Prism.Metadata;
+using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
 using Prism.Semantic.Symbols;
@@ -325,10 +327,7 @@ internal sealed class MetadataEmitter
 
         typeSpec = symbol switch
         {
-            ArrayTypeSymbol array => _builder.AddArrayType(
-                GetOrAddType(array.ElementType).Value,
-                array.Size
-            ),
+            ArrayTypeSymbol array => _builder.AddArrayType(GetOrAddType(array.ElementType).Value),
             ReferenceTypeSymbol reference => _builder.AddReferenceType(
                 GetOrAddType(reference.ReferencedType).Value,
                 reference.IsMutable
@@ -495,6 +494,23 @@ internal sealed class MetadataEmitter
     {
         cancellationToken.ThrowIfCancellationRequested();
         var mapper = new BoundNodeMetadataMapper(this);
+        foreach (var (symbol, builder) in _typeSpecs)
+        {
+            if (symbol is not ArrayTypeSymbol arrayType)
+                continue;
+
+            var arrayBuilder = (ArrayTypeBuilder)builder;
+            arrayBuilder.Size = arrayType.Size switch
+            {
+                null => default,
+                ulong resolved => resolved,
+                BoundExpression expr => mapper.Map(expr),
+                IUnevaluatedExpression => throw new InvalidOperationException(
+                    "Unknown unevaluated expression"
+                ),
+            };
+        }
+
         foreach (var variable in symbols.Variables.Where(v => v.IsInstance))
         {
             var boundInitializer = variable.GetBoundInitializer(cancellationToken);

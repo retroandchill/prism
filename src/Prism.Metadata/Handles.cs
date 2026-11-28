@@ -494,10 +494,10 @@ public readonly partial record struct FunctionDescriptorHandle
 
 [Archivable]
 [Handle]
-public readonly partial record struct VariableInitializerHandle
+public readonly partial record struct LooseExpressionHandle
 {
     [ArchiveInclude]
     private readonly int _id;
 
-    private partial VariableInitializerHandle([UsedImplicitly] int id);
+    private partial LooseExpressionHandle([UsedImplicitly] int id);
 }

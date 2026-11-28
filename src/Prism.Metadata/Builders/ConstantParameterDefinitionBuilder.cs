@@ -3,6 +3,9 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.Metadata.Symbols;
+using Riok.Mapperly.Abstractions.ReferenceHandling;
+
 namespace Prism.Metadata.Builders;
 
 public sealed class ConstantParameterDefinitionBuilder : GenericParameterDefinitionBuilder
@@ -24,4 +27,9 @@ public sealed class ConstantParameterDefinitionBuilder : GenericParameterDefinit
     public TypeDescriptorBuilder Type { get; set; }
 
     protected override GenericParameterHandle GetHandle() => Handle;
+
+    public ConstantParameterDefinition ToDefinition(IReferenceHandler handler)
+    {
+        throw new NotImplementedException();
+    }
 }

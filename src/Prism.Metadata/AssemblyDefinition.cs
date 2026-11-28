@@ -311,7 +311,7 @@ public sealed partial class AssemblyDefinition
                 Debug.Assert(@this._metadataReader is not null);
                 return @this._metadataReader.VariableInitializerMapping.ToImmutableSortedDictionary(
                     x => x.Key,
-                    x => @this._metadataReader.GetVariableInitializer(x.Value)
+                    x => @this._metadataReader.GetLooseExpression(x.Value)
                 );
             }); }
         private set;

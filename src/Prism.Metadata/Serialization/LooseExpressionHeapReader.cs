@@ -5,17 +5,13 @@ using Prism.Utils;
 
 namespace Prism.Metadata.Serialization;
 
-internal sealed class VariableInitializerHeapReader(
+internal sealed class LooseExpressionHeapReader(
     ReadOnlyMemory<byte> buffer,
     int totalItems,
     MetadataReader metadataReader
 )
-    : HeapReader<MetadataExpression>(
-        buffer,
-        totalItems,
-        VariableInitializerHeapMetadata.HandleShift
-    ),
-        IHeapReader<VariableInitializerHeapReader>
+    : HeapReader<MetadataExpression>(buffer, totalItems, LooseExpressionHeapMetadata.HandleShift),
+        IHeapReader<LooseExpressionHeapReader>
 {
     private readonly MetadataBoundTreeReader _mapper = new(metadataReader);
 
@@ -25,12 +21,12 @@ internal sealed class VariableInitializerHeapReader(
         return _mapper.Map(expressionEntry);
     }
 
-    public static VariableInitializerHeapReader Create(
+    public static LooseExpressionHeapReader Create(
         ReadOnlyMemory<byte> buffer,
         int totalItems,
         MetadataReader reader
     )
     {
-        return new VariableInitializerHeapReader(buffer, totalItems, reader);
+        return new LooseExpressionHeapReader(buffer, totalItems, reader);
     }
 }

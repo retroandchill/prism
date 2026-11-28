@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Cysharp.Text;
 using Prism.BoundTree.Symbols.Intermediate;
 using Prism.Configuration;
 using Prism.Constants;
@@ -11,7 +12,7 @@ using Riok.Mapperly.Abstractions;
 
 namespace Prism.BoundTree;
 
-internal closed record BoundExpression : BoundNode
+internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
 {
     private Lazy<ConstantValue?>? _constantValue;
 
@@ -26,6 +27,21 @@ internal closed record BoundExpression : BoundNode
     }
 
     public TypeSymbol Type { get; }
+
+    public bool Equals(IUnevaluatedExpression? other, SymbolCompareKind kind)
+    {
+        return Equals(other);
+    }
+
+    public int GetHashCode(SymbolCompareKind kind)
+    {
+        return GetHashCode();
+    }
+
+    public void WriteDisplayString(ref Utf16ValueStringBuilder builder)
+    {
+        // TODO: Implement me
+    }
 
     public virtual bool IsAddressable => false;
 

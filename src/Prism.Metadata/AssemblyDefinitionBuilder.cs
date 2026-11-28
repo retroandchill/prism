@@ -151,9 +151,9 @@ public sealed class AssemblyDefinitionBuilder
         return type;
     }
 
-    public ArrayTypeBuilder AddArrayType(TypeDescriptorBuilder elementType, ulong? length)
+    public ArrayTypeBuilder AddArrayType(TypeDescriptorBuilder elementType)
     {
-        var type = new ArrayTypeBuilder(elementType, length);
+        var type = new ArrayTypeBuilder(elementType);
         _typeSpecs.Add(type);
         return type;
     }

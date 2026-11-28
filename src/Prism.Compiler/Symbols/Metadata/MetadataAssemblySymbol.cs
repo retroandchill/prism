@@ -7,6 +7,7 @@ using Prism.Compiler.Mappers;
 using Prism.Compiler.References;
 using Prism.Configuration;
 using Prism.Metadata;
+using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
 using Prism.Semantic.Layout;
 using Prism.Semantic.Symbols;
@@ -278,7 +279,7 @@ internal sealed class MetadataAssemblySymbol
                 {
                     ArrayTypeSpecification array => new ArrayTypeSymbol(
                         @this.GetReferencedType(array.ElementType),
-                        array.Size
+                        @this.GetArraySize(array.Size)
                     ),
                     ReferenceTypeSpecification reference => new ReferenceTypeSymbol(
                         @this.PublicSymbol,
@@ -292,6 +293,16 @@ internal sealed class MetadataAssemblySymbol
             },
             this
         );
+    }
+
+    private ArraySize GetArraySize(ArraySizeSpec spec)
+    {
+        return spec switch
+        {
+            null => default,
+            ulong resolved => resolved,
+            MetadataExpression expression => _mapper.Map(expression),
+        };
     }
 
     internal VariableSymbol GetOrAddVariable(VariableDefinition variable)

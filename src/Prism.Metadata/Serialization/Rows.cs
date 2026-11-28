@@ -85,7 +85,7 @@ internal readonly partial struct ArraySizeData : IUnion, IEquatable<ArraySizeDat
     private struct Storage
     {
         public ulong Resolved;
-        public ConstantParameterHandle Unresolved;
+        public LooseExpressionHandle Unresolved;
     }
 
     private readonly Kind _kind;
@@ -97,7 +97,7 @@ internal readonly partial struct ArraySizeData : IUnion, IEquatable<ArraySizeDat
         _storage.Resolved = size;
     }
 
-    public ArraySizeData(ConstantParameterHandle handle)
+    public ArraySizeData(LooseExpressionHandle handle)
     {
         _kind = Kind.Unresolved;
         _storage.Unresolved = handle;
@@ -125,7 +125,7 @@ internal readonly partial struct ArraySizeData : IUnion, IEquatable<ArraySizeDat
         return false;
     }
 
-    public bool TryGetValue(out ConstantParameterHandle handle)
+    public bool TryGetValue(out LooseExpressionHandle handle)
     {
         if (_kind == Kind.Unresolved)
         {
@@ -278,5 +278,5 @@ internal readonly partial record struct FunctionReferenceRow(
 [Archivable]
 internal readonly partial record struct VariableInitializerRow(
     VariableHandle Variable,
-    VariableInitializerHandle Initializer
+    LooseExpressionHandle Initializer
 );

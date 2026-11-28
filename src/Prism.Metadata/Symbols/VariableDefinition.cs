@@ -154,7 +154,7 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
             {
                 Debug.Assert(@this._reader is not null);
                 var handle = @this._reader.VariableInitializerMapping[@this.Handle];
-                return @this._reader.GetVariableInitializer(handle);
+                return @this._reader.GetLooseExpression(handle);
             }); }
         private set => _initializer = PublicationOnlyValue.Create(value);
     }

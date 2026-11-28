@@ -19,7 +19,8 @@ namespace Prism.Metadata.Serialization;
 internal sealed partial class MetadataRowMapper(
     StringHeapBuilder strings,
     BlobHeapBuilder blobs,
-    TypeSpecHeapBuilder typeSpecs
+    TypeSpecHeapBuilder typeSpecs,
+    LooseExpressionHeapBuilder looseExpressions
 )
 {
     private readonly TypeSpecHeapBuilder _typeSpecs = typeSpecs;
@@ -74,12 +75,12 @@ internal sealed partial class MetadataRowMapper(
 
     private partial ArrayTypeRow Map(ArrayTypeSpecification specification);
 
-    private static ArraySizeData Map(ArraySizeSpec sizeSpec)
+    private ArraySizeData Map(ArraySizeSpec sizeSpec)
     {
         return sizeSpec switch
         {
             null => default,
-            ConstantParameterDefinition unresolved => unresolved.Handle,
+            MetadataExpression unresolved => looseExpressions.Add(unresolved),
             ulong resolved => resolved,
         };
     }

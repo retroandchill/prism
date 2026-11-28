@@ -6,6 +6,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using Prism.Metadata.BoundTree.Builders;
 
 namespace Prism.Metadata.Builders;
 
@@ -22,10 +23,10 @@ public readonly struct ArraySizeSpecBuilder : IUnion
     }
 
     private readonly Kind _kind;
-    private readonly ConstantParameterDefinitionBuilder? _unresolvedSize;
+    private readonly MetadataExpressionBuilder? _unresolvedSize;
     private readonly ulong _resolvedSize;
 
-    public ArraySizeSpecBuilder(ConstantParameterDefinitionBuilder? unresolvedSize)
+    public ArraySizeSpecBuilder(MetadataExpressionBuilder? unresolvedSize)
     {
         if (unresolvedSize is not null)
         {
@@ -74,7 +75,7 @@ public readonly struct ArraySizeSpecBuilder : IUnion
         return false;
     }
 
-    public bool TryGetValue([NotNullWhen(true)] out ConstantParameterDefinitionBuilder? value)
+    public bool TryGetValue([NotNullWhen(true)] out MetadataExpressionBuilder? value)
     {
         if (_kind == Kind.Unresolved)
         {
@@ -92,12 +93,11 @@ public sealed class ArrayTypeBuilder : TypeSpecBuilder
 {
     public TypeDescriptorBuilder ElementType { get; }
 
-    public ulong? Size { get; }
+    public ArraySizeSpecBuilder Size { get; set; }
 
-    internal ArrayTypeBuilder(TypeDescriptorBuilder elementType, ulong? size)
+    internal ArrayTypeBuilder(TypeDescriptorBuilder elementType)
     {
         ElementType = elementType;
-        Size = size;
     }
 }
 

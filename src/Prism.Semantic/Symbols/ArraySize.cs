@@ -25,10 +25,10 @@ public readonly struct ArraySize
     }
 
     private readonly Kind _kind;
-    private readonly ConstantParameterSymbol? _unresolvedSize;
+    private readonly IUnevaluatedExpression? _unresolvedSize;
     private readonly ulong _resolvedSize;
 
-    public ArraySize(ConstantParameterSymbol? unresolvedSize)
+    public ArraySize(IUnevaluatedExpression? unresolvedSize)
     {
         if (unresolvedSize is not null)
         {
@@ -77,7 +77,7 @@ public readonly struct ArraySize
         return false;
     }
 
-    public bool TryGetValue([NotNullWhen(true)] out ConstantParameterSymbol? value)
+    public bool TryGetValue([NotNullWhen(true)] out IUnevaluatedExpression? value)
     {
         if (_kind == Kind.Unresolved)
         {
@@ -135,7 +135,7 @@ public readonly struct ArraySize
     {
         return this switch
         {
-            ConstantParameterSymbol s => s.ToString(),
+            IUnevaluatedExpression s => s.ToString(),
             ulong l => l.ToString(),
             null => "",
         };
@@ -148,7 +148,7 @@ public readonly struct ArraySize
             case null:
                 // Do nothing
                 break;
-            case ConstantParameterSymbol unresolved:
+            case IUnevaluatedExpression unresolved:
                 unresolved.WriteDisplayString(ref builder);
                 break;
             case ulong value:

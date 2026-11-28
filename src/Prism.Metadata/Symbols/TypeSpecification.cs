@@ -6,6 +6,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using Prism.Metadata.BoundTree;
 using Prism.Metadata.Serialization;
 using Prism.Utils;
 using Riok.Mapperly.Abstractions;
@@ -33,10 +34,10 @@ public readonly struct ArraySizeSpec : IUnion
     }
 
     private readonly Kind _kind;
-    private readonly ConstantParameterDefinition? _unresolvedSize;
+    private readonly MetadataExpression? _unresolvedSize;
     private readonly ulong _resolvedSize;
 
-    public ArraySizeSpec(ConstantParameterDefinition? unresolvedSize)
+    public ArraySizeSpec(MetadataExpression? unresolvedSize)
     {
         if (unresolvedSize is not null)
         {
@@ -85,7 +86,7 @@ public readonly struct ArraySizeSpec : IUnion
         return false;
     }
 
-    public bool TryGetValue([NotNullWhen(true)] out ConstantParameterDefinition? value)
+    public bool TryGetValue([NotNullWhen(true)] out MetadataExpression? value)
     {
         if (_kind == Kind.Unresolved)
         {
@@ -145,7 +146,7 @@ public sealed class ArrayTypeSpecification : TypeSpecification
                 Debug.Assert(@this._reader is not null);
                 return @this._sizeData switch
                 {
-                    ConstantParameterHandle constParam => @this._reader.GetConstantParam(
+                    LooseExpressionHandle constParam => @this._reader.GetLooseExpression(
                         constParam
                     ),
                     ulong resolved => resolved,

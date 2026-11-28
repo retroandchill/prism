@@ -73,7 +73,7 @@ internal sealed class MetadataReader
     private readonly CustomAttributeReader _customAttributes;
     private readonly VariableRefReader _variableRefs;
     private readonly FunctionRefReader _functionRefs;
-    private readonly VariableInitializerHeapReader _variableInitializers;
+    private readonly LooseExpressionHeapReader _looseExpressions;
 
     private readonly ConcurrentDictionary<ConstantHandle, ConstantValue> _constantsCache = new();
 
@@ -139,9 +139,9 @@ internal sealed class MetadataReader
             x => x.Variable,
             x => x.Initializer
         );
-        _variableInitializers = new VariableInitializerHeapReader(
-            layout.VariableInitializersHeap.Memory,
-            layout.VariableInitializersHeap.Count,
+        _looseExpressions = new LooseExpressionHeapReader(
+            layout.LooseExpressionHeap.Memory,
+            layout.LooseExpressionHeap.Count,
             this
         );
     }
@@ -528,12 +528,12 @@ internal sealed class MetadataReader
 
     internal FrozenDictionary<
         VariableHandle,
-        VariableInitializerHandle
+        LooseExpressionHandle
     > VariableInitializerMapping { get; }
 
-    public MetadataExpression GetVariableInitializer(VariableInitializerHandle handle)
+    public MetadataExpression GetLooseExpression(LooseExpressionHandle handle)
     {
-        return _variableInitializers.GetValue(handle.Id);
+        return _looseExpressions.GetValue(handle.Id);
     }
 
     public ConstantValue GetConstant(ConstantHandle handle)

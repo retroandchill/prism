@@ -144,6 +144,8 @@ public sealed partial class CustomAttributeDefinition
             return builder switch
             {
                 TypeDefinitionBuilder def => def.ToDefinition(handler),
+                TypeParameterDefinitionBuilder def => def.ToDefinition(handler),
+                ConstantParameterDefinitionBuilder def => def.ToDefinition(handler),
                 VariableDefinitionBuilder def => def.ToDefinition(handler),
                 FunctionDefinitionBuilder def => def.ToDefinition(handler),
                 ParameterDefinitionBuilder def => def.ToDefinition(handler),

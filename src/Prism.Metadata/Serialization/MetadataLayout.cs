@@ -60,16 +60,16 @@ internal partial struct MetadataLayout
 
     public ImmutableArray<VariableInitializerRow> VariableInitializerLookup { get; private set; }
 
-    public MetadataHeap VariableInitializersHeap { get; private set; }
+    public MetadataHeap LooseExpressionHeap { get; private set; }
 
     public static MetadataLayout Create(AssemblyDefinition assembly)
     {
         using var strings = new StringHeapBuilder();
         using var blobs = new BlobHeapBuilder();
         using var typeSpecs = new TypeSpecHeapBuilder();
-        using var variableInitializers = new VariableInitializerHeapBuilder();
+        using var looseExpressions = new LooseExpressionHeapBuilder();
 
-        var mapper = new MetadataRowMapper(strings, blobs, typeSpecs);
+        var mapper = new MetadataRowMapper(strings, blobs, typeSpecs, looseExpressions);
 
         var target = new MetadataLayout
         {
@@ -87,23 +87,20 @@ internal partial struct MetadataLayout
             CustomAttributes = mapper.Map(assembly.CustomAttributes),
             VariableReferences = mapper.Map(assembly.ReferencedVariables),
             FunctionReferences = mapper.Map(assembly.ReferencedFunctions),
-            VariableInitializerLookup = CreateVariableInitializerRows(
-                assembly,
-                variableInitializers
-            ),
+            VariableInitializerLookup = CreateVariableInitializerRows(assembly, looseExpressions),
 
             // We have to do the heaps last to ensure everything in them gets written correctly
             StringHeap = FinalizeHeap(strings),
             BlobHeap = FinalizeHeap(blobs),
             TypeSpecHeap = FinalizeHeap(typeSpecs),
-            VariableInitializersHeap = FinalizeHeap(variableInitializers),
+            LooseExpressionHeap = FinalizeHeap(looseExpressions),
         };
 
         return target;
 
         static ImmutableArray<VariableInitializerRow> CreateVariableInitializerRows(
             AssemblyDefinition assembly,
-            VariableInitializerHeapBuilder variableInitializers
+            LooseExpressionHeapBuilder looseExpressions
         )
         {
             return
@@ -111,7 +108,7 @@ internal partial struct MetadataLayout
                 .. assembly.VariableInitializers.Select(x => new VariableInitializerRow(
                     x.Key,
                     // ReSharper disable once AccessToDisposedClosure
-                    variableInitializers.Add(x.Value)
+                    looseExpressions.Add(x.Value)
                 )),
             ];
         }
