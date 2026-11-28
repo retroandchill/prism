@@ -81,8 +81,10 @@ internal sealed class MetadataAssemblySymbol
     }
 
     public AssemblySymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
 
     public string Name => _definition.Identity.Name;
+
     public Symbol? ContainingSymbol => null;
 
     public ImmutableArray<Location> Locations

@@ -336,9 +336,8 @@ internal sealed class MetadataEmitter
             NullableTypeSymbol nullable => _builder.AddNullableType(
                 GetOrAddType(nullable.ElementType).Value
             ),
-            NamedTypeSymbol or TypeAliasSymbol => throw new InvalidOperationException(
-                "This should already have been handled above"
-            ),
+            NamedTypeSymbol or TypeAliasSymbol or TypeParameterSymbol =>
+                throw new InvalidOperationException("This should already have been handled above"),
         };
         _typeSpecs.Add(symbol, typeSpec);
         return typeSpec;

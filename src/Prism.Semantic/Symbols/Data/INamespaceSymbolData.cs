@@ -14,4 +14,6 @@ public enum NamespaceKind
 internal interface INamespaceSymbolData : IMemberContainerSymbolData
 {
     NamespaceKind NamespaceKind { get; }
+
+    new NamespaceSymbol PublicSymbol { get; }
 }

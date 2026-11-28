@@ -32,8 +32,11 @@ internal sealed class MetadataVariableSymbol : IBoundVariableSymbolData, ILocata
     }
 
     public VariableSymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
     public string Name => _definition.Name;
     public ImmutableArray<Location> Locations => _containingAssembly.Locations;
+
     public Symbol ContainingSymbol => ContainingMemberContainer;
 
     public MemberContainerSymbol ContainingMemberContainer

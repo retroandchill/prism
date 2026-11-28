@@ -40,6 +40,7 @@ internal closed class SourceParameterSymbol
         get => Unsafe.As<ParameterSymbol>(base.PublicSymbol);
         private init => base.PublicSymbol = value;
     }
+    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
 
     public sealed override string Name => Syntax.Name.IdentifierName;
 

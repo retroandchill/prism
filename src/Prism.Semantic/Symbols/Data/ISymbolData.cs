@@ -11,6 +11,8 @@ internal interface ISymbolData
 
     string MetadataName => Name;
 
+    Symbol PublicSymbol { get; }
+
     Symbol? ContainingSymbol { get; }
 
     AssemblySymbol? ContainingAssembly
@@ -58,4 +60,6 @@ internal interface ISymbolData
                 : containing?.ContainingMemberContainer;
         }
     }
+
+    public Symbol OriginalDefinition => PublicSymbol;
 }

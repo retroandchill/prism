@@ -27,10 +27,13 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
     }
 
     public NamespaceSymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
 
     public NamespaceKind NamespaceKind => NamespaceKind.Assembly;
 
     public string Name => _definition.Name;
+
     public Symbol ContainingSymbol =>
         (Symbol?)ContainingNamespace ?? _containingAssembly.PublicSymbol;
     public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;

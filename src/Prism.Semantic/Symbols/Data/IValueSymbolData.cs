@@ -7,7 +7,11 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface IValueSymbolData : ISymbolData
 {
+    new ValueSymbol PublicSymbol { get; }
+
     TypeSymbol Type { get; }
 
     bool IsMutable { get; }
+
+    new ValueSymbol OriginalDefinition => PublicSymbol;
 }

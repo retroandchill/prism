@@ -17,6 +17,7 @@ internal sealed class ErrorLabelSymbol : ILabelSymbolData
     }
 
     public LabelSymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
     public string Name { get; }
     public Symbol ContainingSymbol => ContainingFunction;
     public FunctionSymbol ContainingFunction { get; }

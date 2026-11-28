@@ -14,7 +14,10 @@ namespace Prism.Semantic.Symbols;
 public sealed class ArrayTypeSymbol : TypeSymbol
 {
     internal ArrayTypeSymbol(TypeSymbol elementType, ulong? size = null)
-        : base(new DataInternal(elementType, size)) { }
+        : base(new DataInternal(elementType, size))
+    {
+        Data.PublicSymbol = this;
+    }
 
     private new DataInternal Data => Unsafe.As<DataInternal>(base.Data);
 
@@ -69,6 +72,8 @@ public sealed class ArrayTypeSymbol : TypeSymbol
 
     private sealed record DataInternal(TypeSymbol ElementType, ulong? Size) : ITypeSymbolData
     {
+        Symbol ISymbolData.PublicSymbol => PublicSymbol;
+        public TypeSymbol PublicSymbol { get; set; } = null!;
         public string Name => Size is { } s ? $"{ElementType.Name}[{s}]" : $"{ElementType.Name}[]";
         public Symbol? ContainingSymbol => null;
         public bool IsDynamicallySized => Size is null;

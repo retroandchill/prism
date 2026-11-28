@@ -48,6 +48,8 @@ internal closed class SourceVariableSymbol
         private init => base.PublicSymbol = value;
     }
 
+    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
+
     public sealed override string Name => Syntax.Identifier.IdentifierName;
 
     public abstract VariableKind Kind { get; }

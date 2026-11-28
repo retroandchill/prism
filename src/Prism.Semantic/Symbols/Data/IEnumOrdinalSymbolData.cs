@@ -9,5 +9,8 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface IEnumOrdinalSymbolData : ISymbolData
 {
+    new EnumOrdinalSymbol PublicSymbol { get; }
     public ConstantValue Value { get; }
+
+    new EnumOrdinalSymbol OriginalDefinition => PublicSymbol;
 }

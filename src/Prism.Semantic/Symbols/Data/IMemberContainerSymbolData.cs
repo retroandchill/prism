@@ -9,9 +9,13 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface IMemberContainerSymbolData : ISymbolData
 {
+    new MemberContainerSymbol PublicSymbol { get; }
+
     ImmutableArray<Symbol> GetMembers();
 
     ImmutableArray<Symbol> GetMembers(string name) => GetMembers(name.AsSpan());
 
     ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name);
+
+    new MemberContainerSymbol OriginalDefinition => PublicSymbol;
 }

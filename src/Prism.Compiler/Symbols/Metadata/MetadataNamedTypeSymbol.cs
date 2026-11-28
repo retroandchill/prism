@@ -37,12 +37,17 @@ internal sealed class MetadataNamedTypeSymbol
     }
 
     public NamedTypeSymbol PublicSymbol { get; }
+    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
 
     public string Name => _definition.Name;
     public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
     public NamedTypeKind Kind => _definition.Kind;
+
     public SpecialType SpecialType => _definition.SpecialType;
     public ImmutableArray<Location> Locations => _containingAssembly.Locations;
+
     public Symbol ContainingSymbol => ContainingMemberContainer;
 
     public MemberContainerSymbol ContainingMemberContainer

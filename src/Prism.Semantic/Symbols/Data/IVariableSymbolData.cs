@@ -9,11 +9,15 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface IVariableSymbolData : IValueSymbolData
 {
+    new VariableSymbol PublicSymbol { get; }
+
     VariableKind Kind { get; }
 
     bool HasInitializer { get; }
 
     ConstantValue? ConstantValue { get; }
+
+    new VariableSymbol OriginalDefinition => PublicSymbol;
 }
 
 internal interface ILocalVariableSymbolData : IVariableSymbolData

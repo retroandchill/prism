@@ -23,7 +23,10 @@ public sealed class NullableTypeSymbol : TypeSymbol
     > CachedOptimizedNullableLayouts = [];
 
     internal NullableTypeSymbol(TypeSymbol elementType)
-        : base(new DataInternal(elementType)) { }
+        : base(new DataInternal(elementType))
+    {
+        Data.PublicSymbol = this;
+    }
 
     private new DataInternal Data => Unsafe.As<DataInternal>(base.Data);
 
@@ -60,6 +63,8 @@ public sealed class NullableTypeSymbol : TypeSymbol
     private sealed record DataInternal(TypeSymbol ElementType) : ITypeSymbolData
     {
         public string Name => $"{ElementType.Name}?";
+        Symbol ISymbolData.PublicSymbol => PublicSymbol;
+        public TypeSymbol PublicSymbol { get; set; } = null!;
         public Symbol? ContainingSymbol => null;
         public bool IsDynamicallySized => false;
         public bool IsDefaultConstructible => true;

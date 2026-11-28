@@ -28,6 +28,8 @@ public closed class TypeSymbol : MemberContainerSymbol
 
     public bool IsDefaultConstructible => Data.IsDefaultConstructible;
 
+    public new TypeSymbol OriginalDefinition => Data.OriginalDefinition;
+
     public abstract TypeLayout GetLayout(CancellationToken cancellationToken = default);
 
     public TypeSymbol UnwrapTypeAlias()

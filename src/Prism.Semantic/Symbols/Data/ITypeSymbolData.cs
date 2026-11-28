@@ -7,6 +7,8 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface ITypeSymbolData : ISymbolData
 {
+    new TypeSymbol PublicSymbol { get; }
+
     SpecialType SpecialType => SpecialType.None;
 
     bool IsErrorType => false;
@@ -14,4 +16,6 @@ internal interface ITypeSymbolData : ISymbolData
     bool IsDynamicallySized { get; }
 
     bool IsDefaultConstructible { get; }
+
+    new TypeSymbol OriginalDefinition => PublicSymbol;
 }

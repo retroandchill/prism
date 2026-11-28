@@ -17,7 +17,6 @@ internal sealed class MergedNamespaceSymbol
     private readonly ImmutableArray<NamespaceSymbol> _namespaces;
     private ImmutableArray<Symbol> _members;
     private readonly ConcurrentDictionary<string, ImmutableArray<Symbol>> _nameToMembers = new();
-    private readonly NamespaceSymbol _publicModel;
 
     private MergedNamespaceSymbol(
         Symbol? containingSymbol,
@@ -29,10 +28,16 @@ internal sealed class MergedNamespaceSymbol
         ContainingCompilation = compilation;
         ContainingSymbol = containingSymbol;
         _namespaces = namespaces;
-        _publicModel = new NamespaceSymbol(this);
+        PublicSymbol = new NamespaceSymbol(this);
     }
 
     public string Name => _namespaces[0].Name;
+
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+
+    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
+
+    public NamespaceSymbol PublicSymbol { get; }
 
     public Symbol? ContainingSymbol { get; }
 
@@ -47,7 +52,7 @@ internal sealed class MergedNamespaceSymbol
         if (namespaces.Length == 1)
             return namespaces[0];
 
-        return new MergedNamespaceSymbol(containingSymbol, compilation, namespaces)._publicModel;
+        return new MergedNamespaceSymbol(containingSymbol, compilation, namespaces).PublicSymbol;
     }
 
     public ImmutableArray<Location> Locations
@@ -116,7 +121,7 @@ internal sealed class MergedNamespaceSymbol
                 if (emittedNamespaces.Add(ns.Name))
                 {
                     mergedMembers.Add(
-                        Create(ContainingCompilation, _publicModel, namespaceGroups[ns.Name])
+                        Create(ContainingCompilation, PublicSymbol, namespaceGroups[ns.Name])
                     );
                 }
 
@@ -166,7 +171,7 @@ internal sealed class MergedNamespaceSymbol
                 if (namespacesMerged)
                     continue;
 
-                var mergedNamespace = Create(ContainingCompilation, _publicModel, namespaces);
+                var mergedNamespace = Create(ContainingCompilation, PublicSymbol, namespaces);
                 allSymbols.Add(mergedNamespace);
                 namespacesMerged = true;
             }

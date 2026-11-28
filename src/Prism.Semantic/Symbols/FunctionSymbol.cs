@@ -50,6 +50,8 @@ public sealed class FunctionSymbol : Symbol
         }
     }
 
+    public new FunctionSymbol OriginalDefinition => Data.OriginalDefinition;
+
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         if (

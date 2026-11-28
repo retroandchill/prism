@@ -9,6 +9,7 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface IFunctionSymbolData : ISymbolData
 {
+    new FunctionSymbol PublicSymbol { get; }
     FunctionKind Kind { get; }
 
     AbiKind AbiKind { get; }
@@ -22,4 +23,6 @@ internal interface IFunctionSymbolData : ISymbolData
     TypeSymbol? ReceiverType { get; }
 
     ImmutableArray<ParameterSymbol> Parameters { get; }
+
+    new FunctionSymbol OriginalDefinition => PublicSymbol;
 }

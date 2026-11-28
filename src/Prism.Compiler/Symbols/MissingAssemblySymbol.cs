@@ -22,8 +22,10 @@ internal sealed class MissingAssemblySymbol : IAssemblySymbolData
     }
 
     public AssemblySymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
 
     public string Name => Identity.Name;
+
     public Symbol? ContainingSymbol => null;
     public AssemblyIdentity Identity { get; }
     public TargetInfo TargetInfo { get; }
@@ -46,8 +48,11 @@ internal sealed class MissingGlobalNamespace : INamespaceSymbolData
     }
 
     public NamespaceSymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
 
     public string Name => CommonNames.Global;
+
     public Symbol ContainingSymbol => ContainingAssembly;
     public AssemblySymbol ContainingAssembly { get; }
     public TypeSymbol? ContainingType => null;

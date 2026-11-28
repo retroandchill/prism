@@ -2,5 +2,9 @@
 
 internal interface ITypeAliasSymbolData : ITypeSymbolData
 {
-    public TypeSymbol AliasedType { get; }
+    new TypeAliasSymbol PublicSymbol { get; }
+
+    TypeSymbol AliasedType { get; }
+
+    new TypeAliasSymbol OriginalDefinition => PublicSymbol;
 }

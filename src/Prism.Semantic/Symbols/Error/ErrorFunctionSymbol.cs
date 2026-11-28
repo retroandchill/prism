@@ -25,11 +25,14 @@ internal sealed class ErrorFunctionSymbol : IFunctionSymbolData
     public static readonly ErrorFunctionSymbol Unnamed = new();
 
     public string Name { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+
     public Symbol? ContainingSymbol { get; }
     public bool IsDefaultDefined => false;
     public TypeSymbol ReturnType { get; }
     public TypeSymbol? ReceiverType => null;
     public ImmutableArray<ParameterSymbol> Parameters => [];
+    public FunctionSymbol OriginalDefinition { get; }
     public FunctionKind Kind => FunctionKind.Ordinary;
     public AbiKind AbiKind => AbiKind.Internal;
     public bool IsExtern => false;

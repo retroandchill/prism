@@ -14,6 +14,8 @@ public sealed class TypeAliasSymbol : TypeSymbol
 
     public TypeSymbol AliasedType => Data.AliasedType;
 
+    public new TypeAliasSymbol OriginalDefinition => Data.OriginalDefinition;
+
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         if (ContainingNamespace is { IsGlobal: false } container)

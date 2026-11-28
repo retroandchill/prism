@@ -13,7 +13,10 @@ internal sealed class ErrorNamespaceSymbol : INamespaceSymbolData
     }
 
     public NamespaceSymbol PublicSymbol { get; }
+    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
     public string Name { get; }
+
     public Symbol? ContainingSymbol { get; }
 
     public ImmutableArray<Symbol> GetMembers() => [];

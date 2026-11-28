@@ -36,6 +36,8 @@ public sealed class VariableSymbol : ValueSymbol
 
     public ConstantValue? ConstantValue => Data.ConstantValue;
 
+    public new VariableSymbol OriginalDefinition => Data.OriginalDefinition;
+
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         if (

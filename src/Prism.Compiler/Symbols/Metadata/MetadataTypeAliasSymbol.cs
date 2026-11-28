@@ -23,10 +23,14 @@ internal sealed class MetadataTypeAliasSymbol
     }
 
     public TypeAliasSymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
 
     public ImmutableArray<Location> Locations => _containingAssembly.Locations;
 
     public string Name => _definition.Name;
+
     public Symbol ContainingSymbol => ContainingMemberContainer;
 
     public MemberContainerSymbol ContainingMemberContainer

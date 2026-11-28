@@ -37,6 +37,9 @@ internal sealed class SourceTypeAliasSymbol
         private init => base.PublicSymbol = value;
     }
 
+    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
+    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+
     public override string Name => _syntax.Identifier.IdentifierName;
     public override Symbol ContainingSymbol => ContainingMemberContainer;
 

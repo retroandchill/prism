@@ -20,7 +20,10 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
     )
         : base(
             new DataInternal(referencedType, isMutable, declaringAssembly.TargetInfo.PointerWidth)
-        ) { }
+        )
+    {
+        Data.PublicSymbol = this;
+    }
 
     private new DataInternal Data => (DataInternal)base.Data;
 
@@ -96,6 +99,8 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
     ) : ITypeSymbolData
     {
         public string Name => $"{ReferencedType.Name}{(IsMutable ? " mutable" : "")}&";
+        Symbol ISymbolData.PublicSymbol => PublicSymbol;
+        public TypeSymbol PublicSymbol { get; set; } = null!;
         public Symbol? ContainingSymbol => null;
         public bool IsDynamicallySized => false;
         public bool IsDefaultConstructible => false;

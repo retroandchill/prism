@@ -18,4 +18,6 @@ public closed class ValueSymbol : Symbol
     public TypeSymbol Type => Data.Type;
 
     public bool IsMutable => Data.IsMutable;
+
+    public new ValueSymbol OriginalDefinition => Data.OriginalDefinition;
 }

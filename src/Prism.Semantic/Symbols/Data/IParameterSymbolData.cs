@@ -13,7 +13,11 @@ public sealed record ConstantParameterDefault(ConstantValue Value) : ParameterDe
 
 internal interface IParameterSymbolData : IValueSymbolData
 {
+    new ParameterSymbol PublicSymbol { get; }
+
     ParameterDefault? DefaultValue { get; }
 
     FunctionSymbol ContainingFunction { get; }
+
+    new ParameterSymbol OriginalDefinition => PublicSymbol;
 }

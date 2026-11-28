@@ -58,6 +58,8 @@ internal sealed class SourceNamedTypeSymbol
         private init => base.PublicSymbol = Unsafe.As<NamedTypeSymbol>(value);
     }
 
+    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+
     public override string Name => _mergedDeclaration.Name;
 
     public override Symbol ContainingSymbol { get; }

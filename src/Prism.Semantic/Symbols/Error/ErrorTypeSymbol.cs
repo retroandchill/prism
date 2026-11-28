@@ -20,6 +20,10 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData
 
     public NamedTypeSymbol PublicSymbol { get; }
     public string Name { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+
+    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+
     public Symbol? ContainingSymbol { get; }
 
     public NamedTypeKind Kind => NamedTypeKind.Class;

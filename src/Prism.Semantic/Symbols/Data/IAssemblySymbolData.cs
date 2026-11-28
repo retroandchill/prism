@@ -9,6 +9,7 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface IAssemblySymbolData : ISymbolData
 {
+    new AssemblySymbol PublicSymbol { get; }
     AssemblyIdentity Identity { get; }
 
     TargetInfo TargetInfo { get; }

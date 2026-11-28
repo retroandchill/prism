@@ -13,7 +13,11 @@ public class ErrorFieldSymbol : IVariableSymbolData
     }
 
     public VariableSymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
+
     public string Name { get; }
+
     public Symbol ContainingSymbol => ContainingType;
     public MemberContainerSymbol? ContainingMemberContainer => ContainingType;
     public TypeSymbol ContainingType { get; }

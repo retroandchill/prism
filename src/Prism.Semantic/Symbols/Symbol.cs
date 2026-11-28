@@ -60,6 +60,8 @@ public closed class Symbol : IEquatable<Symbol>
 
     public MemberContainerSymbol? ContainingMemberContainer => Data.ContainingMemberContainer;
 
+    public Symbol OriginalDefinition => Data.OriginalDefinition;
+
     public ImmutableArray<AttributeData> GetAttributes()
     {
         return Data is IAttributeHolderSymbolData attributeHolderData

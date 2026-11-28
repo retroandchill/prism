@@ -12,6 +12,7 @@ internal closed class IntermediateBindingTypeSymbol : INamedTypeSymbolData
 {
     public abstract string Name { get; }
     public abstract NamedTypeKind Kind { get; }
+
     public Symbol? ContainingSymbol => null;
 
     public bool IsDefaultConstructible => false;
@@ -19,6 +20,8 @@ internal closed class IntermediateBindingTypeSymbol : INamedTypeSymbolData
     public bool IsDynamicallySized => false;
 
     public NamedTypeSymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
 
     protected IntermediateBindingTypeSymbol()
     {

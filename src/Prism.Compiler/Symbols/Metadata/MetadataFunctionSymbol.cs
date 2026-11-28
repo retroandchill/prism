@@ -31,9 +31,11 @@ internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSy
     }
 
     public FunctionSymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
 
     public string Name => _definition.Name;
     public ImmutableArray<Location> Locations => ContainingAssembly.Locations;
+
     public Symbol ContainingSymbol => ContainingMemberContainer;
 
     public MemberContainerSymbol ContainingMemberContainer

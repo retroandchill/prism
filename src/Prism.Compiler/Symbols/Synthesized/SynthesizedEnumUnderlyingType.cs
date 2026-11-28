@@ -26,6 +26,8 @@ internal sealed class SynthesizedEnumUnderlyingType
         get => Unsafe.As<TypeAliasSymbol>(base.PublicSymbol);
         private init => base.PublicSymbol = value;
     }
+    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
 
     public override string Name => "UnderlyingType";
     public override Symbol ContainingSymbol => ContainingType;

@@ -31,6 +31,8 @@ internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatable
     }
 
     public ParameterSymbol PublicSymbol { get; }
+    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
     public string Name => _definition.Name;
     public ImmutableArray<Location> Locations => _containingAssembly.Locations;
 

@@ -18,7 +18,7 @@ using FloatKind = Prism.Semantic.Layout.FloatKind;
 
 namespace Prism.Semantic.Symbols;
 
-public sealed class NamedTypeSymbol : TypeSymbol, IAttributeHolderSymbolData
+public sealed class NamedTypeSymbol : TypeSymbol
 {
     private TypeLayout? _layout;
 

@@ -24,6 +24,8 @@ public sealed class ParameterSymbol : ValueSymbol
 
     public ParameterDefault? DefaultValue => Data.DefaultValue;
 
+    public new ParameterSymbol OriginalDefinition => Data.OriginalDefinition;
+
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         builder.Append(Name);

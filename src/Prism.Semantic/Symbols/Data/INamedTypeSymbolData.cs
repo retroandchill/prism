@@ -9,6 +9,8 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface INamedTypeSymbolData : ITypeSymbolData
 {
+    new NamedTypeSymbol PublicSymbol { get; }
+
     NamedTypeKind Kind { get; }
 
     TypeSymbol? EnumUnderlyingType => null;
@@ -16,4 +18,6 @@ internal interface INamedTypeSymbolData : ITypeSymbolData
     ImmutableArray<EnumOrdinalSymbol> EnumOrdinals => [];
 
     ImmutableArray<ParameterSymbol> AttributeParameters => [];
+
+    new NamedTypeSymbol OriginalDefinition => PublicSymbol;
 }
