@@ -271,12 +271,51 @@ public readonly partial record struct TypeAliasHandle
     private partial TypeAliasHandle([UsedImplicitly] int id);
 }
 
+[Handle]
+public readonly partial record struct TypeParameterHandle
+{
+    [ArchiveInclude]
+    private readonly int _id;
+
+    private partial TypeParameterHandle([UsedImplicitly] int id);
+}
+
+[Handle]
+public readonly partial record struct ConstantParameterHandle
+{
+    [ArchiveInclude]
+    private readonly int _id;
+
+    private partial ConstantParameterHandle([UsedImplicitly] int id);
+}
+
+[Archivable]
+[CompositeHandle(typeof(TypeParameterHandle), typeof(ConstantParameterHandle))]
+public readonly partial record struct GenericParameterHandle
+{
+    [ArchiveInclude]
+    private readonly MetadataToken _token;
+
+    private partial GenericParameterHandle([UsedImplicitly] MetadataToken token);
+}
+
+[Archivable]
+[CompositeHandle(typeof(TypeDefHandle), typeof(TypeAliasHandle), typeof(FunctionHandle))]
+public readonly partial record struct GenericContainerDefHandle
+{
+    [ArchiveInclude]
+    private readonly MetadataToken _token;
+
+    private partial GenericContainerDefHandle([UsedImplicitly] MetadataToken token);
+}
+
 [Archivable]
 [CompositeHandle(
     typeof(TypeDefHandle),
     typeof(TypeRefHandle),
     typeof(TypeSpecHandle),
-    typeof(TypeAliasHandle)
+    typeof(TypeAliasHandle),
+    typeof(TypeParameterHandle)
 )]
 public readonly partial record struct TypeHandle
 {
@@ -399,6 +438,8 @@ public readonly partial record struct ParameterDefaultHandle
 [Archivable]
 [CompositeHandle(
     typeof(TypeDefHandle),
+    typeof(TypeParameterHandle),
+    typeof(ConstantParameterHandle),
     typeof(VariableHandle),
     typeof(FunctionHandle),
     typeof(ParameterHandle),

@@ -21,6 +21,7 @@ public interface IAttributeHolderDefinition
 
 public readonly union AttributeHolderDefinition(
     TypeDefinition,
+    GenericParameterDefinition,
     VariableDefinition,
     FunctionDefinition,
     ParameterDefinition,
@@ -38,6 +39,10 @@ public readonly union AttributeHolderDefinition(
                 TypeDefinition typeDefinition => typeDefinition.Handle,
                 VariableDefinition variableDefinition => variableDefinition.Handle,
                 EnumOrdinalDefinition enumOrdinalDefinition => enumOrdinalDefinition.Handle,
+                TypeParameterDefinition genericParameterDefinition =>
+                    genericParameterDefinition.Handle,
+                ConstantParameterDefinition genericParameterDefinition =>
+                    genericParameterDefinition.Handle,
             };
         }
     }

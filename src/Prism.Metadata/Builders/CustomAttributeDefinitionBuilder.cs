@@ -9,6 +9,7 @@ namespace Prism.Metadata.Builders;
 
 public readonly union AttributeHolderDefinitionBuilder(
     TypeDefinitionBuilder,
+    GenericParameterDefinitionBuilder,
     VariableDefinitionBuilder,
     FunctionDefinitionBuilder,
     ParameterDefinitionBuilder,

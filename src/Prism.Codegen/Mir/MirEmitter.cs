@@ -1406,8 +1406,9 @@ internal sealed class MirEmitter : IMirEmitter
         EmissionContext context
     )
     {
-        Debug.Assert(type.Size is not null, "Array must have a definite size");
-        var size = type.Size.Value;
+        var size = type.Size is ulong s
+            ? s
+            : throw new InvalidOperationException("Array must have a definite size");
 
         var usizeType = _compilation.GetSpecialType(SpecialType.USize);
         var integerKind = SpecialType.USize.ToIntegerKind(_compilation.Settings.PointerWidth);

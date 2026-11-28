@@ -315,8 +315,9 @@ internal static class CompilerDriver
         ArrayTypeSymbol type
     )
     {
-        Debug.Assert(type.Size is not null);
-        var size = type.Size.Value;
+        var size = type.Size is ulong s
+            ? s
+            : throw new InvalidOperationException("Array size is not set.");
 
         var defaultValue = GetDefaultValue(compilation, syntax, type.ElementType);
         var elements = new BoundExpression[size];

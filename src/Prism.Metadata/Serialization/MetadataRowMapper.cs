@@ -74,6 +74,16 @@ internal sealed partial class MetadataRowMapper(
 
     private partial ArrayTypeRow Map(ArrayTypeSpecification specification);
 
+    private static ArraySizeData Map(ArraySizeSpec sizeSpec)
+    {
+        return sizeSpec switch
+        {
+            null => default,
+            ConstantParameterDefinition unresolved => unresolved.Handle,
+            ulong resolved => resolved,
+        };
+    }
+
     private partial ReferenceTypeRow Map(ReferenceTypeSpecification specification);
 
     private partial NullableTypeRow Map(NullableTypeSpecification specification);
@@ -94,6 +104,7 @@ internal sealed partial class MetadataRowMapper(
                 this
             ),
             TypeAlias typeAlias => typeAlias.Handle,
+            TypeParameterDefinition typeParam => typeParam.Handle,
         };
     }
 

@@ -1329,7 +1329,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             var sourceReference = (ReferenceTypeSymbol)sourceType;
 
             // ReSharper disable once InvertIf
-            if (sourceReference.ReferencedType is ArrayTypeSymbol { Size: { } size })
+            if (sourceReference.ReferencedType is ArrayTypeSymbol { Size: ulong size })
             {
                 var structType = GetOrCreateType(targetType);
                 var structValue = structType.Undef;

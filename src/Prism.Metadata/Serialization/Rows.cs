@@ -3,6 +3,8 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using MagicArchive;
 
 namespace Prism.Metadata.Serialization;
@@ -68,8 +70,115 @@ internal readonly partial record struct TypeReferenceRow(
 [ArchivableUnion(2, typeof(NullableTypeRow))]
 internal closed partial record TypeSpecRow;
 
+[Union]
 [Archivable]
-internal sealed partial record ArrayTypeRow(TypeHandle ElementType, ulong? Size) : TypeSpecRow;
+internal readonly partial struct ArraySizeData : IUnion, IEquatable<ArraySizeData>
+{
+    private enum Kind : byte
+    {
+        Unsized,
+        Resolved,
+        Unresolved,
+    }
+
+    [ExtendedLayout(ExtendedLayoutKind.CStruct)]
+    private struct Storage
+    {
+        public ulong Resolved;
+        public ConstantParameterHandle Unresolved;
+    }
+
+    private readonly Kind _kind;
+    private readonly Storage _storage;
+
+    public ArraySizeData(ulong size)
+    {
+        _kind = Kind.Resolved;
+        _storage.Resolved = size;
+    }
+
+    public ArraySizeData(ConstantParameterHandle handle)
+    {
+        _kind = Kind.Unresolved;
+        _storage.Unresolved = handle;
+    }
+
+    public bool HasValue => _kind != Kind.Unresolved;
+
+    public object? Value =>
+        _kind switch
+        {
+            Kind.Resolved => _storage.Resolved,
+            Kind.Unresolved => _storage.Unresolved,
+            _ => null,
+        };
+
+    public bool TryGetValue(out ulong value)
+    {
+        if (_kind == Kind.Resolved)
+        {
+            value = _storage.Resolved;
+            return true;
+        }
+
+        value = 0;
+        return false;
+    }
+
+    public bool TryGetValue(out ConstantParameterHandle handle)
+    {
+        if (_kind == Kind.Unresolved)
+        {
+            handle = _storage.Unresolved;
+            return true;
+        }
+
+        handle = default;
+        return false;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is ArraySizeData other && Equals(other);
+    }
+
+    public bool Equals(ArraySizeData other)
+    {
+        return _kind == other._kind
+            && _kind switch
+            {
+                Kind.Resolved => _storage.Resolved == other._storage.Resolved,
+                Kind.Unresolved => _storage.Unresolved == other._storage.Unresolved,
+                _ => true,
+            };
+    }
+
+    public override int GetHashCode()
+    {
+        var hashCode = new HashCode();
+        hashCode.Add(_kind);
+        switch (_kind)
+        {
+            case Kind.Unsized:
+                // Do nothing
+                break;
+            case Kind.Resolved:
+                hashCode.Add(_storage.Resolved);
+                break;
+            case Kind.Unresolved:
+                hashCode.Add(_storage.Unresolved);
+                break;
+            default:
+                throw new InvalidOperationException("Unknown kind");
+        }
+
+        return hashCode.ToHashCode();
+    }
+}
+
+[Archivable]
+internal sealed partial record ArrayTypeRow(TypeHandle ElementType, ArraySizeData Size)
+    : TypeSpecRow;
 
 [Archivable]
 internal sealed partial record ReferenceTypeRow(TypeHandle ElementType, bool IsMutable)
@@ -77,6 +186,22 @@ internal sealed partial record ReferenceTypeRow(TypeHandle ElementType, bool IsM
 
 [Archivable]
 internal sealed partial record NullableTypeRow(TypeHandle ElementType) : TypeSpecRow;
+
+[Archivable]
+internal readonly partial record struct TypeParameterRow(
+    StringHandle Name,
+    GenericContainerDefHandle Container,
+    int Ordinal,
+    TypeHandle DefaultType
+) : INestedContainerRow<GenericContainerDefHandle>;
+
+[Archivable]
+internal readonly partial record struct ConstantParameterRow(
+    StringHandle Name,
+    GenericContainerDefHandle Container,
+    int Ordinal,
+    TypeHandle Type
+) : INestedContainerRow<GenericContainerDefHandle>;
 
 [Archivable]
 internal readonly partial record struct TypeAliasRow(

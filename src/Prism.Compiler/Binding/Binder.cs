@@ -1923,14 +1923,10 @@ internal abstract class Binder : IOverloadResolutionHost
                     (ulong)expressions.Length
                 );
             }
-            else if (arrayType.Size != (ulong)expressions.Length)
+            else if (arrayType.Size is ulong s && s != (ulong)expressions.Length)
             {
                 context.ReportDiagnostic(
-                    Diagnostic.IncompatibleCollectionSizes(
-                        syntax.Location,
-                        arrayType.Size.RequireNonNull(),
-                        expressions.Length
-                    )
+                    Diagnostic.IncompatibleCollectionSizes(syntax.Location, s, expressions.Length)
                 );
                 collectionType = Compilation.CreateArrayTypeSymbol(
                     arrayType.ElementType,

@@ -1,0 +1,169 @@
+﻿// @file ArraySize.cs
+//
+// @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using Cysharp.Text;
+
+namespace Prism.Semantic.Symbols;
+
+[Union]
+public readonly struct ArraySize
+    : IUnion,
+        IEquatable<ArraySize>,
+        IEqualityOperators<ArraySize, ArraySize, bool>
+{
+    private enum Kind : byte
+    {
+        None,
+        Resolved,
+        Unresolved,
+    }
+
+    private readonly Kind _kind;
+    private readonly ConstantParameterSymbol? _unresolvedSize;
+    private readonly ulong _resolvedSize;
+
+    public ArraySize(ConstantParameterSymbol? unresolvedSize)
+    {
+        if (unresolvedSize is not null)
+        {
+            _kind = Kind.Unresolved;
+            _unresolvedSize = unresolvedSize;
+        }
+        else
+        {
+            _kind = Kind.None;
+        }
+    }
+
+    public ArraySize(ulong? resolvedSize)
+    {
+        if (resolvedSize is { } s)
+        {
+            _kind = Kind.Resolved;
+            _resolvedSize = s;
+        }
+        else
+        {
+            _kind = Kind.None;
+        }
+    }
+
+    public object? Value =>
+        _kind switch
+        {
+            Kind.None => null,
+            Kind.Resolved => _resolvedSize,
+            Kind.Unresolved => _unresolvedSize,
+            _ => throw new InvalidOperationException("Unknown kind"),
+        };
+
+    public bool HasValue => _kind != Kind.None;
+
+    public bool TryGetValue(out ulong value)
+    {
+        if (_kind == Kind.Resolved)
+        {
+            value = _resolvedSize;
+            return true;
+        }
+
+        value = 0;
+        return false;
+    }
+
+    public bool TryGetValue([NotNullWhen(true)] out ConstantParameterSymbol? value)
+    {
+        if (_kind == Kind.Unresolved)
+        {
+            Debug.Assert(_unresolvedSize is not null);
+            value = _unresolvedSize;
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is ArraySize other && Equals(other);
+    }
+
+    public bool Equals(ArraySize other)
+    {
+        return Equals(other, SymbolCompareKind.ConsiderEverything);
+    }
+
+    public bool Equals(ArraySize other, SymbolCompareKind kind)
+    {
+        return _kind == other._kind
+            && _kind switch
+            {
+                Kind.None => true,
+                Kind.Resolved => _resolvedSize == other._resolvedSize,
+                Kind.Unresolved => _unresolvedSize!.Equals(other._unresolvedSize, kind),
+                _ => throw new InvalidOperationException("Unknown kind"),
+            };
+    }
+
+    public override int GetHashCode()
+    {
+        return GetHashCode(SymbolCompareKind.ConsiderEverything);
+    }
+
+    public int GetHashCode(SymbolCompareKind kind)
+    {
+        return HashCode.Combine(
+            _kind,
+            _kind switch
+            {
+                Kind.None => 0,
+                Kind.Resolved => _resolvedSize.GetHashCode(),
+                Kind.Unresolved => _unresolvedSize!.GetHashCode(kind),
+                _ => throw new InvalidOperationException("Unknown kind"),
+            }
+        );
+    }
+
+    public override string ToString()
+    {
+        return this switch
+        {
+            ConstantParameterSymbol s => s.ToString(),
+            ulong l => l.ToString(),
+            null => "",
+        };
+    }
+
+    public void WriteDisplayString(ref Utf16ValueStringBuilder builder)
+    {
+        switch (this)
+        {
+            case null:
+                // Do nothing
+                break;
+            case ConstantParameterSymbol unresolved:
+                unresolved.WriteDisplayString(ref builder);
+                break;
+            case ulong value:
+                builder.Append(value);
+                break;
+        }
+    }
+
+    public static bool operator ==(ArraySize left, ArraySize right)
+    {
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(ArraySize left, ArraySize right)
+    {
+        return !left.Equals(right);
+    }
+}

@@ -325,6 +325,16 @@ internal sealed class MetadataReader
     private readonly RegisteredLazy<TypeAliasContainerMap> _typeAliasesByParent;
     public TypeAliasContainerMap TypeAliasesByParent => _typeAliasesByParent.Value;
 
+    public TypeParameterDefinition GetTypeParam(TypeParameterHandle handle)
+    {
+        throw new NotImplementedException();
+    }
+
+    public ConstantParameterDefinition GetConstantParam(ConstantParameterHandle handle)
+    {
+        throw new NotImplementedException();
+    }
+
     public TypeDescriptor GetTypeDescriptor(TypeHandle handle)
     {
         return handle switch
@@ -333,6 +343,7 @@ internal sealed class MetadataReader
             TypeRefHandle @ref => GetTypeRef(@ref),
             TypeSpecHandle spec => GetTypeSpec(spec),
             TypeAliasHandle alias => GetTypeAlias(alias),
+            TypeParameterHandle param => GetTypeParam(param),
         };
     }
 
@@ -438,6 +449,8 @@ internal sealed class MetadataReader
         return handle switch
         {
             TypeDefHandle type => GetTypeDef(type),
+            TypeParameterHandle typeParam => GetTypeParam(typeParam),
+            ConstantParameterHandle constantParam => GetConstantParam(constantParam),
             VariableHandle variable => GetVariable(variable),
             FunctionHandle function => GetFunction(function),
             ParameterHandle param => GetParameter(param),

@@ -203,6 +203,7 @@ internal sealed class MetadataAssemblySymbol
             TypeReference reference => GetReferencedType(reference),
             TypeSpecification specification => GetReferencedTypeSpecification(specification),
             TypeAlias alias => GetOrAddTypeAlias(alias),
+            TypeParameterDefinition param => throw new NotImplementedException(),
         };
     }
 

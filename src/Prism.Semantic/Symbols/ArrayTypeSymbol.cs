@@ -13,7 +13,7 @@ namespace Prism.Semantic.Symbols;
 
 public sealed class ArrayTypeSymbol : TypeSymbol
 {
-    internal ArrayTypeSymbol(TypeSymbol elementType, ulong? size = null)
+    internal ArrayTypeSymbol(TypeSymbol elementType, ArraySize size = default)
         : base(new DataInternal(elementType, size))
     {
         Data.PublicSymbol = this;
@@ -26,27 +26,24 @@ public sealed class ArrayTypeSymbol : TypeSymbol
     [MemberNotNullWhen(false, nameof(Size))]
     public new bool IsDynamicallySized => base.IsDynamicallySized;
 
-    public ulong? Size => Data.Size;
+    public ArraySize Size => Data.Size;
 
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {
-        if (Size is null)
+        if (Size is not ulong size)
             throw new InvalidOperationException(
                 "Cannot get the layout of a dynamically sized type"
             );
 
         var elementType = ElementType.GetLayout(cancellationToken);
-        return new ArrayLayout(elementType, Size.Value);
+        return new ArrayLayout(elementType, size);
     }
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         ElementType.WriteDisplayString(ref builder);
         builder.Append('[');
-        if (Size is { } size)
-        {
-            builder.Append(size);
-        }
+        Size.WriteDisplayString(ref builder);
         builder.Append(']');
     }
 
@@ -62,7 +59,7 @@ public sealed class ArrayTypeSymbol : TypeSymbol
 
         return other is not null
             && ElementType.Equals(other.ElementType, kind)
-            && Size == other.Size;
+            && Size.Equals(other.Size, kind);
     }
 
     protected override int GetHashCodeCore(SymbolCompareKind kind)
@@ -70,14 +67,14 @@ public sealed class ArrayTypeSymbol : TypeSymbol
         return HashCode.Combine(ElementType.GetHashCode(kind), Size);
     }
 
-    private sealed record DataInternal(TypeSymbol ElementType, ulong? Size) : ITypeSymbolData
+    private sealed record DataInternal(TypeSymbol ElementType, ArraySize Size) : ITypeSymbolData
     {
         Symbol ISymbolData.PublicSymbol => PublicSymbol;
         public TypeSymbol PublicSymbol { get; set; } = null!;
-        public string Name => Size is { } s ? $"{ElementType.Name}[{s}]" : $"{ElementType.Name}[]";
+        public string Name => $"{ElementType.Name}[{Size}]";
         public Symbol? ContainingSymbol => null;
-        public bool IsDynamicallySized => Size is null;
+        public bool IsDynamicallySized => Size is not ulong;
         public bool IsDefaultConstructible =>
-            Size is not null && (Size == 0 || ElementType.IsDefaultConstructible);
+            Size is ulong s && (s == 0 || ElementType.IsDefaultConstructible);
     }
 }

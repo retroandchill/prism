@@ -4,33 +4,124 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Prism.Metadata.Serialization;
 using Prism.Utils;
 using Riok.Mapperly.Abstractions;
 
 namespace Prism.Metadata.Symbols;
 
-public readonly union TypeDescriptor(TypeDefinition, TypeReference, TypeSpecification, TypeAlias);
+public readonly union TypeDescriptor(
+    TypeDefinition,
+    TypeReference,
+    TypeSpecification,
+    TypeAlias,
+    TypeParameterDefinition
+);
 
 public closed class TypeSpecification;
+
+[Union]
+public readonly struct ArraySizeSpec : IUnion
+{
+    private enum Kind : byte
+    {
+        None,
+        Resolved,
+        Unresolved,
+    }
+
+    private readonly Kind _kind;
+    private readonly ConstantParameterDefinition? _unresolvedSize;
+    private readonly ulong _resolvedSize;
+
+    public ArraySizeSpec(ConstantParameterDefinition? unresolvedSize)
+    {
+        if (unresolvedSize is not null)
+        {
+            _kind = Kind.Unresolved;
+            _unresolvedSize = unresolvedSize;
+        }
+        else
+        {
+            _kind = Kind.None;
+        }
+    }
+
+    public ArraySizeSpec(ulong? resolvedSize)
+    {
+        if (resolvedSize is { } s)
+        {
+            _kind = Kind.Resolved;
+            _resolvedSize = s;
+        }
+        else
+        {
+            _kind = Kind.None;
+        }
+    }
+
+    public object? Value =>
+        _kind switch
+        {
+            Kind.None => null,
+            Kind.Resolved => _resolvedSize,
+            Kind.Unresolved => _unresolvedSize,
+            _ => throw new InvalidOperationException("Unknown kind"),
+        };
+
+    public bool HasValue => _kind != Kind.None;
+
+    public bool TryGetValue(out ulong value)
+    {
+        if (_kind == Kind.Resolved)
+        {
+            value = _resolvedSize;
+            return true;
+        }
+
+        value = 0;
+        return false;
+    }
+
+    public bool TryGetValue([NotNullWhen(true)] out ConstantParameterDefinition? value)
+    {
+        if (_kind == Kind.Unresolved)
+        {
+            Debug.Assert(_unresolvedSize is not null);
+            value = _unresolvedSize;
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
+}
 
 public sealed class ArrayTypeSpecification : TypeSpecification
 {
     private readonly TypeHandle _elementType;
+    private readonly ArraySizeData _sizeData;
+    private PublicationOnlyValue<ArraySizeSpec> _size;
     private readonly MetadataReader? _reader;
 
-    internal ArrayTypeSpecification(TypeHandle elementType, ulong? size, MetadataReader reader)
+    internal ArrayTypeSpecification(
+        TypeHandle elementType,
+        ArraySizeData size,
+        MetadataReader reader
+    )
     {
         _elementType = elementType;
         _reader = reader;
-        Size = size;
+        _sizeData = size;
     }
 
     [MapperConstructor]
-    internal ArrayTypeSpecification(TypeDescriptor elementType, ulong? size)
+    internal ArrayTypeSpecification(TypeDescriptor elementType, ArraySizeSpec size)
     {
         ElementType = elementType;
-        Size = size;
+        _size = PublicationOnlyValue.Create(size);
     }
 
     public TypeDescriptor ElementType
@@ -47,7 +138,21 @@ public sealed class ArrayTypeSpecification : TypeSpecification
         private init;
     }
 
-    public ulong? Size { get; }
+    public ArraySizeSpec Size
+    {
+        get { return _size.GetOrInitialize(this, static (@this) =>
+            {
+                Debug.Assert(@this._reader is not null);
+                return @this._sizeData switch
+                {
+                    ConstantParameterHandle constParam => @this._reader.GetConstantParam(
+                        constParam
+                    ),
+                    ulong resolved => resolved,
+                    null => default,
+                };
+            }); }
+    }
 }
 
 public sealed class ReferenceTypeSpecification : TypeSpecification
