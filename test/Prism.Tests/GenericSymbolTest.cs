@@ -1,0 +1,80 @@
+﻿// @file GenericSymbolTest.cs
+//
+// @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+using Prism.Compiler;
+using Prism.Semantic.Symbols;
+using Prism.Syntax;
+using Prism.Tests.Helpers;
+
+namespace Prism.Tests;
+
+public class GenericSymbolTest
+{
+    private CompilationContext _context;
+
+    [SetUp]
+    public void CreateContext()
+    {
+        _context = CompilationContext.CreateTestContext();
+    }
+
+    [TearDown]
+    public void DisposeContext()
+    {
+        _context.Dispose();
+    }
+
+    [Test]
+    public void GenericFunctionDeclaration()
+    {
+        var tree = SyntaxTree.Parse(
+            """
+            public func foo<T, const N: usize>(x: T[N])
+            {
+
+            }
+            """
+        );
+
+        const string assemblyName = "test";
+        var compilation = Compilation.Create(
+            _context,
+            assemblyName,
+            [tree],
+            TestHelpers.TestReferences
+        );
+
+        var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
+        Assert.That(members, Has.Length.EqualTo(1));
+        Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
+
+        var function = (FunctionSymbol)members[0];
+
+        var genericParameters = function.GenericParameters;
+        Assert.That(genericParameters, Has.Length.EqualTo(2));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(genericParameters[0].Name, Is.EqualTo("T"));
+            Assert.That(genericParameters[0].Ordinal, Is.Zero);
+            Assert.That(genericParameters[0].Value, Is.InstanceOf<TypeParameterSymbol>());
+            Assert.That(genericParameters[1].Name, Is.EqualTo("N"));
+            Assert.That(genericParameters[1].Ordinal, Is.EqualTo(1));
+            Assert.That(genericParameters[1].Value, Is.InstanceOf<ConstantParameterSymbol>());
+        }
+
+        var typeParam = (TypeParameterSymbol)genericParameters[0].Value;
+        var constParam = (ConstantParameterSymbol)genericParameters[1].Value;
+        Assert.That(constParam.Type.SpecialType, Is.EqualTo(SpecialType.USize));
+
+        var parameters = function.Parameters;
+        Assert.That(parameters, Has.Length.EqualTo(1));
+
+        var param1 = parameters[0];
+        Assert.That(param1.Type, Is.InstanceOf<ArrayTypeSymbol>());
+        var arrayType = (ArrayTypeSymbol)param1.Type;
+
+        Assert.That(arrayType.ElementType, Is.EqualTo(typeParam));
+    }
+}

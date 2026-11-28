@@ -581,3 +581,18 @@ internal sealed record BoundSpeculativeDefaultExpression : BoundSpeculativeExpre
         : base(semanticContext, syntax, type, UndeterminedObjectTypeSymbol.Instance.PublicSymbol)
     { }
 }
+
+internal sealed record BoundUnresolvedGenericConstant : BoundExpression
+{
+    public BoundUnresolvedGenericConstant(
+        IBoundSemanticContext semanticContext,
+        IBoundSource syntax,
+        ConstantParameterSymbol parameter
+    )
+        : base(semanticContext, syntax, parameter.Type)
+    {
+        Parameter = parameter;
+    }
+
+    public ConstantParameterSymbol Parameter { get; }
+}

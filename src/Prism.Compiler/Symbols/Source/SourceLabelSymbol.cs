@@ -14,18 +14,17 @@ using Prism.Syntax;
 
 namespace Prism.Compiler.Symbols.Source;
 
-internal sealed class SourceLabelSymbol : SourceSymbol, ILabelSymbolData
+internal sealed class SourceLabelSymbol : SourceSyntaxSymbol, ILabelSymbolData
 {
-    private readonly LabeledStatementSyntax _syntax;
+    private new LabeledStatementSyntax Syntax => Unsafe.As<LabeledStatementSyntax>(base.Syntax);
 
     public SourceLabelSymbol(
         Compilation compilation,
         FunctionSymbol containingFunction,
         LabeledStatementSyntax syntax
     )
-        : base(compilation)
+        : base(compilation, syntax)
     {
-        _syntax = syntax;
         ContainingFunction = containingFunction;
         PublicSymbol = new LabelSymbol(this);
     }
@@ -36,33 +35,11 @@ internal sealed class SourceLabelSymbol : SourceSymbol, ILabelSymbolData
         private init => base.PublicSymbol = value;
     }
 
-    public override string Name => _syntax.Identifier.IdentifierName;
+    public override string Name => Syntax.Identifier.IdentifierName;
 
     public FunctionSymbol ContainingFunction { get; }
 
     public override Symbol ContainingSymbol => ContainingFunction;
 
-    public override ImmutableArray<Location> Locations
-    {
-        get
-        {
-            if (!field.IsDefault)
-                return field;
-
-            ImmutableInterlocked.InterlockedInitialize(ref field, [_syntax.Location]);
-            return field;
-        }
-    }
-
-    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
-    {
-        get
-        {
-            if (!field.IsDefault)
-                return field;
-
-            ImmutableInterlocked.InterlockedInitialize(ref field, [new SyntaxReference(_syntax)]);
-            return field;
-        }
-    }
+    protected override Location NameLocation => Syntax.Location;
 }

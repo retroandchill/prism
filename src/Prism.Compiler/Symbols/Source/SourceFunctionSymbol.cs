@@ -1,9 +1,12 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Prism.Compiler.Binding;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
+using ZLinq;
 
 namespace Prism.Compiler.Symbols.Source;
 
@@ -29,25 +32,10 @@ internal sealed class SourceFunctionSymbol(
 
     public override FunctionKind Kind => FunctionKind.Ordinary;
 
-    public FunctionDeclarationSyntax Syntax { get; } = syntax;
+    public new FunctionDeclarationSyntax Syntax =>
+        Unsafe.As<FunctionDeclarationSyntax>(base.Syntax);
 
-    protected override DeclarationSyntax AbstractSyntax => Syntax;
-
-    public override ImmutableArray<Location> Locations
-    {
-        get
-        {
-            if (!field.IsDefault)
-                return field;
-
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                [Syntax.Identifier.Location],
-                default
-            );
-            return field;
-        }
-    }
+    protected override Location NameLocation => Syntax.Identifier.Location;
 
     public override bool IsDefaultDefined => false;
 
@@ -89,6 +77,46 @@ internal sealed class SourceFunctionSymbol(
     {
         var source = Syntax.Parameters.Parameters;
         return CreateParametersFromSource(source, context);
+    }
+
+    protected override ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(
+        BindingContext context
+    )
+    {
+        if (Syntax.GenericParameters is not { Parameters: { Count: > 0 } parameters })
+            return [];
+
+        var result = new GenericParameterSymbol[parameters.Count];
+
+        var seenNames = new HashSet<string>();
+        foreach (var (i, parameter) in parameters.AsValueEnumerable().Index())
+        {
+            GenericParameterSymbol symbol = parameter switch
+            {
+                TypeParameterSyntax typeParam => new SourceTypeParameterSymbol(
+                    DeclaringCompilation,
+                    typeParam,
+                    PublicSymbol,
+                    i
+                ).PublicSymbol,
+                ConstantParameterSyntax constParam => new SourceConstantParameterSymbol(
+                    DeclaringCompilation,
+                    constParam,
+                    PublicSymbol,
+                    i
+                ).PublicSymbol,
+            };
+            result[i] = symbol;
+
+            if (!seenNames.Add(symbol.Name))
+            {
+                context.ReportDiagnostic(
+                    Diagnostic.DuplicateDeclaration(symbol.FirstLocation(), symbol.Name)
+                );
+            }
+        }
+
+        return ImmutableCollectionsMarshal.AsImmutableArray(result);
     }
 
     protected override void FunctionChecks(BindingContext context)

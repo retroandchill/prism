@@ -24,22 +24,29 @@ internal enum CompletionPart : uint
 
     // single-shot published/computed phases
     EnumUnderlyingType = 1 << 9,
-    Members = 1 << 10,
-    ConstantValue = 1 << 11,
-    StartChecks = 1 << 12,
-    FinishChecks = 1 << 13,
+    GenericParameters = 1 << 10,
+    Members = 1 << 11,
+    ConstantValue = 1 << 12,
+    StartChecks = 1 << 13,
+    FinishChecks = 1 << 14,
 
     // terminal bit
-    MembersCompleted = 1 << 14,
+    MembersCompleted = 1 << 15,
 
-    All = (1 << 15) - 1,
+    All = (1 << 16) - 1,
 
+#pragma warning disable NEEG003
+#pragma warning disable CA1069
     AssemblyAll = Members,
     NamespaceAll = Members | StartChecks | FinishChecks | MembersCompleted,
     VariableAll = Attributes | Type | ConstantValue,
-    FunctionAll = Attributes | Parameters | Type | StartChecks | FinishChecks,
+    FunctionAll = Attributes | GenericParameters | Parameters | Type | StartChecks | FinishChecks,
     ParameterAll = Attributes | Type | ConstantValue,
+    TypeParameterAll = Attributes,
+    ConstantParameterAll = Attributes | Type,
     TypeAliasAll = Type,
     TypeAll =
         Attributes | EnumUnderlyingType | Members | StartChecks | FinishChecks | MembersCompleted,
+#pragma warning restore CA1069
+#pragma warning restore NEEG003
 }

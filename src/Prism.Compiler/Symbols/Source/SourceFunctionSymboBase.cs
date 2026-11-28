@@ -6,7 +6,6 @@ using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler.Binding;
 using Prism.Diagnostics;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -16,11 +15,12 @@ using ZLinq;
 namespace Prism.Compiler.Symbols.Source;
 
 internal closed class SourceFunctionSymbolBase
-    : SourceSymbol,
+    : SourceSyntaxSymbol,
         IBoundFunctionSymbolData,
         IAttributeHolderSymbolData,
         IVisibilityGuardedSymbolData,
-        ICompletableSymbolData
+        ICompletableSymbolData,
+        IGenericSymbolData
 {
     private SymbolCompletionState _completionState;
     private readonly Lock _functionChecksLock = new();
@@ -32,7 +32,7 @@ internal closed class SourceFunctionSymbolBase
         MemberContainerSymbol containingSymbol,
         DeclarationSyntax syntax
     )
-        : base(compilation)
+        : base(compilation, syntax)
     {
         ContainingMemberContainer = containingSymbol;
         _modifiers = DeclarationModifiers.MakeModifiers(containingSymbol, syntax.Modifiers);
@@ -53,26 +53,10 @@ internal closed class SourceFunctionSymbolBase
 
     public sealed override MemberContainerSymbol ContainingMemberContainer { get; }
 
-    protected abstract DeclarationSyntax AbstractSyntax { get; }
+    protected new DeclarationSyntax Syntax => Unsafe.As<DeclarationSyntax>(base.Syntax);
 
     public DeclaredVisibility DeclaredVisibility =>
         DeclaredVisibility.FromDeclarationModifiers(_modifiers);
-
-    public sealed override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
-    {
-        get
-        {
-            if (!field.IsDefault)
-                return field;
-
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                [new SyntaxReference(AbstractSyntax)],
-                default
-            );
-            return field;
-        }
-    }
 
     public abstract bool IsDefaultDefined { get; }
 
@@ -193,6 +177,37 @@ internal closed class SourceFunctionSymbolBase
         return ImmutableCollectionsMarshal.AsImmutableArray(parameters);
     }
 
+    public ImmutableArray<GenericParameterSymbol> GenericParameters
+    {
+        get
+        {
+            return LazySymbols.LazyCompute(
+                ref field,
+                this,
+                static (@this, context) => @this.ComputeGenericParameters(context),
+                static (@this, context) =>
+                {
+                    @this.AddDeclarationDiagnostics(context);
+                }
+            );
+        }
+    }
+
+    protected virtual ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(
+        BindingContext context
+    )
+    {
+        return [];
+    }
+
+    public ImmutableArray<GenericArgument> GenericArguments
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return [.. @this.GenericParameters.Select(p => (GenericArgument)p)];
+            }); }
+    }
+
     public ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
@@ -213,9 +228,9 @@ internal closed class SourceFunctionSymbolBase
     {
         var compilation = DeclaringCompilation;
         Debug.Assert(compilation is not null);
-        var semanticModel = compilation.GetSemanticModel(AbstractSyntax.SyntaxTree);
-        var binder = semanticModel.GetBinder(AbstractSyntax);
-        return binder.BindAttributes(AbstractSyntax.Attributes, context);
+        var semanticModel = compilation.GetSemanticModel(Syntax.SyntaxTree);
+        var binder = semanticModel.GetBinder(Syntax);
+        return binder.BindAttributes(Syntax.Attributes, context);
     }
 
     public void ForceComplete(
@@ -246,6 +261,14 @@ internal closed class SourceFunctionSymbolBase
                     }
 
                     _completionState.MarkPartComplete(CompletionPart.Parameters);
+                    break;
+                case CompletionPart.GenericParameters:
+                    foreach (var genericParameter in GenericParameters)
+                    {
+                        genericParameter.ForceComplete(location, null, cancellationToken);
+                    }
+
+                    _completionState.MarkPartComplete(CompletionPart.GenericParameters);
                     break;
                 case CompletionPart.StartChecks or CompletionPart.FinishChecks:
                     LazyFunctionChecks();

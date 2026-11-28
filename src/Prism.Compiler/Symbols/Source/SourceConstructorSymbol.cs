@@ -5,11 +5,8 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Prism.Compiler.Binding;
-using Prism.Compiler.Semantic;
-using Prism.Diagnostics;
-using Prism.Metadata;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 
@@ -21,7 +18,8 @@ internal sealed class SourceConstructorSymbol(
     ConstructorDeclarationSyntax syntax
 ) : SourceFunctionSymbolBase(compilation, containingSymbol, syntax)
 {
-    public ConstructorDeclarationSyntax Syntax { get; } = syntax;
+    public new ConstructorDeclarationSyntax Syntax =>
+        Unsafe.As<ConstructorDeclarationSyntax>(base.Syntax);
 
     public override string Name => CommonNames.Ctor;
 
@@ -41,23 +39,7 @@ internal sealed class SourceConstructorSymbol(
 
     public override TypeSymbol ContainingType { get; } = containingSymbol;
 
-    public override ImmutableArray<Location> Locations
-    {
-        get
-        {
-            if (!field.IsDefault)
-                return field;
-
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                [Syntax.Keyword.Location],
-                default
-            );
-            return field;
-        }
-    }
-
-    protected override DeclarationSyntax AbstractSyntax => Syntax;
+    protected override Location NameLocation => Syntax.Keyword.Location;
 
     public override bool IsDefaultDefined => Syntax.DefaultKeyword is not null;
 

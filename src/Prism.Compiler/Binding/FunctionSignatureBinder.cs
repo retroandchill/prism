@@ -1,10 +1,7 @@
 ﻿using System.Collections.Immutable;
 using Prism.BoundTree;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
-using ZLinq;
 
 namespace Prism.Compiler.Binding;
 
@@ -42,17 +39,45 @@ internal sealed class FunctionSignatureBinder(
         BindingContext context
     )
     {
-        if (!options.HasFlag(LookupOptions.Value))
-            return LookupResult.NotFound();
+        ImmutableArray<Symbol>.Builder? builder = null;
+        foreach (var genericParam in symbol.GenericParameters)
+        {
+            switch (genericParam)
+            {
+                case ConstantParameterSymbol constParam:
+                    if (options.HasFlag(LookupOptions.Value))
+                    {
+                        AddIfValid(constParam);
+                    }
+                    break;
+                case TypeParameterSymbol typeParam:
+                    if (options.HasFlag(LookupOptions.Type))
+                    {
+                        AddIfValid(typeParam);
+                    }
+                    break;
+            }
+        }
 
-        var validParameters = symbol
-            .Parameters.AsValueEnumerable()
-            .Where(p => p.Name == name)
-            .ToImmutableArray();
-        return MakeLookupResult(
-            ImmutableArray<Symbol>.CastUp(validParameters),
-            LookupOptions.Value
-        );
+        // ReSharper disable once InvertIf
+        if (options.HasFlag(LookupOptions.Value))
+        {
+            foreach (var param in symbol.Parameters)
+            {
+                AddIfValid(param);
+            }
+        }
+
+        return MakeLookupResult(builder?.DrainToImmutable() ?? [], options);
+
+        void AddIfValid(Symbol sym)
+        {
+            if (sym.Name != name)
+                return;
+
+            builder ??= ImmutableArray.CreateBuilder<Symbol>();
+            builder.Add(sym);
+        }
     }
 
     public override LabelSymbol? LookupLoopLabel(string name, BindingContext context) => null;

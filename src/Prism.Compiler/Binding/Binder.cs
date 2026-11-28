@@ -1199,6 +1199,11 @@ internal abstract class Binder : IOverloadResolutionHost
                     o.ContainingType.RequireNonNull(),
                     o.Value
                 ),
+                ConstantParameterSymbol c => new BoundUnresolvedGenericConstant(
+                    Compilation,
+                    syntax,
+                    c
+                ),
                 _ => throw new InvalidOperationException(
                     "We must have added a symbol type that can hold a value that we haven't accounted for yet."
                 ),

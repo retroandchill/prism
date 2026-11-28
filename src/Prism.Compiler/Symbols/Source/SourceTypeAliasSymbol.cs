@@ -11,12 +11,11 @@ using Prism.Utils;
 namespace Prism.Compiler.Symbols.Source;
 
 internal sealed class SourceTypeAliasSymbol
-    : SourceSymbol,
+    : SourceSyntaxSymbol,
         IMemberContainerSymbolData,
         ITypeAliasSymbolData,
         ICompletableSymbolData
 {
-    private readonly TypeAliasDeclarationSyntax _syntax;
     private SymbolCompletionState _completionState;
 
     public SourceTypeAliasSymbol(
@@ -24,12 +23,14 @@ internal sealed class SourceTypeAliasSymbol
         MemberContainerSymbol container,
         TypeAliasDeclarationSyntax syntax
     )
-        : base(compilation)
+        : base(compilation, syntax)
     {
-        _syntax = syntax;
         ContainingMemberContainer = container;
         PublicSymbol = new TypeAliasSymbol(this);
     }
+
+    private new TypeAliasDeclarationSyntax Syntax =>
+        Unsafe.As<TypeAliasDeclarationSyntax>(base.Syntax);
 
     public new TypeAliasSymbol PublicSymbol
     {
@@ -40,30 +41,12 @@ internal sealed class SourceTypeAliasSymbol
     MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
     TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
 
-    public override string Name => _syntax.Identifier.IdentifierName;
+    public override string Name => Syntax.Identifier.IdentifierName;
     public override Symbol ContainingSymbol => ContainingMemberContainer;
 
     public override MemberContainerSymbol ContainingMemberContainer { get; }
 
-    public override ImmutableArray<Location> Locations
-    {
-        get
-        {
-            return LazyComputation.LazyCompute(ref field, _syntax, static s =>
-                [s.Identifier.Location]
-            );
-        }
-    }
-
-    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
-    {
-        get
-        {
-            return LazyComputation.LazyCompute(ref field, _syntax, static s =>
-                [new SyntaxReference(s)]
-            );
-        }
-    }
+    protected override Location NameLocation => Syntax.Identifier.Location;
 
     public TypeSymbol AliasedType
     {
@@ -75,15 +58,15 @@ internal sealed class SourceTypeAliasSymbol
                 static (@this, context) =>
                 {
                     var factory = @this.DeclaringCompilation.GetBinderFactory(
-                        @this._syntax.SyntaxTree
+                        @this.Syntax.SyntaxTree
                     );
-                    var binder = factory.GetBinder(@this._syntax);
-                    if (@this._syntax.Type is not null)
-                        return binder.ResolveType(@this._syntax.Type, context);
+                    var binder = factory.GetBinder(@this.Syntax);
+                    if (@this.Syntax.Type is not null)
+                        return binder.ResolveType(@this.Syntax.Type, context);
 
                     context.ReportDiagnostic(
                         Diagnostic.TypeAliasMustSpecifyType(
-                            @this._syntax.Location,
+                            @this.Syntax.Location,
                             @this.PublicSymbol.ToDisplayString()
                         )
                     );

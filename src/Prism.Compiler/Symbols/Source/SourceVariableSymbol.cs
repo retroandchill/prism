@@ -18,13 +18,14 @@ using VariableSymbol = Prism.Semantic.Symbols.VariableSymbol;
 namespace Prism.Compiler.Symbols.Source;
 
 internal closed class SourceVariableSymbol
-    : SourceSymbol,
+    : SourceSyntaxSymbol,
         IBoundVariableSymbolData,
         IAttributeHolderSymbolData,
         ICompletableSymbolData
 {
     private SymbolCompletionState _completionState;
-    public VariableDeclarationSyntax Syntax { get; }
+    public new VariableDeclarationSyntax Syntax =>
+        Unsafe.As<VariableDeclarationSyntax>(base.Syntax);
 
     private ConstantValue? _constantValue;
     private bool _constantValueComputed;
@@ -32,9 +33,8 @@ internal closed class SourceVariableSymbol
     private ImmutableArray<AttributeData> _attributes;
 
     protected SourceVariableSymbol(Compilation compilation, VariableDeclarationSyntax syntax)
-        : base(compilation)
+        : base(compilation, syntax)
     {
-        Syntax = syntax;
         IsMutable = syntax
             .Modifiers.AsValueEnumerable()
             .Any(t => t.Kind == SyntaxKind.MutableKeyword);
@@ -54,21 +54,7 @@ internal closed class SourceVariableSymbol
 
     public abstract VariableKind Kind { get; }
 
-    public sealed override ImmutableArray<Location> Locations
-    {
-        get
-        {
-            if (!field.IsDefault)
-                return field;
-
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                [Syntax.Identifier.Location],
-                default
-            );
-            return field;
-        }
-    }
+    protected sealed override Location NameLocation => Syntax.Identifier.Location;
 
     public TypeSymbol Type
     {
@@ -105,22 +91,6 @@ internal closed class SourceVariableSymbol
     public bool IsMutable { get; }
 
     public bool HasInitializer => Syntax.Initializer is not null;
-
-    public sealed override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
-    {
-        get
-        {
-            if (!field.IsDefault)
-                return field;
-
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                [new SyntaxReference(Syntax)],
-                default
-            );
-            return field;
-        }
-    }
 
     public ConstantValue? ConstantValue
     {
