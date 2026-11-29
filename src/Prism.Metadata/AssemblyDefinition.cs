@@ -61,11 +61,7 @@ public sealed partial class AssemblyDefinition
                 return field;
 
             Debug.Assert(_metadataReader is not null);
-            Interlocked.CompareExchange(
-                ref field,
-                _metadataReader.GetNamespaceDef(NamespaceDefHandle.None),
-                null
-            );
+            Interlocked.CompareExchange(ref field, _metadataReader.GetNamespaceDef(NamespaceDefHandle.None), null);
             return field;
         }
         private set;
@@ -119,9 +115,7 @@ public sealed partial class AssemblyDefinition
             Debug.Assert(_metadataReader is not null);
             ImmutableInterlocked.InterlockedInitialize(
                 ref field,
-                ReadAll(_metadataReader.TypeDefinitionsCount, static (r, i) =>
-                    r.GetTypeDef(TypeDefHandle.FromRowId(i))
-                )
+                ReadAll(_metadataReader.TypeDefinitionsCount, static (r, i) => r.GetTypeDef(TypeDefHandle.FromRowId(i)))
             );
             return field;
         }
@@ -138,9 +132,7 @@ public sealed partial class AssemblyDefinition
             Debug.Assert(_metadataReader is not null);
             ImmutableInterlocked.InterlockedInitialize(
                 ref field,
-                ReadAll(_metadataReader.TypeReferenceCount, static (r, i) =>
-                    r.GetTypeRef(TypeRefHandle.FromRowId(i))
-                )
+                ReadAll(_metadataReader.TypeReferenceCount, static (r, i) => r.GetTypeRef(TypeRefHandle.FromRowId(i)))
             );
             return field;
         }
@@ -164,6 +156,28 @@ public sealed partial class AssemblyDefinition
             return field;
         }
         private set;
+    }
+
+    internal ImmutableArray<TypeParameterDefinition> TypeParameters
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this._metadataReader is not null);
+                return @this.ReadAll(@this._metadataReader.TypeParameterCount, static (r, i) =>
+                    r.GetTypeParameter(TypeParameterHandle.FromRowId(i))
+                );
+            }); }
+    }
+
+    internal ImmutableArray<ConstantParameterDefinition> ConstantParameters
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this._metadataReader is not null);
+                return @this.ReadAll(@this._metadataReader.ConstantParameterCount, static (r, i) =>
+                    r.GetConstantParameter(ConstantParameterHandle.FromRowId(i))
+                );
+            }); }
     }
 
     internal ImmutableArray<TypeSpecification> TypeSpecifications
@@ -195,9 +209,7 @@ public sealed partial class AssemblyDefinition
             Debug.Assert(_metadataReader is not null);
             ImmutableInterlocked.InterlockedInitialize(
                 ref field,
-                ReadAll(_metadataReader.VariableCount, static (r, i) =>
-                    r.GetVariable(VariableHandle.FromRowId(i))
-                )
+                ReadAll(_metadataReader.VariableCount, static (r, i) => r.GetVariable(VariableHandle.FromRowId(i)))
             );
             return field;
         }
@@ -214,9 +226,7 @@ public sealed partial class AssemblyDefinition
             Debug.Assert(_metadataReader is not null);
             ImmutableInterlocked.InterlockedInitialize(
                 ref field,
-                ReadAll(_metadataReader.FunctionCount, static (r, i) =>
-                    r.GetFunction(FunctionHandle.FromRowId(i))
-                )
+                ReadAll(_metadataReader.FunctionCount, static (r, i) => r.GetFunction(FunctionHandle.FromRowId(i)))
             );
             return field;
         }
@@ -233,9 +243,7 @@ public sealed partial class AssemblyDefinition
             Debug.Assert(_metadataReader is not null);
             ImmutableInterlocked.InterlockedInitialize(
                 ref field,
-                ReadAll(_metadataReader.ParameterCount, static (r, i) =>
-                    r.GetParameter(ParameterHandle.FromRowId(i))
-                )
+                ReadAll(_metadataReader.ParameterCount, static (r, i) => r.GetParameter(ParameterHandle.FromRowId(i)))
             );
             return field;
         }
@@ -331,10 +339,7 @@ public sealed partial class AssemblyDefinition
     public static AssemblyDefinition Load(IFileInfo filepath)
     {
         using var stream = filepath.OpenRead();
-        var layout = ArchiveSerializer.Deserialize<MetadataLayout>(
-            stream,
-            ArchiveSerializerOptions.LittleEndian
-        );
+        var layout = ArchiveSerializer.Deserialize<MetadataLayout>(stream, ArchiveSerializerOptions.LittleEndian);
         return new AssemblyDefinition(in layout);
     }
 

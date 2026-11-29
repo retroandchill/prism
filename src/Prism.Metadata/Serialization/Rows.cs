@@ -27,28 +27,20 @@ internal readonly partial record struct VersionData(int Major, int Minor, int Bu
 }
 
 [Archivable]
-internal readonly partial record struct AssemblyIdentityData(
-    StringHandle Name,
-    VersionData Version
-);
+internal readonly partial record struct AssemblyIdentityData(StringHandle Name, VersionData Version);
 
 [Archivable]
 internal readonly partial record struct AssemblyReferenceRow(AssemblyIdentityData Identity);
 
 [Archivable]
-internal readonly partial record struct NamespaceDefRow(
-    StringHandle Name,
-    NamespaceDefHandle Parent
-) : INestedContainerRow<NamespaceDefHandle>
+internal readonly partial record struct NamespaceDefRow(StringHandle Name, NamespaceDefHandle Parent)
+    : INestedContainerRow<NamespaceDefHandle>
 {
     NamespaceDefHandle INestedContainerRow<NamespaceDefHandle>.Container => Parent;
 }
 
 [Archivable]
-internal readonly partial record struct NamespaceRefRow(
-    StringHandle Name,
-    NamespaceOrAssemblyRefHandle Parent
-);
+internal readonly partial record struct NamespaceRefRow(StringHandle Name, NamespaceOrAssemblyRefHandle Parent);
 
 [Archivable]
 internal readonly partial record struct TypeDefinitionRow(
@@ -59,10 +51,7 @@ internal readonly partial record struct TypeDefinitionRow(
 ) : INestedContainerRow<MemberContainerDefHandle>;
 
 [Archivable]
-internal readonly partial record struct TypeReferenceRow(
-    StringHandle Name,
-    MemberContainerRefHandle Container
-);
+internal readonly partial record struct TypeReferenceRow(StringHandle Name, MemberContainerRefHandle Container);
 
 [Archivable]
 [ArchivableUnion(0, typeof(ArrayTypeRow))]
@@ -177,12 +166,10 @@ internal readonly partial struct ArraySizeData : IUnion, IEquatable<ArraySizeDat
 }
 
 [Archivable]
-internal sealed partial record ArrayTypeRow(TypeHandle ElementType, ArraySizeData Size)
-    : TypeSpecRow;
+internal sealed partial record ArrayTypeRow(TypeHandle ElementType, ArraySizeData Size) : TypeSpecRow;
 
 [Archivable]
-internal sealed partial record ReferenceTypeRow(TypeHandle ElementType, bool IsMutable)
-    : TypeSpecRow;
+internal sealed partial record ReferenceTypeRow(TypeHandle ElementType, bool IsMutable) : TypeSpecRow;
 
 [Archivable]
 internal sealed partial record NullableTypeRow(TypeHandle ElementType) : TypeSpecRow;
@@ -191,8 +178,7 @@ internal sealed partial record NullableTypeRow(TypeHandle ElementType) : TypeSpe
 internal readonly partial record struct TypeParameterRow(
     StringHandle Name,
     GenericContainerDefHandle Container,
-    int Ordinal,
-    TypeHandle DefaultType
+    int Ordinal
 ) : INestedContainerRow<GenericContainerDefHandle>;
 
 [Archivable]
@@ -238,8 +224,7 @@ internal readonly partial record struct ParameterRow(
     ParameterDefaultHandle DefaultValue
 ) : INestedContainerRow<FunctionOrAttributeHandle>
 {
-    FunctionOrAttributeHandle INestedContainerRow<FunctionOrAttributeHandle>.Container =>
-        FunctionOrAttribute;
+    FunctionOrAttributeHandle INestedContainerRow<FunctionOrAttributeHandle>.Container => FunctionOrAttribute;
 }
 
 [Archivable]
@@ -253,20 +238,15 @@ internal readonly partial record struct CustomAttributeRow(
 }
 
 [Archivable]
-internal readonly partial record struct EnumOrdinalRow(
-    TypeDefHandle Parent,
-    StringHandle Name,
-    ulong Bits
-) : INestedContainerRow<TypeDefHandle>
+internal readonly partial record struct EnumOrdinalRow(TypeDefHandle Parent, StringHandle Name, ulong Bits)
+    : INestedContainerRow<TypeDefHandle>
 {
     TypeDefHandle INestedContainerRow<TypeDefHandle>.Container => Parent;
 }
 
 [Archivable]
-internal readonly partial record struct VariableReferenceRow(
-    StringHandle Name,
-    MemberContainerRefHandle Container
-) : INestedContainerRow<MemberContainerRefHandle>;
+internal readonly partial record struct VariableReferenceRow(StringHandle Name, MemberContainerRefHandle Container)
+    : INestedContainerRow<MemberContainerRefHandle>;
 
 [Archivable]
 internal readonly partial record struct FunctionReferenceRow(

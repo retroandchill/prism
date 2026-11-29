@@ -24,11 +24,12 @@ public readonly union FunctionDescriptorBuilder(FunctionDefinitionBuilder, Funct
     }
 }
 
-public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilder
+public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilder, IGenericContainerDefinitionBuilder
 {
     private readonly AssemblyDefinitionBuilder _assembly;
     private readonly List<ParameterDefinitionBuilder> _parameters = [];
     private readonly List<CustomAttributeDefinitionBuilder> _customAttributes = [];
+    private readonly List<GenericParameterDefinitionBuilder> _genericParameters = [];
 
     internal FunctionDefinitionBuilder(
         FunctionHandle handle,
@@ -89,14 +90,29 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
 
     public ReadOnlyCollection<ParameterDefinitionBuilder> Parameters => _parameters.AsReadOnly();
 
-    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes =>
-        _customAttributes.AsReadOnly();
+    public ReadOnlyCollection<GenericParameterDefinitionBuilder> GenericParameters => _genericParameters.AsReadOnly();
+
+    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
     public ParameterDefinitionBuilder AddParameter(string name, TypeDescriptorBuilder type)
     {
         var parameter = _assembly.AddParameter(name, type, this);
         _parameters.Add(parameter);
         return parameter;
+    }
+
+    public TypeParameterDefinitionBuilder AddTypeParameter(string name)
+    {
+        var param = _assembly.AddTypeParameter(name, _genericParameters.Count, this);
+        _genericParameters.Add(param);
+        return param;
+    }
+
+    public ConstantParameterDefinitionBuilder AddConstantParameter(string name, TypeDescriptorBuilder type)
+    {
+        var param = _assembly.AddConstantParameter(name, type, _genericParameters.Count, this);
+        _genericParameters.Add(param);
+        return param;
     }
 
     public CustomAttributeDefinitionBuilder AddCustomAttribute(TypeDescriptorBuilder type)

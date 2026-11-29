@@ -28,6 +28,6 @@ public sealed class TypeParameterDefinitionBuilder : GenericParameterDefinitionB
 
     public TypeParameterDefinition ToDefinition(IReferenceHandler handler)
     {
-        throw new NotImplementedException();
+        return TypeParameterDefinition.Mapper.Map(this, handler);
     }
 }

@@ -13,10 +13,11 @@ public readonly union GenericParameterSymbol(TypeParameterSymbol, ConstantParame
 {
     public Symbol WrappedSymbol => Unsafe.As<Symbol>(Value);
 
-    internal IGenericParameterSymbolData Data =>
-        Unsafe.As<IGenericParameterSymbolData>(WrappedSymbol.Data);
+    internal IGenericParameterSymbolData Data => Unsafe.As<IGenericParameterSymbolData>(WrappedSymbol.Data);
 
     public int Ordinal => Data.Ordinal;
+
+    public FunctionSymbol? ContainingFunction => Data.ContainingFunction;
 
     public GenericParameterSymbol OriginalDefinition => Data.OriginalDefinition;
 

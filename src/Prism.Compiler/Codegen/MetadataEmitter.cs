@@ -8,14 +8,13 @@ using System.Diagnostics.CodeAnalysis;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler.Mappers;
+using Prism.Configuration;
 using Prism.Constants;
 using Prism.Metadata;
-using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
 using Prism.Semantic.Symbols;
 using Prism.Utils;
-using TargetInfo = Prism.Configuration.TargetInfo;
 
 namespace Prism.Compiler.Codegen;
 
@@ -31,6 +30,9 @@ internal sealed class MetadataEmitter
     private readonly Dictionary<TypeSymbol, TypeReference> _typeRefs = [];
     private readonly Dictionary<TypeSymbol, TypeSpecBuilder> _typeSpecs = [];
     private readonly Dictionary<TypeAliasSymbol, TypeAliasBuilder> _typeAliases = [];
+
+    private readonly Dictionary<TypeParameterSymbol, TypeParameterDefinitionBuilder> _typeParams = [];
+    private readonly Dictionary<ConstantParameterSymbol, ConstantParameterDefinitionBuilder> _constantParams = [];
 
     private readonly Dictionary<VariableSymbol, VariableDefinitionBuilder> _variables = [];
 
@@ -148,11 +150,7 @@ internal sealed class MetadataEmitter
         return trackedSymbols;
     }
 
-    private static void AddSymbol(
-        Symbol symbol,
-        in TrackedSymbols symbols,
-        CancellationToken cancellationToken
-    )
+    private static void AddSymbol(Symbol symbol, in TrackedSymbols symbols, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -332,11 +330,10 @@ internal sealed class MetadataEmitter
                 GetOrAddType(reference.ReferencedType).Value,
                 reference.IsMutable
             ),
-            NullableTypeSymbol nullable => _builder.AddNullableType(
-                GetOrAddType(nullable.ElementType).Value
+            NullableTypeSymbol nullable => _builder.AddNullableType(GetOrAddType(nullable.ElementType).Value),
+            NamedTypeSymbol or TypeAliasSymbol or TypeParameterSymbol => throw new InvalidOperationException(
+                "This should already have been handled above"
             ),
-            NamedTypeSymbol or TypeAliasSymbol or TypeParameterSymbol =>
-                throw new InvalidOperationException("This should already have been handled above"),
         };
         _typeSpecs.Add(symbol, typeSpec);
         return typeSpec;
@@ -344,10 +341,65 @@ internal sealed class MetadataEmitter
 
     private TypeAliasBuilder GetOrAddTypeAlias(TypeAliasSymbol typeAlias)
     {
+        if (_typeAliases.TryGetValue(typeAlias, out var value))
+            return value;
+
         var container = GetContainerDef(typeAlias);
-        var typeAliasBuilder = _builder.AddTypeAlias(typeAlias.Name, container);
+        var typeAliasBuilder = container.AddTypeAlias(typeAlias.Name);
         _typeAliases.Add(typeAlias, typeAliasBuilder);
         return typeAliasBuilder;
+    }
+
+    private GenericParameterDefinitionBuilder GetOrAddGenericParameter(GenericParameterSymbol symbol)
+    {
+        return symbol switch
+        {
+            TypeParameterSymbol type => GetOrAddTypeParameter(type),
+            ConstantParameterSymbol constant => GetOrAddConstantParameter(constant),
+        };
+    }
+
+    private TypeParameterDefinitionBuilder GetOrAddTypeParameter(TypeParameterSymbol symbol)
+    {
+        return _typeParams.GetOrAdd(
+            symbol,
+            static (symbol, @this) =>
+            {
+                var container = @this.GetGenericContainerDef(symbol);
+                return container.AddTypeParameter(symbol.Name);
+            },
+            this
+        );
+    }
+
+    private ConstantParameterDefinitionBuilder GetOrAddConstantParameter(ConstantParameterSymbol symbol)
+    {
+        return _constantParams.GetOrAdd(
+            symbol,
+            static (symbol, @this) =>
+            {
+                var container = @this.GetGenericContainerDef(symbol);
+                var type = @this.GetOrAddType(symbol.Type).Value;
+                return container.AddConstantParameter(symbol.Name, type);
+            },
+            this
+        );
+    }
+
+    private GenericContainerDefinitionBuilder GetGenericContainerDef(GenericParameterSymbol symbol)
+    {
+        if (symbol.ContainingFunction is { } func)
+        {
+            return GetOrAddFunction(func) switch
+            {
+                FunctionDefinitionBuilder def => def,
+                FunctionReferenceBuilder => throw new InvalidOperationException(
+                    $"Could not find container for generic parameter {symbol}"
+                ),
+            };
+        }
+
+        throw new InvalidOperationException($"Could not find container for generic parameter {symbol}");
     }
 
     private MemberContainerReference GetContainerRef(Symbol symbol)
@@ -426,10 +478,7 @@ internal sealed class MetadataEmitter
             {
                 var container = @this.GetContainerRef(symbol);
                 var functionRef = @this._builder.AddFunctionReference(symbol.Name, container);
-                functionRef.Parameters =
-                [
-                    .. symbol.ParameterTypes.Select(t => @this.GetOrAddType(t).Value),
-                ];
+                functionRef.Parameters = [.. symbol.ParameterTypes.Select(t => @this.GetOrAddType(t).Value)];
                 return functionRef;
             },
             this
@@ -505,9 +554,7 @@ internal sealed class MetadataEmitter
                 null => default,
                 ulong resolved => resolved,
                 BoundExpression expr => mapper.Map(expr),
-                IUnevaluatedExpression => throw new InvalidOperationException(
-                    "Unknown unevaluated expression"
-                ),
+                IUnevaluatedExpression => throw new InvalidOperationException("Unknown unevaluated expression"),
             };
         }
 

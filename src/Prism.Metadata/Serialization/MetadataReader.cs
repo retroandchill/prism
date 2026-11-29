@@ -18,39 +18,26 @@ using VariableDefinition = Prism.Metadata.Symbols.VariableDefinition;
 namespace Prism.Metadata.Serialization;
 
 using AssemblyRefReader = TableRowReader<AssemblyReferenceRow, AssemblyReference>;
-using CustomAttributeMap = FrozenDictionary<
-    AttributeHolderHandle,
-    ImmutableArray<CustomAttributeHandle>
->;
+using ConstantParameterReader = TableRowReader<ConstantParameterRow, ConstantParameterDefinition>;
+using CustomAttributeMap = FrozenDictionary<AttributeHolderHandle, ImmutableArray<CustomAttributeHandle>>;
 using CustomAttributeReader = TableRowReader<CustomAttributeRow, CustomAttributeDefinition>;
 using EnumOrdinalMap = FrozenDictionary<TypeDefHandle, ImmutableArray<EnumOrdinalHandle>>;
 using EnumOrdinalReader = TableRowReader<EnumOrdinalRow, EnumOrdinalDefinition>;
-using FunctionContainerMap = FrozenDictionary<
-    MemberContainerDefHandle,
-    ImmutableArray<FunctionHandle>
->;
+using FunctionContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<FunctionHandle>>;
 using FunctionReader = TableRowReader<FunctionRow, FunctionDefinition>;
 using FunctionRefReader = TableRowReader<FunctionReferenceRow, FunctionReference>;
 using NamespaceDefReader = TableRowReader<NamespaceDefRow, NamespaceDefinition>;
 using NamespaceParentMap = FrozenDictionary<NamespaceDefHandle, ImmutableArray<NamespaceDefHandle>>;
 using NamespaceRefReader = TableRowReader<NamespaceRefRow, NamespaceReference>;
-using ParameterContainerMap = FrozenDictionary<
-    FunctionOrAttributeHandle,
-    ImmutableArray<ParameterHandle>
->;
+using ParameterContainerMap = FrozenDictionary<FunctionOrAttributeHandle, ImmutableArray<ParameterHandle>>;
 using ParameterReader = TableRowReader<ParameterRow, ParameterDefinition>;
-using TypeAliasContainerMap = FrozenDictionary<
-    MemberContainerDefHandle,
-    ImmutableArray<TypeAliasHandle>
->;
+using TypeAliasContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<TypeAliasHandle>>;
 using TypeAliasReader = TableRowReader<TypeAliasRow, TypeAlias>;
 using TypeContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<TypeDefHandle>>;
 using TypeDefReader = TableRowReader<TypeDefinitionRow, TypeDefinition>;
+using TypeParameterReader = TableRowReader<TypeParameterRow, TypeParameterDefinition>;
 using TypeRefReader = TableRowReader<TypeReferenceRow, TypeReference>;
-using VariableContainerMap = FrozenDictionary<
-    MemberContainerDefHandle,
-    ImmutableArray<VariableHandle>
->;
+using VariableContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<VariableHandle>>;
 using VariableReader = TableRowReader<VariableRow, VariableDefinition>;
 using VariableRefReader = TableRowReader<VariableReferenceRow, VariableReference>;
 
@@ -65,6 +52,8 @@ internal sealed class MetadataReader
     private readonly TypeDefReader _typeDefs;
     private readonly TypeRefReader _typeRefs;
     private readonly TypeSpecHeapReader _typeSpecs;
+    private readonly TypeParameterReader _typeParameters;
+    private readonly ConstantParameterReader _constantParameters;
     private readonly TypeAliasReader _typeAliases;
     private readonly VariableReader _variables;
     private readonly FunctionReader _functions;
@@ -95,16 +84,15 @@ internal sealed class MetadataReader
             CreateMemberMap<TypeDefinitionRow, MemberContainerDefHandle, TypeDefHandle>
         );
 
-        _typeSpecs = new TypeSpecHeapReader(
-            layout.TypeSpecHeap.Memory,
-            layout.TypeSpecHeap.Count,
-            this
-        );
+        _typeSpecs = new TypeSpecHeapReader(layout.TypeSpecHeap.Memory, layout.TypeSpecHeap.Count, this);
 
         _typeAliases = new TypeAliasReader(layout.TypeAliases, CreateTypeAlias);
         _typeAliasesByParent = _typeAliases.RegisterAdditionalWork(
             CreateMemberMap<TypeAliasRow, MemberContainerDefHandle, TypeAliasHandle>
         );
+
+        _typeParameters = new TypeParameterReader(layout.TypeParameters, CreateTypeParameter);
+        _constantParameters = new ConstantParameterReader(layout.ConstantParameters, CreateConstantParameter);
 
         _variables = new VariableReader(layout.Variables, CreateVariable);
         _variablesByParent = _variables.RegisterAdditionalWork(
@@ -124,10 +112,7 @@ internal sealed class MetadataReader
             CreateMemberMap<EnumOrdinalRow, TypeDefHandle, EnumOrdinalHandle>
         );
 
-        _customAttributes = new CustomAttributeReader(
-            layout.CustomAttributes,
-            CreateCustomAttribute
-        );
+        _customAttributes = new CustomAttributeReader(layout.CustomAttributes, CreateCustomAttribute);
         _customAttributesByMember = _customAttributes.RegisterAdditionalWork(
             CreateMemberMap<CustomAttributeRow, AttributeHolderHandle, CustomAttributeHandle>
         );
@@ -165,10 +150,7 @@ internal sealed class MetadataReader
 
     private AssemblyReference CreateAssemblyRef(int rowId, in AssemblyReferenceRow row)
     {
-        return new AssemblyReference(
-            AssemblyRefHandle.FromRowId(rowId),
-            MapAssemblyIdentity(row.Identity)
-        );
+        return new AssemblyReference(AssemblyRefHandle.FromRowId(rowId), MapAssemblyIdentity(row.Identity));
     }
 
     public AssemblyIdentity MapAssemblyIdentity(AssemblyIdentityData data)
@@ -178,9 +160,7 @@ internal sealed class MetadataReader
         return new AssemblyIdentity(assemblyName, version);
     }
 
-    public NamespaceOrAssemblyReference GetNamespaceOrAssemblyReference(
-        NamespaceOrAssemblyRefHandle handle
-    )
+    public NamespaceOrAssemblyReference GetNamespaceOrAssemblyReference(NamespaceOrAssemblyRefHandle handle)
     {
         return handle switch
         {
@@ -220,12 +200,7 @@ internal sealed class MetadataReader
 
         Interlocked.CompareExchange(
             ref _globalNamespace,
-            new NamespaceDefinition(
-                NamespaceDefHandle.None,
-                CommonNames.Global,
-                NamespaceDefHandle.None,
-                this
-            ),
+            new NamespaceDefinition(NamespaceDefHandle.None, CommonNames.Global, NamespaceDefHandle.None, this),
             null
         );
 
@@ -250,12 +225,7 @@ internal sealed class MetadataReader
 
     private NamespaceReference CreateNamespaceRef(int rowId, in NamespaceRefRow row)
     {
-        return new NamespaceReference(
-            NamespaceRefHandle.FromRowId(rowId),
-            GetString(row.Name),
-            row.Parent,
-            this
-        );
+        return new NamespaceReference(NamespaceRefHandle.FromRowId(rowId), GetString(row.Name), row.Parent, this);
     }
 
     public int TypeDefinitionsCount => _typeDefs.Count;
@@ -290,12 +260,7 @@ internal sealed class MetadataReader
 
     private TypeReference CreateTypeRef(int rowId, in TypeReferenceRow row)
     {
-        return new TypeReference(
-            TypeRefHandle.FromRowId(rowId),
-            GetString(row.Name),
-            row.Container,
-            this
-        );
+        return new TypeReference(TypeRefHandle.FromRowId(rowId), GetString(row.Name), row.Container, this);
     }
 
     public int TypeSpecificationCount => _typeSpecs.Count;
@@ -325,14 +290,41 @@ internal sealed class MetadataReader
     private readonly RegisteredLazy<TypeAliasContainerMap> _typeAliasesByParent;
     public TypeAliasContainerMap TypeAliasesByParent => _typeAliasesByParent.Value;
 
-    public TypeParameterDefinition GetTypeParam(TypeParameterHandle handle)
+    public int TypeParameterCount => _typeParameters.Count;
+
+    public TypeParameterDefinition GetTypeParameter(TypeParameterHandle handle)
     {
-        throw new NotImplementedException();
+        return _typeParameters.GetRow(handle.Id);
     }
 
-    public ConstantParameterDefinition GetConstantParam(ConstantParameterHandle handle)
+    private TypeParameterDefinition CreateTypeParameter(int rowId, in TypeParameterRow row)
     {
-        throw new NotImplementedException();
+        return new TypeParameterDefinition(
+            TypeParameterHandle.FromRowId(rowId),
+            GetString(row.Name),
+            row.Ordinal,
+            row.Container,
+            this
+        );
+    }
+
+    public int ConstantParameterCount => _constantParameters.Count;
+
+    public ConstantParameterDefinition GetConstantParameter(ConstantParameterHandle handle)
+    {
+        return _constantParameters.GetRow(handle.Id);
+    }
+
+    private ConstantParameterDefinition CreateConstantParameter(int rowId, in ConstantParameterRow row)
+    {
+        return new ConstantParameterDefinition(
+            ConstantParameterHandle.FromRowId(rowId),
+            GetString(row.Name),
+            row.Type,
+            row.Ordinal,
+            row.Container,
+            this
+        );
     }
 
     public TypeDescriptor GetTypeDescriptor(TypeHandle handle)
@@ -343,7 +335,7 @@ internal sealed class MetadataReader
             TypeRefHandle @ref => GetTypeRef(@ref),
             TypeSpecHandle spec => GetTypeSpec(spec),
             TypeAliasHandle alias => GetTypeAlias(alias),
-            TypeParameterHandle param => GetTypeParam(param),
+            TypeParameterHandle param => GetTypeParameter(param),
         };
     }
 
@@ -449,8 +441,8 @@ internal sealed class MetadataReader
         return handle switch
         {
             TypeDefHandle type => GetTypeDef(type),
-            TypeParameterHandle typeParam => GetTypeParam(typeParam),
-            ConstantParameterHandle constantParam => GetConstantParam(constantParam),
+            TypeParameterHandle typeParam => GetTypeParameter(typeParam),
+            ConstantParameterHandle constantParam => GetConstantParameter(constantParam),
             VariableHandle variable => GetVariable(variable),
             FunctionHandle function => GetFunction(function),
             ParameterHandle param => GetParameter(param),
@@ -482,12 +474,7 @@ internal sealed class MetadataReader
 
     private VariableReference CreateVariableRef(int rowId, in VariableReferenceRow row)
     {
-        return new VariableReference(
-            VariableRefHandle.FromRowId(rowId),
-            GetString(row.Name),
-            row.Container,
-            this
-        );
+        return new VariableReference(VariableRefHandle.FromRowId(rowId), GetString(row.Name), row.Container, this);
     }
 
     public VariableDescriptor GetVariableDescriptor(VariableDescriptorHandle handle)
@@ -526,10 +513,7 @@ internal sealed class MetadataReader
         };
     }
 
-    internal FrozenDictionary<
-        VariableHandle,
-        LooseExpressionHandle
-    > VariableInitializerMapping { get; }
+    internal FrozenDictionary<VariableHandle, LooseExpressionHandle> VariableInitializerMapping { get; }
 
     public MetadataExpression GetLooseExpression(LooseExpressionHandle handle)
     {
@@ -553,20 +537,16 @@ internal sealed class MetadataReader
         );
     }
 
-    private static FrozenDictionary<THandle, ImmutableArray<THandle>> CreateMemberMap<T, THandle>(
-        ReadOnlySpan<T> rows
-    )
+    private static FrozenDictionary<THandle, ImmutableArray<THandle>> CreateMemberMap<T, THandle>(ReadOnlySpan<T> rows)
         where T : unmanaged, INestedContainerRow<THandle>
         where THandle : unmanaged, ITableRowHandle<THandle>
     {
         return CreateMemberMap<T, THandle, THandle>(rows);
     }
 
-    private static FrozenDictionary<TContainer, ImmutableArray<THandle>> CreateMemberMap<
-        T,
-        TContainer,
-        THandle
-    >(ReadOnlySpan<T> rows)
+    private static FrozenDictionary<TContainer, ImmutableArray<THandle>> CreateMemberMap<T, TContainer, THandle>(
+        ReadOnlySpan<T> rows
+    )
         where T : unmanaged, INestedContainerRow<TContainer>
         where THandle : unmanaged, ITableRowHandle<THandle>
         where TContainer : unmanaged

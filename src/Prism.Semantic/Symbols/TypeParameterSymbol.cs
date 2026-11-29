@@ -13,6 +13,8 @@ public sealed class TypeParameterSymbol : TypeSymbol
 
     internal new ITypeParameterSymbolData Data => Unsafe.As<ITypeParameterSymbolData>(base.Data);
 
+    public FunctionSymbol? ContainingFunction => Data.ContainingFunction;
+
     public int Ordinal => Data.Ordinal;
 
     public new TypeParameterSymbol OriginalDefinition => Data.OriginalDefinition;
@@ -33,8 +35,7 @@ public sealed class TypeParameterSymbol : TypeSymbol
             return false;
 
         // We should confirm that both come from the same original definition and then compare the containing symbols
-        return ContainingSymbol.RequireNonNull().Equals(other.ContainingSymbol, kind)
-            && Ordinal == other.Ordinal;
+        return ContainingSymbol.RequireNonNull().Equals(other.ContainingSymbol, kind) && Ordinal == other.Ordinal;
     }
 
     protected override int GetHashCodeCore(SymbolCompareKind kind)

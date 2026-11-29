@@ -11,5 +11,7 @@ internal interface IGenericParameterSymbolData : ISymbolData
 
     int Ordinal { get; }
 
+    FunctionSymbol? ContainingFunction { get; }
+
     new GenericParameterSymbol OriginalDefinition => PublicSymbol;
 }

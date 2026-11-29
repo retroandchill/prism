@@ -4,14 +4,24 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 
 namespace Prism.Metadata.Builders;
 
-public readonly union GenericContainerDefinitionBuilder(
-    TypeDefinitionBuilder,
-    TypeAliasBuilder,
-    FunctionDefinitionBuilder
-);
+public readonly union GenericContainerDefinitionBuilder(FunctionDefinitionBuilder)
+{
+    private IGenericContainerDefinitionBuilder Underlying => Unsafe.As<IGenericContainerDefinitionBuilder>(this);
+
+    public TypeParameterDefinitionBuilder AddTypeParameter(string name)
+    {
+        return Underlying.AddTypeParameter(name);
+    }
+
+    public ConstantParameterDefinitionBuilder AddConstantParameter(string name, TypeDescriptorBuilder type)
+    {
+        return Underlying.AddConstantParameter(name, type);
+    }
+}
 
 public closed class GenericParameterDefinitionBuilder : IAttributeHolderDefinitionBuilder
 {
@@ -41,8 +51,7 @@ public closed class GenericParameterDefinitionBuilder : IAttributeHolderDefiniti
 
     protected abstract GenericParameterHandle GetHandle();
 
-    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes =>
-        _customAttributes.AsReadOnly();
+    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
     public CustomAttributeDefinitionBuilder AddCustomAttribute(TypeDescriptorBuilder type)
     {

@@ -15,8 +15,9 @@ public sealed class ConstantParameterSymbol : ValueSymbol
     internal ConstantParameterSymbol(IConstantParameterSymbolData data)
         : base(data) { }
 
-    internal new IConstantParameterSymbolData Data =>
-        Unsafe.As<IConstantParameterSymbolData>(base.Data);
+    internal new IConstantParameterSymbolData Data => Unsafe.As<IConstantParameterSymbolData>(base.Data);
+
+    public FunctionSymbol? ContainingFunction => Data.ContainingFunction;
 
     public int Ordinal => Data.Ordinal;
 
@@ -31,8 +32,7 @@ public sealed class ConstantParameterSymbol : ValueSymbol
             return false;
 
         // We should confirm that both come from the same original definition and then compare the containing symbols
-        return ContainingSymbol.RequireNonNull().Equals(other.ContainingSymbol, kind)
-            && Ordinal == other.Ordinal;
+        return ContainingSymbol.RequireNonNull().Equals(other.ContainingSymbol, kind) && Ordinal == other.Ordinal;
     }
 
     protected override int GetHashCodeCore(SymbolCompareKind kind)

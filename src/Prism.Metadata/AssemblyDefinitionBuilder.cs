@@ -27,6 +27,9 @@ public sealed class AssemblyDefinitionBuilder
     private readonly List<TypeSpecBuilder> _typeSpecs = [];
     private readonly List<TypeAliasBuilder> _typeAliases = [];
 
+    private readonly List<TypeParameterDefinitionBuilder> _typeParameters = [];
+    private readonly List<ConstantParameterDefinitionBuilder> _constantParameters = [];
+
     private readonly List<VariableDefinitionBuilder> _variables = [];
     private readonly List<FunctionDefinitionBuilder> _functions = [];
     private readonly List<ParameterDefinitionBuilder> _parameters = [];
@@ -36,40 +39,29 @@ public sealed class AssemblyDefinitionBuilder
     private readonly List<VariableReference> _variableRefs = [];
     private readonly List<FunctionReferenceBuilder> _functionRefs = [];
 
-    private readonly Dictionary<VariableHandle, MetadataExpressionBuilder> _variableInitializers =
-    [];
+    private readonly Dictionary<VariableHandle, MetadataExpressionBuilder> _variableInitializers = [];
 
     public AssemblyDefinitionBuilder(AssemblyIdentity identity, TargetInfo targetInfo)
     {
         Identity = identity;
         TargetInfo = targetInfo;
-        GlobalNamespace = new NamespaceDefinitionBuilder(
-            NamespaceDefHandle.None,
-            CommonNames.Global,
-            null,
-            this
-        );
+        GlobalNamespace = new NamespaceDefinitionBuilder(NamespaceDefHandle.None, CommonNames.Global, null, this);
     }
 
     public ReadOnlyCollection<AssemblyReference> ReferencedAssemblies => _references.AsReadOnly();
 
     public AssemblyReference AddAssemblyReference(AssemblyIdentity identity)
     {
-        var reference = new AssemblyReference(
-            AssemblyRefHandle.FromRowId(_references.Count + 1),
-            identity
-        );
+        var reference = new AssemblyReference(AssemblyRefHandle.FromRowId(_references.Count + 1), identity);
         _references.Add(reference);
         return reference;
     }
 
     public NamespaceDefinitionBuilder GlobalNamespace { get; }
 
-    internal ReadOnlyCollection<NamespaceDefinitionBuilder> DefinedNamespaces =>
-        _namespaceDefs.AsReadOnly();
+    internal ReadOnlyCollection<NamespaceDefinitionBuilder> DefinedNamespaces => _namespaceDefs.AsReadOnly();
 
-    internal ReadOnlyCollection<NamespaceReference> ReferencedNamespaces =>
-        _namespaceRefs.AsReadOnly();
+    internal ReadOnlyCollection<NamespaceReference> ReferencedNamespaces => _namespaceRefs.AsReadOnly();
 
     internal ReadOnlyCollection<TypeDefinitionBuilder> DefinedTypes => _typeDefs.AsReadOnly();
 
@@ -79,31 +71,29 @@ public sealed class AssemblyDefinitionBuilder
 
     internal ReadOnlyCollection<TypeAliasBuilder> TypeAliases => _typeAliases.AsReadOnly();
 
+    internal ReadOnlyCollection<TypeParameterDefinitionBuilder> TypeParameters => _typeParameters.AsReadOnly();
+
+    internal ReadOnlyCollection<ConstantParameterDefinitionBuilder> ConstantParameters =>
+        _constantParameters.AsReadOnly();
+
     internal ReadOnlyCollection<VariableDefinitionBuilder> Variables => _variables.AsReadOnly();
 
     internal ReadOnlyCollection<FunctionDefinitionBuilder> Functions => _functions.AsReadOnly();
 
     internal ReadOnlyCollection<ParameterDefinitionBuilder> Parameters => _parameters.AsReadOnly();
 
-    internal ReadOnlyCollection<EnumOrdinalDefinitionBuilder> EnumOrdinals =>
-        _enumOrdinals.AsReadOnly();
+    internal ReadOnlyCollection<EnumOrdinalDefinitionBuilder> EnumOrdinals => _enumOrdinals.AsReadOnly();
 
-    internal ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes =>
-        _customAttributes.AsReadOnly();
+    internal ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
-    internal ReadOnlyCollection<VariableReference> ReferencedVariables =>
-        _variableRefs.AsReadOnly();
+    internal ReadOnlyCollection<VariableReference> ReferencedVariables => _variableRefs.AsReadOnly();
 
-    internal ReadOnlyCollection<FunctionReferenceBuilder> ReferencedFunctions =>
-        _functionRefs.AsReadOnly();
+    internal ReadOnlyCollection<FunctionReferenceBuilder> ReferencedFunctions => _functionRefs.AsReadOnly();
 
     internal ReadOnlyDictionary<VariableHandle, MetadataExpressionBuilder> VariableInitializers =>
         _variableInitializers.AsReadOnly();
 
-    internal NamespaceDefinitionBuilder AddNamespaceDefinition(
-        string name,
-        NamespaceDefinitionBuilder parent
-    )
+    internal NamespaceDefinitionBuilder AddNamespaceDefinition(string name, NamespaceDefinitionBuilder parent)
     {
         var ns = new NamespaceDefinitionBuilder(
             NamespaceDefHandle.FromRowId(_namespaceDefs.Count + 1),
@@ -115,31 +105,16 @@ public sealed class AssemblyDefinitionBuilder
         return ns;
     }
 
-    public NamespaceReference AddNamespaceReference(
-        string name,
-        NamespaceOrAssemblyReference parent
-    )
+    public NamespaceReference AddNamespaceReference(string name, NamespaceOrAssemblyReference parent)
     {
-        var ns = new NamespaceReference(
-            NamespaceRefHandle.FromRowId(_namespaceRefs.Count + 1),
-            name,
-            parent
-        );
+        var ns = new NamespaceReference(NamespaceRefHandle.FromRowId(_namespaceRefs.Count + 1), name, parent);
         _namespaceRefs.Add(ns);
         return ns;
     }
 
-    internal TypeDefinitionBuilder AddTypeDefinition(
-        string name,
-        MemberContainerDefinitionBuilder parent
-    )
+    internal TypeDefinitionBuilder AddTypeDefinition(string name, MemberContainerDefinitionBuilder parent)
     {
-        var type = new TypeDefinitionBuilder(
-            TypeDefHandle.FromRowId(_typeDefs.Count + 1),
-            name,
-            parent,
-            this
-        );
+        var type = new TypeDefinitionBuilder(TypeDefHandle.FromRowId(_typeDefs.Count + 1), name, parent, this);
         _typeDefs.Add(type);
         return type;
     }
@@ -172,15 +147,47 @@ public sealed class AssemblyDefinitionBuilder
         return type;
     }
 
-    public TypeAliasBuilder AddTypeAlias(string name, MemberContainerDefinitionBuilder parent)
+    internal TypeAliasBuilder AddTypeAlias(string name, MemberContainerDefinitionBuilder parent)
     {
-        var typeAlias = new TypeAliasBuilder(
-            TypeAliasHandle.FromRowId(_typeAliases.Count + 1),
-            name,
-            parent
-        );
+        var typeAlias = new TypeAliasBuilder(TypeAliasHandle.FromRowId(_typeAliases.Count + 1), name, parent);
         _typeAliases.Add(typeAlias);
         return typeAlias;
+    }
+
+    internal TypeParameterDefinitionBuilder AddTypeParameter(
+        string name,
+        int ordinal,
+        GenericContainerDefinitionBuilder parent
+    )
+    {
+        var parameter = new TypeParameterDefinitionBuilder(
+            TypeParameterHandle.FromRowId(_typeParameters.Count + 1),
+            name,
+            parent,
+            ordinal,
+            this
+        );
+        _typeParameters.Add(parameter);
+        return parameter;
+    }
+
+    internal ConstantParameterDefinitionBuilder AddConstantParameter(
+        string name,
+        TypeDescriptorBuilder type,
+        int ordinal,
+        GenericContainerDefinitionBuilder parent
+    )
+    {
+        var parameter = new ConstantParameterDefinitionBuilder(
+            ConstantParameterHandle.FromRowId(_constantParameters.Count + 1),
+            name,
+            type,
+            parent,
+            ordinal,
+            this
+        );
+        _constantParameters.Add(parameter);
+        return parameter;
     }
 
     internal VariableDefinitionBuilder AddVariable(
@@ -234,11 +241,7 @@ public sealed class AssemblyDefinitionBuilder
         return param;
     }
 
-    internal EnumOrdinalDefinitionBuilder AddEnumOrdinal(
-        string name,
-        ulong bits,
-        TypeDefinitionBuilder type
-    )
+    internal EnumOrdinalDefinitionBuilder AddEnumOrdinal(string name, ulong bits, TypeDefinitionBuilder type)
     {
         var ordinal = new EnumOrdinalDefinitionBuilder(
             EnumOrdinalHandle.FromRowId(_enumOrdinals.Count + 1),
@@ -267,19 +270,12 @@ public sealed class AssemblyDefinitionBuilder
 
     public VariableReference AddVariableReference(string name, MemberContainerReference container)
     {
-        var variable = new VariableReference(
-            VariableRefHandle.FromRowId(_variableRefs.Count + 1),
-            name,
-            container
-        );
+        var variable = new VariableReference(VariableRefHandle.FromRowId(_variableRefs.Count + 1), name, container);
         _variableRefs.Add(variable);
         return variable;
     }
 
-    public FunctionReferenceBuilder AddFunctionReference(
-        string name,
-        MemberContainerReference container
-    )
+    public FunctionReferenceBuilder AddFunctionReference(string name, MemberContainerReference container)
     {
         var function = new FunctionReferenceBuilder(
             FunctionRefHandle.FromRowId(_functionRefs.Count + 1),
@@ -290,10 +286,7 @@ public sealed class AssemblyDefinitionBuilder
         return function;
     }
 
-    internal void SetVariableInitializer(
-        VariableHandle handle,
-        MetadataExpressionBuilder? initializer
-    )
+    internal void SetVariableInitializer(VariableHandle handle, MetadataExpressionBuilder? initializer)
     {
         if (initializer is not null)
         {

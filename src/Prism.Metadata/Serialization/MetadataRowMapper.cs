@@ -32,22 +32,16 @@ internal sealed partial class MetadataRowMapper(
 
     private static VersionData Map(Version version) => version;
 
-    public partial ImmutableArray<AssemblyReferenceRow> Map(
-        ImmutableArray<AssemblyReference> references
-    );
+    public partial ImmutableArray<AssemblyReferenceRow> Map(ImmutableArray<AssemblyReference> references);
 
     private partial AssemblyReferenceRow Map(AssemblyReference reference);
 
-    public partial ImmutableArray<NamespaceDefRow> Map(
-        ImmutableArray<NamespaceDefinition> namespaces
-    );
+    public partial ImmutableArray<NamespaceDefRow> Map(ImmutableArray<NamespaceDefinition> namespaces);
 
     [MapProperty(nameof(NamespaceDefinition.ParentHandle), nameof(NamespaceDefRow.Parent))]
     private partial NamespaceDefRow Map(NamespaceDefinition definition);
 
-    public partial ImmutableArray<NamespaceRefRow> Map(
-        ImmutableArray<NamespaceReference> namespaces
-    );
+    public partial ImmutableArray<NamespaceRefRow> Map(ImmutableArray<NamespaceReference> namespaces);
 
     [MapProperty(nameof(NamespaceReference.ParentHandle), nameof(NamespaceRefRow.Parent))]
     private partial NamespaceRefRow Map(NamespaceReference reference);
@@ -68,11 +62,6 @@ internal sealed partial class MetadataRowMapper(
     [MapDerivedType<NullableTypeSpecification, NullableTypeRow>]
     private partial TypeSpecRow Map(TypeSpecification specification);
 
-    public partial ImmutableArray<TypeAliasRow> Map(ImmutableArray<TypeAlias> aliases);
-
-    [MapProperty(nameof(TypeReference.ParentHandle), nameof(TypeReferenceRow.Container))]
-    private partial TypeAliasRow Map(TypeAlias alias);
-
     private partial ArrayTypeRow Map(ArrayTypeSpecification specification);
 
     private ArraySizeData Map(ArraySizeSpec sizeSpec)
@@ -88,6 +77,21 @@ internal sealed partial class MetadataRowMapper(
     private partial ReferenceTypeRow Map(ReferenceTypeSpecification specification);
 
     private partial NullableTypeRow Map(NullableTypeSpecification specification);
+
+    public partial ImmutableArray<TypeAliasRow> Map(ImmutableArray<TypeAlias> aliases);
+
+    [MapProperty(nameof(TypeReference.ParentHandle), nameof(TypeReferenceRow.Container))]
+    private partial TypeAliasRow Map(TypeAlias alias);
+
+    public partial ImmutableArray<TypeParameterRow> Map(ImmutableArray<TypeParameterDefinition> typeParameters);
+
+    private partial TypeParameterRow Map(TypeParameterDefinition typeParameter);
+
+    public partial ImmutableArray<ConstantParameterRow> Map(
+        ImmutableArray<ConstantParameterDefinition> constantParameters
+    );
+
+    private partial ConstantParameterRow Map(ConstantParameterDefinition constantParameter);
 
     private TypeHandle MapType(TypeDescriptor descriptor)
     {
@@ -130,39 +134,28 @@ internal sealed partial class MetadataRowMapper(
 
     public partial ImmutableArray<ParameterRow> Map(ImmutableArray<ParameterDefinition> namespaces);
 
-    [MapProperty(
-        nameof(ParameterDefinition.ParentHandle),
-        nameof(ParameterRow.FunctionOrAttribute)
-    )]
+    [MapProperty(nameof(ParameterDefinition.ParentHandle), nameof(ParameterRow.FunctionOrAttribute))]
     [MapProperty(nameof(ParameterDefinition.DefaultValueHandle), nameof(ParameterRow.DefaultValue))]
     private partial ParameterRow Map(ParameterDefinition function);
 
     [MapProperty(nameof(EnumOrdinalDefinition.ParentHandle), nameof(EnumOrdinalRow.Parent))]
-    public partial ImmutableArray<EnumOrdinalRow> Map(
-        ImmutableArray<EnumOrdinalDefinition> ordinals
-    );
+    public partial ImmutableArray<EnumOrdinalRow> Map(ImmutableArray<EnumOrdinalDefinition> ordinals);
 
     [MapProperty(nameof(EnumOrdinalDefinition.ParentHandle), nameof(EnumOrdinalRow.Parent))]
     private partial EnumOrdinalRow Map(EnumOrdinalDefinition ordinal);
 
-    public partial ImmutableArray<CustomAttributeRow> Map(
-        ImmutableArray<CustomAttributeDefinition> namespaces
-    );
+    public partial ImmutableArray<CustomAttributeRow> Map(ImmutableArray<CustomAttributeDefinition> namespaces);
 
     [MapProperty(nameof(CustomAttributeDefinition.ParentHandle), nameof(CustomAttributeRow.Holder))]
     [MapProperty(nameof(CustomAttributeDefinition.Type), nameof(CustomAttributeRow.Type))]
     private partial CustomAttributeRow Map(CustomAttributeDefinition definition);
 
-    public partial ImmutableArray<VariableReferenceRow> Map(
-        ImmutableArray<VariableReference> variables
-    );
+    public partial ImmutableArray<VariableReferenceRow> Map(ImmutableArray<VariableReference> variables);
 
     [MapProperty(nameof(VariableReference.ParentHandle), nameof(VariableReferenceRow.Container))]
     private partial VariableReferenceRow Map(VariableReference variable);
 
-    public partial ImmutableArray<FunctionReferenceRow> Map(
-        ImmutableArray<FunctionReference> variables
-    );
+    public partial ImmutableArray<FunctionReferenceRow> Map(ImmutableArray<FunctionReference> variables);
 
     [MapProperty(nameof(FunctionReference.ParentHandle), nameof(FunctionReferenceRow.Container))]
     private partial FunctionReferenceRow Map(FunctionReference function);
@@ -200,10 +193,7 @@ internal sealed partial class MetadataRowMapper(
 
     private SyntaxLocationData Map(SourceLocation location)
     {
-        return new SyntaxLocationData(
-            MapString(location.SyntaxTree.Path ?? ""),
-            location.SourceSpan
-        );
+        return new SyntaxLocationData(MapString(location.SyntaxTree.Path ?? ""), location.SourceSpan);
     }
 
     private static VariableDescriptorHandle MapToHandle(VariableDescriptor descriptor)

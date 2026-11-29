@@ -33,7 +33,9 @@ internal abstract class SourceGenericParameterSymbol(
 
     public sealed override string Name => Syntax.Name.IdentifierName;
 
-    public sealed override Symbol ContainingSymbol => containingSymbol;
+    public sealed override Symbol ContainingSymbol { get; } = containingSymbol;
+
+    public FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
 
     protected sealed override Location NameLocation => Syntax.Name.Location;
 

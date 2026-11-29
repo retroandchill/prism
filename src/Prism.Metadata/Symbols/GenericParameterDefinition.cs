@@ -4,27 +4,25 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using System.Reflection.Metadata;
 using Prism.Metadata.Builders;
+using Prism.Metadata.Serialization;
 using Riok.Mapperly.Abstractions;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Symbols;
 
-public readonly union GenericContainerDefinition(TypeDefinition, TypeAlias, FunctionDefinition)
+public readonly union GenericContainerDefinition(FunctionDefinition)
 {
     public GenericContainerDefHandle Handle =>
         this switch
         {
-            TypeDefinition definition => definition.Handle,
-            TypeAlias alias => alias.Handle,
             FunctionDefinition definition => definition.Handle,
         };
 }
 
 public closed partial class GenericParameterDefinition : IAttributeHolderDefinition
 {
-    protected MetadataReader? MetadataReader { get; }
+    private protected MetadataReader? MetadataReader { get; }
 
     public GenericParameterHandle Handle => GetHandle();
 
@@ -86,8 +84,6 @@ public closed partial class GenericParameterDefinition : IAttributeHolderDefinit
         {
             return builder switch
             {
-                TypeDefinitionBuilder type => type.ToDefinition(referenceHandler),
-                TypeAliasBuilder typeAlias => typeAlias.ToDefinition(referenceHandler),
                 FunctionDefinitionBuilder function => function.ToDefinition(referenceHandler),
             };
         }

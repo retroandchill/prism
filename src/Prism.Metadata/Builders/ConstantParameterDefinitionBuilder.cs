@@ -13,6 +13,7 @@ public sealed class ConstantParameterDefinitionBuilder : GenericParameterDefinit
     internal ConstantParameterDefinitionBuilder(
         ConstantParameterHandle handle,
         string name,
+        TypeDescriptorBuilder type,
         GenericContainerDefinitionBuilder parent,
         int ordinal,
         AssemblyDefinitionBuilder assembly
@@ -20,16 +21,17 @@ public sealed class ConstantParameterDefinitionBuilder : GenericParameterDefinit
         : base(name, parent, ordinal, assembly)
     {
         Handle = handle;
+        Type = type;
     }
 
     public new ConstantParameterHandle Handle { get; }
 
-    public TypeDescriptorBuilder Type { get; set; }
+    public TypeDescriptorBuilder Type { get; }
 
     protected override GenericParameterHandle GetHandle() => Handle;
 
     public ConstantParameterDefinition ToDefinition(IReferenceHandler handler)
     {
-        throw new NotImplementedException();
+        return ConstantParameterDefinition.Mapper.Map(this, handler);
     }
 }

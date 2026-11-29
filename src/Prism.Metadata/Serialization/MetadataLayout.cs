@@ -44,6 +44,10 @@ internal partial struct MetadataLayout
 
     public ImmutableArray<TypeAliasRow> TypeAliases { get; private set; }
 
+    public ImmutableArray<TypeParameterRow> TypeParameters { get; private set; }
+
+    public ImmutableArray<ConstantParameterRow> ConstantParameters { get; private set; }
+
     public ImmutableArray<VariableRow> Variables { get; private set; }
 
     public ImmutableArray<FunctionRow> Functions { get; private set; }
@@ -80,6 +84,8 @@ internal partial struct MetadataLayout
             TypeDefinitions = mapper.Map(assembly.DefinedTypes),
             TypeReferences = mapper.Map(assembly.ReferencedTypes),
             TypeAliases = mapper.Map(assembly.TypeAliases),
+            TypeParameters = mapper.Map(assembly.TypeParameters),
+            ConstantParameters = mapper.Map(assembly.ConstantParameters),
             Variables = mapper.Map(assembly.Variables),
             Functions = mapper.Map(assembly.Functions),
             Parameters = mapper.Map(assembly.Parameters),
@@ -290,12 +296,7 @@ internal partial struct MetadataLayout
     )
         where TBufferWriter : IBufferWriter<byte>
     {
-        sectionHeaders[sectionIndex++] = new SectionHeader(
-            section,
-            currentOffset,
-            heap.Memory.Length,
-            heap.Count
-        );
+        sectionHeaders[sectionIndex++] = new SectionHeader(section, currentOffset, heap.Memory.Length, heap.Count);
         writer.WriteMetadataBytes(heap.Span);
         currentOffset += heap.Memory.Length;
         writer.Flush();
@@ -313,21 +314,13 @@ internal partial struct MetadataLayout
         where TBufferWriter : IBufferWriter<byte>
     {
         var totalSize = T.Size * rows.Length;
-        sectionHeaders[sectionIndex++] = new SectionHeader(
-            section,
-            currentOffset,
-            totalSize,
-            rows.Length
-        );
+        sectionHeaders[sectionIndex++] = new SectionHeader(section, currentOffset, totalSize, rows.Length);
         writer.WriteMetadataRows(rows.AsSpan());
         currentOffset += totalSize;
         writer.Flush();
     }
 
-    static void IArchivable<MetadataLayout>.Deserialize(
-        ref ArchiveReader reader,
-        scoped ref MetadataLayout value
-    )
+    static void IArchivable<MetadataLayout>.Deserialize(ref ArchiveReader reader, scoped ref MetadataLayout value)
     {
         value.Header = reader.ReadArchivable<MetadataHeader>();
 
@@ -359,11 +352,7 @@ internal partial struct MetadataLayout
         }
     }
 
-    private static void ReadSection(
-        ref ArchiveReader reader,
-        SectionHeader header,
-        scoped ref MetadataLayout value
-    )
+    private static void ReadSection(ref ArchiveReader reader, SectionHeader header, scoped ref MetadataLayout value)
     {
         switch (header.Kind)
         {
@@ -374,28 +363,16 @@ internal partial struct MetadataLayout
                 value.BlobHeap = ReadMetadataHeap(ref reader, header.Size, header.Count);
                 break;
             case Section.AssemblyReferences:
-                value.AssemblyReferences = ReadMetadataRows<AssemblyReferenceRow>(
-                    ref reader,
-                    header.Count
-                );
+                value.AssemblyReferences = ReadMetadataRows<AssemblyReferenceRow>(ref reader, header.Count);
                 break;
             case Section.NamespaceDefs:
-                value.NamespaceDefinitions = ReadMetadataRows<NamespaceDefRow>(
-                    ref reader,
-                    header.Count
-                );
+                value.NamespaceDefinitions = ReadMetadataRows<NamespaceDefRow>(ref reader, header.Count);
                 break;
             case Section.NamespaceRefs:
-                value.NamespaceReferences = ReadMetadataRows<NamespaceRefRow>(
-                    ref reader,
-                    header.Count
-                );
+                value.NamespaceReferences = ReadMetadataRows<NamespaceRefRow>(ref reader, header.Count);
                 break;
             case Section.TypeDefs:
-                value.TypeDefinitions = ReadMetadataRows<TypeDefinitionRow>(
-                    ref reader,
-                    header.Count
-                );
+                value.TypeDefinitions = ReadMetadataRows<TypeDefinitionRow>(ref reader, header.Count);
                 break;
             case Section.TypeRefs:
                 value.TypeReferences = ReadMetadataRows<TypeReferenceRow>(ref reader, header.Count);
@@ -419,22 +396,13 @@ internal partial struct MetadataLayout
                 value.EnumOrdinals = ReadMetadataRows<EnumOrdinalRow>(ref reader, header.Count);
                 break;
             case Section.CustomAttributes:
-                value.CustomAttributes = ReadMetadataRows<CustomAttributeRow>(
-                    ref reader,
-                    header.Count
-                );
+                value.CustomAttributes = ReadMetadataRows<CustomAttributeRow>(ref reader, header.Count);
                 break;
             case Section.VariableRefs:
-                value.VariableReferences = ReadMetadataRows<VariableReferenceRow>(
-                    ref reader,
-                    header.Count
-                );
+                value.VariableReferences = ReadMetadataRows<VariableReferenceRow>(ref reader, header.Count);
                 break;
             case Section.FunctionRefs:
-                value.FunctionReferences = ReadMetadataRows<FunctionReferenceRow>(
-                    ref reader,
-                    header.Count
-                );
+                value.FunctionReferences = ReadMetadataRows<FunctionReferenceRow>(ref reader, header.Count);
                 break;
             default:
                 throw new ArchiveSerializationException($"Unexpected section kind: {header.Kind}");
