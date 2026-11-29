@@ -7,9 +7,9 @@ using Prism.BoundTree;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
+using Prism.Compiler.Symbols.Error;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
-using Prism.Semantic.Symbols.Error;
 using Prism.Syntax;
 
 namespace Prism.Compiler;

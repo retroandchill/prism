@@ -69,7 +69,8 @@ internal sealed partial class MetadataRowMapper(
         return sizeSpec switch
         {
             null => default,
-            MetadataExpression unresolved => looseExpressions.Add(unresolved),
+            MetadataExpression unresolved => (UnevaluatedConstantExpressionHandle)looseExpressions.Add(unresolved),
+            ConstantParameterDefinition param => (UnevaluatedConstantExpressionHandle)param.Handle,
             ulong resolved => resolved,
         };
     }

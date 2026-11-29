@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Prism.Metadata.BoundTree;
+using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Serialization;
 using Prism.Utils;
 using Riok.Mapperly.Abstractions;
@@ -30,25 +31,13 @@ public readonly struct ArraySizeSpec : IUnion
     {
         None,
         Resolved,
+        GenericParameter,
         Unresolved,
     }
 
     private readonly Kind _kind;
-    private readonly MetadataExpression? _unresolvedSize;
+    private readonly object? _unresolvedSize;
     private readonly ulong _resolvedSize;
-
-    public ArraySizeSpec(MetadataExpression? unresolvedSize)
-    {
-        if (unresolvedSize is not null)
-        {
-            _kind = Kind.Unresolved;
-            _unresolvedSize = unresolvedSize;
-        }
-        else
-        {
-            _kind = Kind.None;
-        }
-    }
 
     public ArraySizeSpec(ulong? resolvedSize)
     {
@@ -63,12 +52,38 @@ public readonly struct ArraySizeSpec : IUnion
         }
     }
 
+    public ArraySizeSpec(ConstantParameterDefinition? unresolvedSize)
+    {
+        if (unresolvedSize is not null)
+        {
+            _kind = Kind.GenericParameter;
+            _unresolvedSize = unresolvedSize;
+        }
+        else
+        {
+            _kind = Kind.None;
+        }
+    }
+
+    public ArraySizeSpec(MetadataExpression? unresolvedSize)
+    {
+        if (unresolvedSize is not null)
+        {
+            _kind = Kind.Unresolved;
+            _unresolvedSize = unresolvedSize;
+        }
+        else
+        {
+            _kind = Kind.None;
+        }
+    }
+
     public object? Value =>
         _kind switch
         {
             Kind.None => null,
             Kind.Resolved => _resolvedSize,
-            Kind.Unresolved => _unresolvedSize,
+            Kind.Unresolved or Kind.GenericParameter => _unresolvedSize,
             _ => throw new InvalidOperationException("Unknown kind"),
         };
 
@@ -86,12 +101,25 @@ public readonly struct ArraySizeSpec : IUnion
         return false;
     }
 
+    public bool TryGetValue([NotNullWhen(true)] out ConstantParameterDefinition? value)
+    {
+        if (_kind == Kind.Unresolved)
+        {
+            Debug.Assert(_unresolvedSize is not null);
+            value = Unsafe.As<ConstantParameterDefinition>(_unresolvedSize);
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
+
     public bool TryGetValue([NotNullWhen(true)] out MetadataExpression? value)
     {
         if (_kind == Kind.Unresolved)
         {
             Debug.Assert(_unresolvedSize is not null);
-            value = _unresolvedSize;
+            value = Unsafe.As<MetadataExpression>(_unresolvedSize);
             return true;
         }
 
@@ -142,7 +170,11 @@ public sealed class ArrayTypeSpecification : TypeSpecification
                 Debug.Assert(@this._reader is not null);
                 return @this._sizeData switch
                 {
-                    LooseExpressionHandle constParam => @this._reader.GetLooseExpression(constParam),
+                    UnevaluatedConstantExpressionHandle expr => expr switch
+                    {
+                        ConstantParameterHandle constParam => @this._reader.GetConstantParameter(constParam),
+                        LooseExpressionHandle looseExpression => @this._reader.GetLooseExpression(looseExpression),
+                    },
                     ulong resolved => resolved,
                     null => default,
                 };

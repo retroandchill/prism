@@ -14,7 +14,10 @@ namespace Prism.Semantic.Symbols;
 public sealed class ReferenceTypeSymbol : TypeSymbol
 {
     internal ReferenceTypeSymbol(AssemblySymbol declaringAssembly, TypeSymbol referencedType, bool isMutable)
-        : base(new DataInternal(referencedType, isMutable, declaringAssembly.TargetInfo.PointerWidth))
+        : this(referencedType, isMutable, declaringAssembly.TargetInfo.PointerWidth) { }
+
+    internal ReferenceTypeSymbol(TypeSymbol referencedType, bool isMutable, PointerWidth pointerWidth)
+        : base(new DataInternal(referencedType, isMutable, pointerWidth))
     {
         Data.PublicSymbol = this;
     }
@@ -24,6 +27,8 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
     public TypeSymbol ReferencedType => Data.ReferencedType;
 
     public bool IsMutable => Data.IsMutable;
+
+    internal PointerWidth PointerWidth => Data.PointerWidth;
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {

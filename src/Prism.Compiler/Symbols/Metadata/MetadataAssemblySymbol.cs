@@ -275,6 +275,7 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
         {
             null => default,
             ulong resolved => resolved,
+            ConstantParameterDefinition constant => (ConstantParameterSymbol)GetOrAddGenericParameter(constant),
             MetadataExpression expression => _mapper.Map(expression),
         };
     }

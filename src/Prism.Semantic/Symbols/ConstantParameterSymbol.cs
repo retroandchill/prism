@@ -10,7 +10,7 @@ using Prism.Utils;
 
 namespace Prism.Semantic.Symbols;
 
-public sealed class ConstantParameterSymbol : ValueSymbol
+public sealed class ConstantParameterSymbol : ValueSymbol, IUnevaluatedExpression
 {
     internal ConstantParameterSymbol(IConstantParameterSymbolData data)
         : base(data) { }
@@ -40,8 +40,15 @@ public sealed class ConstantParameterSymbol : ValueSymbol
         return HashCode.Combine(ContainingSymbol.RequireNonNull().GetHashCode(kind), Ordinal);
     }
 
+    public bool Equals(IUnevaluatedExpression? other, SymbolCompareKind kind)
+    {
+        return other is ConstantParameterSymbol otherConstant && Equals(otherConstant, kind);
+    }
+
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         builder.Append(Name);
     }
+
+    string IUnevaluatedExpression.ToString() => ToString();
 }

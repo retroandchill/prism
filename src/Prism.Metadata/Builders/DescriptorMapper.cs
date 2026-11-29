@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Symbols;
 using Riok.Mapperly.Abstractions;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
@@ -24,6 +25,20 @@ internal static partial class DescriptorMapper
         this ArrayTypeBuilder builder,
         [ReferenceHandler] IReferenceHandler handler
     );
+
+    private static ArraySizeSpec ToDefinition(
+        this ArraySizeSpecBuilder builder,
+        [ReferenceHandler] IReferenceHandler handler
+    )
+    {
+        return builder switch
+        {
+            null => default,
+            ulong resolved => resolved,
+            ConstantParameterDefinitionBuilder param => param.ToDefinition(handler),
+            MetadataExpressionBuilder expr => MetadataBuilderMapper.Map(expr, handler),
+        };
+    }
 
     private static partial ReferenceTypeSpecification ToDefinition(
         this ReferenceTypeBuilder builder,

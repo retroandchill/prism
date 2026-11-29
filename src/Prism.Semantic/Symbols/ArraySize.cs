@@ -109,6 +109,18 @@ public readonly struct ArraySize : IUnion, IEquatable<ArraySize>, IEqualityOpera
             };
     }
 
+    public bool SameAs(ArraySize other)
+    {
+        return _kind == other._kind
+            && _kind switch
+            {
+                Kind.None => true,
+                Kind.Resolved => _resolvedSize == other._resolvedSize,
+                Kind.Unresolved => ReferenceEquals(_unresolvedSize, other._unresolvedSize),
+                _ => throw new InvalidOperationException("Unknown kind"),
+            };
+    }
+
     public override int GetHashCode()
     {
         return GetHashCode(SymbolCompareKind.ConsiderEverything);

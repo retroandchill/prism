@@ -32,6 +32,15 @@ public readonly union GenericParameterSymbol(TypeParameterSymbol, ConstantParame
         };
     }
 
+    public static explicit operator ConstantParameterSymbol(GenericParameterSymbol symbol)
+    {
+        return symbol switch
+        {
+            TypeParameterSymbol => throw new InvalidCastException(),
+            ConstantParameterSymbol constantParameterSymbol => constantParameterSymbol,
+        };
+    }
+
     public static implicit operator GenericArgument(GenericParameterSymbol symbol)
     {
         // Both cases of GenericParameterSymbol work for Generic argument so we can short-circuit the checks

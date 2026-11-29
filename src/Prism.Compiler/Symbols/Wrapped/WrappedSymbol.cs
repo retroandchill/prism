@@ -22,10 +22,46 @@ internal abstract class WrappedSymbol(Symbol underlyingSymbol)
     public virtual string Name => UnderlyingSymbol.Name;
     public virtual string MetadataName => UnderlyingSymbol.MetadataName;
     public virtual Symbol? ContainingSymbol => UnderlyingSymbol.ContainingSymbol;
-    public virtual AssemblySymbol? ContainingAssembly => UnderlyingSymbol.ContainingAssembly;
-    public virtual NamespaceSymbol? ContainingNamespace => UnderlyingSymbol.ContainingNamespace;
-    public virtual TypeSymbol? ContainingType => UnderlyingSymbol.ContainingType;
-    public virtual MemberContainerSymbol? ContainingMemberContainer => UnderlyingSymbol.ContainingMemberContainer;
+
+    public virtual AssemblySymbol? ContainingAssembly
+    {
+        get
+        {
+            var containing = ContainingSymbol;
+            var container = containing as AssemblySymbol;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingAssembly;
+        }
+    }
+
+    public virtual NamespaceSymbol? ContainingNamespace
+    {
+        get
+        {
+            var containing = ContainingSymbol;
+            var container = containing as NamespaceSymbol;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingNamespace;
+        }
+    }
+
+    public virtual TypeSymbol? ContainingType
+    {
+        get
+        {
+            var containing = ContainingSymbol;
+            var container = containing as TypeSymbol;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingType;
+        }
+    }
+
+    public virtual MemberContainerSymbol? ContainingMemberContainer
+    {
+        get
+        {
+            var containing = ContainingSymbol;
+            var container = containing as MemberContainerSymbol;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingMemberContainer;
+        }
+    }
     public Symbol OriginalDefinition => GetOriginalDefinition();
 
     protected abstract Symbol GetOriginalDefinition();

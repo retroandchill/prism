@@ -3,12 +3,20 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Prism.Constants;
 
 namespace Prism.Semantic.Symbols;
 
-public readonly union GenericArgument(TypeSymbol, ConstantParameterSymbol, ConstantValue) : IEquatable<GenericArgument>
+public readonly union ConstantExpression(ConstantValue, IUnevaluatedExpression);
+
+public readonly union GenericArgument(TypeSymbol, ConstantValue, IUnevaluatedExpression) : IEquatable<GenericArgument>
 {
+    public static implicit operator GenericArgument(ConstantExpression expression)
+    {
+        return Unsafe.As<ConstantExpression, GenericArgument>(ref expression);
+    }
+
     public override bool Equals(object? obj)
     {
         return obj is GenericArgument arg && Equals(arg);
@@ -27,6 +35,8 @@ public readonly union GenericArgument(TypeSymbol, ConstantParameterSymbol, Const
             null => other is null,
             Symbol symbol => other is Symbol otherSymbol && symbol.Equals(otherSymbol, kind),
             ConstantValue constantValue => other is ConstantValue otherConstant && constantValue.Equals(otherConstant),
+            IUnevaluatedExpression unevaluatedExpression => other is IUnevaluatedExpression otherUnevaluatedExpression
+                && unevaluatedExpression.Equals(otherUnevaluatedExpression),
         };
     }
 
@@ -40,8 +50,9 @@ public readonly union GenericArgument(TypeSymbol, ConstantParameterSymbol, Const
         return this switch
         {
             null => 0,
-            Symbol symbol => symbol.GetHashCode(kind),
+            TypeSymbol symbol => symbol.GetHashCode(kind),
             ConstantValue constantValue => constantValue.GetHashCode(),
+            IUnevaluatedExpression unevaluatedExpression => unevaluatedExpression.GetHashCode(kind),
         };
     }
 

@@ -1,6 +1,7 @@
-﻿using Prism.Semantic.Symbols.Data;
+﻿using Prism.Semantic.Symbols;
+using Prism.Semantic.Symbols.Data;
 
-namespace Prism.Semantic.Symbols.Error;
+namespace Prism.Compiler.Symbols.Error;
 
 internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolData
 {

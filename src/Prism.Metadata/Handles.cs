@@ -498,3 +498,13 @@ public readonly partial record struct LooseExpressionHandle
 
     private partial LooseExpressionHandle([UsedImplicitly] int id);
 }
+
+[Archivable]
+[CompositeHandle(typeof(ConstantParameterHandle), typeof(LooseExpressionHandle))]
+public readonly partial record struct UnevaluatedConstantExpressionHandle
+{
+    [ArchiveInclude]
+    private readonly MetadataToken _token;
+
+    private partial UnevaluatedConstantExpressionHandle([UsedImplicitly] MetadataToken token);
+}

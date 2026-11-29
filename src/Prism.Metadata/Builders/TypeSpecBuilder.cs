@@ -19,25 +19,13 @@ public readonly struct ArraySizeSpecBuilder : IUnion
     {
         None,
         Resolved,
-        Unresolved,
+        GenericParameter,
+        Expression,
     }
 
     private readonly Kind _kind;
-    private readonly MetadataExpressionBuilder? _unresolvedSize;
+    private readonly object? _unresolvedSize;
     private readonly ulong _resolvedSize;
-
-    public ArraySizeSpecBuilder(MetadataExpressionBuilder? unresolvedSize)
-    {
-        if (unresolvedSize is not null)
-        {
-            _kind = Kind.Unresolved;
-            _unresolvedSize = unresolvedSize;
-        }
-        else
-        {
-            _kind = Kind.None;
-        }
-    }
 
     public ArraySizeSpecBuilder(ulong? resolvedSize)
     {
@@ -52,12 +40,38 @@ public readonly struct ArraySizeSpecBuilder : IUnion
         }
     }
 
+    public ArraySizeSpecBuilder(ConstantParameterDefinitionBuilder? unresolvedSize)
+    {
+        if (unresolvedSize is not null)
+        {
+            _kind = Kind.GenericParameter;
+            _unresolvedSize = unresolvedSize;
+        }
+        else
+        {
+            _kind = Kind.None;
+        }
+    }
+
+    public ArraySizeSpecBuilder(MetadataExpressionBuilder? unresolvedSize)
+    {
+        if (unresolvedSize is not null)
+        {
+            _kind = Kind.Expression;
+            _unresolvedSize = unresolvedSize;
+        }
+        else
+        {
+            _kind = Kind.None;
+        }
+    }
+
     public object? Value =>
         _kind switch
         {
             Kind.None => null,
             Kind.Resolved => _resolvedSize,
-            Kind.Unresolved => _unresolvedSize,
+            Kind.Expression or Kind.GenericParameter => _unresolvedSize,
             _ => throw new InvalidOperationException("Unknown kind"),
         };
 
@@ -75,12 +89,25 @@ public readonly struct ArraySizeSpecBuilder : IUnion
         return false;
     }
 
-    public bool TryGetValue([NotNullWhen(true)] out MetadataExpressionBuilder? value)
+    public bool TryGetValue([NotNullWhen(true)] out ConstantParameterDefinitionBuilder? value)
     {
-        if (_kind == Kind.Unresolved)
+        if (_kind == Kind.GenericParameter)
         {
             Debug.Assert(_unresolvedSize is not null);
-            value = _unresolvedSize;
+            value = Unsafe.As<ConstantParameterDefinitionBuilder>(_unresolvedSize);
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
+
+    public bool TryGetValue([NotNullWhen(true)] out MetadataExpressionBuilder? value)
+    {
+        if (_kind == Kind.Expression)
+        {
+            Debug.Assert(_unresolvedSize is not null);
+            value = Unsafe.As<MetadataExpressionBuilder>(_unresolvedSize);
             return true;
         }
 

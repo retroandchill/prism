@@ -553,6 +553,7 @@ internal sealed class MetadataEmitter
                 null => default,
                 ulong resolved => resolved,
                 BoundExpression expr => mapper.Map(expr),
+                ConstantParameterSymbol constant => GetOrAddConstantParameter(constant),
                 IUnevaluatedExpression => throw new InvalidOperationException("Unknown unevaluated expression"),
             };
         }
