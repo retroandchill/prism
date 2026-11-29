@@ -13,5 +13,5 @@ public interface IGenericContainerDefinitionBuilder
 
     TypeParameterDefinitionBuilder AddTypeParameter(string name);
 
-    ConstantParameterDefinitionBuilder AddConstantParameter(string name, TypeDescriptorBuilder type);
+    ConstantParameterDefinitionBuilder AddConstantParameter(string name);
 }

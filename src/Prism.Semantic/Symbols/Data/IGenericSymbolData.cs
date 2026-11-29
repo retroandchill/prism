@@ -9,6 +9,8 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface IGenericSymbolData : ISymbolData
 {
+    bool IsGeneric { get; }
+
     ImmutableArray<GenericParameterSymbol> GenericParameters { get; }
 
     ImmutableArray<GenericArgument> GenericArguments { get; }

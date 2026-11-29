@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.BoundTree;
 using Prism.Compiler;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
@@ -70,6 +71,10 @@ public class GenericSymbolTest
         Assert.That(param1.Type, Is.InstanceOf<ArrayTypeSymbol>());
         var arrayType = (ArrayTypeSymbol)param1.Type;
 
-        Assert.That(arrayType.ElementType, Is.EqualTo(typeParam));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(arrayType.ElementType, Is.EqualTo(typeParam));
+            Assert.That(arrayType.Size.Value, Is.InstanceOf<BoundExpression>());
+        }
     }
 }

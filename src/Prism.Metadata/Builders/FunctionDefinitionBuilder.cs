@@ -108,9 +108,9 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
         return param;
     }
 
-    public ConstantParameterDefinitionBuilder AddConstantParameter(string name, TypeDescriptorBuilder type)
+    public ConstantParameterDefinitionBuilder AddConstantParameter(string name)
     {
-        var param = _assembly.AddConstantParameter(name, type, _genericParameters.Count, this);
+        var param = _assembly.AddConstantParameter(name, _genericParameters.Count, this);
         _genericParameters.Add(param);
         return param;
     }

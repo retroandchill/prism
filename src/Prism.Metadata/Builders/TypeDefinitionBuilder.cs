@@ -9,7 +9,13 @@ using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Builders;
 
-public readonly union TypeDescriptorBuilder(TypeDefinitionBuilder, TypeReference, TypeSpecBuilder, TypeAliasBuilder);
+public readonly union TypeDescriptorBuilder(
+    TypeDefinitionBuilder,
+    TypeReference,
+    TypeSpecBuilder,
+    TypeAliasBuilder,
+    TypeParameterDefinitionBuilder
+);
 
 public sealed class TypeDefinitionBuilder(
     TypeDefHandle handle,

@@ -38,6 +38,8 @@ internal sealed class SourceFunctionSymbol(
 
     public override bool IsDefaultDefined => false;
 
+    public override bool IsGeneric => Syntax.GenericParameters is not null;
+
     protected override TypeSymbol ComputeReturnType(BindingContext context)
     {
         var compilation = DeclaringCompilation;

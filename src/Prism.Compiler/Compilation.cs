@@ -222,6 +222,11 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
 
     public ArrayTypeSymbol CreateArrayTypeSymbol(TypeSymbol elementType, ulong? size = null)
     {
+        return CreateArrayTypeSymbol(elementType, new ArraySize(size));
+    }
+
+    internal ArrayTypeSymbol CreateArrayTypeSymbol(TypeSymbol elementType, ArraySize size)
+    {
         return new ArrayTypeSymbol(elementType, size);
     }
 

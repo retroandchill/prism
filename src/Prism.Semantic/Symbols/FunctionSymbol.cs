@@ -46,6 +46,8 @@ public sealed class FunctionSymbol : Symbol
         }
     }
 
+    public bool IsGeneric => Data is IGenericSymbolData data && data.IsGeneric;
+
     public ImmutableArray<GenericParameterSymbol> GenericParameters =>
         Data is IGenericSymbolData data ? data.GenericParameters : [];
 

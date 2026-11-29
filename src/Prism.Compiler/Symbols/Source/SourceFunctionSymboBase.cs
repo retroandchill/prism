@@ -44,7 +44,7 @@ internal closed class SourceFunctionSymbolBase
     public new FunctionSymbol PublicSymbol
     {
         get => Unsafe.As<FunctionSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = new FunctionSymbol(this);
+        private init => base.PublicSymbol = value;
     }
 
     public abstract FunctionKind Kind { get; }
@@ -163,6 +163,8 @@ internal closed class SourceFunctionSymbolBase
 
         return ImmutableCollectionsMarshal.AsImmutableArray(parameters);
     }
+
+    public virtual bool IsGeneric => false;
 
     public ImmutableArray<GenericParameterSymbol> GenericParameters
     {

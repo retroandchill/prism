@@ -173,7 +173,6 @@ public sealed class AssemblyDefinitionBuilder
 
     internal ConstantParameterDefinitionBuilder AddConstantParameter(
         string name,
-        TypeDescriptorBuilder type,
         int ordinal,
         GenericContainerDefinitionBuilder parent
     )
@@ -181,7 +180,6 @@ public sealed class AssemblyDefinitionBuilder
         var parameter = new ConstantParameterDefinitionBuilder(
             ConstantParameterHandle.FromRowId(_constantParameters.Count + 1),
             name,
-            type,
             parent,
             ordinal,
             this

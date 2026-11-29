@@ -13,7 +13,6 @@ public sealed class ConstantParameterDefinitionBuilder : GenericParameterDefinit
     internal ConstantParameterDefinitionBuilder(
         ConstantParameterHandle handle,
         string name,
-        TypeDescriptorBuilder type,
         GenericContainerDefinitionBuilder parent,
         int ordinal,
         AssemblyDefinitionBuilder assembly
@@ -21,12 +20,11 @@ public sealed class ConstantParameterDefinitionBuilder : GenericParameterDefinit
         : base(name, parent, ordinal, assembly)
     {
         Handle = handle;
-        Type = type;
     }
 
     public new ConstantParameterHandle Handle { get; }
 
-    public TypeDescriptorBuilder Type { get; }
+    public TypeDescriptorBuilder Type { get; set; }
 
     protected override GenericParameterHandle GetHandle() => Handle;
 

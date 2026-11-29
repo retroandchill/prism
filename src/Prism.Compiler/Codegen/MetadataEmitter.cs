@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Prism.BoundTree;
@@ -293,6 +294,7 @@ internal sealed class MetadataEmitter
         {
             NamedTypeSymbol namedTypeSymbol => GetOrAddNamedType(namedTypeSymbol),
             TypeAliasSymbol typeAlias => GetOrAddTypeAlias(typeAlias),
+            TypeParameterSymbol typeParameter => GetOrAddTypeParameter(typeParameter),
             _ => GetOrAddTypeSpec(typeSymbol),
         };
     }
@@ -350,56 +352,52 @@ internal sealed class MetadataEmitter
         return typeAliasBuilder;
     }
 
-    private GenericParameterDefinitionBuilder GetOrAddGenericParameter(GenericParameterSymbol symbol)
+    private void AddGenericParameters(
+        ImmutableArray<GenericParameterSymbol> genericParameters,
+        IGenericContainerDefinitionBuilder builder
+    )
     {
-        return symbol switch
+        var constants = new List<(ConstantParameterSymbol, ConstantParameterDefinitionBuilder)>();
+        foreach (var genericParameter in genericParameters)
         {
-            TypeParameterSymbol type => GetOrAddTypeParameter(type),
-            ConstantParameterSymbol constant => GetOrAddConstantParameter(constant),
-        };
+            switch (genericParameter)
+            {
+                case TypeParameterSymbol typeParam:
+                {
+                    var typeParameterBuilder = builder.AddTypeParameter(typeParam.Name);
+                    _typeParams.Add(typeParam, typeParameterBuilder);
+                    break;
+                }
+                case ConstantParameterSymbol constantParam:
+                {
+                    var constantParameterBuilder = builder.AddConstantParameter(constantParam.Name);
+                    _constantParams.Add(constantParam, constantParameterBuilder);
+                    constants.Add((constantParam, constantParameterBuilder));
+                    break;
+                }
+            }
+        }
+
+        // We need to defer the constant generic parameter type resolution until after we've added all the type,
+        // just in case a constant generic parameter type references a type parameter on the same function.
+        foreach (var (symbol, constant) in constants)
+        {
+            constant.Type = GetOrAddType(symbol.Type).Value;
+        }
     }
 
     private TypeParameterDefinitionBuilder GetOrAddTypeParameter(TypeParameterSymbol symbol)
     {
-        return _typeParams.GetOrAdd(
-            symbol,
-            static (symbol, @this) =>
-            {
-                var container = @this.GetGenericContainerDef(symbol);
-                return container.AddTypeParameter(symbol.Name);
-            },
-            this
-        );
+        return symbol.ContainingAssembly == _compilation.Assembly
+            ? _typeParams[symbol]
+            : throw new InvalidOperationException("We don't have a way to reference foreign generic parameters yet");
     }
 
-    private ConstantParameterDefinitionBuilder GetOrAddConstantParameter(ConstantParameterSymbol symbol)
+    public ConstantParameterDefinitionBuilder GetOrAddConstantParameter(ConstantParameterSymbol symbol)
     {
-        return _constantParams.GetOrAdd(
-            symbol,
-            static (symbol, @this) =>
-            {
-                var container = @this.GetGenericContainerDef(symbol);
-                var type = @this.GetOrAddType(symbol.Type).Value;
-                return container.AddConstantParameter(symbol.Name, type);
-            },
-            this
-        );
-    }
-
-    private GenericContainerDefinitionBuilder GetGenericContainerDef(GenericParameterSymbol symbol)
-    {
-        if (symbol.ContainingFunction is { } func)
-        {
-            return GetOrAddFunction(func) switch
-            {
-                FunctionDefinitionBuilder def => def,
-                FunctionReferenceBuilder => throw new InvalidOperationException(
-                    $"Could not find container for generic parameter {symbol}"
-                ),
-            };
-        }
-
-        throw new InvalidOperationException($"Could not find container for generic parameter {symbol}");
+        return symbol.ContainingAssembly == _compilation.Assembly
+            ? _constantParams[symbol]
+            : throw new InvalidOperationException("We don't have a way to reference foreign generic parameters yet");
     }
 
     private MemberContainerReference GetContainerRef(Symbol symbol)
@@ -462,6 +460,7 @@ internal sealed class MetadataEmitter
         function.Kind = functionSymbol.Kind;
         function.IsDefaultDefined = functionSymbol.IsDefaultDefined;
         _functions.Add(functionSymbol, function);
+        AddGenericParameters(functionSymbol.GenericParameters, function);
         AddCustomAttributes(functionSymbol, function);
     }
 

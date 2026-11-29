@@ -89,6 +89,15 @@ internal abstract class Binder : IOverloadResolutionHost
         }
     }
 
+    protected virtual bool IsGenericContext
+    {
+        get
+        {
+            Debug.Assert(Next is not null);
+            return Next.IsGenericContext;
+        }
+    }
+
     protected virtual SyntaxNode? ScopeDesignator => null;
 
     public TypeSymbol ResolveType(TypeSyntax syntax, BindingContext context)
@@ -123,10 +132,10 @@ internal abstract class Binder : IOverloadResolutionHost
         );
     }
 
-    private ulong? GetArraySize(ArrayTypeSyntax syntax, BindingContext context)
+    private ArraySize GetArraySize(ArrayTypeSyntax syntax, BindingContext context)
     {
         if (syntax.Size is null)
-            return null;
+            return default;
 
         var boundSize = BindExpression(
             syntax.Size,
@@ -134,7 +143,7 @@ internal abstract class Binder : IOverloadResolutionHost
             context,
             CancellationToken.None
         );
-        return boundSize.ConstantValue switch
+        var size = boundSize.ConstantValue switch
         {
             IntegerConstant { IsUnsigned: true } c => c switch
             {
@@ -142,10 +151,19 @@ internal abstract class Binder : IOverloadResolutionHost
                 ushort v => v,
                 uint v => v,
                 ulong v => v,
-                _ => null,
+                _ => default(ArraySize),
             },
-            _ => null,
+            not null => default,
+            null => boundSize,
         };
+
+        // If we're not in a generic context, we can't use a bound expression as the size.
+        if (size is BoundExpression && !IsGenericContext)
+        {
+            context.ReportDiagnostic(Diagnostic.NotConstantExpression(syntax.Size.Location, syntax.Size.ToString()));
+        }
+
+        return size;
     }
 
     private TypeSymbol RequireType(LookupResult result, NameSyntax syntax, BindingContext context)

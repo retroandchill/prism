@@ -19,7 +19,7 @@ public readonly union GenericContainerDefinitionBuilder(FunctionDefinitionBuilde
 
     public ConstantParameterDefinitionBuilder AddConstantParameter(string name, TypeDescriptorBuilder type)
     {
-        return Underlying.AddConstantParameter(name, type);
+        return Underlying.AddConstantParameter(name);
     }
 }
 

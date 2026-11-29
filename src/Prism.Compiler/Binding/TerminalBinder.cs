@@ -11,6 +11,8 @@ internal sealed class TerminalBinder(Compilation compilation) : Binder(compilati
 {
     protected override Symbol? ContainingSymbol => null;
 
+    protected override bool IsGenericContext => false;
+
     protected override SyntaxNode? ScopeDesignator => null;
 
     public override Binder? GetBinder(SyntaxNode node) => null;

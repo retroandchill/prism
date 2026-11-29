@@ -11,6 +11,8 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
     protected override SyntaxNode ScopeDesignator => syntax;
     protected override Symbol ContainingSymbol => symbol;
 
+    protected override bool IsGenericContext => symbol.IsGeneric;
+
     private BoundExpression? _implicitReceiver;
 
     public override BoundExpression? TryGetImplicitReceiver()

@@ -48,6 +48,7 @@ internal static partial class DescriptorMapper
             ReferenceTypeBuilder b => b.ToDefinition(handler),
             ArrayTypeBuilder b => b.ToDefinition(handler),
             TypeAliasBuilder b => b.ToDefinition(handler),
+            TypeParameterDefinitionBuilder b => b.ToDefinition(handler),
         };
     }
 
