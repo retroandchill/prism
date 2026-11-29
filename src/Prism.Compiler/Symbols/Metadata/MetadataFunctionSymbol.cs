@@ -101,8 +101,20 @@ internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSy
         }
     }
 
-    public bool IsGeneric { get; }
-    public ImmutableArray<GenericParameterSymbol> GenericParameters { get; }
+    public bool IsGeneric => !_definition.GenericParameters.IsEmpty;
+
+    public ImmutableArray<GenericParameterSymbol> GenericParameters
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return
+                [
+                    .. @this._definition.GenericParameters.Select(p =>
+                        @this._containingAssembly.GetOrAddGenericParameter(p)
+                    ),
+                ];
+            }); }
+    }
 
     public ImmutableArray<GenericArgument> GenericArguments
     {
