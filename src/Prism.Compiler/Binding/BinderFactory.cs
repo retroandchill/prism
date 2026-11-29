@@ -12,8 +12,9 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
     private readonly ConcurrentDictionary<SyntaxNode, Binder> _declarationBinders = new(
         ReferenceEqualityComparer.Instance
     );
-    private readonly ConcurrentDictionary<SyntaxNode, ExecutableCodeBinder> _executableBinders =
-        new(ReferenceEqualityComparer.Instance);
+    private readonly ConcurrentDictionary<SyntaxNode, ExecutableCodeBinder> _executableBinders = new(
+        ReferenceEqualityComparer.Instance
+    );
 
     public Binder GetBinder(SyntaxNode node)
     {
@@ -94,10 +95,7 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
     {
         return node switch
         {
-            CompilationUnitSyntax compilationUnit => new CompilationUnitBinder(
-                _terminalBinder,
-                compilationUnit
-            ),
+            CompilationUnitSyntax compilationUnit => new CompilationUnitBinder(_terminalBinder, compilationUnit),
             NamespaceDeclarationSyntax namespaceDecl => new MemberContainerBinder(
                 GetEnclosingDeclarationBinder(namespaceDecl.Parent!),
                 GetDeclaredNamespaceSymbol(namespaceDecl),

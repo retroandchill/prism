@@ -13,14 +13,9 @@ namespace Prism.Semantic.Symbols;
 
 public sealed class NullableTypeSymbol : TypeSymbol
 {
-    private static readonly ConditionalWeakTable<
-        TypeLayout,
-        NullableLayout
-    > CachedNullableLayouts = [];
-    private static readonly ConditionalWeakTable<
-        TypeLayout,
-        OptimizedNullableLayout?
-    > CachedOptimizedNullableLayouts = [];
+    private static readonly ConditionalWeakTable<TypeLayout, NullableLayout> CachedNullableLayouts = [];
+    private static readonly ConditionalWeakTable<TypeLayout, OptimizedNullableLayout?> CachedOptimizedNullableLayouts =
+    [];
 
     internal NullableTypeSymbol(TypeSymbol elementType)
         : base(new DataInternal(elementType))
@@ -57,8 +52,7 @@ public sealed class NullableTypeSymbol : TypeSymbol
         return other is not null && ElementType.Equals(other.ElementType, kind);
     }
 
-    protected override int GetHashCodeCore(SymbolCompareKind kind) =>
-        HashCode.Combine(ElementType.GetHashCode(kind));
+    protected override int GetHashCodeCore(SymbolCompareKind kind) => HashCode.Combine(ElementType.GetHashCode(kind));
 
     private sealed record DataInternal(TypeSymbol ElementType) : ITypeSymbolData
     {
@@ -70,10 +64,7 @@ public sealed class NullableTypeSymbol : TypeSymbol
         public bool IsDefaultConstructible => true;
     }
 
-    private static NullableLayout MakeNullableLayout(
-        TypeLayout innerLayout,
-        CancellationToken cancellationToken
-    )
+    private static NullableLayout MakeNullableLayout(TypeLayout innerLayout, CancellationToken cancellationToken)
     {
         var optimizedLayout = GetOptimizedNullableLayout(innerLayout, cancellationToken);
         if (optimizedLayout is not null)
@@ -87,11 +78,7 @@ public sealed class NullableTypeSymbol : TypeSymbol
         CancellationToken cancellationToken
     )
     {
-        return CachedOptimizedNullableLayouts.GetOrAdd(
-            innerLayout,
-            MakeOptimizedNullableLayout,
-            cancellationToken
-        );
+        return CachedOptimizedNullableLayouts.GetOrAdd(innerLayout, MakeOptimizedNullableLayout, cancellationToken);
     }
 
     private static OptimizedNullableLayout? MakeOptimizedNullableLayout(
@@ -106,10 +93,7 @@ public sealed class NullableTypeSymbol : TypeSymbol
             // and a nullable of a nullable could get nasty really fast, so we only optimize non-nullable values
             EmptyLayout or NullableLayout => null,
             ScalarLayout scalar => MakeOptimizedNullableLayout(scalar),
-            StructLayout structLayout => MakeOptimizedNullableLayout(
-                structLayout,
-                cancellationToken
-            ),
+            StructLayout structLayout => MakeOptimizedNullableLayout(structLayout, cancellationToken),
             CompositeLayout => null,
         };
     }

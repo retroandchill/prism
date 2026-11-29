@@ -29,8 +29,7 @@ internal sealed class SourceTypeAliasSymbol
         PublicSymbol = new TypeAliasSymbol(this);
     }
 
-    private new TypeAliasDeclarationSyntax Syntax =>
-        Unsafe.As<TypeAliasDeclarationSyntax>(base.Syntax);
+    private new TypeAliasDeclarationSyntax Syntax => Unsafe.As<TypeAliasDeclarationSyntax>(base.Syntax);
 
     public new TypeAliasSymbol PublicSymbol
     {
@@ -57,18 +56,13 @@ internal sealed class SourceTypeAliasSymbol
                 this,
                 static (@this, context) =>
                 {
-                    var factory = @this.DeclaringCompilation.GetBinderFactory(
-                        @this.Syntax.SyntaxTree
-                    );
+                    var factory = @this.DeclaringCompilation.GetBinderFactory(@this.Syntax.SyntaxTree);
                     var binder = factory.GetBinder(@this.Syntax);
                     if (@this.Syntax.Type is not null)
                         return binder.ResolveType(@this.Syntax.Type, context);
 
                     context.ReportDiagnostic(
-                        Diagnostic.TypeAliasMustSpecifyType(
-                            @this.Syntax.Location,
-                            @this.PublicSymbol.ToDisplayString()
-                        )
+                        Diagnostic.TypeAliasMustSpecifyType(@this.Syntax.Location, @this.PublicSymbol.ToDisplayString())
                     );
                     return ErrorTypeSymbol.Unnamed.PublicSymbol;
                 },
@@ -86,14 +80,9 @@ internal sealed class SourceTypeAliasSymbol
 
     public ImmutableArray<Symbol> GetMembers() => AliasedType.GetMembers();
 
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) =>
-        AliasedType.GetMembers(name);
+    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => AliasedType.GetMembers(name);
 
-    public void ForceComplete(
-        SourceLocation? location,
-        Predicate<Symbol>? filter,
-        CancellationToken cancellationToken
-    )
+    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
     {
         if (filter?.Invoke(PublicSymbol) == false)
             return;
@@ -110,9 +99,7 @@ internal sealed class SourceTypeAliasSymbol
                 case CompletionPart.None:
                     return;
                 default:
-                    _completionState.MarkPartComplete(
-                        CompletionPart.All & ~CompletionPart.TypeAliasAll
-                    );
+                    _completionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.TypeAliasAll);
                     break;
             }
 

@@ -38,10 +38,7 @@ internal sealed class Lexer(string text)
                 break;
 
             builder.Add(trivia);
-            if (
-                stopAfterNewLine
-                && trivia.Kind is SyntaxKind.NewLineTrivia or SyntaxKind.LineCommentTrivia
-            )
+            if (stopAfterNewLine && trivia.Kind is SyntaxKind.NewLineTrivia or SyntaxKind.LineCommentTrivia)
                 break;
         }
 
@@ -60,9 +57,7 @@ internal sealed class Lexer(string text)
             _cursor.Advance();
         } while (!_cursor.AtEnd && !_cursor.Any('\n', '\r') && char.IsWhiteSpace(_cursor.Current));
 
-        return builder.Length != 0
-            ? new GreenTrivia(SyntaxKind.WhitespaceTrivia, builder.ToString())
-            : null;
+        return builder.Length != 0 ? new GreenTrivia(SyntaxKind.WhitespaceTrivia, builder.ToString()) : null;
     }
 
     private GreenTrivia? MatchNewLine()
@@ -149,10 +144,7 @@ internal sealed class Lexer(string text)
         {
             Diagnostics =
             [
-                new SyntaxDiagnosticInfo(
-                    DiagnosticInfo.UnterminatedBlockComment(),
-                    _cursor.Position - start
-                ),
+                new SyntaxDiagnosticInfo(DiagnosticInfo.UnterminatedBlockComment(), _cursor.Position - start),
             ],
         };
     }
@@ -201,16 +193,11 @@ internal sealed class Lexer(string text)
         }
         else
         {
-            var foundDigits = ConsumeDigitSequence(
-                ref value,
-                ref exponent,
-                char.IsDigit,
-                (c, ref v, ref _) =>
-                {
-                    var digit = c - '0';
-                    v = v * 10 + digit;
-                }
-            );
+            var foundDigits = ConsumeDigitSequence(ref value, ref exponent, char.IsDigit, (c, ref v, ref _) =>
+            {
+                var digit = c - '0';
+                v = v * 10 + digit;
+            });
 
             if (foundDigits && _cursor.AtEnd)
             {
@@ -226,19 +213,12 @@ internal sealed class Lexer(string text)
             {
                 _cursor.Advance();
                 isFloat = true;
-                if (
-                    !ConsumeDigitSequence(
-                        ref value,
-                        ref exponent,
-                        char.IsDigit,
-                        (c, ref v, ref e) =>
-                        {
-                            var digit = c - '0';
-                            v = v * 10 + digit;
-                            e--;
-                        }
-                    )
-                )
+                if (!ConsumeDigitSequence(ref value, ref exponent, char.IsDigit, (c, ref v, ref e) =>
+                    {
+                        var digit = c - '0';
+                        v = v * 10 + digit;
+                        e--;
+                    }))
                 {
                     return null;
                 }
@@ -286,9 +266,7 @@ internal sealed class Lexer(string text)
     private GreenToken? MatchPunctuation(GreenSyntaxList<GreenTrivia> leadingTrivia)
     {
         var kind = SyntaxKind.MatchPunctuation(_cursor);
-        return kind is not null
-            ? GreenToken.From(kind.Value)!.Update(leadingTrivia, CollectTrivia())
-            : null;
+        return kind is not null ? GreenToken.From(kind.Value)!.Update(leadingTrivia, CollectTrivia()) : null;
     }
 
     private GreenToken? MatchCharacterLiteral(GreenSyntaxList<GreenTrivia> leadingTrivia)
@@ -352,11 +330,7 @@ internal sealed class Lexer(string text)
                 else
                 {
                     diagnostics.Add(
-                        new SyntaxDiagnosticInfo(
-                            DiagnosticInfo.UnexpectedEscape(""),
-                            _cursor.Position - start,
-                            1
-                        )
+                        new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedEscape(""), _cursor.Position - start, 1)
                     );
                     _cursor.Advance(2);
                 }
@@ -372,10 +346,7 @@ internal sealed class Lexer(string text)
         if (!terminated)
         {
             diagnostics.Add(
-                new SyntaxDiagnosticInfo(
-                    DiagnosticInfo.UnterminatedCharacterLiteral(),
-                    _cursor.Position - start
-                )
+                new SyntaxDiagnosticInfo(DiagnosticInfo.UnterminatedCharacterLiteral(), _cursor.Position - start)
             );
         }
 
@@ -442,11 +413,7 @@ internal sealed class Lexer(string text)
                 else
                 {
                     diagnostics.Add(
-                        new SyntaxDiagnosticInfo(
-                            DiagnosticInfo.UnexpectedEscape(""),
-                            _cursor.Position - start,
-                            1
-                        )
+                        new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedEscape(""), _cursor.Position - start, 1)
                     );
                 }
             }
@@ -455,10 +422,7 @@ internal sealed class Lexer(string text)
         if (!terminated)
         {
             diagnostics.Add(
-                new SyntaxDiagnosticInfo(
-                    DiagnosticInfo.UnterminatedStringLiteral(),
-                    _cursor.Position - start
-                )
+                new SyntaxDiagnosticInfo(DiagnosticInfo.UnterminatedStringLiteral(), _cursor.Position - start)
             );
         }
 
@@ -496,9 +460,7 @@ internal sealed class Lexer(string text)
             return null;
 
         _cursor.Advance(firstSkip);
-        while (
-            !_cursor.AtEnd && (char.IsAsciiLetterOrDigit(_cursor.Current) || _cursor.Current == '_')
-        )
+        while (!_cursor.AtEnd && (char.IsAsciiLetterOrDigit(_cursor.Current) || _cursor.Current == '_'))
         {
             _cursor.Advance();
         }
@@ -511,11 +473,7 @@ internal sealed class Lexer(string text)
             return GreenToken.From(keyword, true)!.Update(leadingTrivia, CollectTrivia());
         }
 
-        return GreenValueToken.Create(
-            new IdentifierData(identifier.ToString()),
-            leadingTrivia,
-            CollectTrivia()
-        );
+        return GreenValueToken.Create(new IdentifierData(identifier.ToString()), leadingTrivia, CollectTrivia());
     }
 
     private bool HandleHexLiteral(scoped ref BigInteger value)
@@ -525,16 +483,11 @@ internal sealed class Lexer(string text)
 
         var exponent = 0;
         _cursor.Advance(2);
-        ConsumeDigitSequence(
-            ref value,
-            ref exponent,
-            char.IsAsciiHexDigit,
-            static (c, ref v, ref _) =>
-            {
-                var hexDigit = char.HexDigitValue(c);
-                v = v * 16 + hexDigit;
-            }
-        );
+        ConsumeDigitSequence(ref value, ref exponent, char.IsAsciiHexDigit, static (c, ref v, ref _) =>
+        {
+            var hexDigit = char.HexDigitValue(c);
+            v = v * 16 + hexDigit;
+        });
         return true;
     }
 
@@ -545,16 +498,11 @@ internal sealed class Lexer(string text)
 
         var exponent = 0;
         _cursor.Advance(2);
-        ConsumeDigitSequence(
-            ref value,
-            ref exponent,
-            char.IsBinaryDigit,
-            static (c, ref v, ref _) =>
-            {
-                var digit = c == '1' ? 1 : 0;
-                v = v * 2 + digit;
-            }
-        );
+        ConsumeDigitSequence(ref value, ref exponent, char.IsBinaryDigit, static (c, ref v, ref _) =>
+        {
+            var digit = c == '1' ? 1 : 0;
+            v = v * 2 + digit;
+        });
         return true;
     }
 
@@ -608,11 +556,7 @@ internal sealed class Lexer(string text)
         return FloatSuffix.None;
     }
 
-    private delegate void HandleDigit(
-        char digit,
-        scoped ref BigInteger value,
-        scoped ref int exponent
-    );
+    private delegate void HandleDigit(char digit, scoped ref BigInteger value, scoped ref int exponent);
 
     private bool ConsumeDigitSequence(
         scoped ref BigInteger value,

@@ -11,10 +11,7 @@ internal sealed class SyntaxState
 {
     public required ImmutableArray<SyntaxTree> SyntaxTrees { get; init; }
     public required ImmutableDictionary<ISourceDocument, int> SyntaxTreeIndices { get; init; }
-    public required ImmutableDictionary<
-        ISourceDocument,
-        LazyRootNamespace
-    > RootNamespaceDeclarations { get; init; }
+    public required ImmutableDictionary<ISourceDocument, LazyRootNamespace> RootNamespaceDeclarations { get; init; }
     public required DeclarationTable Declarations { get; init; }
 }
 
@@ -49,13 +46,7 @@ internal sealed class SyntaxAndDeclarationManager(
 
         foreach (var tree in externalSyntaxTrees)
         {
-            AppendAllSyntaxTrees(
-                treeBuilder,
-                tree,
-                ordinalMapBuilder,
-                declMapBuilder,
-                tableBuilder
-            );
+            AppendAllSyntaxTrees(treeBuilder, tree, ordinalMapBuilder, declMapBuilder, tableBuilder);
         }
 
         return new SyntaxState

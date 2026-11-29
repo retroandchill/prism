@@ -29,17 +29,13 @@ public sealed partial class Function
     public Function ReplaceBlock(int index, BasicBlock replacement)
     {
         var newBody = _executableBody.ReplaceBlock(index, replacement);
-        return newBody == _executableBody
-            ? this
-            : new Function(Symbol) { _executableBody = newBody };
+        return newBody == _executableBody ? this : new Function(Symbol) { _executableBody = newBody };
     }
 
     public Function PruneUnusedBlocksAndLocals()
     {
         var newBody = _executableBody.PruneUnusedBlocksAndLocals();
-        return newBody == _executableBody
-            ? this
-            : new Function(Symbol) { _executableBody = newBody };
+        return newBody == _executableBody ? this : new Function(Symbol) { _executableBody = newBody };
     }
 
     internal void Validate()

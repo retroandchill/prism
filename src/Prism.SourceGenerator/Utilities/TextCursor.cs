@@ -12,8 +12,7 @@ public ref struct TextCursor(ReadOnlySpan<char> text)
     private readonly ReadOnlySpan<char> _formatMessage = text;
     public int Position { get; private set; }
 
-    public ReadOnlySpan<char> Remaining =>
-        Position < _formatMessage.Length ? _formatMessage[Position..] : [];
+    public ReadOnlySpan<char> Remaining => Position < _formatMessage.Length ? _formatMessage[Position..] : [];
 
     public bool IsAtEnd => Position >= _formatMessage.Length;
 

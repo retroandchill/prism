@@ -15,11 +15,7 @@ internal sealed class ExecutableCodeBinder(Binder next, SyntaxNode syntax) : Bin
         return BinderMappings.TryGetValue(node, out var binder) ? binder : base.GetBinder(node);
     }
 
-    protected override LookupResult LookupLocal(
-        string name,
-        LookupOptions options,
-        BindingContext context
-    )
+    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
     {
         return LookupResult.NotFound();
     }
@@ -46,11 +42,7 @@ internal sealed class ExecutableCodeBinder(Binder next, SyntaxNode syntax) : Bin
     }
 
     // ReSharper disable TailRecursiveCall
-    private void CollectScopes(
-        SyntaxNode node,
-        Binder enclosingBinder,
-        Dictionary<SyntaxNode, Binder> mappings
-    )
+    private void CollectScopes(SyntaxNode node, Binder enclosingBinder, Dictionary<SyntaxNode, Binder> mappings)
     {
         switch (node)
         {
@@ -112,9 +104,7 @@ internal sealed class ExecutableCodeBinder(Binder next, SyntaxNode syntax) : Bin
     {
         if (ContainingSymbol is not FunctionSymbol function)
         {
-            throw new InvalidOperationException(
-                "Cannot create a label for a statement outside of a function."
-            );
+            throw new InvalidOperationException("Cannot create a label for a statement outside of a function.");
         }
 
         return statement.Parent is not LabeledStatementSyntax labeledStatement

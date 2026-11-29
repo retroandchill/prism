@@ -13,14 +13,8 @@ namespace Prism.Semantic.Symbols;
 
 public sealed class ReferenceTypeSymbol : TypeSymbol
 {
-    internal ReferenceTypeSymbol(
-        AssemblySymbol declaringAssembly,
-        TypeSymbol referencedType,
-        bool isMutable
-    )
-        : base(
-            new DataInternal(referencedType, isMutable, declaringAssembly.TargetInfo.PointerWidth)
-        )
+    internal ReferenceTypeSymbol(AssemblySymbol declaringAssembly, TypeSymbol referencedType, bool isMutable)
+        : base(new DataInternal(referencedType, isMutable, declaringAssembly.TargetInfo.PointerWidth))
     {
         Data.PublicSymbol = this;
     }
@@ -92,11 +86,8 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         return hashCode.ToHashCode();
     }
 
-    private sealed record DataInternal(
-        TypeSymbol ReferencedType,
-        bool IsMutable,
-        PointerWidth PointerWidth
-    ) : ITypeSymbolData
+    private sealed record DataInternal(TypeSymbol ReferencedType, bool IsMutable, PointerWidth PointerWidth)
+        : ITypeSymbolData
     {
         public string Name => $"{ReferencedType.Name}{(IsMutable ? " mutable" : "")}&";
         Symbol ISymbolData.PublicSymbol => PublicSymbol;

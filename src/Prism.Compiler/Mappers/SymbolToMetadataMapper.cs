@@ -15,14 +15,10 @@ internal static partial class SymbolToMetadataMapper
     [MapDerivedType<ConstantParameterDefault, ConstantParameterDefaultDefinition>]
     public static partial ParameterDefaultDefinition ToMetadata(this ParameterDefault value);
 
-    private static partial ConstantParameterDefaultDefinition ToMetadata(
-        this ConstantParameterDefault value
-    );
+    private static partial ConstantParameterDefaultDefinition ToMetadata(this ConstantParameterDefault value);
 
     [MapDerivedType<ConstantParameterDefaultDefinition, ConstantParameterDefault>]
     public static partial ParameterDefault ToSymbol(this ParameterDefaultDefinition value);
 
-    private static partial ConstantParameterDefault ToSymbol(
-        this ConstantParameterDefaultDefinition value
-    );
+    private static partial ConstantParameterDefault ToSymbol(this ConstantParameterDefaultDefinition value);
 }

@@ -31,9 +31,7 @@ public sealed class ArrayTypeSymbol : TypeSymbol
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {
         if (Size is not ulong size)
-            throw new InvalidOperationException(
-                "Cannot get the layout of a dynamically sized type"
-            );
+            throw new InvalidOperationException("Cannot get the layout of a dynamically sized type");
 
         var elementType = ElementType.GetLayout(cancellationToken);
         return new ArrayLayout(elementType, size);
@@ -57,9 +55,7 @@ public sealed class ArrayTypeSymbol : TypeSymbol
         if (ReferenceEquals(this, other))
             return true;
 
-        return other is not null
-            && ElementType.Equals(other.ElementType, kind)
-            && Size.Equals(other.Size, kind);
+        return other is not null && ElementType.Equals(other.ElementType, kind) && Size.Equals(other.Size, kind);
     }
 
     protected override int GetHashCodeCore(SymbolCompareKind kind)
@@ -74,7 +70,6 @@ public sealed class ArrayTypeSymbol : TypeSymbol
         public string Name => $"{ElementType.Name}[{Size}]";
         public Symbol? ContainingSymbol => null;
         public bool IsDynamicallySized => Size is not ulong;
-        public bool IsDefaultConstructible =>
-            Size is ulong s && (s == 0 || ElementType.IsDefaultConstructible);
+        public bool IsDefaultConstructible => Size is ulong s && (s == 0 || ElementType.IsDefaultConstructible);
     }
 }

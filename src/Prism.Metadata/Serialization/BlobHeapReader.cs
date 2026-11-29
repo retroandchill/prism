@@ -8,8 +8,7 @@ using MagicArchive;
 
 namespace Prism.Metadata.Serialization;
 
-public class BlobHeapReader(ReadOnlyMemory<byte> buffer, int totalItems)
-    : IHeapReader<BlobHeapReader>
+public class BlobHeapReader(ReadOnlyMemory<byte> buffer, int totalItems) : IHeapReader<BlobHeapReader>
 {
     private ReadOnlyMemory<byte> _buffer = buffer;
     private int _remaining = totalItems;
@@ -20,11 +19,7 @@ public class BlobHeapReader(ReadOnlyMemory<byte> buffer, int totalItems)
     {
         var cached = _cache.GetOrAdd(
             offset,
-            static (h, @this) =>
-                new Lazy<T>(
-                    () => @this.ReadValue<T>(h),
-                    LazyThreadSafetyMode.ExecutionAndPublication
-                ),
+            static (h, @this) => new Lazy<T>(() => @this.ReadValue<T>(h), LazyThreadSafetyMode.ExecutionAndPublication),
             this
         );
 

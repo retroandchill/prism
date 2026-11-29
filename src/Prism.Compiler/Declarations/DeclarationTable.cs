@@ -75,13 +75,10 @@ internal sealed class DeclarationTable
         oldDeclarations.CopyTo(newDeclarations);
         newDeclarations[^1] = _latestRoot.Value;
         Array.Sort(newDeclarations, new NamespaceLocationComparer(compilation));
-        return MergedNamespaceDeclaration.Create(
-            ImmutableCollectionsMarshal.AsImmutableArray(newDeclarations)
-        );
+        return MergedNamespaceDeclaration.Create(ImmutableCollectionsMarshal.AsImmutableArray(newDeclarations));
     }
 
-    private sealed class NamespaceLocationComparer(Compilation compilation)
-        : IComparer<SingleNamespaceDeclaration>
+    private sealed class NamespaceLocationComparer(Compilation compilation) : IComparer<SingleNamespaceDeclaration>
     {
         public int Compare(SingleNamespaceDeclaration? x, SingleNamespaceDeclaration? y)
         {
@@ -103,18 +100,14 @@ internal sealed class DeclarationTable
     {
         var cachedNames = _cache.TypeNames;
 
-        return _latestRoot is null
-            ? cachedNames
-            : cachedNames.Union(GetTypeNames(_latestRoot.Value));
+        return _latestRoot is null ? cachedNames : cachedNames.Union(GetTypeNames(_latestRoot.Value));
     }
 
     private ImmutableHashSet<string> CalculateNamespaceNames()
     {
         var cachedNames = _cache.TypeNames;
 
-        return _latestRoot is null
-            ? cachedNames
-            : cachedNames.Union(GetNamespaceNames(_latestRoot.Value));
+        return _latestRoot is null ? cachedNames : cachedNames.Union(GetNamespaceNames(_latestRoot.Value));
     }
 
     private static ImmutableHashSet<string> GetTypeNames(Declaration declaration)
@@ -127,10 +120,7 @@ internal sealed class DeclarationTable
         return GetNames(declaration, d => d.Kind != DeclarationKind.Namespace);
     }
 
-    private static ImmutableHashSet<string> GetNames(
-        Declaration declaration,
-        Predicate<Declaration> predicate
-    )
+    private static ImmutableHashSet<string> GetNames(Declaration declaration, Predicate<Declaration> predicate)
     {
         var builder = ImmutableHashSet.CreateBuilder<string>();
         var stack = new Stack<Declaration>();
@@ -169,10 +159,7 @@ internal sealed class DeclarationTable
                     return field;
 
                 var merged = MergedNamespaceDeclaration.Create(
-                    _oldRoots
-                        .AsValueEnumerable()
-                        .Select(SingleNamespaceDeclaration (x) => x.Value)
-                        .ToImmutableArray()
+                    _oldRoots.AsValueEnumerable().Select(SingleNamespaceDeclaration (x) => x.Value).ToImmutableArray()
                 );
                 Interlocked.CompareExchange(ref field, merged, null);
                 return field;
@@ -293,8 +280,7 @@ internal sealed class DeclarationTable
             }
             else
             {
-                var isLatestRemoved =
-                    _table._latestRoot is not null && _pendingRemoves.Contains(_table._latestRoot);
+                var isLatestRemoved = _table._latestRoot is not null && _pendingRemoves.Contains(_table._latestRoot);
 
                 var newOldRoots = _table._oldRoots.RemoveRange(_pendingRemoves);
                 var newLatest = !isLatestRemoved ? _table._latestRoot : null;

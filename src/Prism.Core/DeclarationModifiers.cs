@@ -22,8 +22,7 @@ internal enum DeclarationModifiers : uint
     Static = 1 << 8,
     Mutable = 1 << 9,
 
-    AccessibilityMask =
-        Public | Internal | Protected | ProtectedInternal | Private | PrivateProtected | File,
+    AccessibilityMask = Public | Internal | Protected | ProtectedInternal | Private | PrivateProtected | File,
 }
 
 internal static class DeclarationModifiersExtensions

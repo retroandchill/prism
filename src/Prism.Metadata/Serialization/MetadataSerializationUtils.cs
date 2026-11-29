@@ -25,17 +25,8 @@ internal static class MetadataSerializationUtils
 
             var maxUtf8Size = Encoding.UTF8.GetMaxByteCount(value.Length);
             ref var destPointer = ref writer.GetSpanReference(maxUtf8Size + sizeof(int));
-            var dest = MemoryMarshal.CreateSpan(
-                ref Unsafe.Add(ref destPointer, sizeof(int)),
-                maxUtf8Size
-            );
-            var status = Utf8.FromUtf16(
-                value,
-                dest,
-                out _,
-                out var bytesWritten,
-                replaceInvalidSequences: false
-            );
+            var dest = MemoryMarshal.CreateSpan(ref Unsafe.Add(ref destPointer, sizeof(int)), maxUtf8Size);
+            var status = Utf8.FromUtf16(value, dest, out _, out var bytesWritten, replaceInvalidSequences: false);
             if (status != OperationStatus.Done)
             {
                 ArchiveSerializationException.ThrowFailedEncoding(status);
@@ -44,10 +35,7 @@ internal static class MetadataSerializationUtils
             if (!writer.IsByteSwapping)
                 Unsafe.WriteUnaligned(ref destPointer, bytesWritten);
             else
-                Unsafe.WriteUnaligned(
-                    ref destPointer,
-                    BinaryPrimitives.ReverseEndianness(bytesWritten)
-                );
+                Unsafe.WriteUnaligned(ref destPointer, BinaryPrimitives.ReverseEndianness(bytesWritten));
             writer.Advance(bytesWritten + sizeof(int));
         }
 
@@ -100,13 +88,7 @@ internal static class MetadataSerializationUtils
             try
             {
                 var src = MemoryMarshal.CreateReadOnlySpan(ref spanRef, utf8Length);
-                var status = Utf8.ToUtf16(
-                    src,
-                    buffer,
-                    out _,
-                    out var strLength,
-                    replaceInvalidSequences: false
-                );
+                var status = Utf8.ToUtf16(src, buffer, out _, out var strLength, replaceInvalidSequences: false);
                 if (status != OperationStatus.Done)
                 {
                     ArchiveSerializationException.ThrowFailedEncoding(status);
@@ -157,18 +139,13 @@ internal static class MetadataSerializationUtils
 
     extension(ArchiveSerializer)
     {
-        public static T? Deserialize<
-            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T
-        >(
+        public static T? Deserialize<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(
             Stream stream,
             ArchiveSerializerOptions? options = null,
             CancellationToken cancellationToken = default
         )
         {
-            if (
-                stream is MemoryStream memoryStream
-                && memoryStream.TryGetBuffer(out var streamBuffer)
-            )
+            if (stream is MemoryStream memoryStream && memoryStream.TryGetBuffer(out var streamBuffer))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 T? value = default;

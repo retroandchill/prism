@@ -8,11 +8,7 @@ using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Builders;
 
-public sealed class TypeAliasBuilder(
-    TypeAliasHandle handle,
-    string name,
-    MemberContainerDefinitionBuilder container
-)
+public sealed class TypeAliasBuilder(TypeAliasHandle handle, string name, MemberContainerDefinitionBuilder container)
 {
     public TypeAliasHandle Handle { get; } = handle;
 

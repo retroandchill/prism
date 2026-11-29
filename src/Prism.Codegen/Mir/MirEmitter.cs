@@ -95,18 +95,13 @@ internal sealed class MirEmitter : IMirEmitter
     {
         if (initializer.HasErrors || initializer.Initializer is null)
         {
-            throw new InvalidOperationException(
-                "Invalid variable initializer passed to MIR Emission"
-            );
+            throw new InvalidOperationException("Invalid variable initializer passed to MIR Emission");
         }
 
         _globalVariables.Add(initializer.Variable);
     }
 
-    public void EmitFunctionBody(
-        BoundFunctionBody boundBody,
-        CancellationToken cancellationToken = default
-    )
+    public void EmitFunctionBody(BoundFunctionBody boundBody, CancellationToken cancellationToken = default)
     {
         if (boundBody.HasErrors || boundBody.Body is null)
         {
@@ -137,19 +132,12 @@ internal sealed class MirEmitter : IMirEmitter
     {
         var variables = _globalVariables.OrderBy(x => x.GetLexicalSortKey()).ToImmutableArray();
 
-        var functions = _functions
-            .OrderBy(x => x.Key.GetLexicalSortKey())
-            .Select(x => x.Value)
-            .ToImmutableArray();
+        var functions = _functions.OrderBy(x => x.Key.GetLexicalSortKey()).Select(x => x.Value).ToImmutableArray();
 
         return new Module(variables, functions, _entryPoint);
     }
 
-    private void EmitStatement(
-        BoundStatement statement,
-        EmissionContext context,
-        CancellationToken cancellationToken
-    )
+    private void EmitStatement(BoundStatement statement, EmissionContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         switch (statement)
@@ -189,11 +177,7 @@ internal sealed class MirEmitter : IMirEmitter
         }
     }
 
-    private void EmitBlock(
-        BoundBlock block,
-        EmissionContext context,
-        CancellationToken cancellationToken
-    )
+    private void EmitBlock(BoundBlock block, EmissionContext context, CancellationToken cancellationToken)
     {
         context.EnterScope();
         foreach (var statement in block.Statements)
@@ -240,13 +224,7 @@ internal sealed class MirEmitter : IMirEmitter
         {
             Debug.Assert(context.ReturnPlace is not null);
             var lifetime = context.CreateExpressionLifetime();
-            EmitExpression(
-                context.ReturnPlace,
-                statement.Expression,
-                lifetime,
-                context,
-                cancellationToken
-            );
+            EmitExpression(context.ReturnPlace, statement.Expression, lifetime, context, cancellationToken);
             lifetime.EmitCleanup();
         }
 
@@ -264,11 +242,7 @@ internal sealed class MirEmitter : IMirEmitter
         var elseBlock = context.AddDetachedBlock("else.cond");
         var mergeBlock = context.AddDetachedBlock("cond.merge");
 
-        var (conditionLifetime, condition) = EmitConditionCheck(
-            statement.Condition,
-            context,
-            cancellationToken
-        );
+        var (conditionLifetime, condition) = EmitConditionCheck(statement.Condition, context, cancellationToken);
         context.CurrentBlock.SetBranchTerminator(condition, thenBlock, elseBlock);
 
         var thenFallsThrough = false;
@@ -331,11 +305,7 @@ internal sealed class MirEmitter : IMirEmitter
 
         context.CurrentBlock.SetGotoTerminator(loopHead);
         context.CurrentBlock = loopHead;
-        var (conditionLifetime, condition) = EmitConditionCheck(
-            statement.Condition,
-            context,
-            cancellationToken
-        );
+        var (conditionLifetime, condition) = EmitConditionCheck(statement.Condition, context, cancellationToken);
         context.CurrentBlock.SetBranchTerminator(condition, loopBody, loopCondFalse);
 
         context.AddBlock(loopBody);
@@ -378,19 +348,12 @@ internal sealed class MirEmitter : IMirEmitter
         context.CurrentBlock = loopTail;
     }
 
-    private void EmitForLoop(
-        BoundForStatement loop,
-        EmissionContext context,
-        CancellationToken cancellationToken
-    )
+    private void EmitForLoop(BoundForStatement loop, EmissionContext context, CancellationToken cancellationToken)
     {
         var loopHead = context.AddBlock("loop.head");
         var loopBody = loop.Condition is not null ? context.AddDetachedBlock("loop.body") : null;
-        var loopCondFalse = loop.Condition is not null
-            ? context.AddDetachedBlock("loop.cond.false")
-            : null;
-        var loopIncrement =
-            loop.Incrementors.Length > 0 ? context.AddDetachedBlock("loop.increment") : null;
+        var loopCondFalse = loop.Condition is not null ? context.AddDetachedBlock("loop.cond.false") : null;
+        var loopIncrement = loop.Incrementors.Length > 0 ? context.AddDetachedBlock("loop.increment") : null;
         var loopTail = context.AddDetachedBlock("loop.tail");
         context.BindLoop(loop.Label, loopTail, loopIncrement ?? loopHead);
 
@@ -413,11 +376,7 @@ internal sealed class MirEmitter : IMirEmitter
         {
             Debug.Assert(loopCondFalse is not null);
             Debug.Assert(loop.Condition is not null);
-            var (conditionLifetime, condition) = EmitConditionCheck(
-                loop.Condition,
-                context,
-                cancellationToken
-            );
+            var (conditionLifetime, condition) = EmitConditionCheck(loop.Condition, context, cancellationToken);
             context.CurrentBlock.SetBranchTerminator(condition, loopBody, loopCondFalse);
 
             // We do it this way so the displayed order is body, then cond.false, but we want to emit the cleanup here first
@@ -464,10 +423,7 @@ internal sealed class MirEmitter : IMirEmitter
         context.CurrentBlock.SetGotoTerminator(breakTarget);
     }
 
-    private static void EmitContinueStatement(
-        BoundContinueStatement statement,
-        EmissionContext context
-    )
+    private static void EmitContinueStatement(BoundContinueStatement statement, EmissionContext context)
     {
         var (_, continueTarget, targetScope) = context.GetLoopTargets(statement.Label);
         context.EmitExitTo(targetScope);
@@ -489,13 +445,7 @@ internal sealed class MirEmitter : IMirEmitter
                 return new ConstantOperand(constantValue, expression.Type);
             }
 
-            if (
-                expression is BoundUnaryOperation
-                {
-                    Operation: UnaryOperation.Identity,
-                    Operand: var operand
-                }
-            )
+            if (expression is BoundUnaryOperation { Operation: UnaryOperation.Identity, Operand: var operand })
             {
                 expression = operand;
                 continue;
@@ -503,26 +453,11 @@ internal sealed class MirEmitter : IMirEmitter
 
             return expression switch
             {
-                BoundVariableAccess access => EmitAccess(
-                    access,
-                    lifetime,
-                    context,
-                    cancellationToken
-                ),
+                BoundVariableAccess access => EmitAccess(access, lifetime, context, cancellationToken),
                 BoundParameterAccess access => EmitAccess(access, context),
                 BoundThisExpression => EmitThis(context),
-                BoundAssignmentOperation assignment => EmitAssignment(
-                    assignment,
-                    lifetime,
-                    context,
-                    cancellationToken
-                ),
-                BoundDereference dereference => EmitDereference(
-                    dereference,
-                    lifetime,
-                    context,
-                    cancellationToken
-                ),
+                BoundAssignmentOperation assignment => EmitAssignment(assignment, lifetime, context, cancellationToken),
+                BoundDereference dereference => EmitDereference(dereference, lifetime, context, cancellationToken),
                 BoundIndex index => EmitIndex(index, lifetime, context, cancellationToken),
                 BoundConversion { Conversion.IsUnwrapping: true } conversion => EmitNullUnwrap(
                     conversion,
@@ -530,12 +465,7 @@ internal sealed class MirEmitter : IMirEmitter
                     context,
                     cancellationToken
                 ),
-                _ => EmitExpressionIntoNewTemporary(
-                    expression,
-                    lifetime,
-                    context,
-                    cancellationToken
-                ),
+                _ => EmitExpressionIntoNewTemporary(expression, lifetime, context, cancellationToken),
             };
         }
     }
@@ -588,10 +518,7 @@ internal sealed class MirEmitter : IMirEmitter
                 );
                 break;
             case BoundParameterAccess access:
-                context.CurrentBlock.AddAssignment(
-                    destination,
-                    new UseRValue(EmitAccess(access, context))
-                );
+                context.CurrentBlock.AddAssignment(destination, new UseRValue(EmitAccess(access, context)));
                 break;
             case BoundThisExpression:
                 context.CurrentBlock.AddAssignment(destination, new UseRValue(EmitThis(context)));
@@ -617,9 +544,7 @@ internal sealed class MirEmitter : IMirEmitter
             case BoundDereference dereference:
                 context.CurrentBlock.AddAssignment(
                     destination,
-                    new UseRValue(
-                        EmitDereference(dereference, lifetime, context, cancellationToken)
-                    )
+                    new UseRValue(EmitDereference(dereference, lifetime, context, cancellationToken))
                 );
                 break;
             case BoundIndex index:
@@ -629,13 +554,7 @@ internal sealed class MirEmitter : IMirEmitter
                 );
                 break;
             case BoundCollectionExpression collection:
-                EmitCollectionExpression(
-                    destination,
-                    collection,
-                    lifetime,
-                    context,
-                    cancellationToken
-                );
+                EmitCollectionExpression(destination, collection, lifetime, context, cancellationToken);
                 break;
             case BoundNewExpression newExpression:
                 EmitNewExpression(destination, newExpression, lifetime, context, cancellationToken);
@@ -644,13 +563,9 @@ internal sealed class MirEmitter : IMirEmitter
                 EmitDefaultExpression(destination, defaultExpression, context);
                 break;
             case BoundBadExpression or BoundSpeculativeExpression:
-                throw new InvalidOperationException(
-                    "Should only emit LLVM IR if the compilation is valid"
-                );
+                throw new InvalidOperationException("Should only emit LLVM IR if the compilation is valid");
             case BoundLiteral or BoundTypeSize:
-                throw new InvalidOperationException(
-                    "The constant folding should have grabbed this already"
-                );
+                throw new InvalidOperationException("The constant folding should have grabbed this already");
             case BoundAssignmentOperation:
                 throw new InvalidOperationException("Assignments do not return values");
             default:
@@ -689,13 +604,7 @@ internal sealed class MirEmitter : IMirEmitter
         switch (operation.Operation)
         {
             case UnaryOperation.Identity:
-                EmitExpression(
-                    destination,
-                    operation.Operand,
-                    lifetime,
-                    context,
-                    cancellationToken
-                );
+                EmitExpression(destination, operation.Operand, lifetime, context, cancellationToken);
                 break;
             case UnaryOperation.Negation:
                 EmitSimpleUnary(
@@ -806,11 +715,7 @@ internal sealed class MirEmitter : IMirEmitter
         {
             UnaryArithmeticKind.Increment => BinaryOperator.Addition,
             UnaryArithmeticKind.Decrement => BinaryOperator.Subtraction,
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(arithmeticKind),
-                arithmeticKind,
-                null
-            ),
+            _ => throw new ArgumentOutOfRangeException(nameof(arithmeticKind), arithmeticKind, null),
         };
 
         var copyOperand = new CopyOperand(expressionPlace);
@@ -972,10 +877,7 @@ internal sealed class MirEmitter : IMirEmitter
         EmissionContext context
     )
     {
-        if (
-            operation is BinaryOperation.Equality or BinaryOperation.NotEquals
-            && inputType is NullableTypeSymbol
-        )
+        if (operation is BinaryOperation.Equality or BinaryOperation.NotEquals && inputType is NullableTypeSymbol)
         {
             var shouldBeNull = operation == BinaryOperation.Equality;
             if (left is ConstantOperand { IsNull: true })
@@ -997,10 +899,7 @@ internal sealed class MirEmitter : IMirEmitter
             }
         }
 
-        context.CurrentBlock.AddAssignment(
-            destination,
-            new BinaryRValue(operation.ToBinaryOperator(), left, right)
-        );
+        context.CurrentBlock.AddAssignment(destination, new BinaryRValue(operation.ToBinaryOperator(), left, right));
     }
 
     private ConstantOperand EmitAssignment(
@@ -1098,29 +997,17 @@ internal sealed class MirEmitter : IMirEmitter
                 break;
             }
             case IntrinsicFunction.GetSliceData:
-                var receiver = EmitExpression(
-                    call.Arguments[0],
-                    lifetime,
-                    context,
-                    cancellationToken
-                );
+                var receiver = EmitExpression(call.Arguments[0], lifetime, context, cancellationToken);
                 context.CurrentBlock.AddAssignment(destination, new DataRValue(receiver));
                 break;
             case IntrinsicFunction.GetSliceLength:
             {
-                receiver = EmitExpression(
-                    call.Receiver.RequireNonNull(),
-                    lifetime,
-                    context,
-                    cancellationToken
-                );
+                receiver = EmitExpression(call.Receiver.RequireNonNull(), lifetime, context, cancellationToken);
                 context.CurrentBlock.AddAssignment(destination, new LengthRValue(receiver));
                 break;
             }
             default:
-                throw new InvalidOperationException(
-                    $"Unsupported intrinsic function: {intrinsicFunction}"
-                );
+                throw new InvalidOperationException($"Unsupported intrinsic function: {intrinsicFunction}");
         }
     }
 
@@ -1200,10 +1087,7 @@ internal sealed class MirEmitter : IMirEmitter
     )
     {
         var place = EmitPlace(addressOf.Operand, lifetime, context, cancellationToken);
-        context.CurrentBlock.AddAssignment(
-            destination,
-            new ReferenceRValue(place, addressOf.IsMutable)
-        );
+        context.CurrentBlock.AddAssignment(destination, new ReferenceRValue(place, addressOf.IsMutable));
     }
 
     private CopyOperand EmitDereference(
@@ -1234,12 +1118,7 @@ internal sealed class MirEmitter : IMirEmitter
         CancellationToken cancellationToken
     )
     {
-        var elements = EmitExpressionList(
-            collectionExpression.Expressions,
-            lifetime,
-            context,
-            cancellationToken
-        );
+        var elements = EmitExpressionList(collectionExpression.Expressions, lifetime, context, cancellationToken);
         context.CurrentBlock.AddAssignment(destination, new ArrayRValue(elements));
     }
 
@@ -1278,33 +1157,16 @@ internal sealed class MirEmitter : IMirEmitter
                 }
                 else
                 {
-                    EmitVariableDefaultInline(
-                        fieldPlace,
-                        field,
-                        lifetime,
-                        context,
-                        cancellationToken
-                    );
+                    EmitVariableDefaultInline(fieldPlace, field, lifetime, context, cancellationToken);
                 }
             }
         }
         else
         {
-            var arguments = EmitExpressionList(
-                newExpression.Arguments,
-                lifetime,
-                context,
-                cancellationToken
-            );
+            var arguments = EmitExpressionList(newExpression.Arguments, lifetime, context, cancellationToken);
 
             // TODO: At some point we will change this so that aggregate construction will not default initialize everything.
-            CreateCallInstruction(
-                null,
-                newExpression.Constructor,
-                new MoveOperand(address),
-                arguments,
-                context
-            );
+            CreateCallInstruction(null, newExpression.Constructor, new MoveOperand(address), arguments, context);
 
             foreach (var (field, value) in newExpression.Initializers)
             {
@@ -1325,13 +1187,7 @@ internal sealed class MirEmitter : IMirEmitter
         var initializer = variable.GetBoundInitializer(cancellationToken);
         if (initializer.Initializer is not null)
         {
-            EmitExpression(
-                destination,
-                initializer.Initializer,
-                lifetime,
-                context,
-                cancellationToken
-            );
+            EmitExpression(destination, initializer.Initializer, lifetime, context, cancellationToken);
         }
         else
         {
@@ -1339,11 +1195,7 @@ internal sealed class MirEmitter : IMirEmitter
         }
     }
 
-    private void EmitDefaultValueToPlace(
-        Place destination,
-        TypeSymbol type,
-        EmissionContext context
-    )
+    private void EmitDefaultValueToPlace(Place destination, TypeSymbol type, EmissionContext context)
     {
         Debug.Assert(type.IsDefaultConstructible);
         switch (type)
@@ -1358,17 +1210,11 @@ internal sealed class MirEmitter : IMirEmitter
                 EmitDefaultValueToPlace(destination, nullableType, context);
                 break;
             case ReferenceTypeSymbol:
-                throw new InvalidOperationException(
-                    "Reference types cannot be default constructed"
-                );
+                throw new InvalidOperationException("Reference types cannot be default constructed");
         }
     }
 
-    private void EmitDefaultValueToPlace(
-        Place destination,
-        NamedTypeSymbol type,
-        EmissionContext context
-    )
+    private void EmitDefaultValueToPlace(Place destination, NamedTypeSymbol type, EmissionContext context)
     {
         if (type.IsEnum || type.SpecialType.IsNumeric || type.SpecialType.IsCharacter)
         {
@@ -1376,69 +1222,39 @@ internal sealed class MirEmitter : IMirEmitter
             context.CurrentBlock.AddAssignment(
                 destination,
                 new UseRValue(
-                    new ConstantOperand(
-                        ConstantValue.Zero(specialType, _compilation.Settings.PointerWidth),
-                        type
-                    )
+                    new ConstantOperand(ConstantValue.Zero(specialType, _compilation.Settings.PointerWidth), type)
                 )
             );
             return;
         }
 
-        var defaultCtor = type.GetMembers(CommonNames.Ctor)
-            .OfType<FunctionSymbol>()
-            .Single(f => f.Parameters.IsEmpty);
+        var defaultCtor = type.GetMembers(CommonNames.Ctor).OfType<FunctionSymbol>().Single(f => f.Parameters.IsEmpty);
 
         var afterCall = context.AddBlock("after.call");
-        context.CurrentBlock.SetCallTerminator(
-            defaultCtor,
-            new CopyOperand(destination),
-            [],
-            null,
-            afterCall
-        );
+        context.CurrentBlock.SetCallTerminator(defaultCtor, new CopyOperand(destination), [], null, afterCall);
         context.CurrentBlock = afterCall;
     }
 
-    private void EmitDefaultValueToPlace(
-        Place destination,
-        ArrayTypeSymbol type,
-        EmissionContext context
-    )
+    private void EmitDefaultValueToPlace(Place destination, ArrayTypeSymbol type, EmissionContext context)
     {
-        var size = type.Size is ulong s
-            ? s
-            : throw new InvalidOperationException("Array must have a definite size");
+        var size = type.Size is ulong s ? s : throw new InvalidOperationException("Array must have a definite size");
 
         var usizeType = _compilation.GetSpecialType(SpecialType.USize);
         var integerKind = SpecialType.USize.ToIntegerKind(_compilation.Settings.PointerWidth);
         for (var i = 0UL; i < size; i++)
         {
             var index = new ConstantOperand(IntegerConstant.From(integerKind, 0), usizeType);
-            var indexDestination = destination.AddProjection(
-                new IndexProjection(index, type.ElementType)
-            );
+            var indexDestination = destination.AddProjection(new IndexProjection(index, type.ElementType));
             EmitDefaultValueToPlace(indexDestination, type.ElementType, context);
         }
     }
 
-    private static void EmitDefaultValueToPlace(
-        Place destination,
-        NullableTypeSymbol type,
-        EmissionContext context
-    )
+    private static void EmitDefaultValueToPlace(Place destination, NullableTypeSymbol type, EmissionContext context)
     {
-        context.CurrentBlock.AddAssignment(
-            destination,
-            new UseRValue(new ConstantOperand(new NullConstant(), type))
-        );
+        context.CurrentBlock.AddAssignment(destination, new UseRValue(new ConstantOperand(new NullConstant(), type)));
     }
 
-    private void EmitDefaultExpression(
-        Place destination,
-        BoundDefaultExpression expression,
-        EmissionContext context
-    )
+    private void EmitDefaultExpression(Place destination, BoundDefaultExpression expression, EmissionContext context)
     {
         EmitDefaultValueToPlace(destination, expression.Type, context);
     }
@@ -1544,11 +1360,7 @@ internal sealed class MirEmitter : IMirEmitter
         return context.GetLocal(access.Symbol).Place;
     }
 
-    private static void EmitPlace(
-        ref PlaceBuilder builder,
-        BoundParameterAccess access,
-        EmissionContext context
-    )
+    private static void EmitPlace(ref PlaceBuilder builder, BoundParameterAccess access, EmissionContext context)
     {
         builder.Base = context.GetLocal(access.Symbol).Place;
     }

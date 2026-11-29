@@ -88,11 +88,7 @@ public sealed class SyntaxTree : ISourceDocument
     public FileSourcePositionSpan GetPositionSpan(TextSpan span)
     {
         return Text is not null
-            ? new FileSourcePositionSpan(
-                Path,
-                Text.PositionOf(span.Start),
-                Text.PositionOf(span.End)
-            )
+            ? new FileSourcePositionSpan(Path, Text.PositionOf(span.Start), Text.PositionOf(span.End))
             : throw new InvalidOperationException("Text is null");
     }
 
@@ -125,11 +121,7 @@ public sealed class SyntaxTree : ISourceDocument
         };
     }
 
-    private readonly record struct NodeIteration(
-        GreenNode Node,
-        int SlotIndex = -1,
-        bool ProcessedDiagnostics = false
-    );
+    private readonly record struct NodeIteration(GreenNode Node, int SlotIndex = -1, bool ProcessedDiagnostics = false);
 
     private IEnumerable<Diagnostic> GetDiagnostics(GreenNode root, int position)
     {
@@ -152,10 +144,7 @@ public sealed class SyntaxTree : ISourceDocument
                 {
                     var leadingWidthToAdd = frame.Node.IsToken ? 0 : frame.Node.LeadingTriviaWidth;
 
-                    var spanStart = Math.Min(
-                        position + leadingWidthToAdd + info.Offset,
-                        fullTreeLength
-                    );
+                    var spanStart = Math.Min(position + leadingWidthToAdd + info.Offset, fullTreeLength);
                     var spanEnd = Math.Min(spanStart + info.Width, fullTreeLength);
                     yield return new Diagnostic(
                         info.Info,
@@ -179,11 +168,7 @@ public sealed class SyntaxTree : ISourceDocument
         else
         {
             Debug.Assert(stack.Count > 0, "Stack is empty");
-            for (
-                var nextSlotIndex = stack[^1].SlotIndex + 1;
-                nextSlotIndex < node.SlotCount;
-                nextSlotIndex++
-            )
+            for (var nextSlotIndex = stack[^1].SlotIndex + 1; nextSlotIndex < node.SlotCount; nextSlotIndex++)
             {
                 var child = node.GetSlot(nextSlotIndex);
                 if (child is null)

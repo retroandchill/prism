@@ -36,23 +36,13 @@ internal sealed class ConstructorSignatureBinder(
         return _implicitReceiver;
     }
 
-    protected override LookupResult LookupLocal(
-        string name,
-        LookupOptions options,
-        BindingContext context
-    )
+    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
     {
         if (!options.HasFlag(LookupOptions.Value))
             return LookupResult.NotFound();
 
-        var validParameters = symbol
-            .Parameters.AsValueEnumerable()
-            .Where(p => p.Name == name)
-            .ToImmutableArray();
-        return MakeLookupResult(
-            ImmutableArray<Symbol>.CastUp(validParameters),
-            LookupOptions.Value
-        );
+        var validParameters = symbol.Parameters.AsValueEnumerable().Where(p => p.Name == name).ToImmutableArray();
+        return MakeLookupResult(ImmutableArray<Symbol>.CastUp(validParameters), LookupOptions.Value);
     }
 
     public override LabelSymbol? LookupLoopLabel(string name, BindingContext context) => null;

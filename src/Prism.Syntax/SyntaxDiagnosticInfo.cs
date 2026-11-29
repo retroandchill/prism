@@ -8,10 +8,7 @@ using Prism.Text;
 
 namespace Prism.Syntax;
 
-internal readonly record struct SyntaxDiagnosticInfo(
-    DiagnosticInfo Info,
-    TextSpan RelativeSpan = default
-)
+internal readonly record struct SyntaxDiagnosticInfo(DiagnosticInfo Info, TextSpan RelativeSpan = default)
 {
     public int Offset => RelativeSpan.Start;
 

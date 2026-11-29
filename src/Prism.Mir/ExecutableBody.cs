@@ -45,34 +45,22 @@ public sealed partial class ExecutableBody
                     Debug.Assert(branch.TrueBlock != branch.FalseBlock);
                     if (branch.TrueBlock == existing)
                     {
-                        SwapBlock(
-                            block.ReplaceTerminator(branch with { TrueBlock = replacement }),
-                            i
-                        );
+                        SwapBlock(block.ReplaceTerminator(branch with { TrueBlock = replacement }), i);
                     }
                     else if (branch.FalseBlock == existing)
                     {
-                        SwapBlock(
-                            block.ReplaceTerminator(branch with { FalseBlock = replacement }),
-                            i
-                        );
+                        SwapBlock(block.ReplaceTerminator(branch with { FalseBlock = replacement }), i);
                     }
                     break;
                 case CallTerminator call:
                     Debug.Assert(call.NextBlock != call.UnwindBlock);
                     if (call.NextBlock == existing)
                     {
-                        SwapBlock(
-                            block.ReplaceTerminator(call with { NextBlock = replacement }),
-                            i
-                        );
+                        SwapBlock(block.ReplaceTerminator(call with { NextBlock = replacement }), i);
                     }
                     else if (call.UnwindBlock == existing)
                     {
-                        SwapBlock(
-                            block.ReplaceTerminator(call with { UnwindBlock = replacement }),
-                            i
-                        );
+                        SwapBlock(block.ReplaceTerminator(call with { UnwindBlock = replacement }), i);
                     }
                     break;
                 case GotoTerminator gotoTerminator:
@@ -139,14 +127,7 @@ public sealed partial class ExecutableBody
                     toExplore.Enqueue(trueBlock);
                     toExplore.Enqueue(falseBlock);
                     break;
-                case CallTerminator(
-                    _,
-                    var receiver,
-                    var arguments,
-                    var destination,
-                    var nextBlock,
-                    var unwindBlock
-                ):
+                case CallTerminator(_, var receiver, var arguments, var destination, var nextBlock, var unwindBlock):
 
                     if (receiver is not null)
                         CheckOperand(receiver);
@@ -256,19 +237,10 @@ public sealed partial class ExecutableBody
                     ValidateBlock(falseBlock);
                     if (trueBlock == falseBlock)
                     {
-                        throw new InvalidOperationException(
-                            "Branch terminator with identical true and false blocks"
-                        );
+                        throw new InvalidOperationException("Branch terminator with identical true and false blocks");
                     }
                     break;
-                case CallTerminator(
-                    _,
-                    var receiver,
-                    var arguments,
-                    var destination,
-                    var nextBlock,
-                    var unwindBlock
-                ):
+                case CallTerminator(_, var receiver, var arguments, var destination, var nextBlock, var unwindBlock):
                     if (receiver is not null)
                         ValidateOperand(receiver);
                     foreach (var argument in arguments)
@@ -283,9 +255,7 @@ public sealed partial class ExecutableBody
 
                     if (nextBlock == unwindBlock)
                     {
-                        throw new InvalidOperationException(
-                            "Branch terminator with identical next and unwind blocks"
-                        );
+                        throw new InvalidOperationException("Branch terminator with identical next and unwind blocks");
                     }
                     break;
                 case GotoTerminator(var nextBlock):

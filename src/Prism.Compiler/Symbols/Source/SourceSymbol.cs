@@ -37,9 +37,7 @@ internal abstract class SourceSymbol(Compilation declaringCompilation)
         {
             var containing = ContainingSymbol;
             var container = containing as NamespaceSymbol;
-            return ReferenceEquals(containing, container)
-                ? container
-                : containing?.ContainingNamespace;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingNamespace;
         }
     }
 
@@ -59,9 +57,7 @@ internal abstract class SourceSymbol(Compilation declaringCompilation)
         {
             var containing = ContainingSymbol;
             var container = containing as MemberContainerSymbol;
-            return ReferenceEquals(containing, container)
-                ? container
-                : containing?.ContainingMemberContainer;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingMemberContainer;
         }
     }
 
@@ -95,8 +91,7 @@ internal abstract class SourceSymbol(Compilation declaringCompilation)
 
     protected string ProduceMetadataName(SyntaxTree syntaxTree)
     {
-        return
-            this is not IVisibilityGuardedSymbolData { DeclaredVisibility: DeclaredVisibility.File }
+        return this is not IVisibilityGuardedSymbolData { DeclaredVisibility: DeclaredVisibility.File }
             ? Name
             : $"{Name}_{syntaxTree.Md5Hash}";
     }

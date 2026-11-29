@@ -1,21 +1,20 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net11.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <LangVersion>preview</LangVersion>
-    <RuntimeIdentifiers>win-x64;linux-x64;osx-x64</RuntimeIdentifiers>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''"
-      >$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
-    <RootNamespace>Prism.Compiler</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Prism.Compiler.Host\Prism.Compiler.Host.csproj" />
-    <ProjectReference Include="..\Prism.Compiler\Prism.Compiler.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="DotMake.CommandLine" />
-    <PackageReference Include="System.CommandLine" />
-  </ItemGroup>
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>preview</LangVersion>
+        <RuntimeIdentifiers>win-x64;linux-x64;osx-x64</RuntimeIdentifiers>
+        <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+        <RootNamespace>Prism.Compiler</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Prism.Compiler.Host\Prism.Compiler.Host.csproj" />
+        <ProjectReference Include="..\Prism.Compiler\Prism.Compiler.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="DotMake.CommandLine" />
+        <PackageReference Include="System.CommandLine" />
+    </ItemGroup>
 </Project>

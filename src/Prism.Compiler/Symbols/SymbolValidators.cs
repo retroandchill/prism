@@ -14,9 +14,7 @@ internal static class SymbolValidators
     {
         public VariableSymbol EnsureLocal()
         {
-            return variable.IsLocal
-                ? variable
-                : throw new ArgumentException("Variable is not local", nameof(variable));
+            return variable.IsLocal ? variable : throw new ArgumentException("Variable is not local", nameof(variable));
         }
 
         public VariableSymbol EnsureGlobal()

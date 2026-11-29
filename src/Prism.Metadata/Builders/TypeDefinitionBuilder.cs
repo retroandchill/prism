@@ -9,12 +9,7 @@ using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Builders;
 
-public readonly union TypeDescriptorBuilder(
-    TypeDefinitionBuilder,
-    TypeReference,
-    TypeSpecBuilder,
-    TypeAliasBuilder
-);
+public readonly union TypeDescriptorBuilder(TypeDefinitionBuilder, TypeReference, TypeSpecBuilder, TypeAliasBuilder);
 
 public sealed class TypeDefinitionBuilder(
     TypeDefHandle handle,
@@ -53,14 +48,11 @@ public sealed class TypeDefinitionBuilder(
 
     public TypeDescriptorBuilder? BaseType { get; set; }
 
-    public ReadOnlyCollection<EnumOrdinalDefinitionBuilder> EnumOrdinals =>
-        _enumOrdinals.AsReadOnly();
+    public ReadOnlyCollection<EnumOrdinalDefinitionBuilder> EnumOrdinals => _enumOrdinals.AsReadOnly();
 
-    public ReadOnlyCollection<ParameterDefinitionBuilder> AttributeParameters =>
-        _attributeParameters.AsReadOnly();
+    public ReadOnlyCollection<ParameterDefinitionBuilder> AttributeParameters => _attributeParameters.AsReadOnly();
 
-    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes =>
-        _customAttributes.AsReadOnly();
+    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
     protected override MemberContainerDefHandle GetHandle()
     {

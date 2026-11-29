@@ -7,8 +7,7 @@ namespace Prism.Compiler.Symbols;
 
 internal sealed class DeclaredSymbolLocator(AssemblySymbol assembly)
 {
-    private readonly ConcurrentDictionary<SpecialType, NamedTypeSymbol> _namedTypesBySpecialType =
-        new();
+    private readonly ConcurrentDictionary<SpecialType, NamedTypeSymbol> _namedTypesBySpecialType = new();
 
     public NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
     {

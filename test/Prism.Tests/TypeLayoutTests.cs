@@ -27,12 +27,7 @@ public class TypeLayoutTests
         var tree = SyntaxTree.Parse("func foo(msg: str&?) { }");
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
         Assert.That(members, Has.Length.EqualTo(1));
@@ -67,12 +62,7 @@ public class TypeLayoutTests
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
         Assert.That(members, Has.Length.EqualTo(1));
@@ -105,12 +95,7 @@ public class TypeLayoutTests
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("Color");
         Assert.That(members, Has.Length.EqualTo(1));

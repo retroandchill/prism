@@ -17,55 +17,25 @@ using ZLinq;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
-internal sealed class MetadataAssemblySymbol
-    : IAssemblySymbolData,
-        ILocatableSymbolData,
-        IBoundSemanticContext
+internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSymbolData, IBoundSemanticContext
 {
-    private readonly ConcurrentDictionary<
-        AssemblyReference,
-        AssemblySymbol
-    > _referencedAssemblySymbols = new();
-    private readonly ConcurrentDictionary<
-        NamespaceDefinition,
-        MetadataNamespaceSymbol
-    > _ownedNamespaces = new();
-    private readonly ConcurrentDictionary<
-        TypeDefinition,
-        MetadataNamedTypeSymbol
-    > _ownedNamedTypes = new();
+    private readonly ConcurrentDictionary<AssemblyReference, AssemblySymbol> _referencedAssemblySymbols = new();
+    private readonly ConcurrentDictionary<NamespaceDefinition, MetadataNamespaceSymbol> _ownedNamespaces = new();
+    private readonly ConcurrentDictionary<TypeDefinition, MetadataNamedTypeSymbol> _ownedNamedTypes = new();
 
-    private readonly ConcurrentDictionary<TypeAlias, MetadataTypeAliasSymbol> _ownedTypeAliases =
-        new();
+    private readonly ConcurrentDictionary<TypeAlias, MetadataTypeAliasSymbol> _ownedTypeAliases = new();
 
-    private readonly ConcurrentDictionary<
-        NamespaceReference,
-        NamespaceSymbol
-    > _referencedNamespaces = new();
+    private readonly ConcurrentDictionary<NamespaceReference, NamespaceSymbol> _referencedNamespaces = new();
     private readonly ConcurrentDictionary<TypeReference, NamedTypeSymbol> _referencedTypes = new();
 
-    private readonly ConcurrentDictionary<
-        TypeSpecification,
-        TypeSymbol
-    > _referencedTypesSpecifications = new();
+    private readonly ConcurrentDictionary<TypeSpecification, TypeSymbol> _referencedTypesSpecifications = new();
 
-    private readonly ConcurrentDictionary<
-        VariableDefinition,
-        MetadataVariableSymbol
-    > _ownedVariables = new();
-    private readonly ConcurrentDictionary<
-        FunctionDefinition,
-        MetadataFunctionSymbol
-    > _ownedFunctions = new();
-    private readonly ConcurrentDictionary<
-        ParameterDefinition,
-        MetadataParameterSymbol
-    > _ownedParameters = new();
+    private readonly ConcurrentDictionary<VariableDefinition, MetadataVariableSymbol> _ownedVariables = new();
+    private readonly ConcurrentDictionary<FunctionDefinition, MetadataFunctionSymbol> _ownedFunctions = new();
+    private readonly ConcurrentDictionary<ParameterDefinition, MetadataParameterSymbol> _ownedParameters = new();
 
-    private readonly ConcurrentDictionary<VariableReference, VariableSymbol> _referencedVariables =
-        new();
-    private readonly ConcurrentDictionary<FunctionReference, FunctionSymbol> _referencedFunctions =
-        new();
+    private readonly ConcurrentDictionary<VariableReference, VariableSymbol> _referencedVariables = new();
+    private readonly ConcurrentDictionary<FunctionReference, FunctionSymbol> _referencedFunctions = new();
 
     private readonly AssemblyDefinition _definition;
     private readonly ReferenceManager _referenceManager;
@@ -95,10 +65,7 @@ internal sealed class MetadataAssemblySymbol
             if (!field.IsDefault)
                 return field;
 
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [new MetadataLocation(PublicSymbol)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [new MetadataLocation(PublicSymbol)]);
             return field;
         }
     }
@@ -108,12 +75,7 @@ internal sealed class MetadataAssemblySymbol
 
     public AssemblySymbol StandardLibrary
     {
-        get
-        {
-            return LazyComputation.LazyCompute(ref field, this, static @this =>
-                @this.ComputeStandardLibrary()
-            );
-        }
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeStandardLibrary()); }
     }
 
     private AssemblySymbol ComputeStandardLibrary()
@@ -124,10 +86,7 @@ internal sealed class MetadataAssemblySymbol
         return References
             .UnifiedAssemblies.Select(a => a.TargetAssembly)
             .FirstOrDefault(a => a.Name == CommonNames.StdLib)
-            ?? new MissingAssemblySymbol(
-                new AssemblyIdentity(CommonNames.StdLib),
-                TargetInfo
-            ).PublicSymbol;
+            ?? new MissingAssemblySymbol(new AssemblyIdentity(CommonNames.StdLib), TargetInfo).PublicSymbol;
     }
 
     public AssemblyReferences References
@@ -135,9 +94,7 @@ internal sealed class MetadataAssemblySymbol
         get
         {
             return LazyComputation.LazyCompute(ref field, this, static @this =>
-                @this._referenceManager.ResolveAssemblyReference(
-                    @this._definition.ReferencedAssemblies
-                )
+                @this._referenceManager.ResolveAssemblyReference(@this._definition.ReferencedAssemblies)
             );
         }
     }
@@ -151,11 +108,7 @@ internal sealed class MetadataAssemblySymbol
                 return field;
             }
 
-            Interlocked.CompareExchange(
-                ref field,
-                GetOrAddNamespace(_definition.GlobalNamespace),
-                null
-            );
+            Interlocked.CompareExchange(ref field, GetOrAddNamespace(_definition.GlobalNamespace), null);
 
             return field;
         }
@@ -215,11 +168,7 @@ internal sealed class MetadataAssemblySymbol
             static (d, @this) =>
             {
                 var container = @this.GetContainer(d.Parent);
-                return container
-                    .GetMembers(d.Name)
-                    .AsValueEnumerable()
-                    .OfType<NamedTypeSymbol>()
-                    .Single();
+                return container.GetMembers(d.Name).AsValueEnumerable().OfType<NamedTypeSymbol>().Single();
             },
             this
         );
@@ -242,11 +191,7 @@ internal sealed class MetadataAssemblySymbol
             static (d, @this) =>
             {
                 var container = @this.GetContainer(d.Parent);
-                return container
-                    .GetMembers(d.Name)
-                    .AsValueEnumerable()
-                    .OfType<NamespaceSymbol>()
-                    .Single();
+                return container.GetMembers(d.Name).AsValueEnumerable().OfType<NamespaceSymbol>().Single();
             },
             this
         );
@@ -260,9 +205,7 @@ internal sealed class MetadataAssemblySymbol
             {
                 var (@this, reference) = ctx;
                 return @this
-                    .References.UnifiedAssemblies.Single(u =>
-                        u.OriginalReference == reference.Identity
-                    )
+                    .References.UnifiedAssemblies.Single(u => u.OriginalReference == reference.Identity)
                     .TargetAssembly;
             },
             (this, reference)
@@ -328,11 +271,7 @@ internal sealed class MetadataAssemblySymbol
             static (d, @this) =>
             {
                 var container = @this.GetContainer(d.Parent);
-                return container
-                    .GetMembers(d.Name)
-                    .AsValueEnumerable()
-                    .OfType<VariableSymbol>()
-                    .Single();
+                return container.GetMembers(d.Name).AsValueEnumerable().OfType<VariableSymbol>().Single();
             },
             this
         );
@@ -360,9 +299,7 @@ internal sealed class MetadataAssemblySymbol
             reference,
             static (d, @this) =>
             {
-                var parameterTypes = d
-                    .Parameters.Select(@this.GetReferencedType)
-                    .ToImmutableArray();
+                var parameterTypes = d.Parameters.Select(@this.GetReferencedType).ToImmutableArray();
                 var container = @this.GetContainer(d.Parent);
                 return container
                     .GetMembers(d.Name)
@@ -418,10 +355,7 @@ internal sealed class MetadataAssemblySymbol
         return ImmutableCollectionsMarshal.AsImmutableArray(data);
     }
 
-    internal BoundVariableInitializer GetBoundInitializer(
-        VariableSymbol symbol,
-        VariableDefinition variable
-    )
+    internal BoundVariableInitializer GetBoundInitializer(VariableSymbol symbol, VariableDefinition variable)
     {
         if (variable.Initializer is null)
             return new BoundVariableInitializer(symbol, []);

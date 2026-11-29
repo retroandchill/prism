@@ -40,22 +40,16 @@ internal static class SymbolHelpers
         }
 
         public ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
-            symbol.Data is ICompiledSymbolData compiledSymbol
-                ? compiledSymbol.DeclaringSyntaxReferences
-                : [];
+            symbol.Data is ICompiledSymbolData compiledSymbol ? compiledSymbol.DeclaringSyntaxReferences : [];
 
         internal Compilation? DeclaringCompilation =>
-            symbol.Data is ICompiledSymbolData compiledSymbol
-                ? compiledSymbol.DeclaringCompilation
-                : null;
+            symbol.Data is ICompiledSymbolData compiledSymbol ? compiledSymbol.DeclaringCompilation : null;
     }
 
     extension(NamespaceSymbol ns)
     {
         public Compilation? ContainingCompilation =>
-            ns.Data is MergedNamespaceSymbol mergedNamespace
-                ? mergedNamespace.ContainingCompilation
-                : null;
+            ns.Data is MergedNamespaceSymbol mergedNamespace ? mergedNamespace.ContainingCompilation : null;
     }
 
     extension(SpecialType type)

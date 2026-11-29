@@ -39,11 +39,4 @@ internal sealed class SingleRootNamespaceDeclaration(
     SourceLocation nameLocation,
     ImmutableHashSet<string> memberNames,
     ImmutableArray<SingleDeclaration> members
-)
-    : SingleNamespaceDeclaration(
-        CommonNames.Global,
-        syntaxReference,
-        nameLocation,
-        memberNames,
-        members
-    );
+) : SingleNamespaceDeclaration(CommonNames.Global, syntaxReference, nameLocation, memberNames, members);

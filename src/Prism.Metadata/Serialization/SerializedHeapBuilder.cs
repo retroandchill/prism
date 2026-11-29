@@ -11,9 +11,7 @@ internal abstract class SerializedHeapBuilder<THandle, TRow> : IHeapBuilder, IDi
     where THandle : struct, ITableRowHandle<THandle>
 {
     private bool _disposed;
-    private readonly ArchiveWriterState _state = ArchiveWriterStatePool.Rent(
-        ArchiveSerializerOptions.LittleEndian
-    );
+    private readonly ArchiveWriterState _state = ArchiveWriterStatePool.Rent(ArchiveSerializerOptions.LittleEndian);
     private MetadataBuffer _buffer = new();
     private readonly int _handleShift;
 

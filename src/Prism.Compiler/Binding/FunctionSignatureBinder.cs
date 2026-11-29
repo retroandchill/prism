@@ -5,11 +5,8 @@ using Prism.Syntax;
 
 namespace Prism.Compiler.Binding;
 
-internal sealed class FunctionSignatureBinder(
-    Binder next,
-    FunctionSymbol symbol,
-    FunctionDeclarationSyntax syntax
-) : Binder(next)
+internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol, FunctionDeclarationSyntax syntax)
+    : Binder(next)
 {
     protected override SyntaxNode ScopeDesignator => syntax;
     protected override Symbol ContainingSymbol => symbol;
@@ -33,11 +30,7 @@ internal sealed class FunctionSignatureBinder(
         return _implicitReceiver;
     }
 
-    protected override LookupResult LookupLocal(
-        string name,
-        LookupOptions options,
-        BindingContext context
-    )
+    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
     {
         ImmutableArray<Symbol>.Builder? builder = null;
         foreach (var genericParam in symbol.GenericParameters)

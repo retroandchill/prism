@@ -9,8 +9,7 @@ using MagicArchive;
 namespace Prism.Metadata;
 
 [Archivable]
-public readonly partial record struct MetadataToken
-    : IEqualityOperators<MetadataToken, MetadataToken, bool>
+public readonly partial record struct MetadataToken : IEqualityOperators<MetadataToken, MetadataToken, bool>
 {
     [ArchiveInclude]
     private readonly uint _value;

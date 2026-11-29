@@ -111,9 +111,7 @@ internal sealed class DeclarationTreeBuilder
         return CreateSingleRootNamespaceDeclaration(syntax, children);
     }
 
-    private SingleNamedNamespaceDeclaration VisitNamespaceDeclaration(
-        NamespaceDeclarationSyntax node
-    )
+    private SingleNamedNamespaceDeclaration VisitNamespaceDeclaration(NamespaceDeclarationSyntax node)
     {
         var children = VisitNamespaceChildren(node, node.Members);
 
@@ -149,24 +147,16 @@ internal sealed class DeclarationTreeBuilder
                 switch (node.Parent)
                 {
                     case FileScopedNamespaceDeclarationSyntax:
-                        diagnostics.Add(
-                            Diagnostic.MultipleFileScopedNamespaces(node.Name.Location)
-                        );
+                        diagnostics.Add(Diagnostic.MultipleFileScopedNamespaces(node.Name.Location));
                         break;
                     case NamespaceDeclarationSyntax:
-                        diagnostics.Add(
-                            Diagnostic.FileScopedAndNormalNamespace(node.Name.Location)
-                        );
+                        diagnostics.Add(Diagnostic.FileScopedAndNormalNamespace(node.Name.Location));
                         break;
                     case CompilationUnitSyntax compilationUnit:
                     {
                         if (!ReferenceEquals(node, compilationUnit.Members[0]))
                         {
-                            diagnostics.Add(
-                                Diagnostic.FileScopedNamespaceNotBeforeAllMembers(
-                                    node.Name.Location
-                                )
-                            );
+                            diagnostics.Add(Diagnostic.FileScopedNamespaceNotBeforeAllMembers(node.Name.Location));
                         }
 
                         break;
@@ -225,9 +215,7 @@ internal sealed class DeclarationTreeBuilder
         };
     }
 
-    private static ImmutableHashSet<string> GetNonTypeMemberNames(
-        SyntaxList<DeclarationSyntax> members
-    )
+    private static ImmutableHashSet<string> GetNonTypeMemberNames(SyntaxList<DeclarationSyntax> members)
     {
         return GetNonTypeMemberNames([], members);
     }

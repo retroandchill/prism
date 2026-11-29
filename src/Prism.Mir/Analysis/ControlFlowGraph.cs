@@ -14,11 +14,7 @@ public sealed class ControlFlowGraph
 
     public GraphEdges Predecessors { get; }
 
-    internal ControlFlowGraph(
-        ImmutableArray<BasicBlock> nodes,
-        GraphEdges successors,
-        GraphEdges predecessors
-    )
+    internal ControlFlowGraph(ImmutableArray<BasicBlock> nodes, GraphEdges successors, GraphEdges predecessors)
     {
         Nodes = nodes;
         Successors = successors;

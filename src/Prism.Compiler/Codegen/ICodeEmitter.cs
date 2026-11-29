@@ -11,9 +11,5 @@ namespace Prism.Compiler.Codegen;
 
 internal interface ICodeEmitter : IDisposable
 {
-    Task<EmitResult> EmitAsync(
-        Module mirModule,
-        BindingContext context,
-        CancellationToken cancellationToken = default
-    );
+    Task<EmitResult> EmitAsync(Module mirModule, BindingContext context, CancellationToken cancellationToken = default);
 }

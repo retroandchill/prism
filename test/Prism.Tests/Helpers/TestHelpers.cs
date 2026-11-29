@@ -11,10 +11,7 @@ namespace Prism.Tests.Helpers;
 
 internal static class TestHelpers
 {
-    public static readonly ImmutableArray<MetadataReference> TestReferences =
-    [
-        new UnresolvedReference("prism-std"),
-    ];
+    public static readonly ImmutableArray<MetadataReference> TestReferences = [new UnresolvedReference("prism-std")];
 
     extension(CompilationContext)
     {

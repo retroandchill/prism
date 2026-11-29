@@ -55,11 +55,7 @@ internal closed class SourceParameterSymbol
             if (!field.IsDefault)
                 return field;
 
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                [Syntax.Name.Location],
-                default
-            );
+            ImmutableInterlocked.InterlockedCompareExchange(ref field, [Syntax.Name.Location], default);
             return field;
         }
     }
@@ -71,11 +67,7 @@ internal closed class SourceParameterSymbol
             if (!field.IsDefault)
                 return field;
 
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                [new SyntaxReference(Syntax)],
-                default
-            );
+            ImmutableInterlocked.InterlockedCompareExchange(ref field, [new SyntaxReference(Syntax)], default);
             return field;
         }
     }
@@ -119,10 +111,7 @@ internal closed class SourceParameterSymbol
                 return field;
 
             using var context = BindingContext.Create();
-            if (
-                Interlocked.CompareExchange(ref field, CreateParameterDefault(context), null)
-                is not null
-            )
+            if (Interlocked.CompareExchange(ref field, CreateParameterDefault(context), null) is not null)
                 return field;
 
             AddDeclarationDiagnostics(context);
@@ -140,12 +129,7 @@ internal closed class SourceParameterSymbol
         var factory = compilation.GetBinderFactory(Syntax.SyntaxTree);
         var binder = factory.GetBinder(Syntax);
 
-        var expression = binder.BindExpression(
-            Syntax.DefaultValue.Value,
-            Type,
-            context,
-            CancellationToken.None
-        );
+        var expression = binder.BindExpression(Syntax.DefaultValue.Value, Type, context, CancellationToken.None);
         switch (expression)
         {
             case BoundLiteral literal:
@@ -153,9 +137,7 @@ internal closed class SourceParameterSymbol
             default:
                 // Use null for a non-constant default value
                 context.ReportDiagnostic(
-                    Diagnostic.DefaultParameterValueMustBeConstant(
-                        Syntax.DefaultValue.Value.Location
-                    )
+                    Diagnostic.DefaultParameterValueMustBeConstant(Syntax.DefaultValue.Value.Location)
                 );
                 return new ConstantParameterDefault(new NullConstant());
         }
@@ -167,9 +149,7 @@ internal closed class SourceParameterSymbol
             return _attributes;
 
         using var context = BindingContext.Create();
-        if (
-            !ImmutableInterlocked.InterlockedInitialize(ref _attributes, ComputeAttributes(context))
-        )
+        if (!ImmutableInterlocked.InterlockedInitialize(ref _attributes, ComputeAttributes(context)))
             return _attributes;
 
         AddDeclarationDiagnostics(context);
@@ -186,11 +166,7 @@ internal closed class SourceParameterSymbol
         return binder.BindAttributes(Syntax.Attributes, context);
     }
 
-    public void ForceComplete(
-        SourceLocation? location,
-        Predicate<Symbol>? filter,
-        CancellationToken cancellationToken
-    )
+    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
     {
         if (filter?.Invoke(PublicSymbol) == false)
             return;
@@ -214,9 +190,7 @@ internal closed class SourceParameterSymbol
                 case CompletionPart.None:
                     return;
                 default:
-                    _completionState.MarkPartComplete(
-                        CompletionPart.All & ~CompletionPart.ParameterAll
-                    );
+                    _completionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.ParameterAll);
                     break;
             }
 

@@ -41,10 +41,7 @@ public sealed class FunctionSymbol : Symbol
             if (!field.IsDefault)
                 return field;
 
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. Parameters.Select(p => p.Type)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. Parameters.Select(p => p.Type)]);
             return field;
         }
     }
@@ -59,12 +56,7 @@ public sealed class FunctionSymbol : Symbol
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
-        if (
-            ContainingSymbol
-            is not null
-                and not AssemblySymbol
-                and NamespaceSymbol { IsGlobal: false }
-        )
+        if (ContainingSymbol is not null and not AssemblySymbol and NamespaceSymbol { IsGlobal: false })
         {
             ContainingSymbol.WriteDisplayString(ref builder);
             builder.Append("::");

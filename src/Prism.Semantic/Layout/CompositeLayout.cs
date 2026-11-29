@@ -26,11 +26,7 @@ public readonly record struct StructField(string Name, TypeLayout Type, ulong By
 
 public sealed class StructLayout : CompositeLayout
 {
-    internal StructLayout(
-        TypeLayoutInfo info,
-        ImmutableArray<StructField> fields,
-        bool isPacked = false
-    )
+    internal StructLayout(TypeLayoutInfo info, ImmutableArray<StructField> fields, bool isPacked = false)
         : base(info)
     {
         Fields = fields;

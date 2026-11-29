@@ -13,9 +13,7 @@ internal static class SemanticConstantExtensions
         {
             return specialType switch
             {
-                { IsInteger: true } => IntegerConstant.Zero(
-                    specialType.ToIntegerKind(pointerWidth)
-                ),
+                { IsInteger: true } => IntegerConstant.Zero(specialType.ToIntegerKind(pointerWidth)),
                 SpecialType.F32 => FloatConstant.Zero(FloatKind.F32),
                 SpecialType.F64 => FloatConstant.Zero(FloatKind.F64),
                 SpecialType.Char => CharacterConstant.Zero(CharacterKind.C8),
@@ -55,10 +53,7 @@ internal static class SemanticConstantExtensions
                     SpecialType.Bool => value is bool ? value : (ConstantValue?)null,
                     { IsCharacter: true } => value.TryConvertToCharacter(typeSymbol.SpecialType),
 
-                    { IsInteger: true } => value.TryConvertToInteger(
-                        typeSymbol.SpecialType,
-                        pointerWidth
-                    ),
+                    { IsInteger: true } => value.TryConvertToInteger(typeSymbol.SpecialType, pointerWidth),
 
                     { IsFloatingPoint: true } => value.TryConvertToFloat(typeSymbol.SpecialType),
 

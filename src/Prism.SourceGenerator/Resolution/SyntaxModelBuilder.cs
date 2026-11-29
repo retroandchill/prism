@@ -34,8 +34,7 @@ public sealed class SyntaxModelBuilder
     private readonly OrderedDictionary<SyntaxNode, SyntaxDispatchGroup> _dispatchGroups = new();
     private readonly Dictionary<string, SyntaxNode> _nodes = new();
     private readonly Dictionary<SyntaxNode, NodeDefinition> _nodeDefinitions = new();
-    private readonly Dictionary<SyntaxNode, Dictionary<string, SyntaxProperty>> _nodeProperties =
-        new();
+    private readonly Dictionary<SyntaxNode, Dictionary<string, SyntaxProperty>> _nodeProperties = new();
 
     public SyntaxModel Build(SyntaxSpecification spec)
     {
@@ -72,11 +71,7 @@ public sealed class SyntaxModelBuilder
         }
 
         _syntaxKindGroups.Add(
-            new SyntaxGroup(
-                "Trivia",
-                SyntaxGroupKind.Trivia,
-                ImmutableCollectionsMarshal.AsImmutableArray(kinds)
-            )
+            new SyntaxGroup("Trivia", SyntaxGroupKind.Trivia, ImmutableCollectionsMarshal.AsImmutableArray(kinds))
         );
     }
 
@@ -97,11 +92,7 @@ public sealed class SyntaxModelBuilder
             _tokens.Add(token.Kind.Name, token);
         }
         _syntaxKindGroups.Add(
-            new SyntaxGroup(
-                "Keywords",
-                SyntaxGroupKind.Token,
-                ImmutableCollectionsMarshal.AsImmutableArray(kinds)
-            )
+            new SyntaxGroup("Keywords", SyntaxGroupKind.Token, ImmutableCollectionsMarshal.AsImmutableArray(kinds))
         );
 
         kinds = new SyntaxKind[spec.Tokens.Punctuations.Length];
@@ -119,20 +110,13 @@ public sealed class SyntaxModelBuilder
             _tokens.Add(token.Kind.Name, token);
         }
         _syntaxKindGroups.Add(
-            new SyntaxGroup(
-                "Punctuations",
-                SyntaxGroupKind.Token,
-                ImmutableCollectionsMarshal.AsImmutableArray(kinds)
-            )
+            new SyntaxGroup("Punctuations", SyntaxGroupKind.Token, ImmutableCollectionsMarshal.AsImmutableArray(kinds))
         );
 
         kinds = new SyntaxKind[spec.Tokens.Other.Length];
         foreach (var (i, definition) in spec.Tokens.Other.AsValueEnumerable().Index())
         {
-            var token = new SyntaxToken(definition.Name, TokenCategory.Other)
-            {
-                DisplayName = definition.DisplayName,
-            };
+            var token = new SyntaxToken(definition.Name, TokenCategory.Other) { DisplayName = definition.DisplayName };
             token.Kind = new SyntaxKind(token.Name, OtherTokensStart + i, token);
             kinds[i] = token.Kind;
 
@@ -140,11 +124,7 @@ public sealed class SyntaxModelBuilder
             _tokens.Add(token.Kind.Name, token);
         }
         _syntaxKindGroups.Add(
-            new SyntaxGroup(
-                "OtherTokens",
-                SyntaxGroupKind.Token,
-                ImmutableCollectionsMarshal.AsImmutableArray(kinds)
-            )
+            new SyntaxGroup("OtherTokens", SyntaxGroupKind.Token, ImmutableCollectionsMarshal.AsImmutableArray(kinds))
         );
     }
 
@@ -239,11 +219,7 @@ public sealed class SyntaxModelBuilder
         {
             var definition = _nodeDefinitions[node];
             var propertyLookup = _nodeProperties[node];
-            var productions = ExpandMany(
-                definition.Properties,
-                propertyLookup,
-                [new SyntaxProduction(node)]
-            );
+            var productions = ExpandMany(definition.Properties, propertyLookup, [new SyntaxProduction(node)]);
             node.AddProductions(productions);
 
             var productionCounts = new Dictionary<SyntaxProperty, int>();
@@ -338,10 +314,7 @@ public sealed class SyntaxModelBuilder
     )
     {
         var property = propertyLookup[name];
-        var argument = new SyntaxProductionArgument(
-            property,
-            property.Shape == PropertyShape.Optional
-        );
+        var argument = new SyntaxProductionArgument(property, property.Shape == PropertyShape.Optional);
         production.Add(argument);
         next.Add(production);
     }

@@ -60,11 +60,7 @@ internal sealed record BoundExpressionStatement : BoundStatement
 
 internal sealed record BoundReturnStatement : BoundStatement
 {
-    public BoundReturnStatement(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        BoundExpression? expression
-    )
+    public BoundReturnStatement(IBoundSemanticContext semanticContext, IBoundSource syntax, BoundExpression? expression)
         : base(semanticContext, syntax)
     {
         Expression = expression;
@@ -174,11 +170,7 @@ internal sealed record BoundForStatement : BoundLoopBase
 
 internal sealed record BoundBreakStatement : BoundStatement
 {
-    public BoundBreakStatement(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        LabelSymbol label
-    )
+    public BoundBreakStatement(IBoundSemanticContext semanticContext, IBoundSource syntax, LabelSymbol label)
         : base(semanticContext, syntax)
     {
         Label = label;
@@ -189,11 +181,7 @@ internal sealed record BoundBreakStatement : BoundStatement
 
 internal sealed record BoundContinueStatement : BoundStatement
 {
-    public BoundContinueStatement(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        LabelSymbol label
-    )
+    public BoundContinueStatement(IBoundSemanticContext semanticContext, IBoundSource syntax, LabelSymbol label)
         : base(semanticContext, syntax)
     {
         Label = label;

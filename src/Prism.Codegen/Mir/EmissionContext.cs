@@ -37,10 +37,7 @@ internal readonly struct ExpressionLifetime(EmissionContext context)
 
     public void EmitCleanup()
     {
-        Debug.Assert(
-            !CurrentBlock.IsTerminated,
-            "Cannot clean up temporaries after block is terminated"
-        );
+        Debug.Assert(!CurrentBlock.IsTerminated, "Cannot clean up temporaries after block is terminated");
         foreach (var temporary in _temporaries.AsValueEnumerable().Reverse())
         {
             CurrentBlock.AddStorageDead(temporary);
@@ -165,8 +162,7 @@ internal sealed class EmissionContext
 
     public (Local Local, PlaceBase Place) GetLocal(ValueSymbol symbol)
     {
-        return TryGetLocal(symbol)
-            ?? throw new KeyNotFoundException("Symbol has not been bound to a MIR local.");
+        return TryGetLocal(symbol) ?? throw new KeyNotFoundException("Symbol has not been bound to a MIR local.");
     }
 
     public (Local Local, PlaceBase Place)? TryGetLocal(ValueSymbol symbol)
@@ -174,11 +170,7 @@ internal sealed class EmissionContext
         return _locals.GetValueOrNull(symbol);
     }
 
-    public void BindLoop(
-        LabelSymbol label,
-        BasicBlockBuilder breakTarget,
-        BasicBlockBuilder continueTarget
-    )
+    public void BindLoop(LabelSymbol label, BasicBlockBuilder breakTarget, BasicBlockBuilder continueTarget)
     {
         _loopTargets.Add(label, new LoopTargets(breakTarget, continueTarget, _scope));
     }

@@ -27,11 +27,7 @@ public static partial class ToolchainKindExtensions
                 TargetOperatingSystem.Windows => ToolchainKind.Msvc,
                 TargetOperatingSystem.MacOS => ToolchainKind.Clang,
                 TargetOperatingSystem.Freestanding => ToolchainKind.Clang,
-                _ => throw new ArgumentOutOfRangeException(
-                    nameof(operatingSystem),
-                    operatingSystem,
-                    null
-                ),
+                _ => throw new ArgumentOutOfRangeException(nameof(operatingSystem), operatingSystem, null),
             };
         }
     }

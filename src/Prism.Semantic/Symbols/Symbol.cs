@@ -34,8 +34,7 @@ public closed class Symbol : IEquatable<Symbol>
 
     public Location FirstLocation()
     {
-        return TryGetFirstLocation()
-            ?? throw new InvalidOperationException("Symbol has no locations");
+        return TryGetFirstLocation() ?? throw new InvalidOperationException("Symbol has no locations");
     }
 
     public Location? TryGetFirstLocation()
@@ -64,9 +63,7 @@ public closed class Symbol : IEquatable<Symbol>
 
     public ImmutableArray<AttributeData> GetAttributes()
     {
-        return Data is IAttributeHolderSymbolData attributeHolderData
-            ? attributeHolderData.GetAttributes()
-            : [];
+        return Data is IAttributeHolderSymbolData attributeHolderData ? attributeHolderData.GetAttributes() : [];
     }
 
     public bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
@@ -89,8 +86,7 @@ public closed class Symbol : IEquatable<Symbol>
 
     internal bool IsComplete(CompletionPart part)
     {
-        return Data is not ICompletableSymbolData completableSymbolData
-            || completableSymbolData.IsComplete(part);
+        return Data is not ICompletableSymbolData completableSymbolData || completableSymbolData.IsComplete(part);
     }
 
     public abstract void WriteDisplayString(ref Utf16ValueStringBuilder builder);
@@ -148,9 +144,7 @@ public closed class Symbol : IEquatable<Symbol>
 
     public int GetHashCode(SymbolCompareKind kind)
     {
-        return Data is IEquatableSymbolData equatable
-            ? equatable.GetHashCode(kind)
-            : GetHashCodeCore(kind);
+        return Data is IEquatableSymbolData equatable ? equatable.GetHashCode(kind) : GetHashCodeCore(kind);
     }
 
     protected virtual int GetHashCodeCore(SymbolCompareKind kind)

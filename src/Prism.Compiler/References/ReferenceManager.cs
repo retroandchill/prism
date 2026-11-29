@@ -50,19 +50,13 @@ internal sealed class ReferenceManager
         };
     }
 
-    private AssemblySymbol LoadFromLibraryReference(
-        string filePath,
-        AssemblyIdentity? identity = null
-    )
+    private AssemblySymbol LoadFromLibraryReference(string filePath, AssemblyIdentity? identity = null)
     {
         var normalizedPath = _fileSystem.Path.GetFullPath(filePath);
         return LoadNormalizedAssemblyPath(normalizedPath, identity);
     }
 
-    private AssemblySymbol LoadNormalizedAssemblyPath(
-        string normalizedPath,
-        AssemblyIdentity? identity
-    )
+    private AssemblySymbol LoadNormalizedAssemblyPath(string normalizedPath, AssemblyIdentity? identity)
     {
         var symbol = _pathCache.GetOrAdd(
             normalizedPath,
@@ -78,10 +72,7 @@ internal sealed class ReferenceManager
                     return new MissingAssemblySymbol(identity, @this._targetInfo).PublicSymbol;
 
                 var baseName = @this._fileSystem.Path.GetFileNameWithoutExtension(path);
-                return new MissingAssemblySymbol(
-                    new AssemblyIdentity(baseName),
-                    @this._targetInfo
-                ).PublicSymbol;
+                return new MissingAssemblySymbol(new AssemblyIdentity(baseName), @this._targetInfo).PublicSymbol;
             },
             (this, identity)
         );
@@ -117,25 +108,19 @@ internal sealed class ReferenceManager
 
         var identities = references.Select(r => r.Identity).ToImmutableArray();
         var symbols = identities.Select(ResolveAssemblyReference).ToImmutableArray();
-        var unifiedSymbols = symbols
-            .Select(s => new UnifiedAssembly(s.Identity, s))
-            .ToImmutableArray();
+        var unifiedSymbols = symbols.Select(s => new UnifiedAssembly(s.Identity, s)).ToImmutableArray();
 
         return new AssemblyReferences(identities, symbols, unifiedSymbols);
     }
 
-    public AssemblyReferences ResolveAssemblyReferences(
-        ImmutableArray<MetadataReference> references
-    )
+    public AssemblyReferences ResolveAssemblyReferences(ImmutableArray<MetadataReference> references)
     {
         if (references.IsEmpty)
             return AssemblyReferences.Empty;
 
         var symbols = references.Select(GetReferencedAssembly).ToImmutableArray();
         var identities = symbols.Select(r => r.Identity).ToImmutableArray();
-        var unifiedSymbols = symbols
-            .Select(s => new UnifiedAssembly(s.Identity, s))
-            .ToImmutableArray();
+        var unifiedSymbols = symbols.Select(s => new UnifiedAssembly(s.Identity, s)).ToImmutableArray();
 
         return new AssemblyReferences(identities, symbols, unifiedSymbols);
     }

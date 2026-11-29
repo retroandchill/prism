@@ -20,10 +20,7 @@ internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSy
     private readonly FunctionDefinition _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
 
-    public MetadataFunctionSymbol(
-        FunctionDefinition definition,
-        MetadataAssemblySymbol containingAssembly
-    )
+    public MetadataFunctionSymbol(FunctionDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
@@ -64,11 +61,7 @@ internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSy
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(
-                ref field,
-                _containingAssembly.GetReferencedType(_definition.ReturnType),
-                null
-            );
+            Interlocked.CompareExchange(ref field, _containingAssembly.GetReferencedType(_definition.ReturnType), null);
             return field;
         }
     }
@@ -83,11 +76,7 @@ internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSy
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(
-                ref field,
-                _containingAssembly.GetReferencedType(receiver),
-                null
-            );
+            Interlocked.CompareExchange(ref field, _containingAssembly.GetReferencedType(receiver), null);
             return field;
         }
     }
@@ -122,10 +111,7 @@ internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSy
         if (!_attributes.IsDefault)
             return _attributes;
 
-        ImmutableInterlocked.InterlockedInitialize(
-            ref _attributes,
-            _containingAssembly.GetAttributes(_definition)
-        );
+        ImmutableInterlocked.InterlockedInitialize(ref _attributes, _containingAssembly.GetAttributes(_definition));
         return _attributes;
     }
 }

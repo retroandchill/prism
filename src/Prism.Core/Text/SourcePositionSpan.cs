@@ -2,8 +2,7 @@
 
 namespace Prism.Text;
 
-public readonly record struct SourcePositionSpan
-    : IEqualityOperators<SourcePositionSpan, SourcePositionSpan, bool>
+public readonly record struct SourcePositionSpan : IEqualityOperators<SourcePositionSpan, SourcePositionSpan, bool>
 {
     public SourcePosition Start { get; }
     public SourcePosition End { get; }
@@ -12,9 +11,7 @@ public readonly record struct SourcePositionSpan
     {
         if (end < start)
         {
-            throw new ArgumentException(
-                "End position must be greater than or equal to start position."
-            );
+            throw new ArgumentException("End position must be greater than or equal to start position.");
         }
 
         Start = start;

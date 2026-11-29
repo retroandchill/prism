@@ -4,9 +4,7 @@ using MagicArchive;
 namespace Prism.Text;
 
 [Archivable]
-public readonly partial record struct TextSpan
-    : IComparable<TextSpan>,
-        IEqualityOperators<TextSpan, TextSpan, bool>
+public readonly partial record struct TextSpan : IComparable<TextSpan>, IEqualityOperators<TextSpan, TextSpan, bool>
 {
     [ArchiveIgnore]
     public int End => Start + Length;
@@ -74,10 +72,7 @@ public readonly partial record struct TextSpan
         ArgumentOutOfRangeException.ThrowIfNegative(start);
         if (end < start)
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(end),
-                "End must be greater than or equal to start"
-            );
+            throw new ArgumentOutOfRangeException(nameof(end), "End must be greater than or equal to start");
         }
 
         return new TextSpan(start, end - start);

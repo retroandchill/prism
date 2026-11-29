@@ -32,10 +32,7 @@ public class TaggedNullableLayout : NullableLayout
 
         var totalSize = AlignTo(payloadOffset + valueLayout.Size, maxAlignment);
 
-        return new StructLayout(
-            new TypeLayoutInfo(totalSize, maxAlignment),
-            [tagField, valueField]
-        );
+        return new StructLayout(new TypeLayoutInfo(totalSize, maxAlignment), [tagField, valueField]);
     }
 
     private static TypeLayoutInfo CalculateLayoutInfo(TypeLayout valueLayout)

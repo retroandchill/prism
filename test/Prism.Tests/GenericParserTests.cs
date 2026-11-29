@@ -30,14 +30,8 @@ public class GenericParserTests
         Assert.That(functionDeclaration.GenericParameters.Parameters, Has.Count.EqualTo(2));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(
-                functionDeclaration.GenericParameters.Parameters[0],
-                Is.InstanceOf<GreenTypeParameter>()
-            );
-            Assert.That(
-                functionDeclaration.GenericParameters.Parameters[1],
-                Is.InstanceOf<GreenConstantParameter>()
-            );
+            Assert.That(functionDeclaration.GenericParameters.Parameters[0], Is.InstanceOf<GreenTypeParameter>());
+            Assert.That(functionDeclaration.GenericParameters.Parameters[1], Is.InstanceOf<GreenConstantParameter>());
         }
     }
 
@@ -61,10 +55,7 @@ public class GenericParserTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(name.GenericArguments.Arguments[0], Is.InstanceOf<GreenTypeArgument>());
-            Assert.That(
-                name.GenericArguments.Arguments[1],
-                Is.InstanceOf<GreenExpressionArgument>()
-            );
+            Assert.That(name.GenericArguments.Arguments[1], Is.InstanceOf<GreenExpressionArgument>());
         }
     }
 
@@ -88,10 +79,7 @@ public class GenericParserTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(name.GenericArguments.Arguments[0], Is.InstanceOf<GreenTypeArgument>());
-            Assert.That(
-                name.GenericArguments.Arguments[1],
-                Is.InstanceOf<GreenExpressionArgument>()
-            );
+            Assert.That(name.GenericArguments.Arguments[1], Is.InstanceOf<GreenExpressionArgument>());
         }
     }
 
@@ -115,10 +103,7 @@ public class GenericParserTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(name.GenericArguments.Arguments[0], Is.InstanceOf<GreenTypeArgument>());
-            Assert.That(
-                name.GenericArguments.Arguments[1],
-                Is.InstanceOf<GreenIdentifierGenericArgument>()
-            );
+            Assert.That(name.GenericArguments.Arguments[1], Is.InstanceOf<GreenIdentifierGenericArgument>());
         }
     }
 
@@ -142,10 +127,7 @@ public class GenericParserTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(name.GenericArguments.Arguments[0], Is.InstanceOf<GreenTypeArgument>());
-            Assert.That(
-                name.GenericArguments.Arguments[1],
-                Is.InstanceOf<GreenExpressionArgument>()
-            );
+            Assert.That(name.GenericArguments.Arguments[1], Is.InstanceOf<GreenExpressionArgument>());
         }
     }
 

@@ -22,11 +22,7 @@ internal sealed partial class BoundNodeMetadataMapper(MetadataEmitter emitter)
     {
         if (expression.ConstantValue is { } constantValue)
         {
-            return new MetadataConstantExpressionBuilder(
-                expression.Location,
-                MapType(expression.Type),
-                constantValue
-            );
+            return new MetadataConstantExpressionBuilder(expression.Location, MapType(expression.Type), constantValue);
         }
 
         return MapInternal(expression);

@@ -26,9 +26,7 @@ internal sealed class TableRowReader<TRow, T>
         Count = buffer.Length;
     }
 
-    public RegisteredLazy<TValue> RegisterAdditionalWork<TValue>(
-        Func<ReadOnlySpan<TRow>, TValue> factory
-    )
+    public RegisteredLazy<TValue> RegisterAdditionalWork<TValue>(Func<ReadOnlySpan<TRow>, TValue> factory)
         where TValue : class
     {
         return _backingState.RegisterLazy(factory);
@@ -40,8 +38,7 @@ internal sealed class TableRowReader<TRow, T>
     {
         var lazy = _cache.GetOrAdd(
             rowId,
-            static (h, @this) =>
-                new Lazy<T>(() => @this.ReadValue(h), LazyThreadSafetyMode.ExecutionAndPublication),
+            static (h, @this) => new Lazy<T>(() => @this.ReadValue(h), LazyThreadSafetyMode.ExecutionAndPublication),
             this
         );
 

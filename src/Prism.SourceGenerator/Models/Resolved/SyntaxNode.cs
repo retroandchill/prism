@@ -38,6 +38,5 @@ public sealed class SyntaxNode : ISyntaxVariant
 
     internal void AddProperty(SyntaxProperty property) => _properties.Add(property);
 
-    internal void AddProductions(IEnumerable<SyntaxProduction> production) =>
-        _productions.AddRange(production);
+    internal void AddProductions(IEnumerable<SyntaxProduction> production) => _productions.AddRange(production);
 }

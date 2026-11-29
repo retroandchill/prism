@@ -82,11 +82,9 @@ public readonly partial struct ConstantValue
 
     public bool IsNumeric => IsSignedInteger || IsUnsignedInteger || IsFloat;
 
-    public bool IsSignedInteger =>
-        _header is { Kind: ConstantKind.Integer, IntegerKind.Sign: IntegerSign.Signed };
+    public bool IsSignedInteger => _header is { Kind: ConstantKind.Integer, IntegerKind.Sign: IntegerSign.Signed };
 
-    public bool IsUnsignedInteger =>
-        _header is { Kind: ConstantKind.Integer, IntegerKind.Sign: IntegerSign.Unsigned };
+    public bool IsUnsignedInteger => _header is { Kind: ConstantKind.Integer, IntegerKind.Sign: IntegerSign.Unsigned };
 
     public bool IsFloat => _header.Kind == ConstantKind.Float;
 
@@ -276,11 +274,7 @@ public readonly partial struct ConstantValue
         };
     }
 
-    private static ConstantValue? EvalInteger(
-        ConstantBinaryOperation op,
-        IntegerConstant left,
-        IntegerConstant right
-    )
+    private static ConstantValue? EvalInteger(ConstantBinaryOperation op, IntegerConstant left, IntegerConstant right)
     {
         return op switch
         {
@@ -294,31 +288,19 @@ public readonly partial struct ConstantValue
             ConstantBinaryOperation.BitwiseXor => FromNullable(left.TryBitwiseXor(right)),
             ConstantBinaryOperation.ShiftLeft => FromNullable(left.TryShiftLeft(right)),
             ConstantBinaryOperation.ShiftRight => FromNullable(left.TryShiftRight(right)),
-            ConstantBinaryOperation.UnsignedShiftRight => FromNullable(
-                left.TryUnsignedShiftRight(right)
-            ),
+            ConstantBinaryOperation.UnsignedShiftRight => FromNullable(left.TryUnsignedShiftRight(right)),
             ConstantBinaryOperation.Equality => FromNullable(left.TryEqual(right)),
             ConstantBinaryOperation.NotEquals => FromNullable(left.TryNotEqual(right)),
             ConstantBinaryOperation.LessThan => FromNullable(left.TryLessThan(right)),
-            ConstantBinaryOperation.LessThanOrEquals => FromNullable(
-                left.TryLessThanOrEqual(right)
-            ),
+            ConstantBinaryOperation.LessThanOrEquals => FromNullable(left.TryLessThanOrEqual(right)),
             ConstantBinaryOperation.GreaterThan => FromNullable(left.TryGreaterThan(right)),
-            ConstantBinaryOperation.GreaterThanOrEquals => FromNullable(
-                left.TryGreaterThanOrEqual(right)
-            ),
-            ConstantBinaryOperation.ThreeWayComparison => FromNullable(
-                left.TryThreeWayCompare(right)
-            ),
+            ConstantBinaryOperation.GreaterThanOrEquals => FromNullable(left.TryGreaterThanOrEqual(right)),
+            ConstantBinaryOperation.ThreeWayComparison => FromNullable(left.TryThreeWayCompare(right)),
             _ => null,
         };
     }
 
-    private static ConstantValue? EvalFloat(
-        ConstantBinaryOperation op,
-        FloatConstant left,
-        FloatConstant right
-    )
+    private static ConstantValue? EvalFloat(ConstantBinaryOperation op, FloatConstant left, FloatConstant right)
     {
         return op switch
         {
@@ -375,11 +357,9 @@ public readonly partial struct ConstantValue
         {
             NullConstant value => other is NullConstant otherValue && value.Equals(otherValue),
             bool value => other is bool otherValue && value.Equals(otherValue),
-            IntegerConstant value => other is IntegerConstant otherValue
-                && value.Equals(otherValue),
+            IntegerConstant value => other is IntegerConstant otherValue && value.Equals(otherValue),
             FloatConstant value => other is FloatConstant otherValue && value.Equals(otherValue),
-            CharacterConstant value => other is CharacterConstant otherValue
-                && value.Equals(otherValue),
+            CharacterConstant value => other is CharacterConstant otherValue && value.Equals(otherValue),
             string value => other is string otherValue && value.Equals(otherValue),
         };
     }
@@ -469,10 +449,7 @@ public readonly partial struct ConstantValue
         }
     }
 
-    static void IArchivable<ConstantValue>.Deserialize(
-        ref ArchiveReader reader,
-        scoped ref ConstantValue value
-    )
+    static void IArchivable<ConstantValue>.Deserialize(ref ArchiveReader reader, scoped ref ConstantValue value)
     {
         var header = reader.ReadBlittable<ConstantHeader>();
         switch (header.Kind)
@@ -495,14 +472,11 @@ public readonly partial struct ConstantValue
             case ConstantKind.Character:
                 value = new ConstantValue(
                     header,
-                    new ConstantStorage(
-                        CharacterConstant.ReadValue(ref reader, header.CharacterKind)
-                    )
+                    new ConstantStorage(CharacterConstant.ReadValue(ref reader, header.CharacterKind))
                 );
                 break;
             case ConstantKind.String:
-                value = reader.ReadString()
-                    ?? throw new ArchiveSerializationException("Invalid string constant");
+                value = reader.ReadString() ?? throw new ArchiveSerializationException("Invalid string constant");
                 break;
             case ConstantKind.Array:
                 throw new NotImplementedException("Array constants are not ready yet");

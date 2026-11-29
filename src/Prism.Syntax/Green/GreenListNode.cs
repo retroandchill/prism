@@ -47,8 +47,7 @@ internal sealed class GreenListNode : GreenNode
 
     public readonly struct Builder()
     {
-        private readonly ImmutableArray<GreenNode>.Builder _children =
-            ImmutableArray.CreateBuilder<GreenNode>();
+        private readonly ImmutableArray<GreenNode>.Builder _children = ImmutableArray.CreateBuilder<GreenNode>();
 
         public int Count => _children.Count;
 

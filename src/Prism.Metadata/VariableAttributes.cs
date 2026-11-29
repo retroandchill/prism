@@ -26,9 +26,7 @@ internal readonly partial record struct VariableAttributes
 
     public static VariableAttributes Create(VariableKind kind, DeclaredVisibility visibility)
     {
-        return new VariableAttributes(
-            (uint)kind << KindShift | (uint)visibility << VisibilityShift
-        );
+        return new VariableAttributes((uint)kind << KindShift | (uint)visibility << VisibilityShift);
     }
 
     [ArchiveIgnore]

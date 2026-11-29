@@ -10,9 +10,7 @@ using Prism.Syntax;
 
 namespace Prism.Compiler.Symbols.Source;
 
-internal sealed class SourceTypeParameterSymbol
-    : SourceGenericParameterSymbol,
-        ITypeParameterSymbolData
+internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, ITypeParameterSymbolData
 {
     public SourceTypeParameterSymbol(
         Compilation declaringCompilation,
@@ -56,9 +54,7 @@ internal sealed class SourceTypeParameterSymbol
                 case CompletionPart.None:
                     return;
                 default:
-                    CompletionState.MarkPartComplete(
-                        CompletionPart.All & ~CompletionPart.TypeParameterAll
-                    );
+                    CompletionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.TypeParameterAll);
                     break;
             }
 

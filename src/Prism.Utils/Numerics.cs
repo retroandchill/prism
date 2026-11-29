@@ -136,8 +136,7 @@ public static class Numerics
             {
                 var lhs = significand * BigInteger.Pow(5, exponent10);
 
-                var binaryShift =
-                    BinaryFloatLimits<T>.MaxExponent - BinaryFloatLimits<T>.Digits - exponent10;
+                var binaryShift = BinaryFloatLimits<T>.MaxExponent - BinaryFloatLimits<T>.Digits - exponent10;
                 if (binaryShift >= 0)
                 {
                     var rhs = maxSignificand << binaryShift;

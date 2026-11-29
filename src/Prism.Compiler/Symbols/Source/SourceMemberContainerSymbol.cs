@@ -52,19 +52,14 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
 
     public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
     {
-        return GetNameToMembersMap()
-            .GetAlternateLookup<ReadOnlySpan<char>>()
-            .TryGetValue(name, out var value)
+        return GetNameToMembersMap().GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var value)
             ? value
             : [];
     }
 
     private ImmutableArray<Symbol> ComputeMembers()
     {
-        var members = GetNameToMembersMap()
-            .Values.AsValueEnumerable()
-            .SelectMany(v => v.AsValueEnumerable())
-            .ToArray();
+        var members = GetNameToMembersMap().Values.AsValueEnumerable().SelectMany(v => v.AsValueEnumerable()).ToArray();
         Array.Sort(members, SymbolLocationComparer.Get(DeclaringCompilation));
         return ImmutableCollectionsMarshal.AsImmutableArray(members);
     }
@@ -75,10 +70,7 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
             return _nameToMembersMap;
 
         using var context = BindingContext.Create();
-        if (
-            Interlocked.CompareExchange(ref _nameToMembersMap, MakeNameToMembersMap(context), null)
-            is not null
-        )
+        if (Interlocked.CompareExchange(ref _nameToMembersMap, MakeNameToMembersMap(context), null) is not null)
             return _nameToMembersMap;
 
         AddDeclarationDiagnostics(context);
@@ -86,15 +78,9 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
         return _nameToMembersMap;
     }
 
-    protected abstract FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap(
-        BindingContext context
-    );
+    protected abstract FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap(BindingContext context);
 
-    private protected static void ValidateMembers(
-        string name,
-        ImmutableArray<Symbol> members,
-        BindingContext context
-    )
+    private protected static void ValidateMembers(string name, ImmutableArray<Symbol> members, BindingContext context)
     {
         if (members.Length == 1)
             return;
@@ -129,11 +115,7 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
         }
     }
 
-    private static void ReportDuplicateDefinitions(
-        string name,
-        ReadOnlySpan<Symbol> members,
-        BindingContext context
-    )
+    private static void ReportDuplicateDefinitions(string name, ReadOnlySpan<Symbol> members, BindingContext context)
     {
         var primaryMemberLocations = members[0].Locations.AsSpan();
         var primaryLocation = primaryMemberLocations[0];
@@ -142,9 +124,7 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
                 primaryLocation,
                 [
                     .. primaryMemberLocations[1..],
-                    .. members[1..]
-                        .AsValueEnumerable()
-                        .SelectMany(x => x.Locations.AsValueEnumerable()),
+                    .. members[1..].AsValueEnumerable().SelectMany(x => x.Locations.AsValueEnumerable()),
                 ],
                 name
             )

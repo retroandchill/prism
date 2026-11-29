@@ -44,8 +44,7 @@ internal sealed class BindingContext : IDisposable
         };
     }
 
-    public IEnumerable<Diagnostic> AccumulatedDiagnostics =>
-        (IEnumerable<Diagnostic>?)_diagnostics ?? [];
+    public IEnumerable<Diagnostic> AccumulatedDiagnostics => (IEnumerable<Diagnostic>?)_diagnostics ?? [];
 
     public bool HasErrors => _diagnostics?.HasErrors ?? false;
 
@@ -84,8 +83,7 @@ internal sealed class BindingContext : IDisposable
         _pool?.Return(this);
     }
 
-    private sealed class ContextObjectPolicy(Func<BindingContext> factory)
-        : IPooledObjectPolicy<BindingContext>
+    private sealed class ContextObjectPolicy(Func<BindingContext> factory) : IPooledObjectPolicy<BindingContext>
     {
         public BindingContext Create()
         {
@@ -109,8 +107,6 @@ internal sealed class BindingContext : IDisposable
         ContextsWithDependencies = provider.Create(
             new ContextObjectPolicy(() => new BindingContext(ContextsWithDependencies, null, []))
         );
-        ContextsWithBoth = provider.Create(
-            new ContextObjectPolicy(() => new BindingContext(ContextsWithBoth, [], []))
-        );
+        ContextsWithBoth = provider.Create(new ContextObjectPolicy(() => new BindingContext(ContextsWithBoth, [], [])));
     }
 }

@@ -90,10 +90,7 @@ internal static class NicheFiller
             values.CopyTo(sortedValues);
             sortedValues.Sort();
 
-            if (
-                TryGetAdjacentNiche(bitWidth, sortedValues[0], sortedValues[^1]) is
-                { } adjacentNiche
-            )
+            if (TryGetAdjacentNiche(bitWidth, sortedValues[0], sortedValues[^1]) is { } adjacentNiche)
             {
                 return adjacentNiche;
             }

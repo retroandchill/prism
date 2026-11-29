@@ -66,14 +66,10 @@ public static class CSharpEmitter
                     using var switchScope = writer.EnterBlockScope(true);
                     foreach (var kind in model.Kinds)
                     {
-                        writer.WriteLine(
-                            $"{SyntaxKindClass}.{kind.CSharpName} => \"{kind.DisplayName}\","
-                        );
+                        writer.WriteLine($"{SyntaxKindClass}.{kind.CSharpName} => \"{kind.DisplayName}\",");
                     }
 
-                    writer.WriteLine(
-                        $"_ => throw new ArgumentException(\"Unknown {SyntaxKindClass}\", nameof(kind))"
-                    );
+                    writer.WriteLine($"_ => throw new ArgumentException(\"Unknown {SyntaxKindClass}\", nameof(kind))");
                 }
 
                 foreach (var group in model.KindGroups)
@@ -95,9 +91,7 @@ public static class CSharpEmitter
                 }
 
                 writer.WriteLine();
-                writer.EmitIsSyntaxCategory(model, "StructuredTrivia", k =>
-                    k.Kind == SyntaxGroupKind.StructuredTrivia
-                );
+                writer.EmitIsSyntaxCategory(model, "StructuredTrivia", k => k.Kind == SyntaxGroupKind.StructuredTrivia);
                 writer.WriteLine();
                 writer.EmitIsSyntaxCategory(model, "Token", k => k.Kind == SyntaxGroupKind.Token);
                 writer.WriteLine();
@@ -112,11 +106,7 @@ public static class CSharpEmitter
             }
         }
 
-        private void EmitIsSyntaxCategory(
-            CSharpSyntaxModel model,
-            string groupName,
-            Func<CSharpGroup, bool> predicate
-        )
+        private void EmitIsSyntaxCategory(CSharpSyntaxModel model, string groupName, Func<CSharpGroup, bool> predicate)
         {
             writer.Write($"public bool Is{groupName} => ");
             var itemWritten = false;
@@ -160,9 +150,7 @@ public static class CSharpEmitter
 
         private void EmitKeywordLookup(CSharpSyntaxModel model)
         {
-            writer.WriteLine(
-                "internal static SyntaxKind? MatchKeyword(scoped ReadOnlySpan<char> text)"
-            );
+            writer.WriteLine("internal static SyntaxKind? MatchKeyword(scoped ReadOnlySpan<char> text)");
             using var scope = writer.EnterBlockScope();
             writer.WriteLine("switch (text.Length)");
             using (writer.EnterBlockScope())
@@ -194,9 +182,7 @@ public static class CSharpEmitter
         private void EmitPunctuationTrie(CSharpSyntaxModel model)
         {
             var trie = ConstructPunctuationTrie(model);
-            writer.WriteLine(
-                $"internal static {SyntaxKindClass}? MatchPunctuation(TextCursor cursor)"
-            );
+            writer.WriteLine($"internal static {SyntaxKindClass}? MatchPunctuation(TextCursor cursor)");
             using var block = writer.EnterBlockScope();
             writer.WriteLine("var nextIndex = 1;");
             writer.WriteLine("var current = cursor.Current;");
@@ -223,11 +209,7 @@ public static class CSharpEmitter
                     writer.WriteLine("switch (current)");
                     using var block = writer.EnterBlockScope();
                     // Sort by the key to ensure consistent output
-                    foreach (
-                        var (character, child) in node
-                            .Children.AsValueEnumerable()
-                            .OrderBy(x => x.Key)
-                    )
+                    foreach (var (character, child) in node.Children.AsValueEnumerable().OrderBy(x => x.Key))
                     {
                         writer.WriteLine($"case '{character}':");
                         using var unmarkedBlock = writer.EnterIndentationScope();
@@ -284,9 +266,7 @@ public static class CSharpEmitter
                     _ => throw new InvalidOperationException("Invalid module kind"),
                 };
 
-            writer.WriteLine(
-                $"internal {qualifier} partial class {node.GreenClassName} : {baseName}"
-            );
+            writer.WriteLine($"internal {qualifier} partial class {node.GreenClassName} : {baseName}");
             using var blockScope = writer.EnterBlockScope();
             if (node.IsAbstract)
             {
@@ -300,9 +280,7 @@ public static class CSharpEmitter
 
         private void EmitGreenNodeAbstractClassBody(CSharpNode node)
         {
-            writer.WriteLine(
-                $"protected {node.GreenClassName}({SyntaxKindClass} kind) : " + $"base(kind) {{ }}"
-            );
+            writer.WriteLine($"protected {node.GreenClassName}({SyntaxKindClass} kind) : " + $"base(kind) {{ }}");
 
             foreach (var property in node.Properties)
             {
@@ -410,8 +388,7 @@ public static class CSharpEmitter
         private void EmitGreenCreateRedMethod(CSharpNode node)
         {
             writer.WriteLine(
-                $"public override {SyntaxNodeClass} CreateRed("
-                    + $"{SyntaxNodeClass}? parent = null, int position = 0)"
+                $"public override {SyntaxNodeClass} CreateRed(" + $"{SyntaxNodeClass}? parent = null, int position = 0)"
             );
             using var scope = writer.EnterBlockScope();
             writer.WriteLine($"return new {node.RedClassName}(this, parent, position);");
@@ -422,9 +399,7 @@ public static class CSharpEmitter
             foreach (var property in node.Properties)
             {
                 var @override = property.IsOverride ? " override" : "";
-                writer.Write(
-                    $"public{@override} {node.GreenClassName} " + $"With{property.PropertyName}("
-                );
+                writer.Write($"public{@override} {node.GreenClassName} " + $"With{property.PropertyName}(");
                 writer.EmitGreenPropertyType(property);
                 writer.Write($" {property.ParameterName})");
                 using (writer.EnterBlockScope())
@@ -442,9 +417,7 @@ public static class CSharpEmitter
                         if (i > 0)
                             writer.Write(", ");
 
-                        writer.Write(
-                            ReferenceEquals(prop, property) ? prop.ParameterName : prop.PropertyName
-                        );
+                        writer.Write(ReferenceEquals(prop, property) ? prop.ParameterName : prop.PropertyName);
                     }
 
                     writer.WriteLine(')');
@@ -609,9 +582,7 @@ public static class CSharpEmitter
                         writer.Write("SyntaxTokenList");
                         break;
                     case PropertyShape.SeparatedList:
-                        throw new InvalidOperationException(
-                            "Cannot generate getter for separated list or tokens"
-                        );
+                        throw new InvalidOperationException("Cannot generate getter for separated list or tokens");
                     default:
                         throw new InvalidOperationException("Unknown shape");
                 }
@@ -674,9 +645,7 @@ public static class CSharpEmitter
                         writer.Write("var green = ");
                         writer.EmitInvokeGreenGetter(property);
                         writer.WriteLine(';');
-                        writer.Write(
-                            $"return green is not null ? new {SyntaxTokenClass}(green, this, "
-                        );
+                        writer.Write($"return green is not null ? new {SyntaxTokenClass}(green, this, ");
                         if (index == 0)
                             writer.WriteLine("Position) : null;");
                         else
@@ -691,9 +660,7 @@ public static class CSharpEmitter
                             writer.WriteLine($", GetSlotPosition({index}));");
                         break;
                     case PropertyShape.SeparatedList:
-                        throw new InvalidOperationException(
-                            "Cannot have a separated list of tokens"
-                        );
+                        throw new InvalidOperationException("Cannot have a separated list of tokens");
                     default:
                         throw new InvalidOperationException("Unknown shape");
                 }
@@ -719,18 +686,14 @@ public static class CSharpEmitter
                         if (index > 0)
                             writer.Write($", {index}");
                         writer.WriteLine(");");
-                        writer.WriteLine(
-                            $"return new SyntaxList<{property.Type.RedClassName}>(red);"
-                        );
+                        writer.WriteLine($"return new SyntaxList<{property.Type.RedClassName}>(red);");
                         break;
                     case PropertyShape.SeparatedList:
                         writer.Write($"var red = GetRed(ref {property.FieldName}");
                         if (index > 0)
                             writer.Write($", {index}");
                         writer.WriteLine(");");
-                        writer.WriteLine(
-                            $"return new SeparatedSyntaxList<{property.Type.RedClassName}>(red);"
-                        );
+                        writer.WriteLine($"return new SeparatedSyntaxList<{property.Type.RedClassName}>(red);");
                         break;
                     default:
                         throw new InvalidOperationException("Unknown shape");
@@ -757,9 +720,7 @@ public static class CSharpEmitter
                 case 1:
                 {
                     var (i, property) = targetSpan[0];
-                    writer.WriteLine(
-                        $"return index == {i} ? GetRed(ref {property.FieldName}) : null;"
-                    );
+                    writer.WriteLine($"return index == {i} ? GetRed(ref {property.FieldName}) : null;");
                     break;
                 }
                 default:
@@ -846,11 +807,7 @@ public static class CSharpEmitter
             writer.GenerateTokenReplacerMethods(model, "ReplaceLastToken", true);
         }
 
-        private void GenerateTokenReplacerMethods(
-            CSharpSyntaxModel model,
-            string methodName,
-            bool isReversed
-        )
+        private void GenerateTokenReplacerMethods(CSharpSyntaxModel model, string methodName, bool isReversed)
         {
             foreach (var group in model.DispatchGroups)
             {
@@ -865,11 +822,7 @@ public static class CSharpEmitter
             writer.EmitConcreteReplaceMethod(model, methodName, isReversed);
         }
 
-        private void EmitConcreteReplaceMethod(
-            CSharpSyntaxModel model,
-            string methodName,
-            bool isReversed = false
-        )
+        private void EmitConcreteReplaceMethod(CSharpSyntaxModel model, string methodName, bool isReversed = false)
         {
             foreach (
                 var node in model
@@ -915,9 +868,7 @@ public static class CSharpEmitter
         private void EmitTryRepleceNodeProperty(string methodName, CSharpProperty prop)
         {
             writer.WriteLine($"var old{prop.PropertyName} = node.{prop.PropertyName};");
-            writer.WriteLine(
-                $"var new{prop.PropertyName} = {methodName}(old{prop.PropertyName}, newToken);"
-            );
+            writer.WriteLine($"var new{prop.PropertyName} = {methodName}(old{prop.PropertyName}, newToken);");
             writer.WriteLine($"if (new{prop.PropertyName} != old{prop.PropertyName})");
             using (writer.EnterBlockScope())
             {
@@ -967,9 +918,7 @@ public static class CSharpEmitter
 
         private void EmitNodeTypeCase(string methodName, string className, string variableName)
         {
-            writer.WriteLine(
-                $"{className} {variableName} => {methodName}({variableName}, newToken),"
-            );
+            writer.WriteLine($"{className} {variableName} => {methodName}({variableName}, newToken),");
         }
 
         #endregion
@@ -994,9 +943,7 @@ public static class CSharpEmitter
             foreach (var category in model.Diagnostics)
             {
                 writer.WriteLine();
-                writer.WriteLine(
-                    $"// -- {category.DisplayName} ({category.Start}-{category.End}) ---"
-                );
+                writer.WriteLine($"// -- {category.DisplayName} ({category.Start}-{category.End}) ---");
                 foreach (var diagnostic in category.Diagnostics)
                 {
                     writer.WriteLine($"[EnumMember(Value = \"E{diagnostic.Value:D4}\")]");
@@ -1032,9 +979,7 @@ public static class CSharpEmitter
 
         private void EmitDiagnosticDescriptorConstant(CSharpDiagnostic diagnostic)
         {
-            writer.Write(
-                $"public static readonly DiagnosticDescriptor {diagnostic.CSharpName} = new()"
-            );
+            writer.Write($"public static readonly DiagnosticDescriptor {diagnostic.CSharpName} = new()");
             using var scope = writer.EnterBlockScope(true);
             writer.WriteLine($"Id = nameof(DiagnosticCode.{diagnostic.CSharpName}),");
             writer.WriteLine($"Title = \"{diagnostic.Title}\",");
@@ -1042,9 +987,7 @@ public static class CSharpEmitter
             writer.EmitCSharpFormatMessage(diagnostic);
             writer.WriteLine("\",");
             writer.WriteLine($"Category = \"{diagnostic.Category.Name}\",");
-            writer.WriteLine(
-                $"DefaultSeverity = DiagnosticSeverity.{GetCSharpSeverity(diagnostic.Severity)},"
-            );
+            writer.WriteLine($"DefaultSeverity = DiagnosticSeverity.{GetCSharpSeverity(diagnostic.Severity)},");
             if (!string.IsNullOrEmpty(diagnostic.Explanation))
             {
                 writer.WriteLine($" = Explanation\"{diagnostic.Explanation}\",");
@@ -1097,9 +1040,7 @@ public static class CSharpEmitter
                     .SelectMany(x => x.Diagnostics.AsValueEnumerable())
             )
             {
-                writer.WriteLine(
-                    $"DiagnosticCode.{diagnostic.CSharpName} => {diagnostic.CSharpName},"
-                );
+                writer.WriteLine($"DiagnosticCode.{diagnostic.CSharpName} => {diagnostic.CSharpName},");
             }
             writer.WriteLine("_ => null");
         }
@@ -1157,10 +1098,7 @@ public static class CSharpEmitter
             }
         }
 
-        private void EmitDiagnosticInfoFactory(
-            CSharpDiagnostic diagnostic,
-            bool withSeverityOverride
-        )
+        private void EmitDiagnosticInfoFactory(CSharpDiagnostic diagnostic, bool withSeverityOverride)
         {
             writer.Write($"internal static DiagnosticInfo {diagnostic.CSharpName}(");
             if (withSeverityOverride)
@@ -1176,9 +1114,7 @@ public static class CSharpEmitter
             }
             writer.WriteLine(")");
             using var blockScope = writer.EnterBlockScope();
-            writer.Write(
-                $"return new DiagnosticInfo(DiagnosticDescriptors.{diagnostic.CSharpName}"
-            );
+            writer.Write($"return new DiagnosticInfo(DiagnosticDescriptors.{diagnostic.CSharpName}");
             if (withSeverityOverride)
             {
                 writer.Write(", severity");

@@ -178,16 +178,8 @@ public readonly partial record struct FloatConstant : IUnion
 
         return common switch
         {
-            FloatKind.F32 => BinaryOp(
-                commonThis._rawValue.F32,
-                commonOther._rawValue.F64,
-                operation
-            ),
-            FloatKind.F64 => BinaryOp(
-                commonThis._rawValue.F64,
-                commonOther._rawValue.F64,
-                operation
-            ),
+            FloatKind.F32 => BinaryOp(commonThis._rawValue.F32, commonOther._rawValue.F64, operation),
+            FloatKind.F64 => BinaryOp(commonThis._rawValue.F64, commonOther._rawValue.F64, operation),
             _ => throw new InvalidOperationException("Invalid float kind"),
         };
     }
@@ -352,10 +344,7 @@ public readonly partial record struct FloatConstant : IUnion
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal void SerializeWithHeader<TBufferWriter>(
-        ref ArchiveWriter<TBufferWriter> writer,
-        byte header
-    )
+    internal void SerializeWithHeader<TBufferWriter>(ref ArchiveWriter<TBufferWriter> writer, byte header)
         where TBufferWriter : IBufferWriter<byte>
     {
         switch (this)
@@ -381,10 +370,7 @@ public readonly partial record struct FloatConstant : IUnion
         writer.WriteBlittable(header, value);
     }
 
-    static void IArchivable<FloatConstant>.Deserialize(
-        ref ArchiveReader reader,
-        scoped ref FloatConstant value
-    )
+    static void IArchivable<FloatConstant>.Deserialize(ref ArchiveReader reader, scoped ref FloatConstant value)
     {
         var kind = reader.ReadBlittable<FloatKind>();
         value = ReadValue(ref reader, kind);

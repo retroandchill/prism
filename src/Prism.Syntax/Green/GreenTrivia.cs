@@ -9,10 +9,7 @@ namespace Prism.Syntax.Green;
 
 internal sealed class GreenTrivia(SyntaxKind kind, string text) : GreenNode(kind, text.Length)
 {
-    public static readonly GreenTrivia CarriageReturnLineFeed = new(
-        SyntaxKind.NewLineTrivia,
-        "\r\n"
-    );
+    public static readonly GreenTrivia CarriageReturnLineFeed = new(SyntaxKind.NewLineTrivia, "\r\n");
     public static readonly GreenTrivia LineFeed = new(SyntaxKind.NewLineTrivia, "\n");
     public static readonly GreenTrivia CarriageReturn = new(SyntaxKind.NewLineTrivia, "\r");
 

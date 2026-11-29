@@ -40,10 +40,7 @@ internal sealed class SourceNamedTypeSymbol
     {
         _mergedDeclaration = mergedDeclaration;
         ContainingSymbol = containingSymbol;
-        SpecialType = SpecialTypeFacts.FromMetadataName(
-            mergedDeclaration.Name,
-            containingSymbol as NamespaceSymbol
-        );
+        SpecialType = SpecialTypeFacts.FromMetadataName(mergedDeclaration.Name, containingSymbol as NamespaceSymbol);
 
         PublicSymbol = new NamedTypeSymbol(this);
         foreach (var decl in _mergedDeclaration.Declarations)
@@ -71,9 +68,7 @@ internal sealed class SourceNamedTypeSymbol
     {
         return declaration.Kind switch
         {
-            DeclarationKind.Namespace => throw new InvalidOperationException(
-                "Type kind cannot be a namespace"
-            ),
+            DeclarationKind.Namespace => throw new InvalidOperationException("Type kind cannot be a namespace"),
             DeclarationKind.Attribute => NamedTypeKind.Attribute,
             DeclarationKind.Class => NamedTypeKind.Class,
             DeclarationKind.Enum => NamedTypeKind.Enum,
@@ -151,19 +146,12 @@ internal sealed class SourceNamedTypeSymbol
         {
             if (requireExplicitFirstElement && declaration.Ordinals[0].Value is null)
             {
-                context.ReportDiagnostic(
-                    Diagnostic.PartialEnumOrdinalMustBeExplicit(declaration.Ordinals[0].Location)
-                );
+                context.ReportDiagnostic(Diagnostic.PartialEnumOrdinalMustBeExplicit(declaration.Ordinals[0].Location));
             }
 
             foreach (var ordinal in declaration.Ordinals)
             {
-                current = new SourceEnumOrdinalSymbol(
-                    DeclaringCompilation,
-                    ordinal,
-                    PublicSymbol,
-                    current
-                );
+                current = new SourceEnumOrdinalSymbol(DeclaringCompilation, ordinal, PublicSymbol, current);
                 builder.Add(current.PublicSymbol);
             }
         }
@@ -204,11 +192,7 @@ internal sealed class SourceNamedTypeSymbol
         {
             var name = parameter.Name.IdentifierName;
 
-            var symbol = new SourceAttributeParameterSymbol(
-                DeclaringCompilation,
-                PublicSymbol,
-                parameter
-            ).PublicSymbol;
+            var symbol = new SourceAttributeParameterSymbol(DeclaringCompilation, PublicSymbol, parameter).PublicSymbol;
             builder.Add(symbol);
 
             if (symbol.HasDefaultValue)
@@ -217,18 +201,14 @@ internal sealed class SourceNamedTypeSymbol
             }
             else if (seenDefaultValue)
             {
-                context.ReportDiagnostic(
-                    Diagnostic.DefaultValueAfterNonDefaultValue(parameter.Location, name)
-                );
+                context.ReportDiagnostic(Diagnostic.DefaultValueAfterNonDefaultValue(parameter.Location, name));
             }
         }
 
         return builder.DrainToImmutable();
     }
 
-    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap(
-        BindingContext context
-    )
+    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap(BindingContext context)
     {
         var builder = new Dictionary<string, ImmutableArray<Symbol>.Builder>();
 
@@ -256,9 +236,7 @@ internal sealed class SourceNamedTypeSymbol
             Symbol? symbol = syntax switch
             {
                 TypeDeclarationSyntax => null,
-                TypeAliasDeclarationSyntax typeAliasDeclaration => BuildSymbol(
-                    typeAliasDeclaration
-                ),
+                TypeAliasDeclarationSyntax typeAliasDeclaration => BuildSymbol(typeAliasDeclaration),
                 FieldDeclarationSyntax field => BuildSymbol(field),
                 FunctionDeclarationSyntax function => BuildSymbol(function),
                 ConstructorDeclarationSyntax constructor => BuildSymbol(constructor),
@@ -286,52 +264,30 @@ internal sealed class SourceNamedTypeSymbol
 
     private Symbol BuildSymbol(MergedTypeDeclaration declaration)
     {
-        return new SourceNamedTypeSymbol(
-            DeclaringCompilation,
-            declaration,
-            PublicSymbol
-        ).PublicSymbol;
+        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol).PublicSymbol;
     }
 
     private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration)
     {
-        return new SourceTypeAliasSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            typeAliasDeclaration
-        ).PublicSymbol;
+        return new SourceTypeAliasSymbol(DeclaringCompilation, PublicSymbol, typeAliasDeclaration).PublicSymbol;
     }
 
     private VariableSymbol BuildSymbol(FieldDeclarationSyntax fieldDeclaration)
     {
-        return new SourceFieldSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            fieldDeclaration
-        ).PublicSymbol;
+        return new SourceFieldSymbol(DeclaringCompilation, PublicSymbol, fieldDeclaration).PublicSymbol;
     }
 
     private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration)
     {
-        return new SourceFunctionSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            functionDeclaration
-        ).PublicSymbol;
+        return new SourceFunctionSymbol(DeclaringCompilation, PublicSymbol, functionDeclaration).PublicSymbol;
     }
 
     private FunctionSymbol BuildSymbol(ConstructorDeclarationSyntax constructorDeclaration)
     {
-        return new SourceConstructorSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            constructorDeclaration
-        ).PublicSymbol;
+        return new SourceConstructorSymbol(DeclaringCompilation, PublicSymbol, constructorDeclaration).PublicSymbol;
     }
 
-    private void AddSynthesizedMembers(
-        Dictionary<string, ImmutableArray<Symbol>.Builder> nameToMembersMap
-    )
+    private void AddSynthesizedMembers(Dictionary<string, ImmutableArray<Symbol>.Builder> nameToMembersMap)
     {
         switch (Kind)
         {
@@ -350,20 +306,13 @@ internal sealed class SourceNamedTypeSymbol
                     CommonNames.UnderlyingType,
                     ImmutableArray.CreateBuilder<Symbol>
                 );
-                builder.Add(
-                    new SynthesizedEnumUnderlyingType(
-                        DeclaringCompilation,
-                        PublicSymbol
-                    ).PublicSymbol
-                );
+                builder.Add(new SynthesizedEnumUnderlyingType(DeclaringCompilation, PublicSymbol).PublicSymbol);
                 break;
             }
         }
     }
 
-    private void TryAddDefaultConstructor(
-        Dictionary<string, ImmutableArray<Symbol>.Builder> nameToMembersMap
-    )
+    private void TryAddDefaultConstructor(Dictionary<string, ImmutableArray<Symbol>.Builder> nameToMembersMap)
     {
         foreach (
             var field in nameToMembersMap
@@ -378,9 +327,7 @@ internal sealed class SourceNamedTypeSymbol
         }
 
         var builder = ImmutableArray.CreateBuilder<Symbol>();
-        builder.Add(
-            new SynthesizedDefaultConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol
-        );
+        builder.Add(new SynthesizedDefaultConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol);
         nameToMembersMap.Add(CommonNames.Ctor, builder);
     }
 
@@ -425,12 +372,9 @@ internal sealed class SourceNamedTypeSymbol
             if (seenValues.Add(ordinal.Value))
                 continue;
 
-            var syntax = (EnumOrdinalDeclarationSyntax)
-                ordinal.DeclaringSyntaxReferences.Single().Syntax;
+            var syntax = (EnumOrdinalDeclarationSyntax)ordinal.DeclaringSyntaxReferences.Single().Syntax;
             var location = syntax.Value?.Location ?? syntax.Location;
-            context.ReportDiagnostic(
-                Diagnostic.EnumOrdinalNotUnique(location, ordinal.Value.ToString())
-            );
+            context.ReportDiagnostic(Diagnostic.EnumOrdinalNotUnique(location, ordinal.Value.ToString()));
         }
     }
 
@@ -447,10 +391,7 @@ internal sealed class SourceNamedTypeSymbol
                 return field;
 
             using var context = BindingContext.Create();
-            if (
-                Interlocked.CompareExchange(ref field, ComputeUnderlyingType(context), null)
-                is not null
-            )
+            if (Interlocked.CompareExchange(ref field, ComputeUnderlyingType(context), null) is not null)
                 return field;
 
             AddDeclarationDiagnostics(context);
@@ -507,11 +448,7 @@ internal sealed class SourceNamedTypeSymbol
         if (secondaryLocations is not null)
         {
             context.ReportDiagnostic(
-                Diagnostic.BaseTypeMismatch(
-                    primaryLocation,
-                    secondaryLocations,
-                    PublicSymbol.ToDisplayString()
-                )
+                Diagnostic.BaseTypeMismatch(primaryLocation, secondaryLocations, PublicSymbol.ToDisplayString())
             );
         }
 
@@ -523,9 +460,7 @@ internal sealed class SourceNamedTypeSymbol
             return underlyingType;
         }
 
-        context.ReportDiagnostic(
-            Diagnostic.InvalidEnumBaseType(primaryLocation, PublicSymbol.ToDisplayString())
-        );
+        context.ReportDiagnostic(Diagnostic.InvalidEnumBaseType(primaryLocation, PublicSymbol.ToDisplayString()));
         return DeclaringCompilation.GetSpecialType(defaultUnderlyingType);
     }
 
@@ -537,10 +472,7 @@ internal sealed class SourceNamedTypeSymbol
                 return _isDefaultConstructible.Value;
 
             var isDefaultConstructible = ComputeIsDefaultConstructible();
-            Interlocked.Exchange(
-                ref _isDefaultConstructible,
-                isDefaultConstructible.ToThreeState()
-            );
+            Interlocked.Exchange(ref _isDefaultConstructible, isDefaultConstructible.ToThreeState());
             return isDefaultConstructible;
         }
     }
@@ -554,9 +486,7 @@ internal sealed class SourceNamedTypeSymbol
                 .Any(f => f.Parameters.Length == 0),
             NamedTypeKind.Interface => false,
             NamedTypeKind.Concept => false,
-            NamedTypeKind.Enum => EnumOrdinals.Any(o =>
-                o.Value is IntegerConstant { IsZero: true }
-            ),
+            NamedTypeKind.Enum => EnumOrdinals.Any(o => o.Value is IntegerConstant { IsZero: true }),
             NamedTypeKind.Variant => throw new NotImplementedException(),
             NamedTypeKind.Attribute => false,
             _ => throw new InvalidOperationException("Unknown named type kind"),
@@ -569,9 +499,7 @@ internal sealed class SourceNamedTypeSymbol
             return _attributes;
 
         using var context = BindingContext.Create();
-        if (
-            !ImmutableInterlocked.InterlockedInitialize(ref _attributes, ComputeAttributes(context))
-        )
+        if (!ImmutableInterlocked.InterlockedInitialize(ref _attributes, ComputeAttributes(context)))
             return _attributes;
 
         AddDeclarationDiagnostics(context);
@@ -626,12 +554,7 @@ internal sealed class SourceNamedTypeSymbol
 
                     foreach (var member in GetMembers())
                     {
-                        ForceCompleteMemberConditionally(
-                            location,
-                            filter,
-                            member,
-                            cancellationToken
-                        );
+                        ForceCompleteMemberConditionally(location, filter, member, cancellationToken);
                         allCompleted &= member.IsComplete(CompletionPart.Members);
                     }
 

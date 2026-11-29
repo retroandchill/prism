@@ -16,23 +16,13 @@ internal abstract class SourceSyntaxSymbol(Compilation declaringCompilation, Syn
 
     public sealed override ImmutableArray<Location> Locations
     {
-        get
-        {
-            return LazyComputation.LazyCompute(ref field, this, static @this =>
-                [@this.NameLocation]
-            );
-        }
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => [@this.NameLocation]); }
     }
 
     protected abstract Location NameLocation { get; }
 
     public sealed override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
     {
-        get
-        {
-            return LazyComputation.LazyCompute(ref field, Syntax, static s =>
-                [new SyntaxReference(s)]
-            );
-        }
+        get { return LazyComputation.LazyCompute(ref field, Syntax, static s => [new SyntaxReference(s)]); }
     }
 }

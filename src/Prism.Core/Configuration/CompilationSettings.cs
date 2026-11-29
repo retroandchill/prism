@@ -17,8 +17,7 @@ public sealed record CompilationSettings
         }
     } = TargetOperatingSystem.CurrentPlatform;
 
-    public ToolchainKind Toolchain { get; init; } =
-        ToolchainKind.Detect(TargetOperatingSystem.CurrentPlatform);
+    public ToolchainKind Toolchain { get; init; } = ToolchainKind.Detect(TargetOperatingSystem.CurrentPlatform);
     public PointerWidth PointerWidth => Architecture.PointerWidth;
 
     public TargetInfo TargetInfo => new(Architecture, OperatingSystem, Toolchain);

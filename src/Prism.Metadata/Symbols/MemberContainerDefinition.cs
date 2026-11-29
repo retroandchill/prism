@@ -29,10 +29,7 @@ public closed partial class MemberContainerDefinition
 
             Debug.Assert(MetadataReader is not null);
             var mappings = MetadataReader.TypeDefsByParent.GetValueOrDefault(Handle, []);
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. mappings.Select(MetadataReader.GetTypeDef)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(MetadataReader.GetTypeDef)]);
             return field;
         }
         internal set;
@@ -47,10 +44,7 @@ public closed partial class MemberContainerDefinition
 
             Debug.Assert(MetadataReader is not null);
             var mappings = MetadataReader.TypeAliasesByParent.GetValueOrDefault(Handle, []);
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. mappings.Select(MetadataReader.GetTypeAlias)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(MetadataReader.GetTypeAlias)]);
             return field;
         }
         internal set;
@@ -65,10 +59,7 @@ public closed partial class MemberContainerDefinition
 
             Debug.Assert(MetadataReader is not null);
             var mappings = MetadataReader.VariablesByParent.GetValueOrDefault(Handle, []);
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. mappings.Select(MetadataReader.GetVariable)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(MetadataReader.GetVariable)]);
             return field;
         }
         internal set;
@@ -83,10 +74,7 @@ public closed partial class MemberContainerDefinition
 
             Debug.Assert(MetadataReader is not null);
             var mappings = MetadataReader.FunctionsByParent.GetValueOrDefault(Handle, []);
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. mappings.Select(MetadataReader.GetFunction)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(MetadataReader.GetFunction)]);
             return field;
         }
         internal set;

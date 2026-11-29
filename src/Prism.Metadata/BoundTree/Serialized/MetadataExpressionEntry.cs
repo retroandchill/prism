@@ -39,11 +39,7 @@ internal closed partial class MetadataExpressionEntry : MetadataNodeEntry
 [Archivable]
 internal sealed partial class MetadataConstantExpressionEntry : MetadataExpressionEntry
 {
-    internal MetadataConstantExpressionEntry(
-        SyntaxLocationData location,
-        TypeHandle type,
-        ConstantHandle value
-    )
+    internal MetadataConstantExpressionEntry(SyntaxLocationData location, TypeHandle type, ConstantHandle value)
         : base(location, type)
     {
         Value = value;
@@ -82,11 +78,7 @@ internal sealed partial class MetadataVariableAccessEntry : MetadataExpressionEn
 [Archivable]
 internal sealed partial class MetadataParameterAccessEntry : MetadataExpressionEntry
 {
-    internal MetadataParameterAccessEntry(
-        SyntaxLocationData location,
-        TypeHandle type,
-        ParameterHandle symbol
-    )
+    internal MetadataParameterAccessEntry(SyntaxLocationData location, TypeHandle type, ParameterHandle symbol)
         : base(location, type)
     {
         Symbol = symbol;

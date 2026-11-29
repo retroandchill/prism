@@ -109,8 +109,7 @@ internal static class SyntaxKindMapper
                 SyntaxKind.PipePipeEqualToken => AssignmentOperation.LogicalOr,
                 SyntaxKind.LessLessEqualToken => AssignmentOperation.ShiftLeft,
                 SyntaxKind.GreaterGreaterEqualToken => AssignmentOperation.ShiftRight,
-                SyntaxKind.GreaterGreaterGreaterEqualToken =>
-                    AssignmentOperation.UnsignedShiftRight,
+                SyntaxKind.GreaterGreaterGreaterEqualToken => AssignmentOperation.UnsignedShiftRight,
                 _ => throw new ArgumentException("invalid assignment operation", nameof(kind)),
             };
         }

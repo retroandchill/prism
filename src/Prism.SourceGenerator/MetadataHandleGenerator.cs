@@ -45,10 +45,7 @@ public sealed class MetadataHandleGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(compositeHandleProvider, ProduceCompositeHandle);
     }
 
-    private static void ProduceSingleHandle(
-        SourceProductionContext context,
-        INamedTypeSymbol symbol
-    )
+    private static void ProduceSingleHandle(SourceProductionContext context, INamedTypeSymbol symbol)
     {
         using var writer = new CodeWriter();
 
@@ -93,9 +90,7 @@ public sealed class MetadataHandleGenerator : IIncrementalGenerator
         writer.WriteLine($"internal static {name}Handle FromRowId(int id) => new(id);");
 
         writer.WriteLine();
-        writer.WriteLine(
-            $"static {name}Handle ITableRowHandle<{name}Handle>.Create(int id) => new(id);"
-        );
+        writer.WriteLine($"static {name}Handle ITableRowHandle<{name}Handle>.Create(int id) => new(id);");
 
         writer.WriteLine();
         writer.WriteLine($"public static {name}Handle None => new(0);");
@@ -133,10 +128,7 @@ public sealed class MetadataHandleGenerator : IIncrementalGenerator
         }
     }
 
-    private static void ProduceCompositeHandle(
-        SourceProductionContext context,
-        INamedTypeSymbol symbol
-    )
+    private static void ProduceCompositeHandle(SourceProductionContext context, INamedTypeSymbol symbol)
     {
         var types = symbol.GetCompositeHandleAttributeInfo().Types;
 
@@ -150,16 +142,11 @@ public sealed class MetadataHandleGenerator : IIncrementalGenerator
         context.AddSource($"{name}.g.cs", writer.ToString());
     }
 
-    private static void GenerateCompositeHandleRecord(
-        CodeWriter writer,
-        string name,
-        ImmutableArray<ITypeSymbol> types
-    )
+    private static void GenerateCompositeHandleRecord(CodeWriter writer, string name, ImmutableArray<ITypeSymbol> types)
     {
         writer.WriteLine("[Union]");
         writer.WriteLine(
-            $"readonly partial record struct {name} "
-                + $": IEqualityOperators<{name}, {name}, bool>, IUnion"
+            $"readonly partial record struct {name} " + $": IEqualityOperators<{name}, {name}, bool>, IUnion"
         );
         using var scope = writer.EnterBlockScope();
 
@@ -205,17 +192,13 @@ public sealed class MetadataHandleGenerator : IIncrementalGenerator
             using var switchScope = writer.EnterBlockScope(true);
             foreach (var type in types)
             {
-                writer.WriteLine(
-                    $"{type.Name}.Type => {type.Name}.FromRowId(unchecked((int)_token.Id)),"
-                );
+                writer.WriteLine($"{type.Name}.Type => {type.Name}.FromRowId(unchecked((int)_token.Id)),");
             }
             writer.WriteLine("_ => null");
         }
 
         writer.WriteLine();
-        writer.WriteLine(
-            $"public static implicit operator MetadataToken({name} handle) => handle._token;"
-        );
+        writer.WriteLine($"public static implicit operator MetadataToken({name} handle) => handle._token;");
 
         writer.WriteLine();
         writer.WriteLine($"public static explicit operator {name}(MetadataToken token)");

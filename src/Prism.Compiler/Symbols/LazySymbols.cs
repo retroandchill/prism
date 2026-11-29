@@ -23,10 +23,7 @@ internal static class LazySymbols
             return value;
 
         using var bindingContext = BindingContext.Create();
-        if (
-            Interlocked.CompareExchange(ref value, computation(context, bindingContext), null)
-            is not null
-        )
+        if (Interlocked.CompareExchange(ref value, computation(context, bindingContext), null) is not null)
             return value;
 
         onComplete(context, bindingContext);
@@ -44,12 +41,7 @@ internal static class LazySymbols
             return value;
 
         using var bindingContext = BindingContext.Create();
-        if (
-            !ImmutableInterlocked.InterlockedInitialize(
-                ref value,
-                computation(context, bindingContext)
-            )
-        )
+        if (!ImmutableInterlocked.InterlockedInitialize(ref value, computation(context, bindingContext)))
             return value;
 
         onComplete(context, bindingContext);

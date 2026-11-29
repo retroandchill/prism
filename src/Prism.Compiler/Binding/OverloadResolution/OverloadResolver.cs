@@ -15,10 +15,7 @@ namespace Prism.Compiler.Binding.OverloadResolution;
 
 internal readonly record struct CallArgument(string? Name, BoundExpression Expression);
 
-internal readonly record struct ResolvedOverload(
-    FunctionSymbol Function,
-    ImmutableArray<BoundExpression> Arguments
-);
+internal readonly record struct ResolvedOverload(FunctionSymbol Function, ImmutableArray<BoundExpression> Arguments);
 
 internal sealed class OverloadResolver(IOverloadResolutionHost host)
 {
@@ -94,9 +91,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                 continue;
             }
 
-            var (exactMatches, convertibleMatches) = matches.GetOrAdd(candidateRank, () =>
-                ([], [])
-            );
+            var (exactMatches, convertibleMatches) = matches.GetOrAdd(candidateRank, () => ([], []));
 
             if (isExact)
             {
@@ -118,10 +113,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                 {
                     var match = exactMatches[0];
                     context.ReportDiagnostic(
-                        Diagnostic.AmbiguousOverloadDefined(
-                            overloadSyntax.Location,
-                            GetTypeNames(match.Arguments)
-                        )
+                        Diagnostic.AmbiguousOverloadDefined(overloadSyntax.Location, GetTypeNames(match.Arguments))
                     );
                     return match;
                 }
@@ -134,10 +126,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                 case > 1:
                     var realized = RealizeSpeculativeBindingForDiagnostics(arguments, context);
                     context.ReportDiagnostic(
-                        Diagnostic.AmbiguousOverloadDefined(
-                            overloadSyntax.Location,
-                            GetTypeNames(realized)
-                        )
+                        Diagnostic.AmbiguousOverloadDefined(overloadSyntax.Location, GetTypeNames(realized))
                     );
                     return convertibleMatches[0];
             }
@@ -146,10 +135,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         var diagnosticArguments = RealizeSpeculativeBindingForDiagnostics(arguments, context);
         context.ReportDiagnostic(
             hadStructurallyCallableCandidate
-                ? Diagnostic.NoOverloadForArgTypes(
-                    overloadSyntax.Location,
-                    GetTypeNames(diagnosticArguments)
-                )
+                ? Diagnostic.NoOverloadForArgTypes(overloadSyntax.Location, GetTypeNames(diagnosticArguments))
                 : Diagnostic.NoOverloadMatchingArgCount(overloadSyntax.Location, arguments.Length)
         );
 
@@ -264,10 +250,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
         return remappedArgs is not null
             ? new OverloadResolutionResult(
-                new ResolvedOverload(
-                    overload,
-                    ImmutableCollectionsMarshal.AsImmutableArray(remappedArgs)
-                ),
+                new ResolvedOverload(overload, ImmutableCollectionsMarshal.AsImmutableArray(remappedArgs)),
                 isExactMatch
             )
             : new OverloadResolutionResult(new ResolvedOverload(overload, arguments), isExactMatch);

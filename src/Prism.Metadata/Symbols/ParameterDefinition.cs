@@ -16,8 +16,7 @@ namespace Prism.Metadata.Symbols;
 
 public closed record ParameterDefaultDefinition;
 
-public sealed record ConstantParameterDefaultDefinition(ConstantValue Value)
-    : ParameterDefaultDefinition;
+public sealed record ConstantParameterDefaultDefinition(ConstantValue Value) : ParameterDefaultDefinition;
 
 public readonly union FunctionOrAttribute(TypeDefinition, FunctionDefinition)
 {
@@ -118,10 +117,9 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
             Debug.Assert(_reader is not null);
             var value = DefaultValueHandle switch
             {
-                StringHandle or BlobHandle or InlineConstHandle =>
-                    new ConstantParameterDefaultDefinition(
-                        _reader.GetConstant((ConstantHandle)DefaultValueHandle)
-                    ),
+                StringHandle or BlobHandle or InlineConstHandle => new ConstantParameterDefaultDefinition(
+                    _reader.GetConstant((ConstantHandle)DefaultValueHandle)
+                ),
             };
 
             Interlocked.CompareExchange(ref field, value, null);
@@ -138,10 +136,7 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
 
             Debug.Assert(_reader is not null);
             var mappings = _reader.CustomAttributesByMember[Handle];
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. mappings.Select(_reader.GetCustomAttribute)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(_reader.GetCustomAttribute)]);
             return field;
         }
         private set;

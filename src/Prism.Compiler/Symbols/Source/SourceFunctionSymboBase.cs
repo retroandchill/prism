@@ -55,8 +55,7 @@ internal closed class SourceFunctionSymbolBase
 
     protected new DeclarationSyntax Syntax => Unsafe.As<DeclarationSyntax>(base.Syntax);
 
-    public DeclaredVisibility DeclaredVisibility =>
-        DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
 
     public abstract bool IsDefaultDefined { get; }
 
@@ -68,9 +67,7 @@ internal closed class SourceFunctionSymbolBase
                 return field;
 
             using var context = BindingContext.Create();
-            if (
-                Interlocked.CompareExchange(ref field, ComputeReturnType(context), null) is not null
-            )
+            if (Interlocked.CompareExchange(ref field, ComputeReturnType(context), null) is not null)
                 return field;
 
             AddDeclarationDiagnostics(context);
@@ -141,11 +138,7 @@ internal closed class SourceFunctionSymbolBase
             var name = syntax.Name.IdentifierName;
             var list = parametersByName.GetOrAdd(name, () => []);
             list.Add(syntax);
-            var param = new SourceFunctionParameterSymbol(
-                DeclaringCompilation,
-                PublicSymbol,
-                syntax
-            ).PublicSymbol;
+            var param = new SourceFunctionParameterSymbol(DeclaringCompilation, PublicSymbol, syntax).PublicSymbol;
             parameters[i] = param;
 
             if (param.HasDefaultValue)
@@ -154,9 +147,7 @@ internal closed class SourceFunctionSymbolBase
             }
             else if (seenDefaultValue)
             {
-                context.ReportDiagnostic(
-                    Diagnostic.DefaultValueAfterNonDefaultValue(syntax.Location, name)
-                );
+                context.ReportDiagnostic(Diagnostic.DefaultValueAfterNonDefaultValue(syntax.Location, name));
             }
         }
 
@@ -166,11 +157,7 @@ internal closed class SourceFunctionSymbolBase
                 continue;
 
             context.ReportDiagnostic(
-                Diagnostic.DuplicateDeclaration(
-                    syntax[0].Location,
-                    [.. syntax[1..].Select(x => x.Location)],
-                    name
-                )
+                Diagnostic.DuplicateDeclaration(syntax[0].Location, [.. syntax[1..].Select(x => x.Location)], name)
             );
         }
 
@@ -193,9 +180,7 @@ internal closed class SourceFunctionSymbolBase
         }
     }
 
-    protected virtual ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(
-        BindingContext context
-    )
+    protected virtual ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(BindingContext context)
     {
         return [];
     }
@@ -214,9 +199,7 @@ internal closed class SourceFunctionSymbolBase
             return _attributes;
 
         using var context = BindingContext.Create();
-        if (
-            !ImmutableInterlocked.InterlockedInitialize(ref _attributes, ComputeAttributes(context))
-        )
+        if (!ImmutableInterlocked.InterlockedInitialize(ref _attributes, ComputeAttributes(context)))
             return _attributes;
 
         AddDeclarationDiagnostics(context);
@@ -233,11 +216,7 @@ internal closed class SourceFunctionSymbolBase
         return binder.BindAttributes(Syntax.Attributes, context);
     }
 
-    public void ForceComplete(
-        SourceLocation? location,
-        Predicate<Symbol>? filter,
-        CancellationToken cancellationToken
-    )
+    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
     {
         if (filter?.Invoke(PublicSymbol) == false)
             return;
@@ -276,9 +255,7 @@ internal closed class SourceFunctionSymbolBase
                 case CompletionPart.None:
                     return;
                 default:
-                    _completionState.MarkPartComplete(
-                        CompletionPart.All & ~CompletionPart.FunctionAll
-                    );
+                    _completionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.FunctionAll);
                     break;
             }
 

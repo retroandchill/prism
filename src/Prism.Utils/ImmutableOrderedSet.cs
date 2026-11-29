@@ -5,9 +5,7 @@ using ZLinq.Linq;
 
 namespace Prism.Utils;
 
-public readonly struct ImmutableOrderedSet<T>
-    : IReadOnlyCollection<T>,
-        IValueEnumerable<FromImmutableArray<T>, T>
+public readonly struct ImmutableOrderedSet<T> : IReadOnlyCollection<T>, IValueEnumerable<FromImmutableArray<T>, T>
 {
     private readonly ImmutableArray<T> _values;
     private readonly ImmutableHashSet<T> _set;
@@ -56,17 +54,13 @@ public readonly struct ImmutableOrderedSet<T>
             explored.Add(value);
         }
 
-        return !changed
-            ? this
-            : new ImmutableOrderedSet<T>(newValues!.ToImmutable(), explored!.ToImmutableHashSet());
+        return !changed ? this : new ImmutableOrderedSet<T>(newValues!.ToImmutable(), explored!.ToImmutableHashSet());
     }
 
     public ImmutableOrderedSet<T> Remove(T value)
     {
         var newSet = _set.Remove(value);
-        return _set == newSet
-            ? this
-            : new ImmutableOrderedSet<T>(RemoveOrderedValue(value), newSet);
+        return _set == newSet ? this : new ImmutableOrderedSet<T>(RemoveOrderedValue(value), newSet);
     }
 
     public ImmutableOrderedSet<T> RemoveRange(IEnumerable<T> values)
@@ -91,9 +85,7 @@ public readonly struct ImmutableOrderedSet<T>
             newValues.Remove(value);
         }
 
-        return !changed
-            ? this
-            : new ImmutableOrderedSet<T>(newValues!.ToImmutable(), newValues.ToImmutableHashSet());
+        return !changed ? this : new ImmutableOrderedSet<T>(newValues!.ToImmutable(), newValues.ToImmutableHashSet());
     }
 
     public ImmutableArray<T>.Enumerator GetEnumerator() => _values.GetEnumerator();
@@ -113,6 +105,5 @@ public readonly struct ImmutableOrderedSet<T>
         return _values;
     }
 
-    public ValueEnumerable<FromImmutableArray<T>, T> AsValueEnumerable() =>
-        _values.AsValueEnumerable();
+    public ValueEnumerable<FromImmutableArray<T>, T> AsValueEnumerable() => _values.AsValueEnumerable();
 }

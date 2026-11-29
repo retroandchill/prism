@@ -27,8 +27,7 @@ public sealed class BasicBlockBuilder
 
     public bool IsTerminated => _terminator is not null;
 
-    internal TerminatorBuilder Terminator =>
-        _terminator ?? throw new InvalidOperationException("Terminator not set");
+    internal TerminatorBuilder Terminator => _terminator ?? throw new InvalidOperationException("Terminator not set");
 
     public void AddAssignment(Place target, RValue value)
     {
@@ -67,14 +66,7 @@ public sealed class BasicBlockBuilder
     )
     {
         EnsureTerminatorNotSet();
-        _terminator = new CallTerminatorBuilder(
-            function,
-            receiver,
-            arguments,
-            target,
-            next,
-            unwind
-        );
+        _terminator = new CallTerminatorBuilder(function, receiver, arguments, target, next, unwind);
     }
 
     public void SetGotoTerminator(BasicBlockBuilder target)
@@ -83,11 +75,7 @@ public sealed class BasicBlockBuilder
         _terminator = new GotoTerminatorBuilder(target);
     }
 
-    public void SetBranchTerminator(
-        Operand condition,
-        BasicBlockBuilder whenTrue,
-        BasicBlockBuilder whenFalse
-    )
+    public void SetBranchTerminator(Operand condition, BasicBlockBuilder whenTrue, BasicBlockBuilder whenFalse)
     {
         EnsureTerminatorNotSet();
         _terminator = new BranchTerminatorBuilder(condition, whenTrue, whenFalse);

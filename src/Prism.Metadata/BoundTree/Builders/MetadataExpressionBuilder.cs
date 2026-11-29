@@ -29,10 +29,8 @@ public sealed class MetadataConstantExpressionBuilder(
     public ConstantValue Value { get; } = value;
 }
 
-public sealed class ThisMetadataExpressionBuilder(
-    SourceLocation location,
-    TypeDescriptorBuilder type
-) : MetadataExpressionBuilder(location, type);
+public sealed class ThisMetadataExpressionBuilder(SourceLocation location, TypeDescriptorBuilder type)
+    : MetadataExpressionBuilder(location, type);
 
 public sealed class MetadataVariableAccessBuilder(
     SourceLocation location,
@@ -204,7 +202,5 @@ public sealed class MetadataNewExpressionBuilder(
     public ImmutableArray<MetadataFieldInitializerBuilder> Initializers { get; } = initializers;
 }
 
-public sealed class MetadataDefaultExpressionBuilder(
-    SourceLocation location,
-    TypeDescriptorBuilder type
-) : MetadataExpressionBuilder(location, type);
+public sealed class MetadataDefaultExpressionBuilder(SourceLocation location, TypeDescriptorBuilder type)
+    : MetadataExpressionBuilder(location, type);

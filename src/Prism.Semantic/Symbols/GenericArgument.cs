@@ -7,8 +7,7 @@ using Prism.Constants;
 
 namespace Prism.Semantic.Symbols;
 
-public readonly union GenericArgument(TypeSymbol, ConstantParameterSymbol, ConstantValue)
-    : IEquatable<GenericArgument>
+public readonly union GenericArgument(TypeSymbol, ConstantParameterSymbol, ConstantValue) : IEquatable<GenericArgument>
 {
     public override bool Equals(object? obj)
     {
@@ -27,8 +26,7 @@ public readonly union GenericArgument(TypeSymbol, ConstantParameterSymbol, Const
             // ReSharper disable once ConditionIsAlwaysTrueOrFalse
             null => other is null,
             Symbol symbol => other is Symbol otherSymbol && symbol.Equals(otherSymbol, kind),
-            ConstantValue constantValue => other is ConstantValue otherConstant
-                && constantValue.Equals(otherConstant),
+            ConstantValue constantValue => other is ConstantValue otherConstant && constantValue.Equals(otherConstant),
         };
     }
 

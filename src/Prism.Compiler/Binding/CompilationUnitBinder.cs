@@ -7,19 +7,14 @@ using ZLinq;
 
 namespace Prism.Compiler.Binding;
 
-internal sealed class CompilationUnitBinder(Binder next, CompilationUnitSyntax syntax)
-    : Binder(next)
+internal sealed class CompilationUnitBinder(Binder next, CompilationUnitSyntax syntax) : Binder(next)
 {
     private ImmutableArray<NamespaceSymbol> _usingNamespaces;
 
     protected override SyntaxNode ScopeDesignator => syntax;
     protected override Symbol ContainingSymbol => Compilation.GlobalNamespace;
 
-    protected override LookupResult LookupLocal(
-        string name,
-        LookupOptions options,
-        BindingContext context
-    )
+    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
     {
         var found = GetUsingNamespaces()
             .AsValueEnumerable()

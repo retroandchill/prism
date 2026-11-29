@@ -21,11 +21,7 @@ internal sealed class LooseExpressionHeapReader(
         return _mapper.Map(expressionEntry);
     }
 
-    public static LooseExpressionHeapReader Create(
-        ReadOnlyMemory<byte> buffer,
-        int totalItems,
-        MetadataReader reader
-    )
+    public static LooseExpressionHeapReader Create(ReadOnlyMemory<byte> buffer, int totalItems, MetadataReader reader)
     {
         return new LooseExpressionHeapReader(buffer, totalItems, reader);
     }

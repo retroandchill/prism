@@ -79,15 +79,10 @@ internal static class MsvcDiscovery
     {
         var packages = instance.GetPackages();
 
-        return packages
-            .Select(static package => package.GetId())
-            .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
+        return packages.Select(static package => package.GetId()).ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
-    public static MsvcToolset LocateToolset(
-        MsvcInstallation installation,
-        TargetArchitecture architecture
-    )
+    public static MsvcToolset LocateToolset(MsvcInstallation installation, TargetArchitecture architecture)
     {
         var toolsPath = Path.Join(installation.InstallationPath, "VC", "Tools", "MSVC");
 

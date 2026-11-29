@@ -55,11 +55,7 @@ internal sealed class MergedTypeDeclaration : MergedDeclaration
         var types = ImmutableArray.CreateBuilder<SingleTypeDeclaration>();
         var allTypesHaveSameIdentity = true;
 
-        foreach (
-            var child in Declarations
-                .AsValueEnumerable()
-                .SelectMany(d => d.Members.AsValueEnumerable())
-        )
+        foreach (var child in Declarations.AsValueEnumerable().SelectMany(d => d.Members.AsValueEnumerable()))
         {
             if (types.Count > 0 && allTypesHaveSameIdentity && child.Identity != types[0].Identity)
             {

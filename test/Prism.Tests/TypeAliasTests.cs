@@ -10,10 +10,7 @@ public class TypeAliasTests
 {
     private CompilationContext _context;
 
-    private static readonly CompilationSettings Settings = new()
-    {
-        OutputKind = OutputKind.StaticLibrary,
-    };
+    private static readonly CompilationSettings Settings = new() { OutputKind = OutputKind.StaticLibrary };
 
     [SetUp]
     public void CreateContext()
@@ -33,13 +30,7 @@ public class TypeAliasTests
         var tree = SyntaxTree.Parse("type t = i32;");
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences,
-            Settings
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences, Settings);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("t");
         Assert.That(members, Has.Length.EqualTo(1));
@@ -63,13 +54,7 @@ public class TypeAliasTests
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences,
-            Settings
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences, Settings);
 
         var diagnostics = compilation.GetDiagnostics();
         Assert.That(diagnostics, Is.Empty);
@@ -86,13 +71,7 @@ public class TypeAliasTests
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences,
-            Settings
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences, Settings);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("T");
         Assert.That(members, Has.Length.EqualTo(1));

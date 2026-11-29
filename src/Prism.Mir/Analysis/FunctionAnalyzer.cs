@@ -11,16 +11,10 @@ using LocalUsageMap = FrozenDictionary<Local, LocalUsageInfo>;
 
 public static class FunctionAnalyzer
 {
-    private static readonly ConditionalWeakTable<
-        ExecutableBody,
-        ControlFlowGraph
-    > ControlFlowGraphs = [];
+    private static readonly ConditionalWeakTable<ExecutableBody, ControlFlowGraph> ControlFlowGraphs = [];
     private static readonly ConditionalWeakTable<Function, LocalUsageMap> LocalUsages = [];
 
-    public static ControlFlowGraph AnalyzeControlFlow(
-        ExecutableBody body,
-        CancellationToken cancellationToken
-    )
+    public static ControlFlowGraph AnalyzeControlFlow(ExecutableBody body, CancellationToken cancellationToken)
     {
         return ControlFlowGraphs.GetOrAdd(
             body,
@@ -29,10 +23,7 @@ public static class FunctionAnalyzer
         );
     }
 
-    private static ControlFlowGraph AnalyzeControlFlowInternal(
-        ExecutableBody body,
-        CancellationToken cancellationToken
-    )
+    private static ControlFlowGraph AnalyzeControlFlowInternal(ExecutableBody body, CancellationToken cancellationToken)
     {
         var blocks = ImmutableArray.CreateBuilder<BasicBlock>(body.Blocks.Length);
         var successors = new Dictionary<BasicBlock, List<BasicBlock>>();
@@ -106,10 +97,7 @@ public static class FunctionAnalyzer
             function,
             static (function, t) =>
             {
-                var builders = function.Locals.ToDictionary(
-                    local => local,
-                    _ => new LocalUsageInfoBuilder()
-                );
+                var builders = function.Locals.ToDictionary(local => local, _ => new LocalUsageInfoBuilder());
 
                 foreach (var block in function.Blocks)
                 {
@@ -233,10 +221,7 @@ public static class FunctionAnalyzer
         }
     }
 
-    private static void AnalyzeOperand(
-        Operand operand,
-        Dictionary<Local, LocalUsageInfoBuilder> builders
-    )
+    private static void AnalyzeOperand(Operand operand, Dictionary<Local, LocalUsageInfoBuilder> builders)
     {
         switch (operand)
         {
@@ -248,10 +233,7 @@ public static class FunctionAnalyzer
         }
     }
 
-    private static void AnalyzeRValue(
-        RValue rValue,
-        Dictionary<Local, LocalUsageInfoBuilder> builders
-    )
+    private static void AnalyzeRValue(RValue rValue, Dictionary<Local, LocalUsageInfoBuilder> builders)
     {
         switch (rValue)
         {

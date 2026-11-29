@@ -161,8 +161,7 @@ internal struct GreenChildList(GreenNode? node)
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-        public ValueEnumerable<ReversedEnumerator, GreenNode> AsValueEnumerable() =>
-            new(GetEnumerator());
+        public ValueEnumerable<ReversedEnumerator, GreenNode> AsValueEnumerable() => new(GetEnumerator());
     }
 
     public struct ReversedEnumerator : IEnumerator<GreenNode>, IValueEnumerator<GreenNode>
@@ -191,8 +190,7 @@ internal struct GreenChildList(GreenNode? node)
             _currentChild = null;
         }
 
-        public GreenNode Current =>
-            _currentChild ?? throw new InvalidOperationException("Enumerable is not started");
+        public GreenNode Current => _currentChild ?? throw new InvalidOperationException("Enumerable is not started");
 
         object? IEnumerator.Current => Current;
 

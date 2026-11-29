@@ -3,9 +3,7 @@ using System.Numerics;
 
 namespace Prism.Semantic.Conversions;
 
-public readonly struct Conversion
-    : IEquatable<Conversion>,
-        IEqualityOperators<Conversion, Conversion, bool>
+public readonly struct Conversion : IEquatable<Conversion>, IEqualityOperators<Conversion, Conversion, bool>
 {
     internal ConversionKind Kind { get; }
     private readonly SpecialData? _specialData;
@@ -53,19 +51,15 @@ public readonly struct Conversion
 
     public bool IsExplicit => Exists && !Kind.IsImplicit;
 
-    public bool IsNumeric =>
-        Kind is ConversionKind.ImplicitNumeric or ConversionKind.ExplicitNumeric;
+    public bool IsNumeric => Kind is ConversionKind.ImplicitNumeric or ConversionKind.ExplicitNumeric;
 
-    public bool IsCharacter =>
-        Kind is ConversionKind.ImplicitCharacter or ConversionKind.ExplicitCharacter;
+    public bool IsCharacter => Kind is ConversionKind.ImplicitCharacter or ConversionKind.ExplicitCharacter;
 
-    public bool IsReference =>
-        Kind is ConversionKind.ImplicitReference or ConversionKind.ExplicitReference;
+    public bool IsReference => Kind is ConversionKind.ImplicitReference or ConversionKind.ExplicitReference;
 
     public bool IsSpan => Kind is ConversionKind.ImplicitSpan;
 
-    public bool IsNullable =>
-        Kind is ConversionKind.ImplicitNullable or ConversionKind.UnwrapNullable;
+    public bool IsNullable => Kind is ConversionKind.ImplicitNullable or ConversionKind.UnwrapNullable;
 
     public bool IsUnwrapping => Kind is ConversionKind.UnwrapNullable;
 

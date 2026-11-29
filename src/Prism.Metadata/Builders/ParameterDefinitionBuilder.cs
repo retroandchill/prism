@@ -53,8 +53,7 @@ public sealed class ParameterDefinitionBuilder : IAttributeHolderDefinitionBuild
 
     public ParameterDefaultDefinition? DefaultValue { get; set; }
 
-    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes =>
-        _customAttributes.AsReadOnly();
+    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
     public CustomAttributeDefinitionBuilder AddCustomAttribute(TypeDescriptorBuilder type)
     {

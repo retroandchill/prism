@@ -47,12 +47,7 @@ public class LocalClassificationTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("nested_break_and_continue");
         Assert.That(members, Has.Length.EqualTo(1));
@@ -66,11 +61,7 @@ public class LocalClassificationTest
         var module = mirEmitter.BuildModule();
 
         var mirFunction = module.Functions.First();
-        var classifiedLocals = LocalClassification.GetClassifications(
-            compilation,
-            mirFunction,
-            CancellationToken.None
-        );
+        var classifiedLocals = LocalClassification.GetClassifications(compilation, mirFunction, CancellationToken.None);
 
         var allocatedLocals = classifiedLocals
             .Where(l => l.Value.StorageKind == LocalStorageKind.StackSlot)

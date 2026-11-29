@@ -11,10 +11,7 @@ internal sealed class SynthesizedEnumUnderlyingType
         ITypeAliasSymbolData,
         IMemberContainerSymbolData
 {
-    public SynthesizedEnumUnderlyingType(
-        Compilation declaringCompilation,
-        NamedTypeSymbol containingType
-    )
+    public SynthesizedEnumUnderlyingType(Compilation declaringCompilation, NamedTypeSymbol containingType)
         : base(declaringCompilation)
     {
         ContainingType = containingType;
@@ -50,6 +47,5 @@ internal sealed class SynthesizedEnumUnderlyingType
 
     public ImmutableArray<Symbol> GetMembers() => AliasedType.GetMembers();
 
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) =>
-        AliasedType.GetMembers(name);
+    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => AliasedType.GetMembers(name);
 }

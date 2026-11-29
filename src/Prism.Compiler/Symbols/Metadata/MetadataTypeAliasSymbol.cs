@@ -7,10 +7,7 @@ using TypeAlias = Prism.Metadata.Symbols.TypeAlias;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
-internal sealed class MetadataTypeAliasSymbol
-    : ITypeAliasSymbolData,
-        IMemberContainerSymbolData,
-        ILocatableSymbolData
+internal sealed class MetadataTypeAliasSymbol : ITypeAliasSymbolData, IMemberContainerSymbolData, ILocatableSymbolData
 {
     private readonly TypeAlias _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
@@ -66,6 +63,5 @@ internal sealed class MetadataTypeAliasSymbol
 
     public ImmutableArray<Symbol> GetMembers() => AliasedType.GetMembers();
 
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) =>
-        AliasedType.GetMembers(name);
+    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => AliasedType.GetMembers(name);
 }

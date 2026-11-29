@@ -431,10 +431,7 @@ public readonly partial record struct IntegerConstant : IUnion
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private IntegerConstant? TryBinary(
-        IntegerConstant other,
-        Func<UInt128, UInt128, UInt128> operation
-    )
+    private IntegerConstant? TryBinary(IntegerConstant other, Func<UInt128, UInt128, UInt128> operation)
     {
         if (IntegerKind.TryFindCommon(Kind, other.Kind) is not { } commonKind)
             return null;
@@ -603,9 +600,7 @@ public readonly partial record struct IntegerConstant : IUnion
             ),
             IntegerSign.Signed => From(
                 IntegerKind.I8,
-                unchecked(
-                    (UInt128)commonThis.GetSignedValue().CompareTo(commonOther.GetSignedValue())
-                )
+                unchecked((UInt128)commonThis.GetSignedValue().CompareTo(commonOther.GetSignedValue()))
             ),
             _ => throw new InvalidOperationException("Invalid integer sign"),
         };
@@ -676,21 +671,11 @@ public readonly partial record struct IntegerConstant : IUnion
     {
         return (Kind.Sign, Kind.Width) switch
         {
-            (IntegerSign.Signed, IntegerWidth.W8) => TFloat.CreateTruncating(
-                unchecked((sbyte)(byte)RawValue)
-            ),
-            (IntegerSign.Signed, IntegerWidth.W16) => TFloat.CreateTruncating(
-                unchecked((short)(ushort)RawValue)
-            ),
-            (IntegerSign.Signed, IntegerWidth.W32) => TFloat.CreateTruncating(
-                unchecked((int)(uint)RawValue)
-            ),
-            (IntegerSign.Signed, IntegerWidth.W64) => TFloat.CreateTruncating(
-                unchecked((long)(ulong)RawValue)
-            ),
-            (IntegerSign.Signed, IntegerWidth.W128) => TFloat.CreateTruncating(
-                unchecked((Int128)RawValue)
-            ),
+            (IntegerSign.Signed, IntegerWidth.W8) => TFloat.CreateTruncating(unchecked((sbyte)(byte)RawValue)),
+            (IntegerSign.Signed, IntegerWidth.W16) => TFloat.CreateTruncating(unchecked((short)(ushort)RawValue)),
+            (IntegerSign.Signed, IntegerWidth.W32) => TFloat.CreateTruncating(unchecked((int)(uint)RawValue)),
+            (IntegerSign.Signed, IntegerWidth.W64) => TFloat.CreateTruncating(unchecked((long)(ulong)RawValue)),
+            (IntegerSign.Signed, IntegerWidth.W128) => TFloat.CreateTruncating(unchecked((Int128)RawValue)),
 
             (IntegerSign.Unsigned, IntegerWidth.W8) => TFloat.CreateTruncating((byte)RawValue),
             (IntegerSign.Unsigned, IntegerWidth.W16) => TFloat.CreateTruncating((ushort)RawValue),
@@ -804,10 +789,7 @@ public readonly partial record struct IntegerConstant : IUnion
         }
     }
 
-    static void IArchivable<IntegerConstant>.Deserialize(
-        ref ArchiveReader reader,
-        scoped ref IntegerConstant value
-    )
+    static void IArchivable<IntegerConstant>.Deserialize(ref ArchiveReader reader, scoped ref IntegerConstant value)
     {
         var header = reader.ReadBlittable<IntegerKind>();
         value = new IntegerConstant(header, ReadValue(ref reader, header));

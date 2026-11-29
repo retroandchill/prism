@@ -45,8 +45,7 @@ internal enum CompletionPart : uint
     TypeParameterAll = Attributes,
     ConstantParameterAll = Attributes | Type,
     TypeAliasAll = Type,
-    TypeAll =
-        Attributes | EnumUnderlyingType | Members | StartChecks | FinishChecks | MembersCompleted,
+    TypeAll = Attributes | EnumUnderlyingType | Members | StartChecks | FinishChecks | MembersCompleted,
 #pragma warning restore CA1069
 #pragma warning restore NEEG003
 }

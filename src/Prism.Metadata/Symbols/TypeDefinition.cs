@@ -61,11 +61,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
                 return field;
 
             Debug.Assert(MetadataReader is not null);
-            Interlocked.CompareExchange(
-                ref field,
-                MetadataReader.GetMemberContainerDef(ParentHandle),
-                null
-            );
+            Interlocked.CompareExchange(ref field, MetadataReader.GetMemberContainerDef(ParentHandle), null);
             return field;
         }
         private set;
@@ -84,10 +80,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
                 return _lazyBaseType;
 
             Debug.Assert(MetadataReader is not null);
-            UnionInterlocked.Initialize(
-                ref _lazyBaseType,
-                MetadataReader.GetTypeDescriptor(_baseType)
-            );
+            UnionInterlocked.Initialize(ref _lazyBaseType, MetadataReader.GetTypeDescriptor(_baseType));
             return _lazyBaseType;
         }
         internal set;
@@ -102,10 +95,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
 
             Debug.Assert(MetadataReader is not null);
             var mappings = MetadataReader.OrdinalsByParent.GetValueOrDefault(Handle, []);
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. mappings.Select(MetadataReader.GetEnumOrdinal)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(MetadataReader.GetEnumOrdinal)]);
             return field;
         }
         private set;
@@ -120,10 +110,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
 
             Debug.Assert(MetadataReader is not null);
             var mappings = MetadataReader.ParametersByParent.GetValueOrDefault(Handle, []);
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. mappings.Select(MetadataReader.GetParameter)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(MetadataReader.GetParameter)]);
             return field;
         }
         private set;

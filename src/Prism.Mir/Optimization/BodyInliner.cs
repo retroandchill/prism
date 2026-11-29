@@ -33,11 +33,7 @@ public static class BodyInliner
             newLocals.Add(oldLocal, newLocal);
         }
 
-        foreach (
-            var local in source
-                .Locals.AsValueEnumerable()
-                .Where(local => local.Id != LocalId.ReturnSlot)
-        )
+        foreach (var local in source.Locals.AsValueEnumerable().Where(local => local.Id != LocalId.ReturnSlot))
         {
             if (newLocals.ContainsKey(local))
                 continue;
@@ -122,16 +118,14 @@ public static class BodyInliner
         {
             return place.Base switch
             {
-                LocalPlace(var local) when local.Id == LocalId.ReturnSlot =>
-                    returnDestination.AddProjections(VisitPlaceProjections(place.Projections)),
+                LocalPlace(var local) when local.Id == LocalId.ReturnSlot => returnDestination.AddProjections(
+                    VisitPlaceProjections(place.Projections)
+                ),
                 LocalPlace(var local) => new Place(
                     new LocalPlace(newLocals[local]),
                     VisitPlaceProjections(place.Projections)
                 ),
-                GlobalPlace => place with
-                {
-                    Projections = VisitPlaceProjections(place.Projections),
-                },
+                GlobalPlace => place with { Projections = VisitPlaceProjections(place.Projections) },
             };
         }
 
@@ -140,9 +134,7 @@ public static class BodyInliner
             return place is not null ? VisitPlace(place.Value) : (Place?)null;
         }
 
-        ImmutableArray<PlaceProjection> VisitPlaceProjections(
-            ImmutableArray<PlaceProjection> projections
-        )
+        ImmutableArray<PlaceProjection> VisitPlaceProjections(ImmutableArray<PlaceProjection> projections)
         {
             PlaceProjection[]? copy = null;
             foreach (var (i, projection) in projections.AsValueEnumerable().Index())
@@ -210,10 +202,7 @@ public static class BodyInliner
             {
                 UseRValue use => use.WithOperand(VisitOperand(use.Operand)),
                 UnaryRValue unary => unary.WithOperand(VisitOperand(unary.Operand)),
-                BinaryRValue binary => binary.WithOperands(
-                    VisitOperand(binary.Left),
-                    VisitOperand(binary.Right)
-                ),
+                BinaryRValue binary => binary.WithOperands(VisitOperand(binary.Left), VisitOperand(binary.Right)),
                 IsNullRValue isNull => isNull.WithOperand(VisitOperand(isNull.Operand)),
                 IsNotNullRValue isNotNull => isNotNull.WithOperand(VisitOperand(isNotNull.Operand)),
                 SelectRValue select => select.WithOperands(

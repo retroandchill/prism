@@ -17,12 +17,7 @@ public sealed class CSharpDiagnosticArgument
 
     public string CSharpType { get; }
 
-    internal CSharpDiagnosticArgument(
-        string name,
-        string cSharpName,
-        string type,
-        string cSharpType
-    )
+    internal CSharpDiagnosticArgument(string name, string cSharpName, string type, string cSharpType)
     {
         Name = name;
         CSharpName = cSharpName;

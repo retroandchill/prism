@@ -13,10 +13,7 @@ public static class BracedCodeWriter
     {
         public CodeWriter.IndentationScope EnterBlockScope(bool needsSemicolon = false)
         {
-            return writer.EnterIndentationScope(
-                blockOpen: "{",
-                blockClose: needsSemicolon ? "};" : "}"
-            );
+            return writer.EnterIndentationScope(blockOpen: "{", blockClose: needsSemicolon ? "};" : "}");
         }
 
         public CodeWriter.IndentationScope EnterNamespaceScope(ReadOnlySpan<char> name)

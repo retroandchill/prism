@@ -80,11 +80,7 @@ public sealed class NamespaceReference : MemberContainerReferenceBase
         Handle = handle;
     }
 
-    internal NamespaceReference(
-        NamespaceRefHandle handle,
-        string name,
-        NamespaceOrAssemblyReference parent
-    )
+    internal NamespaceReference(NamespaceRefHandle handle, string name, NamespaceOrAssemblyReference parent)
         : base(name)
     {
         Handle = handle;

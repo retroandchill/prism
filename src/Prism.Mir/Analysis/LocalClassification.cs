@@ -23,8 +23,7 @@ public readonly record struct LocalClassification
 
     public LocalStorageKind StorageKind { get; private init; }
 
-    public bool IsStoredInMemory =>
-        StorageKind is LocalStorageKind.StackSlot or LocalStorageKind.IndirectParameter;
+    public bool IsStoredInMemory => StorageKind is LocalStorageKind.StackSlot or LocalStorageKind.IndirectParameter;
 
     public static FrozenDictionary<Local, LocalClassification> GetClassifications<T>(
         T compilation,
@@ -33,11 +32,7 @@ public readonly record struct LocalClassification
     )
         where T : class, IAbiLookup
     {
-        var localFlow = FunctionAnalyzer.AnalyzeLocalFlow(
-            mirFunction,
-            compilation,
-            cancellationToken
-        );
+        var localFlow = FunctionAnalyzer.AnalyzeLocalFlow(mirFunction, compilation, cancellationToken);
 
         return localFlow.ToFrozenDictionary(
             pair => pair.Key,

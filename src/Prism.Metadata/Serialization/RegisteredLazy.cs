@@ -35,10 +35,7 @@ internal readonly struct RegisteredLazy<TValue>
         where TRow : unmanaged
     {
         return new RegisteredLazy<TValue>(
-            new Lazy<TValue>(
-                () => owner.BuildLazyValue(factory),
-                LazyThreadSafetyMode.ExecutionAndPublication
-            )
+            new Lazy<TValue>(() => owner.BuildLazyValue(factory), LazyThreadSafetyMode.ExecutionAndPublication)
         );
     }
 

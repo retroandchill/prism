@@ -8,17 +8,10 @@ using Prism.Codegen;
 
 namespace Prism.Compiler.Codegen.Platforms.Msvc;
 
-internal sealed class MsvcToolchain(
-    MsvcToolset toolset,
-    WindowsSdk windowsSdk,
-    string linkerPath,
-    string librarianPath
-) : IToolchain
+internal sealed class MsvcToolchain(MsvcToolset toolset, WindowsSdk windowsSdk, string linkerPath, string librarianPath)
+    : IToolchain
 {
-    public async Task<ToolResult> LinkAsync(
-        LinkRequest request,
-        CancellationToken cancellationToken = default
-    )
+    public async Task<ToolResult> LinkAsync(LinkRequest request, CancellationToken cancellationToken = default)
     {
         var arguments = CreateLinkArguments(request);
         return await RunToolAsync(linkerPath, arguments, cancellationToken);
@@ -107,10 +100,7 @@ internal sealed class MsvcToolchain(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var arguments = new List<string>(1 + request.ObjectFiles.Length)
-        {
-            $"/OUT:{request.OutputPath}",
-        };
+        var arguments = new List<string>(1 + request.ObjectFiles.Length) { $"/OUT:{request.OutputPath}" };
 
         arguments.AddRange(request.ObjectFiles.AsSpan());
 

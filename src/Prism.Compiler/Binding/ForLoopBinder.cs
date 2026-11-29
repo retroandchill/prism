@@ -6,13 +6,10 @@ using Prism.Syntax;
 
 namespace Prism.Compiler.Binding;
 
-internal sealed class ForLoopBinder(Binder next, ForStatementSyntax syntax, LabelSymbol label)
-    : LoopBinder(next, label)
+internal sealed class ForLoopBinder(Binder next, ForStatementSyntax syntax, LabelSymbol label) : LoopBinder(next, label)
 {
     protected override ImmutableArray<VariableSymbol> BuildLocalVariables()
     {
-        return syntax.Declaration is not null
-            ? BuildLocalVariables([syntax.Declaration], this)
-            : [];
+        return syntax.Declaration is not null ? BuildLocalVariables([syntax.Declaration], this) : [];
     }
 }

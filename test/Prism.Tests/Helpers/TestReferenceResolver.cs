@@ -4,10 +4,7 @@ namespace Prism.Tests.Helpers;
 
 public sealed class TestReferenceResolver : IReferenceResolver
 {
-    public string ResolveReferencePath(
-        AssemblyIdentity identity,
-        ReadOnlySpan<string> additionalSearchPaths = default
-    )
+    public string ResolveReferencePath(AssemblyIdentity identity, ReadOnlySpan<string> additionalSearchPaths = default)
     {
         return identity.Name;
     }

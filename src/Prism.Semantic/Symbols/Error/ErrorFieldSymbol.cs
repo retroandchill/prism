@@ -29,9 +29,7 @@ internal sealed class ErrorFieldSymbol : IVariableSymbolData, IEquatableSymbolDa
 
     public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
     {
-        return other is ErrorTypeSymbol
-            && other.Name == Name
-            && ContainingSymbol.Equals(other.ContainingSymbol, kind);
+        return other is ErrorTypeSymbol && other.Name == Name && ContainingSymbol.Equals(other.ContainingSymbol, kind);
     }
 
     public int GetHashCode(SymbolCompareKind kind)

@@ -60,11 +60,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
             if (!field.IsDefault)
                 return field;
 
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                [_syntax.Identifier.Location],
-                default
-            );
+            ImmutableInterlocked.InterlockedCompareExchange(ref field, [_syntax.Identifier.Location], default);
             return field;
         }
     }
@@ -76,11 +72,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
             if (!field.IsDefault)
                 return field;
 
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                [new SyntaxReference(_syntax)],
-                default
-            );
+            ImmutableInterlocked.InterlockedCompareExchange(ref field, [new SyntaxReference(_syntax)], default);
             return field;
         }
     }
@@ -117,21 +109,14 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
         var underlying = ContainingType.EnumUnderlyingType;
         Debug.Assert(underlying is not null);
 
-        var integerKind = underlying.SpecialType.ToIntegerKind(
-            DeclaringCompilation.Settings.PointerWidth
-        );
+        var integerKind = underlying.SpecialType.ToIntegerKind(DeclaringCompilation.Settings.PointerWidth);
 
         if (_syntax.Value is not null)
         {
             var factory = DeclaringCompilation.GetBinderFactory(_syntax.SyntaxTree);
             var binder = factory.GetBinder(_syntax);
 
-            var boundValue = binder.BindInitializer(
-                underlying,
-                _syntax.Value,
-                context,
-                CancellationToken.None
-            );
+            var boundValue = binder.BindInitializer(underlying, _syntax.Value, context, CancellationToken.None);
 
             if (boundValue.ConstantValue is { } constant)
             {
@@ -140,10 +125,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
 
             // If we can't compute a constant, then we need to fall back to what we had before
             context.ReportDiagnostic(
-                Diagnostic.NotConstantExpression(
-                    _syntax.Value.Value.Location,
-                    _syntax.Value.Value.ToString()
-                )
+                Diagnostic.NotConstantExpression(_syntax.Value.Value.Location, _syntax.Value.Value.ToString())
             );
         }
 

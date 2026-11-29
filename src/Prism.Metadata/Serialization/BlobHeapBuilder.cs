@@ -18,9 +18,7 @@ internal sealed class BlobHeapBuilder : IHeapBuilder, IDisposable
 {
     private bool _disposed;
 
-    private readonly ArchiveWriterState _state = ArchiveWriterStatePool.Rent(
-        ArchiveSerializerOptions.LittleEndian
-    );
+    private readonly ArchiveWriterState _state = ArchiveWriterStatePool.Rent(ArchiveSerializerOptions.LittleEndian);
 
     private MetadataBuffer _buffer = new();
 

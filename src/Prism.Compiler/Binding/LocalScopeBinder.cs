@@ -18,11 +18,7 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
             if (!field.IsDefault)
                 return field;
 
-            ImmutableInterlocked.InterlockedCompareExchange(
-                ref field,
-                BuildLocalVariables(),
-                default
-            );
+            ImmutableInterlocked.InterlockedCompareExchange(ref field, BuildLocalVariables(), default);
             return field;
         }
     }
@@ -86,10 +82,7 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
         }
     }
 
-    private VariableSymbol MakeLocal(
-        LocalVariableDeclarationSyntax declaration,
-        Binder? initializerBinder = null
-    )
+    private VariableSymbol MakeLocal(LocalVariableDeclarationSyntax declaration, Binder? initializerBinder = null)
     {
         var containing = ContainingSymbol as FunctionSymbol;
         Debug.Assert(containing is not null);
@@ -102,19 +95,12 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
         ).PublicSymbol;
     }
 
-    protected sealed override LookupResult LookupLocal(
-        string name,
-        LookupOptions options,
-        BindingContext context
-    )
+    protected sealed override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
     {
         if (!options.HasFlag(LookupOptions.Value))
             return LookupResult.NotFound();
 
-        var found = LocalVariables
-            .AsValueEnumerable()
-            .Where(s => s.Name == name)
-            .ToImmutableArray();
+        var found = LocalVariables.AsValueEnumerable().Where(s => s.Name == name).ToImmutableArray();
         return MakeLookupResult(ImmutableArray<Symbol>.CastUp(found), LookupOptions.Value);
     }
 

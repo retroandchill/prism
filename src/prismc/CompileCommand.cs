@@ -30,18 +30,10 @@ public class CompileCommand
     )]
     public IEnumerable<FileInfo> Input { get; set; } = null!;
 
-    [CliOption(
-        Alias = "k",
-        Description = "The type of output",
-        AllowedValues = [Executable, StaticLib, SharedLib]
-    )]
+    [CliOption(Alias = "k", Description = "The type of output", AllowedValues = [Executable, StaticLib, SharedLib])]
     public string Kind { get; set; } = Executable;
 
-    [CliOption(
-        Alias = "O",
-        Description = "Disable optimizations",
-        AllowedValues = ["0", "1", "2", "3"]
-    )]
+    [CliOption(Alias = "O", Description = "Disable optimizations", AllowedValues = ["0", "1", "2", "3"])]
     public int Optimization { get; set; } = 2;
 
     [CliOption(
@@ -54,9 +46,7 @@ public class CompileCommand
 
     public async Task<int> RunAsync(CliContext context)
     {
-        var syntaxTress = await Task.WhenAll(
-            Input.Select(f => ParseFile(f, context.CancellationToken)).ToArray()
-        );
+        var syntaxTress = await Task.WhenAll(Input.Select(f => ParseFile(f, context.CancellationToken)).ToArray());
 
         var optimizationLevel = Optimization switch
         {
@@ -71,15 +61,10 @@ public class CompileCommand
 
         var metadataReferences = new List<MetadataReference>();
         var linkLibraries = LinkLibraries.ToImmutableArray();
-        if (
-            Environment.GetEnvironmentVariable("PRISM_CORELIB") is { } libPath
-            && File.Exists(libPath)
-        )
+        if (Environment.GetEnvironmentVariable("PRISM_CORELIB") is { } libPath && File.Exists(libPath))
         {
             metadataReferences.Add(new LibraryReference(libPath));
-            linkLibraries = linkLibraries.Add(
-                Path.ChangeExtension(libPath, GetLinkLibraryExtension())
-            );
+            linkLibraries = linkLibraries.Add(Path.ChangeExtension(libPath, GetLinkLibraryExtension()));
         }
         else
         {
@@ -92,19 +77,11 @@ public class CompileCommand
             Name,
             ImmutableCollectionsMarshal.AsImmutableArray(syntaxTress),
             metadataReferences,
-            new CompilationSettings
-            {
-                OutputKind = GetOutputKind(),
-                OptimizationLevel = optimizationLevel,
-            }
+            new CompilationSettings { OutputKind = GetOutputKind(), OptimizationLevel = optimizationLevel }
         );
 
         var (succeeded, diagnostics) = await compilation.EmitAsync(
-            new CodeGenOptions
-            {
-                OutputDirectory = Directory.GetCurrentDirectory(),
-                LinkLibraries = linkLibraries,
-            },
+            new CodeGenOptions { OutputDirectory = Directory.GetCurrentDirectory(), LinkLibraries = linkLibraries },
             context.CancellationToken
         );
 
@@ -140,10 +117,7 @@ public class CompileCommand
         return OperatingSystem.IsWindows() ? ".lib" : ".a";
     }
 
-    private static async Task<SyntaxTree> ParseFile(
-        FileInfo fileInfo,
-        CancellationToken cancellationToken
-    )
+    private static async Task<SyntaxTree> ParseFile(FileInfo fileInfo, CancellationToken cancellationToken)
     {
         string program;
         await using (var stream = fileInfo.OpenRead())

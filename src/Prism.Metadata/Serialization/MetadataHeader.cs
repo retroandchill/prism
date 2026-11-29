@@ -38,10 +38,7 @@ internal readonly partial record struct MetadataHeader(
         writer.Advance(HeaderSequence.Length);
     }
 
-    static void IArchivable<MetadataHeader>.Deserialize(
-        ref ArchiveReader reader,
-        scoped ref MetadataHeader value
-    )
+    static void IArchivable<MetadataHeader>.Deserialize(ref ArchiveReader reader, scoped ref MetadataHeader value)
     {
         ReadHeader(ref reader);
 
@@ -51,10 +48,7 @@ internal readonly partial record struct MetadataHeader(
             throw new ArchiveSerializationException("Invalid version");
         }
 
-        reader.ReadBlittable(
-            out AssemblyIdentityData assemblyIdentity,
-            out Configuration.TargetInfo targetInfo
-        );
+        reader.ReadBlittable(out AssemblyIdentityData assemblyIdentity, out Configuration.TargetInfo targetInfo);
         value = new MetadataHeader(assemblyIdentity, targetInfo);
     }
 

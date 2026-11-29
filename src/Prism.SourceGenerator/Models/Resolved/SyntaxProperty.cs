@@ -19,12 +19,7 @@ public sealed class SyntaxProperty
     public bool IsOverride => OverrideOf is not null;
     public SyntaxProperty? OverrideOf { get; internal set; }
 
-    internal SyntaxProperty(
-        SyntaxNode owner,
-        string name,
-        SyntaxTypeReference type,
-        PropertyShape shape
-    )
+    internal SyntaxProperty(SyntaxNode owner, string name, SyntaxTypeReference type, PropertyShape shape)
     {
         Owner = owner;
         Name = name;

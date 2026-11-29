@@ -9,10 +9,7 @@ using Prism.Semantic.Symbols;
 
 namespace Prism.Abi;
 
-public readonly record struct ParameterAbi(
-    ParameterSymbol Parameter,
-    AbiValueClassification Classification
-)
+public readonly record struct ParameterAbi(ParameterSymbol Parameter, AbiValueClassification Classification)
 {
     public bool IsIndirect => Classification == AbiValueClassification.Indirect;
 }

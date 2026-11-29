@@ -77,8 +77,7 @@ public sealed record SelectRValue(Operand Condition, Operand TrueValue, Operand 
     }
 }
 
-public sealed record ConversionRValue(Operand Operand, Conversion Conversion, TypeSymbol TargetType)
-    : RValue
+public sealed record ConversionRValue(Operand Operand, Conversion Conversion, TypeSymbol TargetType) : RValue
 {
     public override string ToString() => $"Cast({Operand}, {TargetType})";
 

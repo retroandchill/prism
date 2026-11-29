@@ -11,16 +11,10 @@ namespace Prism.Metadata;
 
 public sealed class DefaultAssemblyLoader(IFileSystem fileSystem) : IAssemblyLoader
 {
-    private readonly ConcurrentDictionary<
-        string,
-        WeakReference<AssemblyDefinition>
-    > _loadedAssemblies = new();
+    private readonly ConcurrentDictionary<string, WeakReference<AssemblyDefinition>> _loadedAssemblies = new();
     private readonly ConcurrentDictionary<string, Lock> _loadLocks = new();
 
-    public AssemblyDefinition? LoadAssembly(
-        string filePath,
-        CancellationToken cancellationToken = default
-    )
+    public AssemblyDefinition? LoadAssembly(string filePath, CancellationToken cancellationToken = default)
     {
         var normalizedPath = fileSystem.Path.GetFullPath(filePath);
         var fileInfo = fileSystem.FileInfo.New(normalizedPath);
@@ -44,15 +38,9 @@ public sealed class DefaultAssemblyLoader(IFileSystem fileSystem) : IAssemblyLoa
         return assembly;
     }
 
-    private bool TryGetLoadedAssembly(
-        string filePath,
-        [NotNullWhen(true)] out AssemblyDefinition? assembly
-    )
+    private bool TryGetLoadedAssembly(string filePath, [NotNullWhen(true)] out AssemblyDefinition? assembly)
     {
-        if (
-            _loadedAssemblies.TryGetValue(filePath, out var weakReference)
-            && weakReference.TryGetTarget(out assembly)
-        )
+        if (_loadedAssemblies.TryGetValue(filePath, out var weakReference) && weakReference.TryGetTarget(out assembly))
         {
             return true;
         }
@@ -61,10 +49,7 @@ public sealed class DefaultAssemblyLoader(IFileSystem fileSystem) : IAssemblyLoa
         return false;
     }
 
-    private static AssemblyDefinition LoadAssemblyCore(
-        IFileInfo filePath,
-        CancellationToken cancellationToken
-    )
+    private static AssemblyDefinition LoadAssemblyCore(IFileInfo filePath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         return AssemblyDefinition.Load(filePath);

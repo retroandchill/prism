@@ -10,11 +10,7 @@ namespace Prism.Metadata.Serialization;
 
 internal interface IHeapReader<out TSelf>
 {
-    static abstract TSelf Create(
-        ReadOnlyMemory<byte> buffer,
-        int totalItems,
-        MetadataReader reader
-    );
+    static abstract TSelf Create(ReadOnlyMemory<byte> buffer, int totalItems, MetadataReader reader);
 }
 
 internal abstract class HeapReader<T>(ReadOnlyMemory<byte> buffer, int totalItems, int indexShift)
@@ -30,8 +26,7 @@ internal abstract class HeapReader<T>(ReadOnlyMemory<byte> buffer, int totalItem
     {
         var lazy = _cache.GetOrAdd(
             id,
-            static (h, @this) =>
-                new Lazy<T>(() => @this.ReadValue(h), LazyThreadSafetyMode.ExecutionAndPublication),
+            static (h, @this) => new Lazy<T>(() => @this.ReadValue(h), LazyThreadSafetyMode.ExecutionAndPublication),
             this
         );
 

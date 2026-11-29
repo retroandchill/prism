@@ -15,9 +15,7 @@ public sealed class AttributeData
 {
     internal AttributeData(TypeSymbol attribute, ImmutableArray<AttributeArgument> arguments)
     {
-        Debug.Assert(
-            attribute.UnwrapTypeAlias() is NamedTypeSymbol { Kind: NamedTypeKind.Attribute }
-        );
+        Debug.Assert(attribute.UnwrapTypeAlias() is NamedTypeSymbol { Kind: NamedTypeKind.Attribute });
 
         Attribute = attribute;
         Arguments = arguments;

@@ -13,9 +13,7 @@ internal sealed class MergedNamespaceDeclaration : MergedDeclaration
         Declarations = declarations;
     }
 
-    public static MergedNamespaceDeclaration Create(
-        ImmutableArray<SingleNamespaceDeclaration> declarations
-    )
+    public static MergedNamespaceDeclaration Create(ImmutableArray<SingleNamespaceDeclaration> declarations)
     {
         return new MergedNamespaceDeclaration(declarations);
     }
@@ -27,10 +25,7 @@ internal sealed class MergedNamespaceDeclaration : MergedDeclaration
         var sortKey = new LexicalSortKey(Declarations[0].NameLocation, compilation);
         foreach (var declaration in Declarations.AsValueEnumerable().Skip(1))
         {
-            sortKey = LexicalSortKey.First(
-                sortKey,
-                new LexicalSortKey(declaration.NameLocation, compilation)
-            );
+            sortKey = LexicalSortKey.First(sortKey, new LexicalSortKey(declaration.NameLocation, compilation));
         }
         return sortKey;
     }
@@ -87,20 +82,12 @@ internal sealed class MergedNamespaceDeclaration : MergedDeclaration
         var types = ImmutableArray.CreateBuilder<SingleTypeDeclaration>();
         var allTypesHaveSameIdentity = true;
 
-        foreach (
-            var child in Declarations
-                .AsValueEnumerable()
-                .SelectMany(d => d.Members.AsValueEnumerable())
-        )
+        foreach (var child in Declarations.AsValueEnumerable().SelectMany(d => d.Members.AsValueEnumerable()))
         {
             switch (child)
             {
                 case SingleNamespaceDeclaration asNamespace:
-                    if (
-                        namespaces.Count > 0
-                        && allNamespacesHaveSameName
-                        && asNamespace.Name != namespaces[0].Name
-                    )
+                    if (namespaces.Count > 0 && allNamespacesHaveSameName && asNamespace.Name != namespaces[0].Name)
                     {
                         allNamespacesHaveSameName = false;
                     }
@@ -108,11 +95,7 @@ internal sealed class MergedNamespaceDeclaration : MergedDeclaration
                     namespaces.Add(asNamespace);
                     break;
                 case SingleTypeDeclaration asType:
-                    if (
-                        types.Count > 0
-                        && allTypesHaveSameIdentity
-                        && asType.Identity != types[0].Identity
-                    )
+                    if (types.Count > 0 && allTypesHaveSameIdentity && asType.Identity != types[0].Identity)
                     {
                         allTypesHaveSameIdentity = false;
                     }

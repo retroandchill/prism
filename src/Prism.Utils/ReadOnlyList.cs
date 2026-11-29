@@ -9,9 +9,7 @@ using ZLinq.Linq;
 
 namespace Prism.Utils;
 
-public readonly struct ReadOnlyList<T>(IReadOnlyList<T> list)
-    : IReadOnlyList<T>,
-        IValueEnumerable<FromEnumerable<T>, T>
+public readonly struct ReadOnlyList<T>(IReadOnlyList<T> list) : IReadOnlyList<T>, IValueEnumerable<FromEnumerable<T>, T>
 {
     public int Count => list.Count;
 

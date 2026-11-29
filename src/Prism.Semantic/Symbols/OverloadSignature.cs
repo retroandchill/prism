@@ -14,10 +14,7 @@ internal enum DispatchSpecifier
     Value,
 }
 
-internal readonly record struct OverloadSignature(
-    ImmutableArray<TypeSymbol> Parameters,
-    DispatchSpecifier Specifier
-)
+internal readonly record struct OverloadSignature(ImmutableArray<TypeSymbol> Parameters, DispatchSpecifier Specifier)
 {
     public static OverloadSignature Create(FunctionSymbol function)
     {

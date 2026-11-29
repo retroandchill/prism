@@ -13,9 +13,7 @@ using Prism.Text;
 
 namespace Prism.Compiler.Symbols.Synthesized;
 
-internal abstract class SynthesizedSymbol(Compilation declaringCompilation)
-    : ICompiledSymbolData,
-        IDeclaredSymbolData
+internal abstract class SynthesizedSymbol(Compilation declaringCompilation) : ICompiledSymbolData, IDeclaredSymbolData
 {
     public Compilation DeclaringCompilation { get; } = declaringCompilation;
 
@@ -35,9 +33,7 @@ internal abstract class SynthesizedSymbol(Compilation declaringCompilation)
         {
             var containing = ContainingSymbol;
             var container = containing as NamespaceSymbol;
-            return ReferenceEquals(containing, container)
-                ? container
-                : containing?.ContainingNamespace;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingNamespace;
         }
     }
 
@@ -57,9 +53,7 @@ internal abstract class SynthesizedSymbol(Compilation declaringCompilation)
         {
             var containing = ContainingSymbol;
             var container = containing as MemberContainerSymbol;
-            return ReferenceEquals(containing, container)
-                ? container
-                : containing?.ContainingMemberContainer;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingMemberContainer;
         }
     }
 

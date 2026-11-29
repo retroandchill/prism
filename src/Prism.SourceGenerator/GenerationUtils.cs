@@ -12,9 +12,7 @@ namespace Prism.SourceGenerator;
 
 public static class GenerationUtils
 {
-    public static ValueEnumerable<FromArray<T>, T> AsValueEnumerable<T>(
-        this ImmutableArray<T> source
-    )
+    public static ValueEnumerable<FromArray<T>, T> AsValueEnumerable<T>(this ImmutableArray<T> source)
     {
         return new ValueEnumerable<FromArray<T>, T>(
             new FromArray<T>(ImmutableCollectionsMarshal.AsArray(source) ?? [])

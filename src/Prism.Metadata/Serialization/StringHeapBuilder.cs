@@ -14,9 +14,7 @@ internal sealed class StringHeapBuilder : IHeapBuilder, IDisposable
     private readonly Dictionary<string, StringHandle> _map = new(StringComparer.Ordinal);
 
     private bool _disposed;
-    private readonly ArchiveWriterState _state = ArchiveWriterStatePool.Rent(
-        ArchiveSerializerOptions.LittleEndian
-    );
+    private readonly ArchiveWriterState _state = ArchiveWriterStatePool.Rent(ArchiveSerializerOptions.LittleEndian);
     private MetadataBuffer _buffer = new();
 
     public ReadOnlyMemory<byte> Data => _buffer.WrittenMemory;

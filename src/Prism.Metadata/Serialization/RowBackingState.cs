@@ -26,8 +26,7 @@ internal sealed class RowBackingState<TRow>(ImmutableArray<TRow> rows)
     public TValue MaterializeRow<TValue>(int rowId, ReadMetadataRow<TRow, TValue> reader)
     {
         using var lease = AcquireLease();
-        var rows = Volatile.Read(ref _rows)
-            ?? throw new InvalidOperationException("Rows released.");
+        var rows = Volatile.Read(ref _rows) ?? throw new InvalidOperationException("Rows released.");
         var value = reader(rowId, in rows[rowId - 1]);
         Interlocked.Increment(ref _pendingRowMaterializations);
         MaterializeRow();
@@ -38,8 +37,7 @@ internal sealed class RowBackingState<TRow>(ImmutableArray<TRow> rows)
         where TValue : class
     {
         using var lease = AcquireLease();
-        var rows = Volatile.Read(ref _rows)
-            ?? throw new InvalidOperationException("Rows released.");
+        var rows = Volatile.Read(ref _rows) ?? throw new InvalidOperationException("Rows released.");
         var value = factory(rows);
         CompletePendingJob();
         return value;

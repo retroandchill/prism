@@ -52,10 +52,7 @@ internal closed record BoundNode
             }
             else
             {
-                Debug.Assert(
-                    !_flags.HasFlag(BoundNodeFlags.HasErrors),
-                    "Can't remove the HasErrors flag"
-                );
+                Debug.Assert(!_flags.HasFlag(BoundNodeFlags.HasErrors), "Can't remove the HasErrors flag");
             }
         }
     }

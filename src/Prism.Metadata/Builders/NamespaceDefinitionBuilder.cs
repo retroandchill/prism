@@ -21,8 +21,7 @@ public sealed class NamespaceDefinitionBuilder(
 
     public NamespaceDefinitionBuilder? Parent { get; } = parent;
 
-    public ReadOnlyCollection<NamespaceDefinitionBuilder> NestedNamespaces =>
-        _nestedNamespaces.AsReadOnly();
+    public ReadOnlyCollection<NamespaceDefinitionBuilder> NestedNamespaces => _nestedNamespaces.AsReadOnly();
 
     protected override MemberContainerDefHandle GetHandle()
     {

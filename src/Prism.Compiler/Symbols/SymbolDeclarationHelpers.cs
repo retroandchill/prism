@@ -10,9 +10,7 @@ namespace Prism.Compiler.Symbols;
 
 internal static partial class SymbolDeclarationHelpers
 {
-    public static DeclarationModifiers GetDefaultMemberVisibility(
-        this MemberContainerSymbol containingSymbol
-    )
+    public static DeclarationModifiers GetDefaultMemberVisibility(this MemberContainerSymbol containingSymbol)
     {
         return containingSymbol switch
         {
@@ -32,10 +30,7 @@ internal static partial class SymbolDeclarationHelpers
             return DeclarationModifiers.MakeModifiers(defaultAccess, modifiers);
         }
 
-        public static DeclarationModifiers MakeModifiers(
-            DeclarationModifiers defaultAccess,
-            SyntaxTokenList modifiers
-        )
+        public static DeclarationModifiers MakeModifiers(DeclarationModifiers defaultAccess, SyntaxTokenList modifiers)
         {
             var result = DeclarationModifiers.None;
             var accessModifierSeen = false;

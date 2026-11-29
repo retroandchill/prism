@@ -46,9 +46,7 @@ internal abstract class SyntaxParser(string text)
             return TryMatchContextualKeyword(kind, next)
                 ?? GreenToken
                     .GetMissing(kind)
-                    .WithDiagnostics([
-                        new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(next.ToString())),
-                    ]);
+                    .WithDiagnostics([new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(next.ToString()))]);
         }
 
         _stream.Advance();
@@ -64,9 +62,7 @@ internal abstract class SyntaxParser(string text)
                 return replaced;
 
             next = next.WithDiagnostics(
-                next.Diagnostics.Add(
-                    new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(next.ToString()))
-                )
+                next.Diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(next.ToString())))
             );
             return next;
         }
@@ -125,28 +121,18 @@ internal abstract class SyntaxParser(string text)
         return (T)TokenReplacer.ReplaceLastToken(node, lastToken);
     }
 
-    protected static void AddTrailingSkippedSyntax<T>(
-        GreenSyntaxList<T>.Builder builder,
-        GreenNode skippedSyntax
-    )
+    protected static void AddTrailingSkippedSyntax<T>(GreenSyntaxList<T>.Builder builder, GreenNode skippedSyntax)
         where T : GreenNode
     {
         builder[^1] = AddTrailingSkippedSyntax(builder[^1], skippedSyntax);
     }
 
-    protected static void AddTrailingSkippedSyntax(
-        GreenListNode.Builder builder,
-        GreenNode skippedSyntax
-    )
+    protected static void AddTrailingSkippedSyntax(GreenListNode.Builder builder, GreenNode skippedSyntax)
     {
         builder[^1] = AddTrailingSkippedSyntax(builder[^1], skippedSyntax);
     }
 
-    protected static GreenToken AddSkippedSyntax(
-        GreenToken target,
-        GreenNode skippedSyntax,
-        bool trailing
-    )
+    protected static GreenToken AddSkippedSyntax(GreenToken target, GreenNode skippedSyntax, bool trailing)
     {
         var builder = new GreenListNode.Builder();
 
@@ -184,8 +170,7 @@ internal abstract class SyntaxParser(string text)
                     if (!token.Diagnostics.IsEmpty)
                     {
                         diagnostic = token.Diagnostics[0];
-                        finalDiagnosticOffset =
-                            currentOffset + token.LeadingTriviaWidth + diagnostic.Value.Offset;
+                        finalDiagnosticOffset = currentOffset + token.LeadingTriviaWidth + diagnostic.Value.Offset;
                     }
                 }
 
@@ -200,8 +185,7 @@ internal abstract class SyntaxParser(string text)
                 if (!node.Diagnostics.IsEmpty)
                 {
                     diagnostic = node.Diagnostics[0];
-                    finalDiagnosticOffset =
-                        currentOffset + node.TrailingTriviaWidth + node.FullWidth;
+                    finalDiagnosticOffset = currentOffset + node.TrailingTriviaWidth + node.FullWidth;
                 }
             }
         }
@@ -210,11 +194,7 @@ internal abstract class SyntaxParser(string text)
         {
             target = target.WithDiagnostics(
                 target.Diagnostics.Add(
-                    new SyntaxDiagnosticInfo(
-                        diagnostic.Value.Info,
-                        finalDiagnosticOffset,
-                        diagnostic.Value.Width
-                    )
+                    new SyntaxDiagnosticInfo(diagnostic.Value.Info, finalDiagnosticOffset, diagnostic.Value.Width)
                 )
             );
         }

@@ -26,8 +26,7 @@ internal readonly partial struct ConversionInfoData
 
     internal closed record SpecialData;
 
-    internal sealed record NestedData(ImmutableArray<ConversionInfoData> NestedConversions)
-        : SpecialData;
+    internal sealed record NestedData(ImmutableArray<ConversionInfoData> NestedConversions) : SpecialData;
 
     static void IArchivable<ConversionInfoData>.Serialize<TBufferWriter>(
         ref ArchiveWriter<TBufferWriter> writer,
@@ -53,8 +52,9 @@ internal readonly partial struct ConversionInfoData
         var kind = reader.ReadBlittable<ConversionInfoKind>();
         var specialData = kind switch
         {
-            ConversionInfoKind.ImplicitNullable or ConversionInfoKind.UnwrapNullable =>
-                new NestedData(reader.ReadValue<ImmutableArray<ConversionInfoData>>()),
+            ConversionInfoKind.ImplicitNullable or ConversionInfoKind.UnwrapNullable => new NestedData(
+                reader.ReadValue<ImmutableArray<ConversionInfoData>>()
+            ),
             _ => null,
         };
 

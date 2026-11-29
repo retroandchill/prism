@@ -36,11 +36,7 @@ internal readonly struct LexicalSortKey
     public LexicalSortKey(SourceLocation location, Compilation compilation)
         : this(location.SyntaxTree, location.SourceSpan.Start, compilation) { }
 
-    public static readonly LexicalSortKey NotInSource = new()
-    {
-        TreeOrdinal = InvalidIndex,
-        Position = 0,
-    };
+    public static readonly LexicalSortKey NotInSource = new() { TreeOrdinal = InvalidIndex, Position = 0 };
 
     public static readonly LexicalSortKey NotInitialized = new()
     {
@@ -50,11 +46,7 @@ internal readonly struct LexicalSortKey
 
     public static LexicalSortKey Synthesized(int offset)
     {
-        return new LexicalSortKey()
-        {
-            TreeOrdinal = InvalidIndex,
-            Position = SynthesizedIndex - offset,
-        };
+        return new LexicalSortKey() { TreeOrdinal = InvalidIndex, Position = SynthesizedIndex - offset };
     }
 
     public static LexicalSortKey First(LexicalSortKey lhs, LexicalSortKey rhs)

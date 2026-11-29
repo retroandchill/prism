@@ -2,11 +2,8 @@
 
 namespace Prism.Syntax.Green;
 
-internal sealed class GreenValueToken<T>(
-    in T data,
-    GreenNode? leadingTrivia,
-    GreenNode? trailingTrivia
-) : GreenToken(data.Kind, data.Text.Length, leadingTrivia, trailingTrivia)
+internal sealed class GreenValueToken<T>(in T data, GreenNode? leadingTrivia, GreenNode? trailingTrivia)
+    : GreenToken(data.Kind, data.Text.Length, leadingTrivia, trailingTrivia)
     where T : struct, ISyntaxData<T>
 {
     public T Value { get; } = data;
@@ -21,10 +18,7 @@ internal sealed class GreenValueToken<T>(
         ImmutableArray<SyntaxDiagnosticInfo> diagnostics
     )
     {
-        return new GreenValueToken<T>(Value, leadingTrivia, trailingTrivia)
-        {
-            Diagnostics = diagnostics,
-        };
+        return new GreenValueToken<T>(Value, leadingTrivia, trailingTrivia) { Diagnostics = diagnostics };
     }
 }
 
@@ -40,9 +34,7 @@ internal static class GreenValueToken
     {
         return new GreenValueToken<T>(data, leadingTrivia, trailingTrivia)
         {
-            Diagnostics = diagnostics.IsDefault
-                ? ImmutableArray<SyntaxDiagnosticInfo>.Empty
-                : diagnostics,
+            Diagnostics = diagnostics.IsDefault ? ImmutableArray<SyntaxDiagnosticInfo>.Empty : diagnostics,
         };
     }
 

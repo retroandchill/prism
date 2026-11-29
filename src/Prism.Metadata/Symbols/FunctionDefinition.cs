@@ -93,11 +93,7 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition
                 return field;
 
             Debug.Assert(_reader is not null);
-            Interlocked.CompareExchange(
-                ref field,
-                _reader.GetMemberContainerDef(ParentHandle),
-                null
-            );
+            Interlocked.CompareExchange(ref field, _reader.GetMemberContainerDef(ParentHandle), null);
             return field;
         }
         private set
@@ -154,10 +150,7 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition
 
             Debug.Assert(_reader is not null);
             var mappings = _reader.ParametersByParent.GetValueOrDefault(Handle, []);
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. mappings.Select(_reader.GetParameter)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(_reader.GetParameter)]);
             return field;
         }
         private set;
@@ -172,10 +165,7 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition
 
             Debug.Assert(_reader is not null);
             var mappings = _reader.CustomAttributesByMember[Handle];
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. mappings.Select(_reader.GetCustomAttribute)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(_reader.GetCustomAttribute)]);
             return field;
         }
         private set;

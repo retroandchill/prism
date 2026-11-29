@@ -25,11 +25,7 @@ public sealed class DiagnosticModelBuilder
         foreach (var (i, category) in spec.Diagnostics.AsValueEnumerable().Index())
         {
             var firstInstance = start + step * i;
-            var resolvedCategory = new DiagnosticCategory(
-                category.Name,
-                firstInstance,
-                firstInstance + step - 1
-            );
+            var resolvedCategory = new DiagnosticCategory(category.Name, firstInstance, firstInstance + step - 1);
             foreach (var (j, diagnostic) in category.Diagnostics.AsValueEnumerable().Index())
             {
                 var resolvedDiagnostic = new Diagnostic(
@@ -88,9 +84,7 @@ public sealed class DiagnosticModelBuilder
                 {
                     if (currentTextSegment.Length > 0)
                     {
-                        diagnostic.AddMessagePart(
-                            new DiagnosticMessageTextPart(currentTextSegment.ToString())
-                        );
+                        diagnostic.AddMessagePart(new DiagnosticMessageTextPart(currentTextSegment.ToString()));
                         currentTextSegment.Clear();
                     }
 

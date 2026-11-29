@@ -10,8 +10,7 @@ using Prism.Semantic.Symbols;
 
 namespace Prism.Compiler.Binding;
 
-internal sealed class DefaultLoopBinder(Binder next, LabelSymbol loopLabel)
-    : LoopBinder(next, loopLabel)
+internal sealed class DefaultLoopBinder(Binder next, LabelSymbol loopLabel) : LoopBinder(next, loopLabel)
 {
     protected override ImmutableArray<VariableSymbol> BuildLocalVariables()
     {

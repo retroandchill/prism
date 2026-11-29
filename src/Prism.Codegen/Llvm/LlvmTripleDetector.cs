@@ -54,10 +54,7 @@ public static class LlvmTripleDetector
         };
     }
 
-    private static string ToLlvmEnvString(
-        this ToolchainKind env,
-        TargetOperatingSystem operatingSystem
-    )
+    private static string ToLlvmEnvString(this ToolchainKind env, TargetOperatingSystem operatingSystem)
     {
         return env switch
         {

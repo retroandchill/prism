@@ -4,10 +4,7 @@ namespace Prism.Compiler.References;
 
 public sealed class FileSystemReferenceResolver(IFileSystem fileSystem) : IReferenceResolver
 {
-    public string ResolveReferencePath(
-        AssemblyIdentity identity,
-        ReadOnlySpan<string> additionalSearchPaths = default
-    )
+    public string ResolveReferencePath(AssemblyIdentity identity, ReadOnlySpan<string> additionalSearchPaths = default)
     {
         return NormalizePath($"{identity}.prlib", additionalSearchPaths);
     }

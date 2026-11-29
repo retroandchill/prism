@@ -45,11 +45,7 @@ public sealed partial class NamespaceDefinition : MemberContainerDefinition
                 return field;
 
             Debug.Assert(MetadataReader is not null);
-            Interlocked.CompareExchange(
-                ref field,
-                MetadataReader.GetNamespaceDef(ParentHandle),
-                null
-            );
+            Interlocked.CompareExchange(ref field, MetadataReader.GetNamespaceDef(ParentHandle), null);
             return field;
         }
         internal set
@@ -100,10 +96,7 @@ public sealed partial class NamespaceDefinition : MemberContainerDefinition
             // a separate mapper that maps the non-recursive properties and then we manually handle those two.
             var mapped = MapNamespaceWithoutRecursion(builder, handler);
             mapped.Parent = builder.Parent?.ToDefinition(handler);
-            mapped.NestedNamespaces =
-            [
-                .. builder.NestedNamespaces.Select(n => n.ToDefinition(handler)),
-            ];
+            mapped.NestedNamespaces = [.. builder.NestedNamespaces.Select(n => n.ToDefinition(handler))];
             return mapped;
         }
 

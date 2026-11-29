@@ -12,11 +12,7 @@ internal static class LlvmModuleHelpers
 {
     private const string GlobalCtorsName = "llvm.global_ctors";
 
-    public static void AppendToGlobalCtors(
-        this LLVMModuleRef module,
-        LLVMValueRef function,
-        int priority
-    )
+    public static void AppendToGlobalCtors(this LLVMModuleRef module, LLVMValueRef function, int priority)
     {
         var context = module.Context;
 
@@ -62,10 +58,7 @@ internal static class LlvmModuleHelpers
             ctorElements ??= ArrayPool<LLVMValueRef>.Shared.Rent((int)newCount);
             ctorElements[(int)existingCount] = newElement;
 
-            newArrayInit = LLVMValueRef.CreateConstArray(
-                elementType,
-                ctorElements.AsSpan(0, (int)newCount)
-            );
+            newArrayInit = LLVMValueRef.CreateConstArray(elementType, ctorElements.AsSpan(0, (int)newCount));
         }
         finally
         {

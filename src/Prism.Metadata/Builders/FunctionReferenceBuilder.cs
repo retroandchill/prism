@@ -11,11 +11,7 @@ namespace Prism.Metadata.Builders;
 
 public sealed class FunctionReferenceBuilder
 {
-    internal FunctionReferenceBuilder(
-        FunctionRefHandle handle,
-        string name,
-        MemberContainerReference parent
-    )
+    internal FunctionReferenceBuilder(FunctionRefHandle handle, string name, MemberContainerReference parent)
     {
         Handle = handle;
         Name = name;

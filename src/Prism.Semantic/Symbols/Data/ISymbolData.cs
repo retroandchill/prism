@@ -21,9 +21,7 @@ internal interface ISymbolData
         {
             var containing = ContainingSymbol;
             var container = containing as AssemblySymbol;
-            return ReferenceEquals(containing, container)
-                ? container
-                : containing?.ContainingAssembly;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingAssembly;
         }
     }
 
@@ -33,9 +31,7 @@ internal interface ISymbolData
         {
             var containing = ContainingSymbol;
             var container = containing as NamespaceSymbol;
-            return ReferenceEquals(containing, container)
-                ? container
-                : containing?.ContainingNamespace;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingNamespace;
         }
     }
 
@@ -55,9 +51,7 @@ internal interface ISymbolData
         {
             var containing = ContainingSymbol;
             var container = containing as MemberContainerSymbol;
-            return ReferenceEquals(containing, container)
-                ? container
-                : containing?.ContainingMemberContainer;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingMemberContainer;
         }
     }
 

@@ -60,9 +60,7 @@ public sealed class ParserTests
     [Test]
     public void CanParseFunctionDeclarations()
     {
-        var parser = new LanguageParser(
-            "func add(x: i32, y: i32): i32 {\n" + "    return x + y;\n" + "}"
-        );
+        var parser = new LanguageParser("func add(x: i32, y: i32): i32 {\n" + "    return x + y;\n" + "}");
 
         var declaration = parser.ParseTopLevelDeclaration();
 
@@ -163,10 +161,7 @@ public sealed class ParserTests
         Assert.That(left.Right is GreenIdentifierExpression, Is.True);
 
         Assert.That(((GreenPrefixExpression)left.Left).Op.Kind, Is.EqualTo(SyntaxKind.MinusToken));
-        Assert.That(
-            ((GreenPrefixExpression)binaryExpression.Right).Op.Kind,
-            Is.EqualTo(SyntaxKind.BangToken)
-        );
+        Assert.That(((GreenPrefixExpression)binaryExpression.Right).Op.Kind, Is.EqualTo(SyntaxKind.BangToken));
     }
 
     [Test]
@@ -244,10 +239,7 @@ public sealed class ParserTests
         var parser = new LanguageParser($"x {operand} y");
         var expression = parser.ParseExpression();
 
-        Assert.That(
-            expression,
-            Is.InstanceOf<GreenBinaryExpression>().Or.InstanceOf<GreenAssignmentExpression>()
-        );
+        Assert.That(expression, Is.InstanceOf<GreenBinaryExpression>().Or.InstanceOf<GreenAssignmentExpression>());
         var token = expression switch
         {
             GreenBinaryExpression ex => ex.Op,

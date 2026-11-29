@@ -24,8 +24,7 @@ internal static class ParsingExtensions
                     or SyntaxKind.CharacterLiteralToken
                     or SyntaxKind.StringLiteralToken;
 
-        public bool IsNumericLiteral =>
-            kind is SyntaxKind.IntegerLiteralToken or SyntaxKind.FloatingPointLiteralToken;
+        public bool IsNumericLiteral => kind is SyntaxKind.IntegerLiteralToken or SyntaxKind.FloatingPointLiteralToken;
 
         public bool IsMemberDeclarationStarter =>
             kind
@@ -86,8 +85,7 @@ internal static class ParsingExtensions
                     or SyntaxKind.AmpToken
                     or SyntaxKind.StarToken;
 
-        public bool IsPostfixOperator =>
-            kind is SyntaxKind.PlusPlusToken or SyntaxKind.MinusMinusToken;
+        public bool IsPostfixOperator => kind is SyntaxKind.PlusPlusToken or SyntaxKind.MinusMinusToken;
 
         public int OperatorPrecedence
         {

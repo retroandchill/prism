@@ -22,11 +22,7 @@ internal sealed class TerminalBinder(Compilation compilation) : Binder(compilati
         // Do nothing
     }
 
-    protected override LookupResult LookupLocal(
-        string name,
-        LookupOptions options,
-        BindingContext context
-    )
+    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
     {
         return LookupResult.NotFound();
     }

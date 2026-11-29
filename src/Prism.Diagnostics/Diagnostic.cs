@@ -16,22 +16,14 @@ public sealed class Diagnostic
         Location = location;
     }
 
-    private Diagnostic(
-        DiagnosticInfo info,
-        Location location,
-        ImmutableArray<Location> additionalLocations
-    )
+    private Diagnostic(DiagnosticInfo info, Location location, ImmutableArray<Location> additionalLocations)
     {
         Info = info;
         Location = location;
         AdditionalLocations = additionalLocations;
     }
 
-    public Diagnostic(
-        DiagnosticDescriptor descriptor,
-        Location location,
-        params ImmutableArray<object?> args
-    )
+    public Diagnostic(DiagnosticDescriptor descriptor, Location location, params ImmutableArray<object?> args)
         : this(new DiagnosticInfo(descriptor, args), location) { }
 
     public Diagnostic(

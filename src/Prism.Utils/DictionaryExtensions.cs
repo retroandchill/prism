@@ -7,21 +7,14 @@ namespace Prism.Utils;
 
 public static class DictionaryExtensions
 {
-    public static TValue? GetValueOrNull<TKey, TValue>(
-        this IReadOnlyDictionary<TKey, TValue> dict,
-        TKey key
-    )
+    public static TValue? GetValueOrNull<TKey, TValue>(this IReadOnlyDictionary<TKey, TValue> dict, TKey key)
         where TKey : notnull
         where TValue : struct
     {
         return dict.TryGetValue(key, out var value) ? value : null;
     }
 
-    public static TValue GetOrAdd<TKey, TValue>(
-        this IDictionary<TKey, TValue> dict,
-        TKey key,
-        Func<TValue> factory
-    )
+    public static TValue GetOrAdd<TKey, TValue>(this IDictionary<TKey, TValue> dict, TKey key, Func<TValue> factory)
         where TKey : notnull
     {
         if (dict.TryGetValue(key, out var value))

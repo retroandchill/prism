@@ -27,16 +27,10 @@ internal readonly partial record struct NamedTypeAttributes
         _value = value;
     }
 
-    public static NamedTypeAttributes Create(
-        NamedTypeKind kind,
-        DeclaredVisibility visibility,
-        SpecialType specialType
-    )
+    public static NamedTypeAttributes Create(NamedTypeKind kind, DeclaredVisibility visibility, SpecialType specialType)
     {
         return new NamedTypeAttributes(
-            (uint)kind << KindShift
-                | (uint)visibility << VisibilityShift
-                | (uint)specialType << SpecialTypeShift
+            (uint)kind << KindShift | (uint)visibility << VisibilityShift | (uint)specialType << SpecialTypeShift
         );
     }
 

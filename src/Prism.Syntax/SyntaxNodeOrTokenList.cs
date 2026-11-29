@@ -58,13 +58,11 @@ public readonly struct SyntaxNodeOrTokenList
 
     public Enumerator GetEnumerator() => new(this);
 
-    IEnumerator<SyntaxNodeOrToken> IEnumerable<SyntaxNodeOrToken>.GetEnumerator() =>
-        GetEnumerator();
+    IEnumerator<SyntaxNodeOrToken> IEnumerable<SyntaxNodeOrToken>.GetEnumerator() => GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public ValueEnumerable<Enumerator, SyntaxNodeOrToken> AsValueEnumerable() =>
-        new(GetEnumerator());
+    public ValueEnumerable<Enumerator, SyntaxNodeOrToken> AsValueEnumerable() => new(GetEnumerator());
 
     public struct Enumerator : IEnumerator<SyntaxNodeOrToken>, IValueEnumerator<SyntaxNodeOrToken>
     {

@@ -20,10 +20,7 @@ internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatable
     private readonly ParameterDefinition _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
 
-    public MetadataParameterSymbol(
-        ParameterDefinition definition,
-        MetadataAssemblySymbol containingAssembly
-    )
+    public MetadataParameterSymbol(ParameterDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
@@ -62,11 +59,7 @@ internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatable
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(
-                ref field,
-                _containingAssembly.GetReferencedType(_definition.Type),
-                null
-            );
+            Interlocked.CompareExchange(ref field, _containingAssembly.GetReferencedType(_definition.Type), null);
             return field;
         }
     }
@@ -95,10 +88,7 @@ internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatable
         if (!_attributes.IsDefault)
             return _attributes;
 
-        ImmutableInterlocked.InterlockedInitialize(
-            ref _attributes,
-            _containingAssembly.GetAttributes(_definition)
-        );
+        ImmutableInterlocked.InterlockedInitialize(ref _attributes, _containingAssembly.GetAttributes(_definition));
         return _attributes;
     }
 }

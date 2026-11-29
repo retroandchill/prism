@@ -60,9 +60,7 @@ internal static class BindingHelpers
             case LookupResultKind.Viable or LookupResultKind.Error:
                 break;
             case LookupResultKind.NotFound:
-                context.ReportDiagnostic(
-                    Diagnostic.UnresolvedSymbol(syntax.Location, expectedName(syntax))
-                );
+                context.ReportDiagnostic(Diagnostic.UnresolvedSymbol(syntax.Location, expectedName(syntax)));
                 break;
             case LookupResultKind.Ambiguous:
             {
@@ -78,11 +76,7 @@ internal static class BindingHelpers
             }
             case LookupResultKind.WrongKind:
                 context.ReportDiagnostic(
-                    Diagnostic.InvalidSymbol(
-                        syntax.Location,
-                        expectedName(syntax),
-                        expected.ToDisplayString()
-                    )
+                    Diagnostic.InvalidSymbol(syntax.Location, expectedName(syntax), expected.ToDisplayString())
                 );
                 break;
         }
@@ -158,9 +152,7 @@ internal static class BindingHelpers
             {
                 return syntax switch
                 {
-                    QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax
-                        .Right
-                        .UnqualifiedName,
+                    QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax.Right.UnqualifiedName,
                     SimpleNameSyntax simpleNameSyntax => simpleNameSyntax.UnqualifiedName,
                     _ => throw new ArgumentOutOfRangeException(nameof(syntax)),
                 };
@@ -210,10 +202,7 @@ internal static class BindingHelpers
         };
     }
 
-    public static IntegerTargetKind GetIntegerTargetKind(
-        in RawIntegerLiteralData literal,
-        TypeSymbol? targetType
-    )
+    public static IntegerTargetKind GetIntegerTargetKind(in RawIntegerLiteralData literal, TypeSymbol? targetType)
     {
         return literal.Suffix switch
         {
@@ -234,11 +223,7 @@ internal static class BindingHelpers
         };
     }
 
-    public static bool FitsIn(
-        this BigInteger value,
-        IntegerTargetKind kind,
-        CompilationSettings settings
-    )
+    public static bool FitsIn(this BigInteger value, IntegerTargetKind kind, CompilationSettings settings)
     {
         return kind switch
         {

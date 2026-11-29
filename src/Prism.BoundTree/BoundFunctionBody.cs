@@ -25,11 +25,7 @@ internal sealed class BoundFunctionBody
         Diagnostics = diagnostics;
     }
 
-    public BoundFunctionBody(
-        FunctionSymbol function,
-        SourceLocation? location,
-        ImmutableArray<Diagnostic> diagnostics
-    )
+    public BoundFunctionBody(FunctionSymbol function, SourceLocation? location, ImmutableArray<Diagnostic> diagnostics)
     {
         Function = function;
         Location = location;
@@ -61,8 +57,7 @@ internal sealed class BoundFunctionBody
                 return _hasErrors.Value;
 
             var hasErrors =
-                (Body is not null && Body.HasErrors)
-                || Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
+                (Body is not null && Body.HasErrors) || Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
             _hasErrors = hasErrors.ToThreeState();
             return hasErrors;
         }

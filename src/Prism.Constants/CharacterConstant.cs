@@ -155,10 +155,7 @@ public readonly partial record struct CharacterConstant : IUnion
         }
     }
 
-    static void IArchivable<CharacterConstant>.Deserialize(
-        ref ArchiveReader reader,
-        scoped ref CharacterConstant value
-    )
+    static void IArchivable<CharacterConstant>.Deserialize(ref ArchiveReader reader, scoped ref CharacterConstant value)
     {
         var kind = reader.ReadBlittable<CharacterKind>();
         value = new CharacterConstant(kind, ReadValue(ref reader, kind));

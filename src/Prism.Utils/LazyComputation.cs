@@ -11,11 +11,7 @@ namespace Prism.Utils;
 
 internal static class LazyComputation
 {
-    public static T LazyCompute<T, TContext>(
-        [NotNull] ref T? value,
-        TContext context,
-        Func<TContext, T> computation
-    )
+    public static T LazyCompute<T, TContext>([NotNull] ref T? value, TContext context, Func<TContext, T> computation)
         where T : class
     {
         if (value is not null)
@@ -25,11 +21,7 @@ internal static class LazyComputation
         return value;
     }
 
-    public static T LazyComputeUnion<T, TContext>(
-        ref T value,
-        TContext context,
-        Func<TContext, T> computation
-    )
+    public static T LazyComputeUnion<T, TContext>(ref T value, TContext context, Func<TContext, T> computation)
         where T : struct, IUnion
     {
         if (value.Value is not null)

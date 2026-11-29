@@ -17,8 +17,7 @@ public readonly struct ChildSyntaxList(SyntaxNode node)
     )
     {
         public SlotData(SyntaxNode node)
-            : this(SlotIndex: 0, PrecedingOccupantSlotCount: 0, PositionAtSlotIndex: node.Position)
-        { }
+            : this(SlotIndex: 0, PrecedingOccupantSlotCount: 0, PositionAtSlotIndex: node.Position) { }
     }
 
     private readonly SyntaxNode? _node = node;
@@ -115,13 +114,11 @@ public readonly struct ChildSyntaxList(SyntaxNode node)
 
     public Enumerator GetEnumerator() => new(_node!, Count);
 
-    IEnumerator<SyntaxNodeOrToken> IEnumerable<SyntaxNodeOrToken>.GetEnumerator() =>
-        GetEnumerator();
+    IEnumerator<SyntaxNodeOrToken> IEnumerable<SyntaxNodeOrToken>.GetEnumerator() => GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public ValueEnumerable<Enumerator, SyntaxNodeOrToken> AsValueEnumerable() =>
-        new(GetEnumerator());
+    public ValueEnumerable<Enumerator, SyntaxNodeOrToken> AsValueEnumerable() => new(GetEnumerator());
 
     public Reversed Reverse()
     {
@@ -224,18 +221,14 @@ public readonly struct ChildSyntaxList(SyntaxNode node)
             return new ReverseEnumerator(_node, Count);
         }
 
-        IEnumerator<SyntaxNodeOrToken> IEnumerable<SyntaxNodeOrToken>.GetEnumerator() =>
-            GetEnumerator();
+        IEnumerator<SyntaxNodeOrToken> IEnumerable<SyntaxNodeOrToken>.GetEnumerator() => GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-        public ValueEnumerable<ReverseEnumerator, SyntaxNodeOrToken> AsValueEnumerable() =>
-            new(GetEnumerator());
+        public ValueEnumerable<ReverseEnumerator, SyntaxNodeOrToken> AsValueEnumerable() => new(GetEnumerator());
     }
 
-    public struct ReverseEnumerator
-        : IEnumerator<SyntaxNodeOrToken>,
-            IValueEnumerator<SyntaxNodeOrToken>
+    public struct ReverseEnumerator : IEnumerator<SyntaxNodeOrToken>, IValueEnumerator<SyntaxNodeOrToken>
     {
         private readonly SyntaxNode? _node;
         private readonly int _count;

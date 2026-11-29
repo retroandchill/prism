@@ -42,12 +42,7 @@ public class SymbolCreationTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers();
         Assert.That(members, Has.Length.EqualTo(2));
@@ -93,12 +88,7 @@ public class SymbolCreationTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers();
         Assert.That(members, Has.Length.EqualTo(3));

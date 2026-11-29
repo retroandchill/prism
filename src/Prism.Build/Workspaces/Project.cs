@@ -61,12 +61,7 @@ public sealed class Project
         }
 
         var buildDir = new DirectoryInfo(Path.Combine(directory.FullName, "build"));
-        return new Project(
-            context,
-            manifest,
-            ImmutableCollectionsMarshal.AsImmutableArray(srcFiles),
-            buildDir
-        );
+        return new Project(context, manifest, ImmutableCollectionsMarshal.AsImmutableArray(srcFiles), buildDir);
     }
 
     public Compilation GetCompilation(CancellationToken cancellationToken)
@@ -91,10 +86,7 @@ public sealed class Project
             return Compilation.Create(_context, _manifest.Package.Name, trees, settings: settings);
 
         var metadataReferences = new List<MetadataReference>();
-        if (
-            Environment.GetEnvironmentVariable("PRISM_CORELIB") is { } libPath
-            && Path.Exists(libPath)
-        )
+        if (Environment.GetEnvironmentVariable("PRISM_CORELIB") is { } libPath && Path.Exists(libPath))
         {
             metadataReferences.Add(new LibraryReference(libPath));
         }
@@ -103,13 +95,7 @@ public sealed class Project
             metadataReferences.Add(new UnresolvedReference("prism-std"));
         }
 
-        return Compilation.Create(
-            _context,
-            _manifest.Package.Name,
-            trees,
-            metadataReferences,
-            settings
-        );
+        return Compilation.Create(_context, _manifest.Package.Name, trees, metadataReferences, settings);
     }
 
     private static string GetLinkLibraryExtension()
@@ -153,10 +139,7 @@ public sealed class Project
         }
 
         var linkLibraries = new List<string>();
-        if (
-            Environment.GetEnvironmentVariable("PRISM_CORELIB") is { } libPath
-            && Path.Exists(libPath)
-        )
+        if (Environment.GetEnvironmentVariable("PRISM_CORELIB") is { } libPath && Path.Exists(libPath))
         {
             linkLibraries.Add(Path.ChangeExtension(libPath, GetLinkLibraryExtension()));
         }
@@ -166,11 +149,7 @@ public sealed class Project
         }
 
         return await compilation.EmitAsync(
-            new CodeGenOptions
-            {
-                OutputDirectory = _buildDir.FullName,
-                LinkLibraries = [.. linkLibraries],
-            },
+            new CodeGenOptions { OutputDirectory = _buildDir.FullName, LinkLibraries = [.. linkLibraries] },
             cancellationToken
         );
     }

@@ -9,8 +9,5 @@ namespace Prism.Metadata;
 
 public interface IAssemblyLoader
 {
-    AssemblyDefinition? LoadAssembly(
-        string filePath,
-        CancellationToken cancellationToken = default
-    );
+    AssemblyDefinition? LoadAssembly(string filePath, CancellationToken cancellationToken = default);
 }

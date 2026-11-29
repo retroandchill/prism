@@ -53,11 +53,7 @@ public sealed partial class TypeAlias
                 return field;
 
             Debug.Assert(_reader is not null);
-            Interlocked.CompareExchange(
-                ref field,
-                _reader.GetMemberContainerDef(ParentHandle),
-                null
-            );
+            Interlocked.CompareExchange(ref field, _reader.GetMemberContainerDef(ParentHandle), null);
             return field;
         }
         private set

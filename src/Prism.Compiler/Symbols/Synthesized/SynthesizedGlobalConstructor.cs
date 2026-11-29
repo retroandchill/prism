@@ -13,10 +13,8 @@ using ZLinq;
 
 namespace Prism.Compiler.Symbols.Synthesized;
 
-internal sealed class SynthesizedGlobalConstructor(
-    Compilation compilation,
-    NamespaceSymbol containingNamespace
-) : SynthesizedFunction(compilation)
+internal sealed class SynthesizedGlobalConstructor(Compilation compilation, NamespaceSymbol containingNamespace)
+    : SynthesizedFunction(compilation)
 {
     private ThreeState _shouldEmit = ThreeState.Unknown;
 

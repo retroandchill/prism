@@ -117,20 +117,13 @@ internal sealed class ConversionClassifier(Binder binder)
             && ClassifyUnaryOperand(operation, nullableOperand.ElementType) is { } conversion
         )
         {
-            return conversion with
-            {
-                Conversion = Conversion.UnwrapNullable(conversion.Conversion),
-            };
+            return conversion with { Conversion = Conversion.UnwrapNullable(conversion.Conversion) };
         }
 
         return null;
     }
 
-    public BinaryOperandConversion? ClassifyBinaryOperand(
-        BinaryOperation operation,
-        TypeSymbol left,
-        TypeSymbol right
-    )
+    public BinaryOperandConversion? ClassifyBinaryOperand(BinaryOperation operation, TypeSymbol left, TypeSymbol right)
     {
         switch (operation)
         {
@@ -159,22 +152,14 @@ internal sealed class ConversionClassifier(Binder binder)
             case BinaryOperation.LogicalOr:
                 if (left.SpecialType == SpecialType.Bool && right.SpecialType == SpecialType.Bool)
                 {
-                    return new BinaryOperandConversion(
-                        Conversion.Identity,
-                        Conversion.Identity,
-                        left
-                    );
+                    return new BinaryOperandConversion(Conversion.Identity, Conversion.Identity, left);
                 }
                 break;
             case BinaryOperation.Equality:
             case BinaryOperation.NotEquals:
                 if (left.SpecialType == SpecialType.Bool && right.SpecialType == SpecialType.Bool)
                 {
-                    return new BinaryOperandConversion(
-                        Conversion.Identity,
-                        Conversion.Identity,
-                        left
-                    );
+                    return new BinaryOperandConversion(Conversion.Identity, Conversion.Identity, left);
                 }
 
                 if (IsNumericType(left) && IsNumericType(right))
@@ -185,38 +170,22 @@ internal sealed class ConversionClassifier(Binder binder)
                 if (IsCharacterType(left) && IsCharacterType(right))
                 {
                     var promoted = GetCommonCharacterType(left, right);
-                    return new BinaryOperandConversion(
-                        Conversion.Identity,
-                        Conversion.Identity,
-                        promoted
-                    );
+                    return new BinaryOperandConversion(Conversion.Identity, Conversion.Identity, promoted);
                 }
 
                 if (left.Data is UnboundNullTypeSymbol && right is NullableTypeSymbol)
                 {
-                    return new BinaryOperandConversion(
-                        Conversion.NullToNullable,
-                        Conversion.Identity,
-                        right
-                    );
+                    return new BinaryOperandConversion(Conversion.NullToNullable, Conversion.Identity, right);
                 }
 
                 if (right.Data is UnboundNullTypeSymbol && left is NullableTypeSymbol)
                 {
-                    return new BinaryOperandConversion(
-                        Conversion.Identity,
-                        Conversion.NullToNullable,
-                        left
-                    );
+                    return new BinaryOperandConversion(Conversion.Identity, Conversion.NullToNullable, left);
                 }
 
                 if (left is NullableTypeSymbol && right is NullableTypeSymbol)
                 {
-                    return new BinaryOperandConversion(
-                        Conversion.Identity,
-                        Conversion.Identity,
-                        right
-                    );
+                    return new BinaryOperandConversion(Conversion.Identity, Conversion.Identity, right);
                 }
 
                 break;
@@ -238,11 +207,7 @@ internal sealed class ConversionClassifier(Binder binder)
         {
             if (
                 right is NullableTypeSymbol nullableRight
-                && ClassifyBinaryOperand(
-                    operation,
-                    nullableLeft.ElementType,
-                    nullableRight.ElementType
-                )
+                && ClassifyBinaryOperand(operation, nullableLeft.ElementType, nullableRight.ElementType)
                     is { } conversion1
             )
             {
@@ -253,24 +218,16 @@ internal sealed class ConversionClassifier(Binder binder)
                 };
             }
 
-            if (
-                ClassifyBinaryOperand(operation, nullableLeft.ElementType, right) is { } conversion2
-            )
+            if (ClassifyBinaryOperand(operation, nullableLeft.ElementType, right) is { } conversion2)
             {
-                return conversion2 with
-                {
-                    LeftConversion = Conversion.UnwrapNullable(conversion2.LeftConversion),
-                };
+                return conversion2 with { LeftConversion = Conversion.UnwrapNullable(conversion2.LeftConversion) };
             }
         }
         else if (right is NullableTypeSymbol nullableRight)
         {
             if (ClassifyBinaryOperand(operation, left, nullableRight.ElementType) is { } conversion)
             {
-                return conversion with
-                {
-                    RightConversion = Conversion.UnwrapNullable(conversion.RightConversion),
-                };
+                return conversion with { RightConversion = Conversion.UnwrapNullable(conversion.RightConversion) };
             }
         }
 
@@ -324,10 +281,7 @@ internal sealed class ConversionClassifier(Binder binder)
         }
 
         if (
-            (
-                sourceInfo.Family == NumericFamily.SignedInteger
-                && destinationInfo.Family == NumericFamily.SignedInteger
-            )
+            (sourceInfo.Family == NumericFamily.SignedInteger && destinationInfo.Family == NumericFamily.SignedInteger)
             || (
                 sourceInfo.Family == NumericFamily.UnsignedInteger
                 && destinationInfo.Family == NumericFamily.UnsignedInteger
@@ -337,26 +291,17 @@ internal sealed class ConversionClassifier(Binder binder)
             return sourceInfo.Width <= destinationInfo.Width;
         }
 
-        if (
-            sourceInfo.Family == NumericFamily.UnsignedInteger
-            && destinationInfo.Family == NumericFamily.SignedInteger
-        )
+        if (sourceInfo.Family == NumericFamily.UnsignedInteger && destinationInfo.Family == NumericFamily.SignedInteger)
         {
             return sourceInfo.Width < destinationInfo.Width;
         }
 
-        if (
-            IsIntegerFamily(sourceInfo.Family)
-            && destinationInfo.Family == NumericFamily.FloatingPoint
-        )
+        if (IsIntegerFamily(sourceInfo.Family) && destinationInfo.Family == NumericFamily.FloatingPoint)
         {
             return sourceInfo.Precision <= destinationInfo.Precision;
         }
 
-        if (
-            sourceInfo.Family == NumericFamily.FloatingPoint
-            && destinationInfo.Family == NumericFamily.FloatingPoint
-        )
+        if (sourceInfo.Family == NumericFamily.FloatingPoint && destinationInfo.Family == NumericFamily.FloatingPoint)
         {
             return sourceInfo.Width <= destinationInfo.Width;
         }
@@ -402,8 +347,9 @@ internal sealed class ConversionClassifier(Binder binder)
         Debug.Assert(source.SpecialType.IsNumeric);
         return source.SpecialType switch
         {
-            SpecialType.I8 or SpecialType.I16 or SpecialType.U8 or SpecialType.U16 =>
-                Compilation.GetSpecialType(SpecialType.I32),
+            SpecialType.I8 or SpecialType.I16 or SpecialType.U8 or SpecialType.U16 => Compilation.GetSpecialType(
+                SpecialType.I32
+            ),
             _ => source,
         };
     }
@@ -413,8 +359,9 @@ internal sealed class ConversionClassifier(Binder binder)
         Debug.Assert(source.SpecialType.IsNumeric);
         return source.SpecialType switch
         {
-            SpecialType.I8 or SpecialType.I16 or SpecialType.U8 or SpecialType.U16 =>
-                Compilation.GetSpecialType(SpecialType.I32),
+            SpecialType.I8 or SpecialType.I16 or SpecialType.U8 or SpecialType.U16 => Compilation.GetSpecialType(
+                SpecialType.I32
+            ),
             SpecialType.U32 => Compilation.GetSpecialType(SpecialType.I64),
             SpecialType.U64 => Compilation.GetSpecialType(SpecialType.I128),
             SpecialType.USize => Compilation.Settings.PointerWidth switch
@@ -451,20 +398,14 @@ internal sealed class ConversionClassifier(Binder binder)
             return CommonFloatType(left, right);
         }
 
-        if (
-            leftFamily == NumericFamily.SignedInteger
-            && rightFamily == NumericFamily.UnsignedInteger
-        )
+        if (leftFamily == NumericFamily.SignedInteger && rightFamily == NumericFamily.UnsignedInteger)
         {
             var commonSigned = CommonSignedType(left, right);
             return commonSigned is not null ? PromoteNumericType(commonSigned) : null;
         }
 
         // ReSharper disable once InvertIf
-        if (
-            leftFamily == NumericFamily.UnsignedInteger
-            && rightFamily == NumericFamily.SignedInteger
-        )
+        if (leftFamily == NumericFamily.UnsignedInteger && rightFamily == NumericFamily.SignedInteger)
         {
             var commonSigned = CommonSignedType(right, left);
             return commonSigned is not null ? PromoteNumericType(commonSigned) : null;
@@ -547,10 +488,7 @@ internal sealed class ConversionClassifier(Binder binder)
         };
     }
 
-    private static Conversion ClassifyCharacterConversion(
-        SpecialType source,
-        SpecialType destination
-    )
+    private static Conversion ClassifyCharacterConversion(SpecialType source, SpecialType destination)
     {
         if (source == destination)
             return Conversion.Identity;
@@ -559,9 +497,7 @@ internal sealed class ConversionClassifier(Binder binder)
         var destinationWidth = CharacterWidth(destination);
         Debug.Assert(sourceWidth != destinationWidth);
 
-        return sourceWidth > destinationWidth
-            ? Conversion.ExplicitCharacter
-            : Conversion.ImplicitCharacter;
+        return sourceWidth > destinationWidth ? Conversion.ExplicitCharacter : Conversion.ImplicitCharacter;
     }
 
     private static TypeSymbol GetCommonCharacterType(TypeSymbol left, TypeSymbol right)
@@ -576,10 +512,7 @@ internal sealed class ConversionClassifier(Binder binder)
         return sourceWidth > destinationWidth ? left : right;
     }
 
-    private static Conversion ClassifyReferenceConversion(
-        ReferenceTypeSymbol source,
-        ReferenceTypeSymbol target
-    )
+    private static Conversion ClassifyReferenceConversion(ReferenceTypeSymbol source, ReferenceTypeSymbol target)
     {
         if (!source.IsMutable && target.IsMutable)
             return Conversion.None;
@@ -591,12 +524,7 @@ internal sealed class ConversionClassifier(Binder binder)
 
         if (target.ReferencedType.SpecialType == SpecialType.Str)
         {
-            if (
-                source.ReferencedType is ArrayTypeSymbol
-                {
-                    ElementType.SpecialType: SpecialType.Char
-                }
-            )
+            if (source.ReferencedType is ArrayTypeSymbol { ElementType.SpecialType: SpecialType.Char })
             {
                 return Conversion.ImplicitSpan;
             }
@@ -604,12 +532,7 @@ internal sealed class ConversionClassifier(Binder binder)
 
         if (source.ReferencedType.SpecialType == SpecialType.Str)
         {
-            if (
-                target.ReferencedType is ArrayTypeSymbol
-                {
-                    ElementType.SpecialType: SpecialType.Char
-                }
-            )
+            if (target.ReferencedType is ArrayTypeSymbol { ElementType.SpecialType: SpecialType.Char })
             {
                 return Conversion.ImplicitSpan;
             }
@@ -629,10 +552,7 @@ internal sealed class ConversionClassifier(Binder binder)
     {
         if (source is NullableTypeSymbol nullableSource)
         {
-            var innerConversion = ClassifyConversion(
-                nullableSource.ElementType,
-                target.ElementType
-            );
+            var innerConversion = ClassifyConversion(nullableSource.ElementType, target.ElementType);
             return innerConversion.IsIdentity
                 ? Conversion.ImplicitNullable()
                 : Conversion.ImplicitNullable(innerConversion);
@@ -648,10 +568,7 @@ internal sealed class ConversionClassifier(Binder binder)
     {
         if (target is NullableTypeSymbol nullableTarget)
         {
-            var innerConversion = ClassifyConversion(
-                source.ElementType,
-                nullableTarget.ElementType
-            );
+            var innerConversion = ClassifyConversion(source.ElementType, nullableTarget.ElementType);
             return innerConversion.IsIdentity
                 ? Conversion.ImplicitNullable()
                 : Conversion.ImplicitNullable(innerConversion);

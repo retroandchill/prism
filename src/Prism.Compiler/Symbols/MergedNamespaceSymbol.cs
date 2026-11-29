@@ -9,10 +9,7 @@ using ZLinq;
 
 namespace Prism.Compiler.Symbols;
 
-internal sealed class MergedNamespaceSymbol
-    : INamespaceSymbolData,
-        ICompletableSymbolData,
-        ILocatableSymbolData
+internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletableSymbolData, ILocatableSymbolData
 {
     private readonly ImmutableArray<NamespaceSymbol> _namespaces;
     private ImmutableArray<Symbol> _members;
@@ -64,11 +61,7 @@ internal sealed class MergedNamespaceSymbol
 
             ImmutableInterlocked.InterlockedCompareExchange(
                 ref field,
-                [
-                    .. _namespaces
-                        .AsValueEnumerable()
-                        .SelectMany(x => x.Locations.AsValueEnumerable()),
-                ],
+                [.. _namespaces.AsValueEnumerable().SelectMany(x => x.Locations.AsValueEnumerable())],
                 default
             );
             return field;
@@ -84,11 +77,7 @@ internal sealed class MergedNamespaceSymbol
 
             ImmutableInterlocked.InterlockedCompareExchange(
                 ref field,
-                [
-                    .. _namespaces
-                        .AsValueEnumerable()
-                        .SelectMany(x => x.DeclaringSyntaxReferences.AsValueEnumerable()),
-                ],
+                [.. _namespaces.AsValueEnumerable().SelectMany(x => x.DeclaringSyntaxReferences.AsValueEnumerable())],
                 default
             );
             return field;
@@ -110,19 +99,13 @@ internal sealed class MergedNamespaceSymbol
         var emittedNamespaces = new HashSet<string>();
         var mergedMembers = ImmutableArray.CreateBuilder<Symbol>();
 
-        foreach (
-            var member in _namespaces
-                .AsValueEnumerable()
-                .SelectMany(x => x.GetMembers().AsValueEnumerable())
-        )
+        foreach (var member in _namespaces.AsValueEnumerable().SelectMany(x => x.GetMembers().AsValueEnumerable()))
         {
             if (member is NamespaceSymbol ns)
             {
                 if (emittedNamespaces.Add(ns.Name))
                 {
-                    mergedMembers.Add(
-                        Create(ContainingCompilation, PublicSymbol, namespaceGroups[ns.Name])
-                    );
+                    mergedMembers.Add(Create(ContainingCompilation, PublicSymbol, namespaceGroups[ns.Name]));
                 }
 
                 continue;
@@ -131,11 +114,7 @@ internal sealed class MergedNamespaceSymbol
             mergedMembers.Add(member);
         }
 
-        ImmutableInterlocked.InterlockedCompareExchange(
-            ref _members,
-            mergedMembers.DrainToImmutable(),
-            default
-        );
+        ImmutableInterlocked.InterlockedCompareExchange(ref _members, mergedMembers.DrainToImmutable(), default);
         return _members;
     }
 
@@ -157,10 +136,7 @@ internal sealed class MergedNamespaceSymbol
             .SelectMany(x => x.GetMembers(name).AsValueEnumerable())
             .ToArrayPool();
 
-        var namespaces = foundSymbols
-            .Span.AsValueEnumerable()
-            .OfType<NamespaceSymbol>()
-            .ToImmutableArray();
+        var namespaces = foundSymbols.Span.AsValueEnumerable().OfType<NamespaceSymbol>().ToImmutableArray();
 
         var allSymbols = ImmutableArray.CreateBuilder<Symbol>(foundSymbols.Size);
         var namespacesMerged = false;
@@ -187,11 +163,7 @@ internal sealed class MergedNamespaceSymbol
     public NamespaceKind NamespaceKind => NamespaceKind.Compilation;
     public Compilation ContainingCompilation { get; }
 
-    public void ForceComplete(
-        SourceLocation? location,
-        Predicate<Symbol>? filter,
-        CancellationToken cancellationToken
-    )
+    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
     {
         foreach (var ns in _namespaces)
         {

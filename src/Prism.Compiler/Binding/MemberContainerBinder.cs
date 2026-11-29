@@ -7,21 +7,14 @@ using ZLinq;
 
 namespace Prism.Compiler.Binding;
 
-internal sealed class MemberContainerBinder(
-    Binder next,
-    MemberContainerSymbol symbol,
-    DeclarationSyntax syntax
-) : Binder(next)
+internal sealed class MemberContainerBinder(Binder next, MemberContainerSymbol symbol, DeclarationSyntax syntax)
+    : Binder(next)
 {
     protected override SyntaxNode ScopeDesignator => syntax;
     protected override Symbol ContainingSymbol => symbol;
     private ImmutableArray<NamespaceSymbol> _usingNamespaces;
 
-    protected override LookupResult LookupLocal(
-        string name,
-        LookupOptions options,
-        BindingContext context
-    )
+    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
     {
         for (Symbol? s = symbol; s is not null; s = s.ContainingSymbol)
         {
@@ -44,11 +37,7 @@ internal sealed class MemberContainerBinder(
         if (!_usingNamespaces.IsDefault)
             return _usingNamespaces;
 
-        ImmutableInterlocked.InterlockedCompareExchange(
-            ref _usingNamespaces,
-            ComputeUsingNamespaces(),
-            default
-        );
+        ImmutableInterlocked.InterlockedCompareExchange(ref _usingNamespaces, ComputeUsingNamespaces(), default);
         return _usingNamespaces;
     }
 

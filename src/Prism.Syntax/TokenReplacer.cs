@@ -17,10 +17,7 @@ public static partial class TokenReplacer
         throw new InvalidOperationException("Cannot replace first token in trivia.");
     }
 
-    internal static partial GreenListNode? ReplaceFirstToken(
-        GreenListNode? node,
-        GreenToken newToken
-    )
+    internal static partial GreenListNode? ReplaceFirstToken(GreenListNode? node, GreenToken newToken)
     {
         if (node is null)
             return null;
@@ -37,19 +34,13 @@ public static partial class TokenReplacer
         return node;
     }
 
-    internal static GreenSyntaxList<T> ReplaceFirstToken<T>(
-        GreenSyntaxList<T> node,
-        GreenToken newToken
-    )
+    internal static GreenSyntaxList<T> ReplaceFirstToken<T>(GreenSyntaxList<T> node, GreenToken newToken)
         where T : GreenNode
     {
         return new GreenSyntaxList<T>(ReplaceFirstToken(node.Node, newToken));
     }
 
-    internal static GreenSeparatedList<T> ReplaceFirstToken<T>(
-        GreenSeparatedList<T> node,
-        GreenToken newToken
-    )
+    internal static GreenSeparatedList<T> ReplaceFirstToken<T>(GreenSeparatedList<T> node, GreenToken newToken)
         where T : GreenNode
     {
         return new GreenSeparatedList<T>(ReplaceFirstToken(node.Node, newToken));
@@ -66,10 +57,7 @@ public static partial class TokenReplacer
         throw new InvalidOperationException("Cannot replace first token in trivia.");
     }
 
-    internal static partial GreenListNode? ReplaceLastToken(
-        GreenListNode? node,
-        GreenToken newToken
-    )
+    internal static partial GreenListNode? ReplaceLastToken(GreenListNode? node, GreenToken newToken)
     {
         if (node is null)
             return null;
@@ -86,19 +74,13 @@ public static partial class TokenReplacer
         return node;
     }
 
-    internal static GreenSyntaxList<T> ReplaceLastToken<T>(
-        GreenSyntaxList<T> node,
-        GreenToken newToken
-    )
+    internal static GreenSyntaxList<T> ReplaceLastToken<T>(GreenSyntaxList<T> node, GreenToken newToken)
         where T : GreenNode
     {
         return new GreenSyntaxList<T>(ReplaceLastToken(node.Node, newToken));
     }
 
-    internal static GreenSeparatedList<T> ReplaceLastToken<T>(
-        GreenSeparatedList<T> node,
-        GreenToken newToken
-    )
+    internal static GreenSeparatedList<T> ReplaceLastToken<T>(GreenSeparatedList<T> node, GreenToken newToken)
         where T : GreenNode
     {
         return new GreenSeparatedList<T>(ReplaceLastToken(node.Node, newToken));

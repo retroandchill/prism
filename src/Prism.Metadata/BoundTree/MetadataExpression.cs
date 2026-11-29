@@ -23,11 +23,7 @@ public closed class MetadataExpression : MetadataNode
 
 public sealed class MetadataConstantExpression : MetadataExpression
 {
-    internal MetadataConstantExpression(
-        SyntaxLocation location,
-        TypeDescriptor type,
-        ConstantValue value
-    )
+    internal MetadataConstantExpression(SyntaxLocation location, TypeDescriptor type, ConstantValue value)
         : base(location, type)
     {
         Value = value;
@@ -63,11 +59,7 @@ public sealed class MetadataVariableAccess : MetadataExpression
 
 public sealed class MetadataParameterAccess : MetadataExpression
 {
-    internal MetadataParameterAccess(
-        SyntaxLocation location,
-        TypeDescriptor type,
-        ParameterDefinition symbol
-    )
+    internal MetadataParameterAccess(SyntaxLocation location, TypeDescriptor type, ParameterDefinition symbol)
         : base(location, type)
     {
         Symbol = symbol;
@@ -208,12 +200,7 @@ public sealed class MetadataConversion : MetadataExpression
 
 public sealed class MetadataAddressOf : MetadataExpression
 {
-    internal MetadataAddressOf(
-        SyntaxLocation location,
-        TypeDescriptor type,
-        MetadataExpression operand,
-        bool isMutable
-    )
+    internal MetadataAddressOf(SyntaxLocation location, TypeDescriptor type, MetadataExpression operand, bool isMutable)
         : base(location, type)
     {
         Operand = operand;
@@ -278,10 +265,7 @@ public sealed class MetadataCollectionExpression : MetadataExpression
     public ImmutableArray<MetadataExpression> Expressions { get; }
 }
 
-public readonly record struct MetadataFieldInitializer(
-    VariableDescriptor Field,
-    MetadataExpression Value
-);
+public readonly record struct MetadataFieldInitializer(VariableDescriptor Field, MetadataExpression Value);
 
 public sealed class MetadataNewExpression : MetadataExpression
 {

@@ -9,9 +9,7 @@ namespace Prism.Diagnostics;
 
 internal sealed class DiagnosticBag : IEnumerable<Diagnostic>, IDisposable
 {
-    private static readonly ObjectPool<DiagnosticBag> Pool = ObjectPool.Create(
-        new DiagnosticBagPolicy()
-    );
+    private static readonly ObjectPool<DiagnosticBag> Pool = ObjectPool.Create(new DiagnosticBagPolicy());
 
     [MustDisposeResource]
     public static DiagnosticBag Create()

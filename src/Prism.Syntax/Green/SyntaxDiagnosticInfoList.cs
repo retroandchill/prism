@@ -14,23 +14,15 @@ internal readonly struct SyntaxDiagnosticInfoList(GreenNode node)
 {
     public Enumerator GetEnumerator() => new(node);
 
-    IEnumerator<SyntaxDiagnosticInfo> IEnumerable<SyntaxDiagnosticInfo>.GetEnumerator() =>
-        GetEnumerator();
+    IEnumerator<SyntaxDiagnosticInfo> IEnumerable<SyntaxDiagnosticInfo>.GetEnumerator() => GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public ValueEnumerable<Enumerator, SyntaxDiagnosticInfo> AsValueEnumerable() =>
-        new(GetEnumerator());
+    public ValueEnumerable<Enumerator, SyntaxDiagnosticInfo> AsValueEnumerable() => new(GetEnumerator());
 
-    public struct Enumerator
-        : IEnumerator<SyntaxDiagnosticInfo>,
-            IValueEnumerator<SyntaxDiagnosticInfo>
+    public struct Enumerator : IEnumerator<SyntaxDiagnosticInfo>, IValueEnumerator<SyntaxDiagnosticInfo>
     {
-        private readonly record struct NodeIteration(
-            GreenNode Node,
-            int DiagnosticIndex = -1,
-            int SlotIndex = -1
-        );
+        private readonly record struct NodeIteration(GreenNode Node, int DiagnosticIndex = -1, int SlotIndex = -1);
 
         private readonly List<NodeIteration>? _stack;
 

@@ -43,20 +43,15 @@ internal readonly struct LookupResult
     public Symbol Symbol =>
         Symbols.Length == 1
             ? Symbols[0]
-            : throw new InvalidOperationException(
-                "LookupResult.Symbol: LookupResult is not a single symbol."
-            );
+            : throw new InvalidOperationException("LookupResult.Symbol: LookupResult is not a single symbol.");
 
     public static LookupResult NotFound() => new(LookupResultKind.NotFound, []);
 
-    public static LookupResult Viable(ImmutableArray<Symbol> symbols) =>
-        new(LookupResultKind.Viable, symbols);
+    public static LookupResult Viable(ImmutableArray<Symbol> symbols) => new(LookupResultKind.Viable, symbols);
 
-    public static LookupResult Ambiguous(ImmutableArray<Symbol> symbols) =>
-        new(LookupResultKind.Ambiguous, symbols);
+    public static LookupResult Ambiguous(ImmutableArray<Symbol> symbols) => new(LookupResultKind.Ambiguous, symbols);
 
-    public static LookupResult WrongKind(ImmutableArray<Symbol> symbols) =>
-        new(LookupResultKind.WrongKind, symbols);
+    public static LookupResult WrongKind(ImmutableArray<Symbol> symbols) => new(LookupResultKind.WrongKind, symbols);
 
     public static LookupResult Inaccessible(ImmutableArray<Symbol> symbols) =>
         new(LookupResultKind.Inaccessible, symbols);

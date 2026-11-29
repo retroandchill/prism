@@ -10,9 +10,7 @@ namespace Prism.Compiler.Semantic;
 
 internal sealed class SemanticModelState(Compilation compilation, SyntaxTree syntaxTree)
 {
-    private readonly ConcurrentDictionary<SyntaxNode, Symbol> _symbols = new(
-        ReferenceEqualityComparer.Instance
-    );
+    private readonly ConcurrentDictionary<SyntaxNode, Symbol> _symbols = new(ReferenceEqualityComparer.Instance);
 
     public Binder GetBinder(SyntaxNode node)
     {

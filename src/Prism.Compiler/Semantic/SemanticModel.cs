@@ -57,11 +57,7 @@ public class SemanticModel
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(
-                ref field,
-                new SemanticModelState(Compilation, SyntaxTree),
-                null
-            );
+            Interlocked.CompareExchange(ref field, new SemanticModelState(Compilation, SyntaxTree), null);
             return field;
         }
     }

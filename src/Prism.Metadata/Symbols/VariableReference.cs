@@ -26,11 +26,7 @@ public sealed class VariableReference
         _reader = reader;
     }
 
-    internal VariableReference(
-        VariableRefHandle handle,
-        string name,
-        MemberContainerReference parent
-    )
+    internal VariableReference(VariableRefHandle handle, string name, MemberContainerReference parent)
     {
         Handle = handle;
         Name = name;

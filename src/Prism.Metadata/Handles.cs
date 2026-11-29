@@ -94,10 +94,7 @@ public readonly partial record struct InlineConstHandle
         {
             byte utf8 => Create(header, utf8),
             char utf16 => Create(header, utf16),
-            Rune utf32 when (uint)utf32.Value <= char.MaxValue => Create(
-                header,
-                unchecked((ushort)utf32.Value)
-            ),
+            Rune utf32 when (uint)utf32.Value <= char.MaxValue => Create(header, unchecked((ushort)utf32.Value)),
             _ => null,
         };
     }

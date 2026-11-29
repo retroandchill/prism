@@ -7,10 +7,7 @@ namespace Prism.Compiler.Symbols;
 
 internal static class SpecialTypeFacts
 {
-    public static SpecialType FromMetadataName(
-        string metadataName,
-        NamespaceSymbol? containingSymbol
-    )
+    public static SpecialType FromMetadataName(string metadataName, NamespaceSymbol? containingSymbol)
     {
         if (
             containingSymbol

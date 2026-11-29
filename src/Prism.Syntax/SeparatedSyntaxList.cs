@@ -5,9 +5,7 @@ using ZLinq;
 
 namespace Prism.Syntax;
 
-public readonly struct SeparatedSyntaxList<T>
-    : IReadOnlyList<T>,
-        IValueEnumerable<SeparatedSyntaxList<T>.Enumerator, T>
+public readonly struct SeparatedSyntaxList<T> : IReadOnlyList<T>, IValueEnumerable<SeparatedSyntaxList<T>.Enumerator, T>
     where T : SyntaxNode
 {
     private readonly SyntaxNodeOrTokenList _list;
@@ -48,9 +46,7 @@ public readonly struct SeparatedSyntaxList<T>
             if (!node.Green.IsList)
             {
                 if (index != 0)
-                    throw new IndexOutOfRangeException(
-                        "Index must be 0 for non-list separated syntax lists"
-                    );
+                    throw new IndexOutOfRangeException("Index must be 0 for non-list separated syntax lists");
 
                 return (T)node;
             }

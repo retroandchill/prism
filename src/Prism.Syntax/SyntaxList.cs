@@ -27,9 +27,7 @@ internal sealed class SyntaxList : SyntaxNode
     }
 }
 
-public readonly struct SyntaxList<T>
-    : IReadOnlyList<T>,
-        IValueEnumerable<SyntaxList<T>.Enumerator, T>
+public readonly struct SyntaxList<T> : IReadOnlyList<T>, IValueEnumerable<SyntaxList<T>.Enumerator, T>
     where T : SyntaxNode
 {
     private readonly SyntaxNode? _node;

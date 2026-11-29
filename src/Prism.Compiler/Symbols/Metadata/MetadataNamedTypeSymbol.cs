@@ -26,10 +26,7 @@ internal sealed class MetadataNamedTypeSymbol
     private readonly TypeDefinition _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
 
-    public MetadataNamedTypeSymbol(
-        TypeDefinition definition,
-        MetadataAssemblySymbol containingAssembly
-    )
+    public MetadataNamedTypeSymbol(TypeDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
@@ -102,11 +99,7 @@ internal sealed class MetadataNamedTypeSymbol
 
     public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
     {
-        return MembersByName
-            .GetAlternateLookup<ReadOnlySpan<char>>()
-            .TryGetValue(name, out var value)
-            ? value
-            : [];
+        return MembersByName.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var value) ? value : [];
     }
 
     private FrozenDictionary<string, ImmutableArray<Symbol>> MembersByName
@@ -145,14 +138,10 @@ internal sealed class MetadataNamedTypeSymbol
                     .Select(Symbol (x) => _containingAssembly.GetOrAddTypeAlias(x))
             )
             .Concat(
-                _definition
-                    .Variables.AsValueEnumerable()
-                    .Select(Symbol (x) => _containingAssembly.GetOrAddVariable(x))
+                _definition.Variables.AsValueEnumerable().Select(Symbol (x) => _containingAssembly.GetOrAddVariable(x))
             )
             .Concat(
-                _definition
-                    .Functions.AsValueEnumerable()
-                    .Select(Symbol (x) => _containingAssembly.GetOrAddFunction(x))
+                _definition.Functions.AsValueEnumerable().Select(Symbol (x) => _containingAssembly.GetOrAddFunction(x))
             )
             .Concat(ImmutableArray<Symbol>.CastUp(AttributeParameters).AsValueEnumerable())
             .ToImmutableArray();
@@ -171,10 +160,7 @@ internal sealed class MetadataNamedTypeSymbol
         if (!_attributes.IsDefault)
             return _attributes;
 
-        ImmutableInterlocked.InterlockedInitialize(
-            ref _attributes,
-            _containingAssembly.GetAttributes(_definition)
-        );
+        ImmutableInterlocked.InterlockedInitialize(ref _attributes, _containingAssembly.GetAttributes(_definition));
         return _attributes;
     }
 
@@ -186,18 +172,13 @@ internal sealed class MetadataNamedTypeSymbol
                 return _isDefaultConstructible.Value;
 
             var isDefaultConstructible = ComputeIsDefaultConstructible();
-            Interlocked.Exchange(
-                ref _isDefaultConstructible,
-                isDefaultConstructible.ToThreeState()
-            );
+            Interlocked.Exchange(ref _isDefaultConstructible, isDefaultConstructible.ToThreeState());
             return isDefaultConstructible;
         }
     }
 
     private bool ComputeIsDefaultConstructible()
     {
-        return GetMembers(CommonNames.Ctor)
-            .OfType<FunctionSymbol>()
-            .Any(f => f.Parameters.Length == 0);
+        return GetMembers(CommonNames.Ctor).OfType<FunctionSymbol>().Any(f => f.Parameters.Length == 0);
     }
 }

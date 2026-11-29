@@ -37,8 +37,7 @@ public sealed class EnumOrdinalDefinitionBuilder : IAttributeHolderDefinitionBui
 
     public ulong Bits { get; }
 
-    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes =>
-        _customAttributes.AsReadOnly();
+    public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
     public CustomAttributeDefinitionBuilder AddCustomAttribute(TypeDescriptorBuilder type)
     {

@@ -17,10 +17,7 @@ using ZLinq;
 
 namespace Prism.Compiler.Symbols.Source;
 
-internal sealed class SourceNamespaceSymbol
-    : SourceMemberContainerSymbol,
-        INamespaceSymbolData,
-        ICompletableSymbolData
+internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, INamespaceSymbolData, ICompletableSymbolData
 {
     private readonly MergedNamespaceDeclaration _mergedDeclaration;
     private readonly Lock _memberChecksLock = new();
@@ -125,12 +122,7 @@ internal sealed class SourceNamespaceSymbol
 
                     foreach (var member in GetMembers())
                     {
-                        ForceCompleteMemberConditionally(
-                            location,
-                            filter,
-                            member,
-                            cancellationToken
-                        );
+                        ForceCompleteMemberConditionally(location, filter, member, cancellationToken);
                         allCompleted &= member.IsComplete(CompletionPart.Members);
                     }
 
@@ -153,9 +145,7 @@ internal sealed class SourceNamespaceSymbol
                     return;
                 default:
                     // Any other values are for other kinds of symbols
-                    CompletionState.MarkPartComplete(
-                        CompletionPart.All & ~CompletionPart.NamespaceAll
-                    );
+                    CompletionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.NamespaceAll);
                     break;
             }
 
@@ -187,9 +177,7 @@ internal sealed class SourceNamespaceSymbol
         }
     }
 
-    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap(
-        BindingContext context
-    )
+    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap(BindingContext context)
     {
         var result = new Dictionary<string, ImmutableArray<Symbol>.Builder>();
 
@@ -209,9 +197,7 @@ internal sealed class SourceNamespaceSymbol
                 NamespaceDeclarationSyntax or TypeDeclarationSyntax => null,
                 GlobalVariableDeclarationSyntax variable => BuildSymbol(variable),
                 FunctionDeclarationSyntax function => BuildSymbol(function),
-                TypeAliasDeclarationSyntax typeAliasDeclaration => BuildSymbol(
-                    typeAliasDeclaration
-                ),
+                TypeAliasDeclarationSyntax typeAliasDeclaration => BuildSymbol(typeAliasDeclaration),
                 _ => null,
             };
             if (symbol is null)
@@ -251,54 +237,31 @@ internal sealed class SourceNamespaceSymbol
 
     private NamedTypeSymbol BuildSymbol(MergedTypeDeclaration declaration)
     {
-        return new SourceNamedTypeSymbol(
-            DeclaringCompilation,
-            declaration,
-            PublicSymbol
-        ).PublicSymbol;
+        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol).PublicSymbol;
     }
 
     private VariableSymbol BuildSymbol(GlobalVariableDeclarationSyntax variableDeclaration)
     {
-        return new SourceGlobalVariableSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            variableDeclaration
-        ).PublicSymbol;
+        return new SourceGlobalVariableSymbol(DeclaringCompilation, PublicSymbol, variableDeclaration).PublicSymbol;
     }
 
     private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration)
     {
-        return new SourceFunctionSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            functionDeclaration
-        ).PublicSymbol;
+        return new SourceFunctionSymbol(DeclaringCompilation, PublicSymbol, functionDeclaration).PublicSymbol;
     }
 
     private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration)
     {
-        return new SourceTypeAliasSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            typeAliasDeclaration
-        ).PublicSymbol;
+        return new SourceTypeAliasSymbol(DeclaringCompilation, PublicSymbol, typeAliasDeclaration).PublicSymbol;
     }
 
-    private void AddSynthesizedMembers(
-        Dictionary<string, ImmutableArray<Symbol>.Builder> nameToMembersMap
-    )
+    private void AddSynthesizedMembers(Dictionary<string, ImmutableArray<Symbol>.Builder> nameToMembersMap)
     {
         if (!PublicSymbol.IsGlobal)
             return;
 
-        var globalCtor = new SynthesizedGlobalConstructor(
-            DeclaringCompilation,
-            PublicSymbol
-        ).PublicSymbol;
-        nameToMembersMap
-            .GetOrAdd(globalCtor.Name, ImmutableArray.CreateBuilder<Symbol>)
-            .Add(globalCtor);
+        var globalCtor = new SynthesizedGlobalConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol;
+        nameToMembersMap.GetOrAdd(globalCtor.Name, ImmutableArray.CreateBuilder<Symbol>).Add(globalCtor);
     }
 
     public NamespaceKind NamespaceKind => NamespaceKind.Assembly;

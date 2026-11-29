@@ -47,9 +47,7 @@ public static class NameMangler
 
                 var arg = attribute.Arguments[0].Value;
                 if (arg is not string str)
-                    throw new InvalidOperationException(
-                        "Expected string constant for CLinkage attribute"
-                    );
+                    throw new InvalidOperationException("Expected string constant for CLinkage attribute");
 
                 return string.IsNullOrWhiteSpace(str) ? function.Name : str;
             }
@@ -189,9 +187,7 @@ public static class NameMangler
         builder.Append('N');
         var names = new List<string>();
         var current = symbol.ContainingSymbol;
-        while (
-            current is not null and not AssemblySymbol and not NamespaceSymbol { IsGlobal: true }
-        )
+        while (current is not null and not AssemblySymbol and not NamespaceSymbol { IsGlobal: true })
         {
             names.Add(current.MetadataName);
             current = current.ContainingSymbol;

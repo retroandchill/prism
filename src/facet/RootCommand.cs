@@ -11,10 +11,7 @@ public class RootCommand
     [CliCommand(Description = "Build the project")]
     public class BuildCommand
     {
-        [CliArgument(
-            Description = "The folder to build, leave empty to build the current folder",
-            Required = false
-        )]
+        [CliArgument(Description = "The folder to build, leave empty to build the current folder", Required = false)]
         // ReSharper disable once RedundantDefaultMemberInitializer
         public DirectoryInfo? Folder { get; set; } = null;
 

@@ -44,11 +44,7 @@ public static partial class TargetArchitectureExtensions
                 {
                     TargetArchitecture.X86 or TargetArchitecture.Arm => PointerWidth.X32,
                     TargetArchitecture.X64 or TargetArchitecture.Arm64 => PointerWidth.X64,
-                    _ => throw new ArgumentOutOfRangeException(
-                        nameof(architecture),
-                        architecture,
-                        null
-                    ),
+                    _ => throw new ArgumentOutOfRangeException(nameof(architecture), architecture, null),
                 };
             }
         }

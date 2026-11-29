@@ -55,9 +55,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
     private LLVMValueRef? _lifetimeStartFunction;
     private LLVMValueRef? _lifetimeEndFunction;
 
-    private readonly LLVMValueRef?[] _threeWayComparisonIntrinsics = new LLVMValueRef?[
-        IntegerKind.MaxValue - 1
-    ];
+    private readonly LLVMValueRef?[] _threeWayComparisonIntrinsics = new LLVMValueRef?[IntegerKind.MaxValue - 1];
 
     private LLVMValueRef? _nullOrderingValue;
 
@@ -70,9 +68,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         _context = LLVMContextRef.Create();
         _module = _context.CreateModuleWithName(compilation.AssemblyName);
         _builder = _context.CreateBuilder();
-        _debugInfo = compilation.Settings.GenerateDebugInfo
-            ? new LlvmDebugInfo(_compilation, _module)
-            : null;
+        _debugInfo = compilation.Settings.GenerateDebugInfo ? new LlvmDebugInfo(_compilation, _module) : null;
     }
 
     public async Task<EmitResult> EmitAsync(
@@ -130,20 +126,12 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         }
     }
 
-    public void AddFunction(
-        Function function,
-        BindingContext bindingContext,
-        CancellationToken cancellationToken
-    )
+    public void AddFunction(Function function, BindingContext bindingContext, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var llvmFunction = GetOrCreateFunction(function.Symbol);
 
-        var classifiedLocals = LocalClassification.GetClassifications(
-            _compilation,
-            function,
-            cancellationToken
-        );
+        var classifiedLocals = LocalClassification.GetClassifications(_compilation, function, cancellationToken);
 
         var context = new FunctionEmissionContext(function, llvmFunction, classifiedLocals);
         foreach (var block in function.Blocks)
@@ -178,11 +166,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         var targetFunction = GetOrCreateFunction(entryPoint);
         var callEntryPoint = _builder.BuildCall2(targetFunction.FunctionType, targetFunction, []);
-        _builder.BuildRet(
-            entryPoint.ReturnsVoid
-                ? LLVMValueRef.CreateConstInt(_context.Int32Type, 0)
-                : callEntryPoint
-        );
+        _builder.BuildRet(entryPoint.ReturnsVoid ? LLVMValueRef.CreateConstInt(_context.Int32Type, 0) : callEntryPoint);
     }
 
     private LLVMValueRef GetOrCreateFunction(FunctionSymbol functionSymbol)
@@ -226,9 +210,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             }
             else
             {
-                parameters[firstParamIndex++] = GetOrCreateType(
-                    functionSymbol.ReceiverType.RequireNonNull()
-                );
+                parameters[firstParamIndex++] = GetOrCreateType(functionSymbol.ReceiverType.RequireNonNull());
             }
         }
 
@@ -251,10 +233,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         if (indirectReturn)
         {
-            var byValAttr = _context.CreateTypeAttribute(
-                ByValAttr,
-                GetOrCreateType(functionSymbol.ReturnType)
-            );
+            var byValAttr = _context.CreateTypeAttribute(ByValAttr, GetOrCreateType(functionSymbol.ReturnType));
             func.AddAttributeAtIndex((LLVMAttributeIndex)1, byValAttr);
         }
 
@@ -271,14 +250,8 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         {
             if (!parameterAbi.IsIndirect)
                 continue;
-            var byValAttr = _context.CreateTypeAttribute(
-                ByValAttr,
-                GetOrCreateType(parameterAbi.Parameter.Type)
-            );
-            func.AddAttributeAtIndex(
-                (LLVMAttributeIndex)(i + unchecked((uint)firstParamIndex) + 1),
-                byValAttr
-            );
+            var byValAttr = _context.CreateTypeAttribute(ByValAttr, GetOrCreateType(parameterAbi.Parameter.Type));
+            func.AddAttributeAtIndex((LLVMAttributeIndex)(i + unchecked((uint)firstParamIndex) + 1), byValAttr);
         }
 
         _symbolToValue[functionSymbol] = func;
@@ -291,10 +264,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             return _lifetimeStartFunction.Value;
 
         var id = LookupIntrinsicId("llvm.lifetime.start.p0"u8);
-        _lifetimeStartFunction = _module.GetIntrinsicDeclaration(
-            id,
-            [_context.CreatePointerType(0)]
-        );
+        _lifetimeStartFunction = _module.GetIntrinsicDeclaration(id, [_context.CreatePointerType(0)]);
         return _lifetimeStartFunction.Value;
     }
 
@@ -395,12 +365,8 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 structLayout.Fields.Select(f => GetOrCreateType(f.Type)).ToArray(),
                 structLayout.IsPacked
             ),
-            TaggedNullableLayout nullableLayout => GetOrCreateType(
-                nullableLayout.StructRepresentation
-            ),
-            OptimizedNullableLayout nullableLayout => GetOrCreateType(
-                nullableLayout.UnderlyingLayout
-            ),
+            TaggedNullableLayout nullableLayout => GetOrCreateType(nullableLayout.StructRepresentation),
+            OptimizedNullableLayout nullableLayout => GetOrCreateType(nullableLayout.UnderlyingLayout),
         };
     }
 
@@ -418,25 +384,13 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             },
             IntegerConstant i => i switch
             {
-                sbyte v => LLVMValueRef.CreateConstInt(
-                    _context.Int8Type,
-                    unchecked((ulong)v),
-                    true
-                ),
+                sbyte v => LLVMValueRef.CreateConstInt(_context.Int8Type, unchecked((ulong)v), true),
                 byte v => LLVMValueRef.CreateConstInt(_context.Int8Type, v),
-                short v => LLVMValueRef.CreateConstInt(
-                    _context.Int16Type,
-                    unchecked((ulong)v),
-                    true
-                ),
+                short v => LLVMValueRef.CreateConstInt(_context.Int16Type, unchecked((ulong)v), true),
                 ushort v => LLVMValueRef.CreateConstInt(_context.Int16Type, v),
                 int v => LLVMValueRef.CreateConstInt(_context.Int32Type, unchecked((ulong)v), true),
                 uint v => LLVMValueRef.CreateConstInt(_context.Int32Type, v),
-                long v => LLVMValueRef.CreateConstInt(
-                    _context.Int64Type,
-                    unchecked((ulong)v),
-                    true
-                ),
+                long v => LLVMValueRef.CreateConstInt(_context.Int64Type, unchecked((ulong)v), true),
                 ulong v => LLVMValueRef.CreateConstInt(_context.Int64Type, v),
                 Int128 v => LLVMValueRef.CreateConstInt(_context.Int128Type, v),
                 UInt128 v => LLVMValueRef.CreateConstInt(_context.Int128Type, v),
@@ -453,10 +407,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         if (type is not NullableTypeSymbol || innerValue.TypeOf == structType)
             return innerValue;
 
-        var hasValue = LLVMValueRef.CreateConstInt(
-            GetOrCreateType(_compilation.GetSpecialType(SpecialType.Bool)),
-            1
-        );
+        var hasValue = LLVMValueRef.CreateConstInt(GetOrCreateType(_compilation.GetSpecialType(SpecialType.Bool)), 1);
         return LLVMValueRef.CreateConstNamedStruct(structType, [hasValue, innerValue]);
     }
 
@@ -475,11 +426,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
     private LLVMValueRef ConvertByteBoolToI1IfNeeded(LLVMValueRef value)
     {
         return value.TypeOf.IntWidth == 8
-            ? _builder.BuildICmp(
-                LLVMIntPredicate.LLVMIntNE,
-                value,
-                LLVMValueRef.CreateConstInt(_context.Int8Type, 0)
-            )
+            ? _builder.BuildICmp(LLVMIntPredicate.LLVMIntNE, value, LLVMValueRef.CreateConstInt(_context.Int8Type, 0))
             : value;
     }
 
@@ -602,30 +549,16 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         return !classification.IsStoredInMemory;
     }
 
-    private LLVMValueRef EmitRValueAsValue(
-        RValue rvalue,
-        TypeSymbol targetType,
-        FunctionEmissionContext context
-    )
+    private LLVMValueRef EmitRValueAsValue(RValue rvalue, TypeSymbol targetType, FunctionEmissionContext context)
     {
         return rvalue switch
         {
             UseRValue(var operand) => EmitOperandAsValue(operand, context),
             UnaryRValue(var @operator, var operand) => EmitUnary(@operator, operand, context),
-            BinaryRValue(var @operator, var left, var right) => EmitBinary(
-                @operator,
-                left,
-                right,
-                context
-            ),
+            BinaryRValue(var @operator, var left, var right) => EmitBinary(@operator, left, right, context),
             IsNullRValue(var operand) => EmitIsNull(operand, context),
             IsNotNullRValue(var operand) => EmitIsNotNull(operand, context),
-            SelectRValue(var condition, var left, var right) => EmitSelect(
-                condition,
-                left,
-                right,
-                context
-            ),
+            SelectRValue(var condition, var left, var right) => EmitSelect(condition, left, right, context),
             ConversionRValue(var operand, var conversion, _) => EmitConversion(
                 operand,
                 conversion,
@@ -635,9 +568,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             ReferenceRValue(var place, _) => EmitTakeAddress(place, context).Pointer,
             DataRValue(var data) => EmitData(data, context),
             LengthRValue(var operand) => EmitLength(operand, context),
-            ArrayRValue => throw new InvalidOperationException(
-                "Arrays should always occupy stack memory"
-            ),
+            ArrayRValue => throw new InvalidOperationException("Arrays should always occupy stack memory"),
         };
     }
 
@@ -661,16 +592,10 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 );
                 break;
             case IsNullRValue(var operand):
-                _builder.BuildStore(
-                    EmitIsNull(operand, context),
-                    EmitTakeAddress(destination, context).Pointer
-                );
+                _builder.BuildStore(EmitIsNull(operand, context), EmitTakeAddress(destination, context).Pointer);
                 break;
             case IsNotNullRValue(var operand):
-                _builder.BuildStore(
-                    EmitIsNotNull(operand, context),
-                    EmitTakeAddress(destination, context).Pointer
-                );
+                _builder.BuildStore(EmitIsNotNull(operand, context), EmitTakeAddress(destination, context).Pointer);
                 break;
             case SelectRValue(var condition, var left, var right):
                 _builder.BuildStore(
@@ -694,16 +619,10 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 );
                 break;
             case DataRValue(var data):
-                _builder.BuildStore(
-                    EmitData(data, context),
-                    EmitTakeAddress(destination, context).Pointer
-                );
+                _builder.BuildStore(EmitData(data, context), EmitTakeAddress(destination, context).Pointer);
                 break;
             case LengthRValue(var operand):
-                _builder.BuildStore(
-                    EmitLength(operand, context),
-                    EmitTakeAddress(destination, context).Pointer
-                );
+                _builder.BuildStore(EmitLength(operand, context), EmitTakeAddress(destination, context).Pointer);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(rvalue));
@@ -725,11 +644,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         EmitOperandTo(in address, operand, context);
     }
 
-    private void EmitOperandTo(
-        in LoweredAddress address,
-        Operand operand,
-        FunctionEmissionContext context
-    )
+    private void EmitOperandTo(in LoweredAddress address, Operand operand, FunctionEmissionContext context)
     {
         switch (operand)
         {
@@ -757,13 +672,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                     var alignment = (uint)layout.Alignment;
                     if (CanUseMemCopy(in sourceAddress, in address))
                     {
-                        _builder.BuildMemCpy(
-                            address.Pointer,
-                            alignment,
-                            sourceAddress.Pointer,
-                            alignment,
-                            type.SizeOf
-                        );
+                        _builder.BuildMemCpy(address.Pointer, alignment, sourceAddress.Pointer, alignment, type.SizeOf);
                     }
                     else
                     {
@@ -794,11 +703,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         return _builder.BuildLoad2(type, address.Pointer);
     }
 
-    private LLVMValueRef EmitUnary(
-        UnaryOperator operation,
-        Operand operand,
-        FunctionEmissionContext context
-    )
+    private LLVMValueRef EmitUnary(UnaryOperator operation, Operand operand, FunctionEmissionContext context)
     {
         var source = EmitOperandAsValue(operand, context);
         return operation switch
@@ -861,58 +766,26 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 : _builder.BuildICmp(LLVMIntPredicate.LLVMIntNE, leftValue, rightValue),
             BinaryOperator.LessThan => type.SpecialType switch
             {
-                { IsSignedInteger: true } => _builder.BuildICmp(
-                    LLVMIntPredicate.LLVMIntSLT,
-                    leftValue,
-                    rightValue
-                ),
-                { IsUnsignedInteger: true } => _builder.BuildICmp(
-                    LLVMIntPredicate.LLVMIntULT,
-                    leftValue,
-                    rightValue
-                ),
+                { IsSignedInteger: true } => _builder.BuildICmp(LLVMIntPredicate.LLVMIntSLT, leftValue, rightValue),
+                { IsUnsignedInteger: true } => _builder.BuildICmp(LLVMIntPredicate.LLVMIntULT, leftValue, rightValue),
                 _ => _builder.BuildFCmp(LLVMRealPredicate.LLVMRealOLT, leftValue, rightValue),
             },
             BinaryOperator.LessThanOrEquals => type.SpecialType switch
             {
-                { IsSignedInteger: true } => _builder.BuildICmp(
-                    LLVMIntPredicate.LLVMIntSLE,
-                    leftValue,
-                    rightValue
-                ),
-                { IsUnsignedInteger: true } => _builder.BuildICmp(
-                    LLVMIntPredicate.LLVMIntULE,
-                    leftValue,
-                    rightValue
-                ),
+                { IsSignedInteger: true } => _builder.BuildICmp(LLVMIntPredicate.LLVMIntSLE, leftValue, rightValue),
+                { IsUnsignedInteger: true } => _builder.BuildICmp(LLVMIntPredicate.LLVMIntULE, leftValue, rightValue),
                 _ => _builder.BuildFCmp(LLVMRealPredicate.LLVMRealOLE, leftValue, rightValue),
             },
             BinaryOperator.GreaterThan => type.SpecialType switch
             {
-                { IsSignedInteger: true } => _builder.BuildICmp(
-                    LLVMIntPredicate.LLVMIntSGT,
-                    leftValue,
-                    rightValue
-                ),
-                { IsUnsignedInteger: true } => _builder.BuildICmp(
-                    LLVMIntPredicate.LLVMIntUGT,
-                    leftValue,
-                    rightValue
-                ),
+                { IsSignedInteger: true } => _builder.BuildICmp(LLVMIntPredicate.LLVMIntSGT, leftValue, rightValue),
+                { IsUnsignedInteger: true } => _builder.BuildICmp(LLVMIntPredicate.LLVMIntUGT, leftValue, rightValue),
                 _ => _builder.BuildFCmp(LLVMRealPredicate.LLVMRealOGT, leftValue, rightValue),
             },
             BinaryOperator.GreaterThanOrEquals => type.SpecialType switch
             {
-                { IsSignedInteger: true } => _builder.BuildICmp(
-                    LLVMIntPredicate.LLVMIntSGE,
-                    leftValue,
-                    rightValue
-                ),
-                { IsUnsignedInteger: true } => _builder.BuildICmp(
-                    LLVMIntPredicate.LLVMIntUGE,
-                    leftValue,
-                    rightValue
-                ),
+                { IsSignedInteger: true } => _builder.BuildICmp(LLVMIntPredicate.LLVMIntSGE, leftValue, rightValue),
+                { IsUnsignedInteger: true } => _builder.BuildICmp(LLVMIntPredicate.LLVMIntUGE, leftValue, rightValue),
                 _ => _builder.BuildFCmp(LLVMRealPredicate.LLVMRealOGE, leftValue, rightValue),
             },
             BinaryOperator.ThreeWayComparison => type.SpecialType switch
@@ -944,11 +817,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 LLVMValueRef.CreateConstInt(_context.Int8Type, 0),
                 GetNullOrderingValue()
             );
-            var s2 = _builder.BuildSelect(
-                gt,
-                LLVMValueRef.CreateConstInt(_context.Int8Type, 1),
-                s1
-            );
+            var s2 = _builder.BuildSelect(gt, LLVMValueRef.CreateConstInt(_context.Int8Type, 1), s1);
             return _builder.BuildSelect(lt, LLVMValueRef.CreateConstInt(_context.Int8Type, -1), s2);
         }
     }
@@ -995,11 +864,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         return orderingValue;
     }
 
-    private LLVMValueRef CreateEntryAlloca(
-        LLVMTypeRef type,
-        string name,
-        FunctionEmissionContext context
-    )
+    private LLVMValueRef CreateEntryAlloca(LLVMTypeRef type, string name, FunctionEmissionContext context)
     {
         var entry = context.LlvmFunction.EntryBasicBlock;
         using var entryBuilder = _context.CreateBuilder();
@@ -1032,30 +897,17 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         return EmitNullCheck(operand, true, context);
     }
 
-    private LLVMValueRef EmitNullCheck(
-        Operand operand,
-        bool isNotNull,
-        FunctionEmissionContext context
-    )
+    private LLVMValueRef EmitNullCheck(Operand operand, bool isNotNull, FunctionEmissionContext context)
     {
         var layout = (NullableLayout)operand.Type.GetLayout();
         return layout switch
         {
-            OptimizedNullableLayout optimized => CompareToOptimizedNullValue(
-                operand,
-                isNotNull,
-                optimized,
-                context
-            ),
+            OptimizedNullableLayout optimized => CompareToOptimizedNullValue(operand, isNotNull, optimized, context),
             TaggedNullableLayout => CheckTaggedNullValue(operand, isNotNull, context),
         };
     }
 
-    private LLVMValueRef CheckTaggedNullValue(
-        Operand operand,
-        bool isNotNull,
-        FunctionEmissionContext context
-    )
+    private LLVMValueRef CheckTaggedNullValue(Operand operand, bool isNotNull, FunctionEmissionContext context)
     {
         var value = EmitExtractSimpleValue(operand, NullTagIndex, context);
         return _builder.BuildICmp(
@@ -1093,18 +945,14 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 case CompositeNullValue composite:
                     indices.Add(LLVMValueRef.CreateConstInt(i64Type, (uint)composite.FieldIndex));
                     nullValue = composite.Value;
-                    underlyingType = ((StructLayout)underlyingType)
-                        .Fields[composite.FieldIndex]
-                        .Type;
+                    underlyingType = ((StructLayout)underlyingType).Fields[composite.FieldIndex].Type;
                     break;
             }
         }
 
         var result = operand switch
         {
-            ConstantOperand(var constant, var type) => ExtractFromSsa(
-                MakeConstant(in constant, type)
-            ),
+            ConstantOperand(var constant, var type) => ExtractFromSsa(MakeConstant(in constant, type)),
             PlaceOperand(var place) => ExtractFromPlace(place),
         };
 
@@ -1123,23 +971,16 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 PointerLayout pointer => scalar.BitPattern == 0
                     ? LLVMValueRef.CreateConstPointerNull(llvmType)
                     : LLVMValueRef.CreateConstPointerCast(
-                        LLVMValueRef.CreateConstInt(
-                            _context.GetIntType((uint)pointer.BitWidth),
-                            scalar.BitPattern
-                        ),
+                        LLVMValueRef.CreateConstInt(_context.GetIntType((uint)pointer.BitWidth), scalar.BitPattern),
                         llvmType
                     ),
-                _ => throw new InvalidOperationException(
-                    "Cannot have an optimized scalar null value"
-                ),
+                _ => throw new InvalidOperationException("Cannot have an optimized scalar null value"),
             };
         }
 
         LLVMValueRef ExtractFromSsa(LLVMValueRef ssa)
         {
-            foreach (
-                var index in indices.AsValueEnumerable().Skip(1).Select(i => (uint)i.ConstIntZExt)
-            )
+            foreach (var index in indices.AsValueEnumerable().Skip(1).Select(i => (uint)i.ConstIntZExt))
             {
                 ssa = _builder.BuildExtractValue(ssa, index);
             }
@@ -1158,12 +999,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             var address = EmitTakeAddress(place, context).Pointer;
             if (indices.Any(i => i.ConstIntZExt > 0))
             {
-                address = _builder.BuildInBoundsGEP2(
-                    llvmType,
-                    address,
-                    CollectionsMarshal.AsSpan(indices),
-                    ""
-                );
+                address = _builder.BuildInBoundsGEP2(llvmType, address, CollectionsMarshal.AsSpan(indices), "");
             }
 
             return _builder.BuildLoad2(comparand.TypeOf, address);
@@ -1188,20 +1024,14 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             PointerLayout pointer => scalar.BitPattern == 0
                 ? LLVMValueRef.CreateConstPointerNull(llvmType)
                 : LLVMValueRef.CreateConstPointerCast(
-                    LLVMValueRef.CreateConstInt(
-                        _context.GetIntType((uint)pointer.BitWidth),
-                        scalar.BitPattern
-                    ),
+                    LLVMValueRef.CreateConstInt(_context.GetIntType((uint)pointer.BitWidth), scalar.BitPattern),
                     llvmType
                 ),
             _ => throw new InvalidOperationException("Cannot have an optimized scalar null value"),
         };
     }
 
-    private LLVMValueRef CreateOptimizedNullValue(
-        CompositeNullValue composite,
-        TypeLayout underlyingType
-    )
+    private LLVMValueRef CreateOptimizedNullValue(CompositeNullValue composite, TypeLayout underlyingType)
     {
         var llvmType = GetOrCreateType(underlyingType);
         var structType = (StructLayout)underlyingType;
@@ -1216,21 +1046,13 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         {
             var elementType = structType.Fields[i].Type;
             var llvmElementType = GetOrCreateType(elementType);
-            elements[i] =
-                i == composite.FieldIndex
-                    ? keyValue
-                    : LLVMValueRef.CreateConstNull(llvmElementType);
+            elements[i] = i == composite.FieldIndex ? keyValue : LLVMValueRef.CreateConstNull(llvmElementType);
         }
 
         return LLVMValueRef.CreateConstNamedStruct(llvmType, elements);
     }
 
-    private LLVMValueRef EmitSelect(
-        Operand condition,
-        Operand left,
-        Operand right,
-        FunctionEmissionContext context
-    )
+    private LLVMValueRef EmitSelect(Operand condition, Operand left, Operand right, FunctionEmissionContext context)
     {
         var value = EmitOperandAsValue(condition, context);
         var comparisonValue = ConvertByteBoolToI1IfNeeded(value);
@@ -1348,11 +1170,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         throw new InvalidOperationException("If we get here, the conversion is invalid");
     }
 
-    private void EmitArrayTo(
-        Place destination,
-        ImmutableArray<Operand> elements,
-        FunctionEmissionContext context
-    )
+    private void EmitArrayTo(Place destination, ImmutableArray<Operand> elements, FunctionEmissionContext context)
     {
         var baseAddress = EmitTakeAddress(destination, context);
         var arrayType = GetOrCreateType(destination.Type);
@@ -1371,10 +1189,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             var elementAddress = baseAddress with
             {
                 Pointer = elementPointer,
-                ByteRange = baseAddress.ByteRange.RequireNonNull() with
-                {
-                    Offset = (ulong)i * elementSize,
-                },
+                ByteRange = baseAddress.ByteRange.RequireNonNull() with { Offset = (ulong)i * elementSize },
             };
 
             EmitOperandTo(in elementAddress, operand, context);
@@ -1391,17 +1206,11 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         return EmitExtractSimpleValue(operand, SliceLengthIndex, context);
     }
 
-    private LLVMValueRef EmitExtractSimpleValue(
-        Operand operand,
-        uint index,
-        FunctionEmissionContext context
-    )
+    private LLVMValueRef EmitExtractSimpleValue(Operand operand, uint index, FunctionEmissionContext context)
     {
         return operand switch
         {
-            ConstantOperand(var constant, var type) => ExtractFromSsa(
-                MakeConstant(in constant, type)
-            ),
+            ConstantOperand(var constant, var type) => ExtractFromSsa(MakeConstant(in constant, type)),
             PlaceOperand(var place) => ExtractFromPlace(place),
         };
 
@@ -1419,12 +1228,8 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
             var llvmType = GetOrCreateType(place.Type);
             var baseAddress = EmitTakeAddress(place, context).Pointer;
-            var downstreamAddress =
-                index == 0 ? baseAddress : _builder.BuildStructGEP2(llvmType, baseAddress, index);
-            return _builder.BuildLoad2(
-                llvmType.GetStructElementTypes()[NullTagIndex],
-                downstreamAddress
-            );
+            var downstreamAddress = index == 0 ? baseAddress : _builder.BuildStructGEP2(llvmType, baseAddress, index);
+            return _builder.BuildLoad2(llvmType.GetStructElementTypes()[NullTagIndex], downstreamAddress);
         }
     }
 
@@ -1464,9 +1269,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         {
             case BranchTerminator(var condition, var targetWhenTrue, var targetWhenFalse):
             {
-                var conditionValue = ConvertByteBoolToI1IfNeeded(
-                    EmitOperandAsValue(condition, context)
-                );
+                var conditionValue = ConvertByteBoolToI1IfNeeded(EmitOperandAsValue(condition, context));
                 _builder.BuildCondBr(
                     conditionValue,
                     context.LookupBlock(targetWhenTrue),
@@ -1505,9 +1308,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                             _builder.BuildRetVoid();
                             break;
                         default:
-                            throw new InvalidOperationException(
-                                "Unexpected return local storage kind"
-                            );
+                            throw new InvalidOperationException("Unexpected return local storage kind");
                     }
                 }
                 else
@@ -1647,9 +1448,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         var currentType = place.Base.Type;
 
-        ConstantByteRange? byteRange = place.Type.IsDynamicallySized
-            ? null
-            : new(0, place.Type.GetLayout().Size);
+        ConstantByteRange? byteRange = place.Type.IsDynamicallySized ? null : new(0, place.Type.GetLayout().Size);
 
         foreach (var projection in place.Projections)
         {
@@ -1708,12 +1507,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 );
             }
 
-            return _builder.BuildGEP2(
-                GetOrCreateType(currentType),
-                address,
-                [EmitOperandAsValue(index, context)],
-                []
-            );
+            return _builder.BuildGEP2(GetOrCreateType(currentType), address, [EmitOperandAsValue(index, context)], []);
         }
 
         TypeSymbol GetUnderlyingType()
@@ -1745,11 +1539,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 byteRange = range with { Offset = offset };
             }
 
-            return _builder.BuildStructGEP2(
-                GetOrCreateType(currentType),
-                address,
-                NullPayloadIndex
-            );
+            return _builder.BuildStructGEP2(GetOrCreateType(currentType), address, NullPayloadIndex);
         }
 
         bool UpdateOffset(Operand index)
@@ -1815,17 +1605,11 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
     private void WriteOptimizedIR()
     {
-        var targetPath = Path.Combine(
-            _options.OutputDirectory,
-            $"{_compilation.AssemblyName}.opt.ll"
-        );
+        var targetPath = Path.Combine(_options.OutputDirectory, $"{_compilation.AssemblyName}.opt.ll");
         _module.PrintToFile(targetPath);
     }
 
-    private async Task<EmitResult> OutputBinaryAsync(
-        BindingContext context,
-        CancellationToken cancellationToken
-    )
+    private async Task<EmitResult> OutputBinaryAsync(BindingContext context, CancellationToken cancellationToken)
     {
         LLVM.InitializeNativeTarget();
         LLVM.InitializeNativeAsmPrinter();
@@ -1858,37 +1642,18 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         WriteOptimizedIR();
 
-        var outputFilename = Path.Combine(
-            _options.OutputDirectory,
-            $"{_compilation.AssemblyName}.obj"
-        );
+        var outputFilename = Path.Combine(_options.OutputDirectory, $"{_compilation.AssemblyName}.obj");
 
         _module.Verify(LLVMVerifierFailureAction.LLVMPrintMessageAction);
-        if (
-            !targetMachine.TryEmitToFile(
-                _module,
-                outputFilename,
-                LLVMCodeGenFileType.LLVMObjectFile,
-                out _
-            )
-        )
+        if (!targetMachine.TryEmitToFile(_module, outputFilename, LLVMCodeGenFileType.LLVMObjectFile, out _))
         {
             return new EmitResult(false, context.CollectDiagnostics());
         }
 
         return _compilation.Settings.OutputKind switch
         {
-            OutputKind.Executable => await LinkAsync(
-                outputFilename,
-                LinkOutput.Executable,
-                context,
-                cancellationToken
-            ),
-            OutputKind.StaticLibrary => await CreateStaticLibraryAsync(
-                outputFilename,
-                context,
-                cancellationToken
-            ),
+            OutputKind.Executable => await LinkAsync(outputFilename, LinkOutput.Executable, context, cancellationToken),
+            OutputKind.StaticLibrary => await CreateStaticLibraryAsync(outputFilename, context, cancellationToken),
             OutputKind.SharedLibrary => await LinkAsync(
                 outputFilename,
                 LinkOutput.DynamicLibrary,
@@ -1936,14 +1701,8 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
             var targetPath = kind switch
             {
-                LinkOutput.Executable => Path.Join(
-                    _options.OutputDirectory,
-                    $"{_compilation.AssemblyName}.exe"
-                ),
-                LinkOutput.DynamicLibrary => Path.Join(
-                    _options.OutputDirectory,
-                    $"{_compilation.AssemblyName}.dll"
-                ),
+                LinkOutput.Executable => Path.Join(_options.OutputDirectory, $"{_compilation.AssemblyName}.exe"),
+                LinkOutput.DynamicLibrary => Path.Join(_options.OutputDirectory, $"{_compilation.AssemblyName}.dll"),
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             };
 
@@ -1966,11 +1725,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 return new EmitResult(true, context.CollectDiagnostics());
 
             context.ReportDiagnostic(
-                Diagnostic.ExternalDiagnostic(
-                    DiagnosticSeverity.Error,
-                    Location.None,
-                    result.StdOut
-                )
+                Diagnostic.ExternalDiagnostic(DiagnosticSeverity.Error, Location.None, result.StdOut)
             );
             return new EmitResult(false, context.CollectDiagnostics());
         }
@@ -1997,16 +1752,9 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 )
             );
 
-            var targetPath = Path.Join(
-                _options.OutputDirectory,
-                $"{_compilation.AssemblyName}.lib"
-            );
+            var targetPath = Path.Join(_options.OutputDirectory, $"{_compilation.AssemblyName}.lib");
 
-            var request = new StaticLibraryRequest
-            {
-                OutputPath = targetPath,
-                ObjectFiles = [objFileName],
-            };
+            var request = new StaticLibraryRequest { OutputPath = targetPath, ObjectFiles = [objFileName] };
 
             var result = await toolchain.CreateStaticLibraryAsync(request, cancellationToken);
             if (result.Success)
@@ -2027,10 +1775,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         if (!AliasRootsDefinitelyEqual(destination.Root, source.Root))
             return true;
 
-        if (
-            destination.ByteRange is var (destOffset, destSize)
-            && source.ByteRange is var (sourceOffset, sourceSize)
-        )
+        if (destination.ByteRange is var (destOffset, destSize) && source.ByteRange is var (sourceOffset, sourceSize))
         {
             return RangesDoNotOverlap(destOffset, destSize, sourceOffset, sourceSize);
         }
@@ -2059,17 +1804,11 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         return left switch
         {
             Local local => right is Local rightLocal && local.Equals(rightLocal),
-            VariableSymbol variable => right is VariableSymbol rightVariable
-                && variable.Equals(rightVariable),
+            VariableSymbol variable => right is VariableSymbol rightVariable && variable.Equals(rightVariable),
         };
     }
 
-    private static bool RangesDoNotOverlap(
-        ulong leftOffset,
-        ulong leftSize,
-        ulong rightOffset,
-        ulong rightSize
-    )
+    private static bool RangesDoNotOverlap(ulong leftOffset, ulong leftSize, ulong rightOffset, ulong rightSize)
     {
         var leftEnd = leftOffset + leftSize;
         var rightEnd = rightOffset + rightSize;

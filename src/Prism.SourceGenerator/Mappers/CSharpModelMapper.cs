@@ -26,60 +26,26 @@ public static partial class CSharpModelMapper
 
     public static partial CSharpDiagnosticModel ToCSharp(this DiagnosticModel model);
 
-    [MapProperty(
-        nameof(SyntaxGroup.Name),
-        nameof(CSharpGroup.CSharpName),
-        Use = nameof(GetSingularName)
-    )]
-    [MapProperty(
-        nameof(SyntaxGroup.Name),
-        nameof(CSharpGroup.DisplayName),
-        Use = nameof(GetHumanReadableName)
-    )]
+    [MapProperty(nameof(SyntaxGroup.Name), nameof(CSharpGroup.CSharpName), Use = nameof(GetSingularName))]
+    [MapProperty(nameof(SyntaxGroup.Name), nameof(CSharpGroup.DisplayName), Use = nameof(GetHumanReadableName))]
     private static partial CSharpGroup ToCSharp(
         this SyntaxGroup group,
         [ReferenceHandler] IReferenceHandler refHandler
     );
 
-    [MapProperty(
-        nameof(SyntaxKind.Name),
-        nameof(CSharpKind.CSharpName),
-        Use = nameof(GetPublicCSharpMemberName)
-    )]
-    private static partial CSharpKind ToCSharp(
-        this SyntaxKind kind,
-        [ReferenceHandler] IReferenceHandler refHandler
-    );
+    [MapProperty(nameof(SyntaxKind.Name), nameof(CSharpKind.CSharpName), Use = nameof(GetPublicCSharpMemberName))]
+    private static partial CSharpKind ToCSharp(this SyntaxKind kind, [ReferenceHandler] IReferenceHandler refHandler);
 
-    [MapProperty(
-        nameof(SyntaxModule.Name),
-        nameof(CSharpModule.CSharpName),
-        Use = nameof(GetPublicCSharpMemberName)
-    )]
+    [MapProperty(nameof(SyntaxModule.Name), nameof(CSharpModule.CSharpName), Use = nameof(GetPublicCSharpMemberName))]
     private static partial CSharpModule ToCSharp(
         this SyntaxModule module,
         [ReferenceHandler] IReferenceHandler refHandler
     );
 
-    [MapProperty(
-        nameof(SyntaxNode.Name),
-        nameof(CSharpNode.GreenClassName),
-        Use = nameof(GetGreenCSharpName)
-    )]
-    [MapProperty(
-        nameof(SyntaxNode.Name),
-        nameof(CSharpNode.RedClassName),
-        Use = nameof(GetRedCSharpName)
-    )]
-    [MapProperty(
-        nameof(SyntaxNode.Name),
-        nameof(CSharpNode.CSharpVariableName),
-        Use = nameof(GetCSharpParameterName)
-    )]
-    private static partial CSharpNode ToCSharp(
-        this SyntaxNode node,
-        [ReferenceHandler] IReferenceHandler refHandler
-    );
+    [MapProperty(nameof(SyntaxNode.Name), nameof(CSharpNode.GreenClassName), Use = nameof(GetGreenCSharpName))]
+    [MapProperty(nameof(SyntaxNode.Name), nameof(CSharpNode.RedClassName), Use = nameof(GetRedCSharpName))]
+    [MapProperty(nameof(SyntaxNode.Name), nameof(CSharpNode.CSharpVariableName), Use = nameof(GetCSharpParameterName))]
+    private static partial CSharpNode ToCSharp(this SyntaxNode node, [ReferenceHandler] IReferenceHandler refHandler);
 
     private static partial CSharpProduction ToCSharp(
         this SyntaxProduction node,
@@ -96,11 +62,7 @@ public static partial class CSharpModelMapper
         nameof(CSharpProperty.ParameterName),
         Use = nameof(GetCSharpParameterName)
     )]
-    [MapProperty(
-        nameof(SyntaxProperty.Name),
-        nameof(CSharpProperty.FieldName),
-        Use = nameof(GetCSharpFieldName)
-    )]
+    [MapProperty(nameof(SyntaxProperty.Name), nameof(CSharpProperty.FieldName), Use = nameof(GetCSharpFieldName))]
     private static partial CSharpProperty ToCSharp(
         this SyntaxProperty node,
         [ReferenceHandler] IReferenceHandler refHandler
@@ -154,21 +116,9 @@ public static partial class CSharpModelMapper
         [ReferenceHandler] IReferenceHandler refHandler
     );
 
-    [MapProperty(
-        nameof(Diagnostic.Name),
-        nameof(CSharpDiagnostic.CSharpName),
-        Use = nameof(GetPublicCSharpMemberName)
-    )]
-    [MapProperty(
-        nameof(Diagnostic.Name),
-        nameof(CSharpDiagnostic.Title),
-        Use = nameof(GetHumanReadableName)
-    )]
-    [MapProperty(
-        nameof(Diagnostic.Name),
-        nameof(CSharpDiagnostic.SymbolName),
-        Use = nameof(GetPascalizedName)
-    )]
+    [MapProperty(nameof(Diagnostic.Name), nameof(CSharpDiagnostic.CSharpName), Use = nameof(GetPublicCSharpMemberName))]
+    [MapProperty(nameof(Diagnostic.Name), nameof(CSharpDiagnostic.Title), Use = nameof(GetHumanReadableName))]
+    [MapProperty(nameof(Diagnostic.Name), nameof(CSharpDiagnostic.SymbolName), Use = nameof(GetPascalizedName))]
     [MapProperty(
         nameof(Diagnostic.Explanation),
         nameof(CSharpDiagnostic.Explanation),

@@ -8,10 +8,7 @@ using TargetInfo = Prism.Configuration.TargetInfo;
 
 namespace Prism.Compiler.Symbols.Source;
 
-internal sealed class SourceAssemblySymbol
-    : SourceSymbol,
-        IAssemblySymbolData,
-        ICompletableSymbolData
+internal sealed class SourceAssemblySymbol : SourceSymbol, IAssemblySymbolData, ICompletableSymbolData
 {
     private SymbolCompletionState _completionState;
     private readonly DeclaredSymbolLocator _declaredSymbolLocator;
@@ -32,10 +29,7 @@ internal sealed class SourceAssemblySymbol
             StandardLibrary = References
                 .UnifiedAssemblies.Select(a => a.TargetAssembly)
                 .FirstOrDefault(a => a.Name == CommonNames.StdLib)
-                ?? new MissingAssemblySymbol(
-                    new AssemblyIdentity(CommonNames.StdLib),
-                    TargetInfo
-                ).PublicSymbol;
+                ?? new MissingAssemblySymbol(new AssemblyIdentity(CommonNames.StdLib), TargetInfo).PublicSymbol;
         }
     }
 
@@ -54,11 +48,7 @@ internal sealed class SourceAssemblySymbol
 
             ImmutableInterlocked.InterlockedCompareExchange(
                 ref field,
-                [
-                    .. DeclaringCompilation.MergedRootDeclaration.Declarations.Select(
-                        Location (d) => d.Location
-                    ),
-                ],
+                [.. DeclaringCompilation.MergedRootDeclaration.Declarations.Select(Location (d) => d.Location)],
                 default
             );
             return field;
@@ -82,11 +72,7 @@ internal sealed class SourceAssemblySymbol
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(
-                ref field,
-                new AssemblyIdentity(DeclaringCompilation.AssemblyName),
-                null
-            );
+            Interlocked.CompareExchange(ref field, new AssemblyIdentity(DeclaringCompilation.AssemblyName), null);
             return field;
         }
     }
@@ -122,11 +108,7 @@ internal sealed class SourceAssemblySymbol
 
     public override string Name => Identity.Name;
 
-    public void ForceComplete(
-        SourceLocation? location,
-        Predicate<Symbol>? filter,
-        CancellationToken cancellationToken
-    )
+    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
     {
         while (true)
         {
@@ -145,9 +127,7 @@ internal sealed class SourceAssemblySymbol
                     return;
                 default:
                     // Any other values are for other kinds of symbols
-                    _completionState.MarkPartComplete(
-                        CompletionPart.All & ~CompletionPart.AssemblyAll
-                    );
+                    _completionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.AssemblyAll);
                     break;
             }
 

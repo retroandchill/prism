@@ -94,10 +94,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
 
             Interlocked.CompareExchange(
                 ref field,
-                new SourceAssemblySymbol(
-                    this,
-                    _referenceManager.ResolveAssemblyReferences(References)
-                ).PublicSymbol,
+                new SourceAssemblySymbol(this, _referenceManager.ResolveAssemblyReferences(References)).PublicSymbol,
                 null
             );
             return field;
@@ -111,9 +108,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
             if (field is not null)
                 return field;
 
-            var additionalNamespaces = Assembly
-                .GetAllReferencedAssemblies()
-                .Select(a => a.GlobalNamespace);
+            var additionalNamespaces = Assembly.GetAllReferencedAssemblies().Select(a => a.GlobalNamespace);
 
             var mergedNamespace = MergedNamespaceSymbol.Create(
                 this,
@@ -127,13 +122,9 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
 
     public ImmutableArray<MetadataReference> References { get; }
 
-    private static ImmutableArray<MetadataReference> ValidateReferences(
-        IEnumerable<MetadataReference>? references
-    )
+    private static ImmutableArray<MetadataReference> ValidateReferences(IEnumerable<MetadataReference>? references)
     {
-        return references is not null
-            ? references.AsValueEnumerable().Distinct().ToImmutableArray()
-            : [];
+        return references is not null ? references.AsValueEnumerable().Distinct().ToImmutableArray() : [];
     }
 
     public AssemblySymbol GetAssemblySymbol(MetadataReference reference)
@@ -165,10 +156,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
 
     internal NamespaceSymbol FindStdNamespace()
     {
-        return GlobalNamespace
-            .GetMembers(CommonNames.Std)
-            .OfType<NamespaceSymbol>()
-            .SingleOrDefault()
+        return GlobalNamespace.GetMembers(CommonNames.Std).OfType<NamespaceSymbol>().SingleOrDefault()
             ?? new ErrorNamespaceSymbol(CommonNames.Std, null).PublicSymbol;
     }
 
@@ -194,18 +182,12 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
                     .GetMembers(nativeNamespaceName)
                     .OfType<NamespaceSymbol>()
                     .SingleOrDefault();
-                return nativeNamespace
-                    ?.GetMembers("CLinkage")
-                    .OfType<NamedTypeSymbol>()
-                    .SingleOrDefault();
+                return nativeNamespace?.GetMembers("CLinkage").OfType<NamedTypeSymbol>().SingleOrDefault();
             }
             case WellKnownAttribute.Intrinsic:
             {
                 var stdNamespace = Cache.StdNamespace;
-                return stdNamespace
-                    .GetMembers("Intrinsic")
-                    .OfType<NamedTypeSymbol>()
-                    .SingleOrDefault();
+                return stdNamespace.GetMembers("Intrinsic").OfType<NamedTypeSymbol>().SingleOrDefault();
             }
             default:
                 throw new ArgumentOutOfRangeException(nameof(attribute), attribute, null);
@@ -220,10 +202,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
     internal IntrinsicFunction ComputeIntrinsicKind(FunctionSymbol function)
     {
         var intrinsicAttribute = GetWellKnownAttribute(WellKnownAttribute.Intrinsic);
-        if (
-            intrinsicAttribute is null
-            || !function.GetAttributes().Any(a => a.Attribute == intrinsicAttribute)
-        )
+        if (intrinsicAttribute is null || !function.GetAttributes().Any(a => a.Attribute == intrinsicAttribute))
             return IntrinsicFunction.None;
 
         // This is a naive implementation, but it should work for now.
@@ -233,10 +212,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
                 Name: "get_data",
                 Parameters: [not null],
                 ContainingNamespace:
-                {
-                    Name: "memory",
-                    ContainingNamespace: { Name: "std", ContainingNamespace.IsGlobal: true }
-                }
+                { Name: "memory", ContainingNamespace: { Name: "std", ContainingNamespace.IsGlobal: true } }
             } => IntrinsicFunction.GetSliceData,
             { Name: "length", Parameters: [], ContainingType.SpecialType: SpecialType.Str } =>
                 IntrinsicFunction.GetSliceLength,
@@ -249,10 +225,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
         return new ArrayTypeSymbol(elementType, size);
     }
 
-    public ReferenceTypeSymbol CreateReferenceTypeSymbol(
-        TypeSymbol elementType,
-        bool isMutable = false
-    )
+    public ReferenceTypeSymbol CreateReferenceTypeSymbol(TypeSymbol elementType, bool isMutable = false)
     {
         return new ReferenceTypeSymbol(Assembly, elementType, isMutable);
     }
@@ -267,10 +240,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
         return Cache.CreateErrorTypeSymbol(containingSymbol, name);
     }
 
-    public NamespaceSymbol CreateErrorNamespaceSymbol(
-        NamespaceSymbol? containingNamespace,
-        string name
-    )
+    public NamespaceSymbol CreateErrorNamespaceSymbol(NamespaceSymbol? containingNamespace, string name)
     {
         return Cache.CreateErrorNamespaceSymbol(containingNamespace, name);
     }
@@ -280,10 +250,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
         return Cache.CreateErrorFieldSymbol(containingType, name);
     }
 
-    public async Task<EmitResult> EmitAsync(
-        CodeGenOptions options,
-        CancellationToken cancellationToken = default
-    )
+    public async Task<EmitResult> EmitAsync(CodeGenOptions options, CancellationToken cancellationToken = default)
     {
         var emitter = _context.MirEmitterFactory.CreateEmitter(this);
         using var context = BindingContext.Create();
@@ -297,11 +264,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
         if (!Settings.IsLibrary)
             return await codeEmitTask;
 
-        await CompilerDriver.WriteMetadataFileAsync(
-            this,
-            options.OutputDirectory,
-            cancellationToken
-        );
+        await CompilerDriver.WriteMetadataFileAsync(this, options.OutputDirectory, cancellationToken);
         return await codeEmitTask;
     }
 
@@ -382,10 +345,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
         return Cache.GetBoundInitializer(variable, cancellationToken);
     }
 
-    internal BoundFunctionBody GetBoundBody(
-        FunctionSymbol function,
-        CancellationToken cancellationToken = default
-    )
+    internal BoundFunctionBody GetBoundBody(FunctionSymbol function, CancellationToken cancellationToken = default)
     {
         return Cache.GetBoundFunctionBody(function, cancellationToken);
     }
@@ -437,9 +397,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
                 locations.AddRange(candidate.Locations.AsSpan());
             }
 
-            diagnostics.Add(
-                Diagnostic.AmbiguousEntryPoint(locations[0], locations.Skip(1), builder.ToString())
-            );
+            diagnostics.Add(Diagnostic.AmbiguousEntryPoint(locations[0], locations.Skip(1), builder.ToString()));
         }
         finally
         {
@@ -494,10 +452,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
         if (function.Parameters.IsEmpty)
             return true;
 
-        var paramTypes = string.Join(
-            ", ",
-            function.Parameters.Select(p => p.Type.ToDisplayString())
-        );
+        var paramTypes = string.Join(", ", function.Parameters.Select(p => p.Type.ToDisplayString()));
         diagnostics.Add(
             Diagnostic.InvalidEntryPointParameters(
                 declaration.Parameters.Location,
@@ -513,23 +468,17 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
         return GetDiagnostics(CompilationStage.Compile, true, null, cancellationToken);
     }
 
-    public ImmutableArray<Diagnostic> GetParseDiagnostics(
-        CancellationToken cancellationToken = default
-    )
+    public ImmutableArray<Diagnostic> GetParseDiagnostics(CancellationToken cancellationToken = default)
     {
         return GetDiagnostics(CompilationStage.Parse, false, null, cancellationToken);
     }
 
-    public ImmutableArray<Diagnostic> GetDeclarationDiagnostics(
-        CancellationToken cancellationToken = default
-    )
+    public ImmutableArray<Diagnostic> GetDeclarationDiagnostics(CancellationToken cancellationToken = default)
     {
         return GetDiagnostics(CompilationStage.Declare, false, null, cancellationToken);
     }
 
-    public ImmutableArray<Diagnostic> GetFunctionBodyDiagnostics(
-        CancellationToken cancellationToken = default
-    )
+    public ImmutableArray<Diagnostic> GetFunctionBodyDiagnostics(CancellationToken cancellationToken = default)
     {
         return GetDiagnostics(CompilationStage.Compile, false, null, cancellationToken);
     }
@@ -567,10 +516,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
         CancellationToken cancellationToken
     )
     {
-        if (
-            stage == CompilationStage.Parse
-            || (stage > CompilationStage.Parse && includeEarlierStages)
-        )
+        if (stage == CompilationStage.Parse || (stage > CompilationStage.Parse && includeEarlierStages))
         {
             foreach (var syntaxTree in SyntaxTrees)
             {
@@ -579,27 +525,18 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
             }
         }
 
-        if (
-            stage == CompilationStage.Declare
-            || (stage > CompilationStage.Declare && includeEarlierStages)
-        )
+        if (stage == CompilationStage.Declare || (stage > CompilationStage.Declare && includeEarlierStages))
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             context.ReportDiagnostics(
-                GetSourceDeclarationDiagnostics(
-                    symbolFilter: symbolFilter,
-                    cancellationToken: cancellationToken
-                )
+                GetSourceDeclarationDiagnostics(symbolFilter: symbolFilter, cancellationToken: cancellationToken)
             );
         }
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (
-            stage != CompilationStage.Compile
-            && (stage <= CompilationStage.Compile || !includeEarlierStages)
-        )
+        if (stage != CompilationStage.Compile && (stage <= CompilationStage.Compile || !includeEarlierStages))
             return;
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -609,12 +546,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
     private ImmutableArray<Diagnostic> GetSourceDeclarationDiagnostics(
         SyntaxTree? syntaxTree = null,
         TextSpan? filterSpanWithinTree = null,
-        Func<
-            IEnumerable<Diagnostic>,
-            SyntaxTree,
-            TextSpan?,
-            IEnumerable<Diagnostic>
-        >? locationFilterOpt = null,
+        Func<IEnumerable<Diagnostic>, SyntaxTree, TextSpan?, IEnumerable<Diagnostic>>? locationFilterOpt = null,
         Predicate<Symbol>? symbolFilter = null,
         CancellationToken cancellationToken = default
     )
@@ -640,10 +572,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
         return [.. result];
     }
 
-    private void GetDiagnosticsForAllFunctionBodies(
-        BindingContext context,
-        CancellationToken cancellationToken
-    )
+    private void GetDiagnosticsForAllFunctionBodies(BindingContext context, CancellationToken cancellationToken)
     {
         FunctionCompiler.CompileFunctions(this, null, context, cancellationToken);
     }

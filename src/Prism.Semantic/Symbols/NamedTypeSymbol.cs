@@ -41,9 +41,7 @@ public sealed class NamedTypeSymbol : TypeSymbol
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {
         if (IsDynamicallySized)
-            throw new InvalidOperationException(
-                "Cannot get the layout of a dynamically sized type"
-            );
+            throw new InvalidOperationException("Cannot get the layout of a dynamically sized type");
 
         return LazyComputation.LazyCompute(ref _layout, (this, cancellationToken), static t =>
         {
@@ -70,9 +68,7 @@ public sealed class NamedTypeSymbol : TypeSymbol
             return SpecialType switch
             {
                 SpecialType.None => CreateClassLayout(cancellationToken),
-                SpecialType.Void or SpecialType.Str => throw new ArgumentException(
-                    "Invalid special type"
-                ),
+                SpecialType.Void or SpecialType.Str => throw new ArgumentException("Invalid special type"),
                 SpecialType.Bool => BoolLayout,
                 SpecialType.I8 => GetIntegerLayout(8, true),
                 SpecialType.I16 => GetIntegerLayout(16, true),
@@ -97,8 +93,7 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
         TypeLayout GetTypeLayoutForEnum()
         {
-            var underlyingLayout = (IntegerLayout)
-                EnumUnderlyingType.RequireNonNull().GetLayout(cancellationToken);
+            var underlyingLayout = (IntegerLayout)EnumUnderlyingType.RequireNonNull().GetLayout(cancellationToken);
             return underlyingLayout.WithValueValidity(GetEnumValidity(underlyingLayout.BitWidth));
         }
 

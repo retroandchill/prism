@@ -33,8 +33,7 @@ internal readonly record struct VariableAnalysisState(InitializationState Initia
             return this;
 
         return
-            Initialization != InitializationState.Undeclared
-            && other.Initialization != InitializationState.Undeclared
+            Initialization != InitializationState.Undeclared && other.Initialization != InitializationState.Undeclared
             ? new VariableAnalysisState(InitializationState.MaybeInitialized)
             : new VariableAnalysisState(InitializationState.Undeclared);
     }
@@ -71,12 +70,8 @@ internal sealed record AnalysisState
 
     public static AnalysisState Empty { get; } =
         new(
-            ImmutableDictionary.Create<VariableSymbol, VariableAnalysisState>(
-                ReferenceEqualityComparer.Instance
-            ),
-            ImmutableDictionary.Create<ValueSymbol, ValueNullableState>(
-                ReferenceEqualityComparer.Instance
-            )
+            ImmutableDictionary.Create<VariableSymbol, VariableAnalysisState>(ReferenceEqualityComparer.Instance),
+            ImmutableDictionary.Create<ValueSymbol, ValueNullableState>(ReferenceEqualityComparer.Instance)
         );
 
     public InitializationState GetVariableInitialization(VariableSymbol variable)
@@ -101,17 +96,11 @@ internal sealed record AnalysisState
             )
                 return this;
 
-            variables = variables.SetItem(
-                variable,
-                new VariableAnalysisState(InitializationState.Uninitialized)
-            );
+            variables = variables.SetItem(variable, new VariableAnalysisState(InitializationState.Uninitialized));
         }
         else
         {
-            variables = variables.Add(
-                variable,
-                new VariableAnalysisState(InitializationState.Uninitialized)
-            );
+            variables = variables.Add(variable, new VariableAnalysisState(InitializationState.Uninitialized));
         }
 
         return ReferenceEquals(variables, Variables) ? this : this with { Variables = variables };
@@ -132,10 +121,7 @@ internal sealed record AnalysisState
         }
         else
         {
-            variables = variables.Add(
-                variable,
-                new VariableAnalysisState(InitializationState.DefinitelyInitialized)
-            );
+            variables = variables.Add(variable, new VariableAnalysisState(InitializationState.DefinitelyInitialized));
         }
 
         return ReferenceEquals(variables, Variables) ? this : this with { Variables = variables };
@@ -171,9 +157,7 @@ internal sealed record AnalysisState
             : new AnalysisState(mergedVariables, mergedNullability);
     }
 
-    private ImmutableDictionary<VariableSymbol, VariableAnalysisState> MergeVariables(
-        AnalysisState other
-    )
+    private ImmutableDictionary<VariableSymbol, VariableAnalysisState> MergeVariables(AnalysisState other)
     {
         ImmutableDictionary<VariableSymbol, VariableAnalysisState>.Builder? builder = null;
 
@@ -215,9 +199,7 @@ internal sealed record AnalysisState
         return builder is null ? Variables : builder.ToImmutable();
     }
 
-    private ImmutableDictionary<ValueSymbol, ValueNullableState> MergeNullableStates(
-        AnalysisState other
-    )
+    private ImmutableDictionary<ValueSymbol, ValueNullableState> MergeNullableStates(AnalysisState other)
     {
         ImmutableDictionary<ValueSymbol, ValueNullableState>.Builder? builder = null;
 

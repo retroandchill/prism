@@ -7,10 +7,7 @@ using System.Collections.ObjectModel;
 
 namespace Prism.Metadata.Builders;
 
-public closed class MemberContainerDefinitionBuilder(
-    string name,
-    AssemblyDefinitionBuilder assembly
-)
+public closed class MemberContainerDefinitionBuilder(string name, AssemblyDefinitionBuilder assembly)
 {
     private readonly List<TypeDefinitionBuilder> _types = [];
     private readonly List<TypeAliasBuilder> _typeAliases = [];

@@ -35,8 +35,7 @@ public readonly struct SyntaxToken : ISyntaxItem
 
     public SyntaxNode? Parent { get; }
     public SyntaxTree? SyntaxTree => Parent?.SyntaxTree;
-    public Location Location =>
-        SyntaxTree is not null ? SourceLocation.Create(this) : Location.None;
+    public Location Location => SyntaxTree is not null ? SourceLocation.Create(this) : Location.None;
 
     public bool IsMissing => Green.IsMissing;
     public bool ContainsDiagnostics => Green.ContainsDiagnostics;
@@ -64,8 +63,7 @@ public readonly struct SyntaxToken : ISyntaxItem
     public T GetValue<T>()
         where T : struct, ISyntaxData<T>
     {
-        return TryGetValue<T>()
-            ?? throw new InvalidOperationException("Token does not have a value");
+        return TryGetValue<T>() ?? throw new InvalidOperationException("Token does not have a value");
     }
 
     public T? TryGetValue<T>()

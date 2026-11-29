@@ -16,11 +16,7 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
 {
     private Lazy<ConstantValue?>? _constantValue;
 
-    protected BoundExpression(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        TypeSymbol type
-    )
+    protected BoundExpression(IBoundSemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
         : base(semanticContext, syntax)
     {
         Type = type;
@@ -59,10 +55,7 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
 
             Interlocked.CompareExchange(
                 ref _constantValue,
-                new Lazy<ConstantValue?>(
-                    ComputeConstantValue,
-                    LazyThreadSafetyMode.PublicationOnly
-                ),
+                new Lazy<ConstantValue?>(ComputeConstantValue, LazyThreadSafetyMode.PublicationOnly),
                 null
             );
             return _constantValue.Value;
@@ -74,11 +67,7 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
 
 internal sealed record BoundBadExpression : BoundExpression
 {
-    public BoundBadExpression(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        TypeSymbol type
-    )
+    public BoundBadExpression(IBoundSemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
         : base(semanticContext, syntax, type)
     {
         HasErrors = true;
@@ -158,21 +147,13 @@ internal sealed record BoundLiteral : BoundExpression
 
 internal sealed record BoundThisExpression : BoundExpression
 {
-    public BoundThisExpression(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        TypeSymbol type
-    )
+    public BoundThisExpression(IBoundSemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
         : base(semanticContext, syntax, type) { }
 }
 
 internal sealed record BoundTypeSize : BoundExpression
 {
-    public BoundTypeSize(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        TypeSymbol targetType
-    )
+    public BoundTypeSize(IBoundSemanticContext semanticContext, IBoundSource syntax, TypeSymbol targetType)
         : base(semanticContext, syntax, semanticContext.GetSpecialType(SpecialType.USize))
     {
         TargetType = targetType;
@@ -197,11 +178,7 @@ internal sealed record BoundTypeSize : BoundExpression
 
 internal sealed record BoundVariableAccess : BoundExpression
 {
-    public BoundVariableAccess(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        VariableSymbol symbol
-    )
+    public BoundVariableAccess(IBoundSemanticContext semanticContext, IBoundSource syntax, VariableSymbol symbol)
         : base(semanticContext, syntax, symbol.Type)
     {
         Symbol = symbol;
@@ -234,11 +211,7 @@ internal sealed record BoundVariableAccess : BoundExpression
 
 internal sealed record BoundParameterAccess : BoundExpression
 {
-    public BoundParameterAccess(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        ParameterSymbol symbol
-    )
+    public BoundParameterAccess(IBoundSemanticContext semanticContext, IBoundSource syntax, ParameterSymbol symbol)
         : base(semanticContext, syntax, symbol.Type)
     {
         Symbol = symbol;
@@ -349,9 +322,7 @@ internal sealed record BoundSpeculativeConditional : BoundSpeculativeExpression
             semanticContext,
             syntax,
             type,
-            whenTrue is BoundSpeculativeExpression speculative
-                ? speculative.DefaultType
-                : whenTrue.Type
+            whenTrue is BoundSpeculativeExpression speculative ? speculative.DefaultType : whenTrue.Type
         )
     {
         Condition = condition;
@@ -519,12 +490,7 @@ internal sealed record BoundSpeculativeCollectionExpression : BoundSpeculativeEx
         ImmutableArray<BoundExpression> expressions,
         TypeSymbol defaultType
     )
-        : base(
-            semanticContext,
-            syntax,
-            UndeterminedCollectionTypeSymbol.Instance.PublicSymbol,
-            defaultType
-        )
+        : base(semanticContext, syntax, UndeterminedCollectionTypeSymbol.Instance.PublicSymbol, defaultType)
     {
         Expressions = expressions;
     }
@@ -558,11 +524,7 @@ internal sealed record BoundNewExpression : BoundExpression
 
 internal sealed record BoundDefaultExpression : BoundExpression
 {
-    public BoundDefaultExpression(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        TypeSymbol type
-    )
+    public BoundDefaultExpression(IBoundSemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
         : base(semanticContext, syntax, type) { }
 
     protected override ConstantValue? ComputeConstantValue()
@@ -570,11 +532,7 @@ internal sealed record BoundDefaultExpression : BoundExpression
         return Type switch
         {
             NullableTypeSymbol => new NullConstant(),
-            NamedTypeSymbol
-            {
-                IsEnum: false,
-                SpecialType: { IsNumeric: false, IsCharacter: false }
-            } => null,
+            NamedTypeSymbol { IsEnum: false, SpecialType: { IsNumeric: false, IsCharacter: false } } => null,
             NamedTypeSymbol type => CreateEnumOrNumericConstant(type),
             _ => (ConstantValue?)null,
         };
@@ -594,8 +552,7 @@ internal sealed record BoundSpeculativeDefaultExpression : BoundSpeculativeExpre
         IBoundSource syntax,
         TypeSymbol type
     )
-        : base(semanticContext, syntax, type, UndeterminedObjectTypeSymbol.Instance.PublicSymbol)
-    { }
+        : base(semanticContext, syntax, type, UndeterminedObjectTypeSymbol.Instance.PublicSymbol) { }
 }
 
 internal sealed record BoundUnresolvedGenericConstant : BoundExpression

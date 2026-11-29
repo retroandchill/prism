@@ -12,13 +12,10 @@ namespace Prism.Codegen.Llvm;
 
 internal sealed class LlvmDebugInfo(Compilation compilation, LLVMModuleRef module) : IDisposable
 {
-    private const LLVMDWARFSourceLanguage SourceLanguage =
-        LLVMDWARFSourceLanguage.LLVMDWARFSourceLanguageC;
+    private const LLVMDWARFSourceLanguage SourceLanguage = LLVMDWARFSourceLanguage.LLVMDWARFSourceLanguageC;
 
     private LLVMDIBuilderRef _builder = module.CreateDIBuilder();
-    private readonly Dictionary<SyntaxTree, LLVMMetadataRef> _files = new(
-        ReferenceEqualityComparer.Instance
-    );
+    private readonly Dictionary<SyntaxTree, LLVMMetadataRef> _files = new(ReferenceEqualityComparer.Instance);
     private LLVMMetadataRef _compileUnit;
 
     private LLVMMetadataRef GetFile(SyntaxTree tree)

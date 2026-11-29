@@ -4,10 +4,7 @@ using Riok.Mapperly.Abstractions;
 
 namespace Prism.Semantic.Mappers;
 
-[Mapper(
-    EnumMappingStrategy = EnumMappingStrategy.ByName,
-    RequiredMappingStrategy = RequiredMappingStrategy.Source
-)]
+[Mapper(EnumMappingStrategy = EnumMappingStrategy.ByName, RequiredMappingStrategy = RequiredMappingStrategy.Source)]
 internal static partial class CommonEnumMappers
 {
     public static partial ConstantBinaryOperation ToConstantOperation(this BinaryOperation op);
@@ -52,11 +49,7 @@ internal static partial class CommonEnumMappers
                     PointerWidth.X64 => IntegerKind.U64,
                     _ => throw new InvalidOperationException("Invalid pointer width"),
                 },
-                _ => throw new ArgumentOutOfRangeException(
-                    nameof(type),
-                    type,
-                    "Special type must be an integer type"
-                ),
+                _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Special type must be an integer type"),
             };
         }
     }

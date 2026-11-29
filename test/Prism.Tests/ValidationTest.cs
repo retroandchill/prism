@@ -12,10 +12,7 @@ namespace Prism.Tests;
 
 public class ValidationTest
 {
-    private static readonly CompilationSettings Settings = new()
-    {
-        OutputKind = OutputKind.StaticLibrary,
-    };
+    private static readonly CompilationSettings Settings = new() { OutputKind = OutputKind.StaticLibrary };
 
     private CompilationContext _context;
 
@@ -42,12 +39,7 @@ public class ValidationTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var diagnostics = compilation.GetDeclarationDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
@@ -68,12 +60,7 @@ public class ValidationTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var diagnostics = compilation.GetDeclarationDiagnostics();
         Assert.That(diagnostics, Is.Empty);
@@ -90,12 +77,7 @@ public class ValidationTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var diagnostics = compilation.GetDeclarationDiagnostics();
         Assert.That(diagnostics, Is.Empty);
@@ -112,12 +94,7 @@ public class ValidationTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var diagnostics = compilation.GetDeclarationDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
@@ -136,12 +113,7 @@ public class ValidationTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var diagnostics = compilation.GetDeclarationDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
@@ -154,12 +126,7 @@ public class ValidationTest
         var tree = SyntaxTree.Parse("func foo(x: i32, x: i32) { }");
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var diagnostics = compilation.GetDeclarationDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
@@ -172,19 +139,11 @@ public class ValidationTest
         var tree = SyntaxTree.Parse("func foo(x: i32, y: i32 = 0, z: i32) { }");
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var diagnostics = compilation.GetDeclarationDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
-        Assert.That(
-            diagnostics[0].GetMessage(),
-            Is.EqualTo("Parameter 'z' must specify a default value")
-        );
+        Assert.That(diagnostics[0].GetMessage(), Is.EqualTo("Parameter 'z' must specify a default value"));
     }
 
     [Test]
@@ -215,10 +174,7 @@ public class ValidationTest
         Assert.That(diagnostics, Has.Length.EqualTo(2));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(
-                diagnostics[0].GetMessage(),
-                Is.EqualTo("Cannot use variable 'x' before it is declared")
-            );
+            Assert.That(diagnostics[0].GetMessage(), Is.EqualTo("Cannot use variable 'x' before it is declared"));
             Assert.That(diagnostics[1].GetMessage(), Is.EqualTo("Variable 'y' is uninitialized"));
         }
     }
@@ -245,10 +201,7 @@ public class ValidationTest
 
         var diagnostics = compilation.GetFunctionBodyDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
-        Assert.That(
-            diagnostics[0].GetMessage(),
-            Is.EqualTo("Variable 'x' shadows a value from an outer scope")
-        );
+        Assert.That(diagnostics[0].GetMessage(), Is.EqualTo("Variable 'x' shadows a value from an outer scope"));
     }
 
     [Test]
@@ -279,10 +232,7 @@ public class ValidationTest
 
         var diagnostics = compilation.GetFunctionBodyDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
-        Assert.That(
-            diagnostics[0].GetMessage(),
-            Is.EqualTo("Variable 'y' shadows a value from an outer scope")
-        );
+        Assert.That(diagnostics[0].GetMessage(), Is.EqualTo("Variable 'y' shadows a value from an outer scope"));
     }
 
     [Test]
@@ -308,10 +258,7 @@ public class ValidationTest
 
         var diagnostics = compilation.GetFunctionBodyDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
-        Assert.That(
-            diagnostics[0].GetMessage(),
-            Is.EqualTo("Variable 'y' shadows a value from an outer scope")
-        );
+        Assert.That(diagnostics[0].GetMessage(), Is.EqualTo("Variable 'y' shadows a value from an outer scope"));
     }
 
     [Test]
@@ -336,10 +283,7 @@ public class ValidationTest
 
         var diagnostics = compilation.GetDeclarationDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
-        Assert.That(
-            diagnostics[0].GetMessage(),
-            Is.EqualTo("Extern function 'foo' cannot have a body")
-        );
+        Assert.That(diagnostics[0].GetMessage(), Is.EqualTo("Extern function 'foo' cannot have a body"));
     }
 
     [Test]

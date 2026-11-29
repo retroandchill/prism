@@ -41,9 +41,8 @@ public sealed record BoundedRangeValidity(ulong MinValidValue, ulong MaxValidVal
 /// Valid values fall strictly within multiple inclusive integer range [Min, Max].
 /// Example: Ada/Pascal ranged integers, or sub-byte bitfields.
 /// </summary>
-public sealed record MultiRangeValidity(
-    ImmutableArray<(ulong MinValidValue, ulong MaxValidValue)> Ranges
-) : ValueValidity;
+public sealed record MultiRangeValidity(ImmutableArray<(ulong MinValidValue, ulong MaxValidValue)> Ranges)
+    : ValueValidity;
 
 /// <summary>
 /// Only a explicit set of bit patterns are valid.

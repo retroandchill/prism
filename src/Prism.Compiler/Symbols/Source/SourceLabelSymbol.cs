@@ -18,11 +18,7 @@ internal sealed class SourceLabelSymbol : SourceSyntaxSymbol, ILabelSymbolData
 {
     private new LabeledStatementSyntax Syntax => Unsafe.As<LabeledStatementSyntax>(base.Syntax);
 
-    public SourceLabelSymbol(
-        Compilation compilation,
-        FunctionSymbol containingFunction,
-        LabeledStatementSyntax syntax
-    )
+    public SourceLabelSymbol(Compilation compilation, FunctionSymbol containingFunction, LabeledStatementSyntax syntax)
         : base(compilation, syntax)
     {
         ContainingFunction = containingFunction;

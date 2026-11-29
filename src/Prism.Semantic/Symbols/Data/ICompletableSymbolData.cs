@@ -7,11 +7,7 @@ namespace Prism.Semantic.Symbols.Data;
 
 internal interface ICompletableSymbolData : ISymbolData
 {
-    void ForceComplete(
-        SourceLocation? location,
-        Predicate<Symbol>? filter,
-        CancellationToken cancellationToken
-    );
+    void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken);
 
     bool IsComplete(CompletionPart part);
 }

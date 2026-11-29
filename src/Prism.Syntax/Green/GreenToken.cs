@@ -21,19 +21,10 @@ internal class GreenToken : GreenNode
     public sealed override GreenNode? TrailingTrivia { get; }
     public sealed override int TrailingTriviaWidth => TrailingTrivia?.FullWidth ?? 0;
 
-    public GreenToken(
-        SyntaxKind kind,
-        GreenNode? leadingTrivia = null,
-        GreenNode? trailingTrivia = null
-    )
+    public GreenToken(SyntaxKind kind, GreenNode? leadingTrivia = null, GreenNode? trailingTrivia = null)
         : this(kind, kind.DisplayText.Length, leadingTrivia, trailingTrivia) { }
 
-    public GreenToken(
-        SyntaxKind kind,
-        int width,
-        GreenNode? leadingTrivia = null,
-        GreenNode? trailingTrivia = null
-    )
+    public GreenToken(SyntaxKind kind, int width, GreenNode? leadingTrivia = null, GreenNode? trailingTrivia = null)
         : base(kind, width)
     {
         LeadingTrivia = leadingTrivia;
@@ -55,8 +46,7 @@ internal class GreenToken : GreenNode
     public T GetValue<T>()
         where T : struct, ISyntaxData<T>
     {
-        return TryGetValue<T>()
-            ?? throw new InvalidOperationException("Token does not have a value");
+        return TryGetValue<T>() ?? throw new InvalidOperationException("Token does not have a value");
     }
 
     public T? TryGetValue<T>()
@@ -67,9 +57,7 @@ internal class GreenToken : GreenNode
 
     public GreenToken WithLeadingTrivia(GreenNode? leadingTrivia)
     {
-        return leadingTrivia == LeadingTrivia
-            ? this
-            : UpdateInternal(leadingTrivia, TrailingTrivia, Diagnostics);
+        return leadingTrivia == LeadingTrivia ? this : UpdateInternal(leadingTrivia, TrailingTrivia, Diagnostics);
     }
 
     public GreenToken WithLeadingTrivia(GreenSyntaxList<GreenTrivia> leadingTrivia)
@@ -79,9 +67,7 @@ internal class GreenToken : GreenNode
 
     public GreenToken WithTrailingTrivia(GreenNode? trailingTrivia)
     {
-        return trailingTrivia == TrailingTrivia
-            ? this
-            : UpdateInternal(LeadingTrivia, trailingTrivia, Diagnostics);
+        return trailingTrivia == TrailingTrivia ? this : UpdateInternal(LeadingTrivia, trailingTrivia, Diagnostics);
     }
 
     public GreenToken WithTrailingTrivia(GreenSyntaxList<GreenTrivia> trailingTrivia)
@@ -89,13 +75,9 @@ internal class GreenToken : GreenNode
         return WithLeadingTrivia(trailingTrivia.Node);
     }
 
-    public sealed override GreenToken WithDiagnostics(
-        ImmutableArray<SyntaxDiagnosticInfo> diagnostics
-    )
+    public sealed override GreenToken WithDiagnostics(ImmutableArray<SyntaxDiagnosticInfo> diagnostics)
     {
-        return diagnostics == Diagnostics
-            ? this
-            : UpdateInternal(LeadingTrivia, TrailingTrivia, diagnostics);
+        return diagnostics == Diagnostics ? this : UpdateInternal(LeadingTrivia, TrailingTrivia, diagnostics);
     }
 
     public override SyntaxNode CreateRed(SyntaxNode? parent = null, int positon = 0)
@@ -110,10 +92,7 @@ internal class GreenToken : GreenNode
             : UpdateInternal(leadingTrivia, trailingTrivia, Diagnostics);
     }
 
-    public GreenToken Update(
-        GreenSyntaxList<GreenTrivia> leadingTrivia,
-        GreenSyntaxList<GreenTrivia> trailingTrivia
-    )
+    public GreenToken Update(GreenSyntaxList<GreenTrivia> leadingTrivia, GreenSyntaxList<GreenTrivia> trailingTrivia)
     {
         return Update(leadingTrivia.Node, trailingTrivia.Node);
     }
@@ -124,10 +103,7 @@ internal class GreenToken : GreenNode
         ImmutableArray<SyntaxDiagnosticInfo> diagnostics
     )
     {
-        return new GreenToken(Kind, Width, leadingTrivia, trailingTrivia)
-        {
-            Diagnostics = diagnostics,
-        };
+        return new GreenToken(Kind, Width, leadingTrivia, trailingTrivia) { Diagnostics = diagnostics };
     }
 
     public override void WriteTo(TextWriter writer)
@@ -198,10 +174,7 @@ internal class GreenToken : GreenNode
         ImmutableArray<GreenToken> Contextual
     );
 
-    private static readonly KeywordSet Keywords = GetStaticKeywordList(
-        SyntaxKind.KeywordStart,
-        SyntaxKind.KeywordEnd
-    );
+    private static readonly KeywordSet Keywords = GetStaticKeywordList(SyntaxKind.KeywordStart, SyntaxKind.KeywordEnd);
 
     private static readonly ImmutableArray<GreenToken> Punctuators = GetStaticTokenList(
         SyntaxKind.PunctuationStart,
@@ -234,15 +207,11 @@ internal class GreenToken : GreenNode
                 if (kind.IsKeyword)
                 {
                     var keywords = contextualAsIdentifiers ? Keywords.Contextual : Keywords.Regular;
-                    return keywords[
-                        kind.AsUnderlyingType() - SyntaxKind.KeywordStart.AsUnderlyingType()
-                    ];
+                    return keywords[kind.AsUnderlyingType() - SyntaxKind.KeywordStart.AsUnderlyingType()];
                 }
 
                 return kind.IsPunctuation
-                    ? Punctuators[
-                        kind.AsUnderlyingType() - SyntaxKind.PunctuationStart.AsUnderlyingType()
-                    ]
+                    ? Punctuators[kind.AsUnderlyingType() - SyntaxKind.PunctuationStart.AsUnderlyingType()]
                     : null;
         }
     }
@@ -251,21 +220,15 @@ internal class GreenToken : GreenNode
     {
         if (kind.IsKeyword)
         {
-            return MissingKeywords[
-                kind.AsUnderlyingType() - SyntaxKind.KeywordStart.AsUnderlyingType()
-            ];
+            return MissingKeywords[kind.AsUnderlyingType() - SyntaxKind.KeywordStart.AsUnderlyingType()];
         }
 
         if (kind.IsPunctuation)
         {
-            return MissingPunctuators[
-                kind.AsUnderlyingType() - SyntaxKind.PunctuationStart.AsUnderlyingType()
-            ];
+            return MissingPunctuators[kind.AsUnderlyingType() - SyntaxKind.PunctuationStart.AsUnderlyingType()];
         }
 
         Debug.Assert(kind.IsOtherToken);
-        return MissingOperators[
-            kind.AsUnderlyingType() - SyntaxKind.OtherTokenStart.AsUnderlyingType()
-        ];
+        return MissingOperators[kind.AsUnderlyingType() - SyntaxKind.OtherTokenStart.AsUnderlyingType()];
     }
 }

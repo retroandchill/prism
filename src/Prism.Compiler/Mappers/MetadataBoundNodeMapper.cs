@@ -89,8 +89,7 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
 
     private sealed class BoundSource(SyntaxLocation location) : IBoundSource
     {
-        public SourceLocation Location { get; } =
-            new(new StubSourceDocument(location.File), location.SourceSpan);
+        public SourceLocation Location { get; } = new(new StubSourceDocument(location.File), location.SourceSpan);
         public bool HasErrors => false;
     }
 
@@ -101,11 +100,7 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
 
         public FileSourcePositionSpan GetPositionSpan(TextSpan span)
         {
-            return new FileSourcePositionSpan(
-                Path,
-                new SourcePosition(1, 1),
-                new SourcePosition(1, 1)
-            );
+            return new FileSourcePositionSpan(Path, new SourcePosition(1, 1), new SourcePosition(1, 1));
         }
 
         public ReadOnlySpan<char> GetText(TextSpan span)

@@ -47,10 +47,7 @@ public closed class TypeSymbol : MemberContainerSymbol
     {
         return other switch
         {
-            TypeAliasSymbol typeAliasSymbol => EqualsCore(
-                typeAliasSymbol.AliasedType.UnwrapTypeAlias(),
-                kind
-            ),
+            TypeAliasSymbol typeAliasSymbol => EqualsCore(typeAliasSymbol.AliasedType.UnwrapTypeAlias(), kind),
             TypeSymbol typeSymbol => EqualsCore(typeSymbol, kind),
             _ => false,
         };
@@ -75,20 +72,10 @@ public closed class TypeSymbol : MemberContainerSymbol
 
     protected abstract bool EqualsCore(TypeSymbol other, SymbolCompareKind kind);
 
-    internal static readonly IntegerLayout BoolLayout = new(
-        8,
-        false,
-        new BoundedRangeValidity(0, 1)
-    );
+    internal static readonly IntegerLayout BoolLayout = new(8, false, new BoundedRangeValidity(0, 1));
 
-    private static readonly ImmutableArray<IntegerLayout> SignedLayouts = MakeIntegerLayouts(
-        128,
-        true
-    );
-    private static readonly ImmutableArray<IntegerLayout> UnsignedLayouts = MakeIntegerLayouts(
-        128,
-        false
-    );
+    private static readonly ImmutableArray<IntegerLayout> SignedLayouts = MakeIntegerLayouts(128, true);
+    private static readonly ImmutableArray<IntegerLayout> UnsignedLayouts = MakeIntegerLayouts(128, false);
 
     private const int ByteSize = (int)ScalarLayout.BitsPerByte;
 

@@ -5,11 +5,7 @@ namespace Prism.Semantic.Symbols.Error;
 
 internal sealed class ErrorFunctionSymbol : IFunctionSymbolData, IEquatableSymbolData
 {
-    private ErrorFunctionSymbol(
-        string name,
-        Symbol? containingSymbol = null,
-        TypeSymbol? returnType = null
-    )
+    private ErrorFunctionSymbol(string name, Symbol? containingSymbol = null, TypeSymbol? returnType = null)
     {
         Name = name;
         ContainingSymbol = containingSymbol;

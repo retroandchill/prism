@@ -46,11 +46,9 @@ public static class SymbolWrapperExtensions
 
         public TypeSymbol? ContainingType => symbol.WrappedSymbol.ContainingType;
 
-        public MemberContainerSymbol? ContainingMemberContainer =>
-            symbol.WrappedSymbol.ContainingMemberContainer;
+        public MemberContainerSymbol? ContainingMemberContainer => symbol.WrappedSymbol.ContainingMemberContainer;
 
-        public ImmutableArray<AttributeData> GetAttributes() =>
-            symbol.WrappedSymbol.GetAttributes();
+        public ImmutableArray<AttributeData> GetAttributes() => symbol.WrappedSymbol.GetAttributes();
 
         public bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
         {
@@ -75,8 +73,7 @@ public static class SymbolWrapperExtensions
 
         public string ToDisplayString() => symbol.WrappedSymbol.ToDisplayString();
 
-        public bool Equals(Symbol? other, SymbolCompareKind kind) =>
-            symbol.WrappedSymbol.Equals(other, kind);
+        public bool Equals(Symbol? other, SymbolCompareKind kind) => symbol.WrappedSymbol.Equals(other, kind);
 
         public int GetHashCode(SymbolCompareKind kind) => symbol.WrappedSymbol.GetHashCode(kind);
     }

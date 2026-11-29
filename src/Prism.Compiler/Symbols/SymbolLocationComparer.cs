@@ -8,8 +8,7 @@ namespace Prism.Compiler.Symbols;
 internal sealed class SymbolLocationComparer : IComparer<Symbol>
 {
     private readonly Compilation _compilation;
-    private static readonly ConditionalWeakTable<Compilation, SymbolLocationComparer> Comparers =
-        new();
+    private static readonly ConditionalWeakTable<Compilation, SymbolLocationComparer> Comparers = new();
 
     private SymbolLocationComparer(Compilation compilation)
     {

@@ -190,11 +190,7 @@ public closed class SyntaxNode : ISyntaxItem, IBoundSource
         var green = Green.GetSlot(index);
         if (green == null)
             return result;
-        Interlocked.CompareExchange(
-            ref slot,
-            (T)green.CreateRed(this, GetSlotPosition(index)),
-            null
-        );
+        Interlocked.CompareExchange(ref slot, (T)green.CreateRed(this, GetSlotPosition(index)), null);
         result = slot;
 
         return result;

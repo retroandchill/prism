@@ -11,10 +11,7 @@ public static class StringUtils
 {
     extension(ReadOnlySpan<char> str)
     {
-        public bool StartsWithAny(
-            [NotNullWhen(true)] out string? matchedPrefix,
-            params ReadOnlySpan<string> prefixes
-        )
+        public bool StartsWithAny([NotNullWhen(true)] out string? matchedPrefix, params ReadOnlySpan<string> prefixes)
         {
             foreach (var prefix in prefixes)
             {
@@ -42,10 +39,7 @@ public static class StringUtils
             return false;
         }
 
-        public bool EndsWithAny(
-            [NotNullWhen(true)] out string? matchedPrefix,
-            params ReadOnlySpan<string> prefixes
-        )
+        public bool EndsWithAny([NotNullWhen(true)] out string? matchedPrefix, params ReadOnlySpan<string> prefixes)
         {
             foreach (var prefix in prefixes)
             {

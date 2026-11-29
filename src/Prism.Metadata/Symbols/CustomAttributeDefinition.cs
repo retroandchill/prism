@@ -39,10 +39,8 @@ public readonly union AttributeHolderDefinition(
                 TypeDefinition typeDefinition => typeDefinition.Handle,
                 VariableDefinition variableDefinition => variableDefinition.Handle,
                 EnumOrdinalDefinition enumOrdinalDefinition => enumOrdinalDefinition.Handle,
-                TypeParameterDefinition genericParameterDefinition =>
-                    genericParameterDefinition.Handle,
-                ConstantParameterDefinition genericParameterDefinition =>
-                    genericParameterDefinition.Handle,
+                TypeParameterDefinition genericParameterDefinition => genericParameterDefinition.Handle,
+                ConstantParameterDefinition genericParameterDefinition => genericParameterDefinition.Handle,
             };
         }
     }
@@ -115,10 +113,7 @@ public sealed partial class CustomAttributeDefinition
 
             Debug.Assert(_reader is not null);
             var argHandles = _reader.GetBlob<ImmutableArray<ConstantHandle>>(_arguments);
-            ImmutableInterlocked.InterlockedInitialize(
-                ref field,
-                [.. argHandles.Select(_reader.GetConstant)]
-            );
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. argHandles.Select(_reader.GetConstant)]);
             return field;
         }
     }

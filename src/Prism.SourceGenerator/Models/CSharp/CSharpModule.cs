@@ -14,8 +14,7 @@ public class CSharpModule
 
     public ImmutableArray<CSharpNode> Nodes { get; internal set; } = [];
 
-    public IReadOnlyCollection<CSharpModule> Dependencies { get; internal set; } =
-        ImmutableHashSet<CSharpModule>.Empty;
+    public IReadOnlyCollection<CSharpModule> Dependencies { get; internal set; } = ImmutableHashSet<CSharpModule>.Empty;
 
     public IReadOnlyCollection<CSharpNode> ForwardDeclarations { get; internal set; } =
         ImmutableHashSet<CSharpNode>.Empty;

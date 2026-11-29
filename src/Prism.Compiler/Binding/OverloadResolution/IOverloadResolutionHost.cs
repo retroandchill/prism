@@ -22,9 +22,5 @@ internal interface IOverloadResolutionHost
         BindingContext context
     );
 
-    BoundExpression ApplySpeculativeBinding(
-        BoundExpression expression,
-        TypeSymbol? targetType,
-        BindingContext context
-    );
+    BoundExpression ApplySpeculativeBinding(BoundExpression expression, TypeSymbol? targetType, BindingContext context);
 }

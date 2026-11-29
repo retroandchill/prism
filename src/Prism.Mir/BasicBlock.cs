@@ -38,9 +38,7 @@ public sealed partial class BasicBlock
 
     public BasicBlock ReplaceInstructions(ImmutableArray<Instruction> replacement)
     {
-        return replacement == Instructions
-            ? this
-            : new BasicBlock(this) { Instructions = replacement };
+        return replacement == Instructions ? this : new BasicBlock(this) { Instructions = replacement };
     }
 
     public BasicBlock ReplaceTerminator(Terminator replacement)
@@ -87,9 +85,7 @@ public sealed partial class BasicBlock
             [ReferenceHandler] IReferenceHandler referenceHandler
         );
 
-        private static UnreachableTerminator Map(
-            [UsedImplicitly] UnreachableTerminatorBuilder builder
-        )
+        private static UnreachableTerminator Map([UsedImplicitly] UnreachableTerminatorBuilder builder)
         {
             return UnreachableTerminator.Instance;
         }

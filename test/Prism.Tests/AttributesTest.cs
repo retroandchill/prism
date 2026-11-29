@@ -37,12 +37,7 @@ public class AttributesTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var foos = compilation.Assembly.GlobalNamespace.GetMembers("Foo");
         var bars = compilation.Assembly.GlobalNamespace.GetMembers("Bar");
@@ -85,12 +80,7 @@ public class AttributesTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var bars = compilation.Assembly.GlobalNamespace.GetMembers("Bar");
         Assert.That(bars, Has.Length.EqualTo(1));
@@ -118,12 +108,7 @@ public class AttributesTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var bars = compilation.Assembly.GlobalNamespace.GetMembers("Bar");
         Assert.That(bars, Has.Length.EqualTo(1));

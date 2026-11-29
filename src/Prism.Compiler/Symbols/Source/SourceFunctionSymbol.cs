@@ -32,8 +32,7 @@ internal sealed class SourceFunctionSymbol(
 
     public override FunctionKind Kind => FunctionKind.Ordinary;
 
-    public new FunctionDeclarationSyntax Syntax =>
-        Unsafe.As<FunctionDeclarationSyntax>(base.Syntax);
+    public new FunctionDeclarationSyntax Syntax => Unsafe.As<FunctionDeclarationSyntax>(base.Syntax);
 
     protected override Location NameLocation => Syntax.Identifier.Location;
 
@@ -79,9 +78,7 @@ internal sealed class SourceFunctionSymbol(
         return CreateParametersFromSource(source, context);
     }
 
-    protected override ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(
-        BindingContext context
-    )
+    protected override ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(BindingContext context)
     {
         if (Syntax.GenericParameters is not { Parameters: { Count: > 0 } parameters })
             return [];
@@ -110,9 +107,7 @@ internal sealed class SourceFunctionSymbol(
 
             if (!seenNames.Add(symbol.Name))
             {
-                context.ReportDiagnostic(
-                    Diagnostic.DuplicateDeclaration(symbol.FirstLocation(), symbol.Name)
-                );
+                context.ReportDiagnostic(Diagnostic.DuplicateDeclaration(symbol.FirstLocation(), symbol.Name));
             }
         }
 

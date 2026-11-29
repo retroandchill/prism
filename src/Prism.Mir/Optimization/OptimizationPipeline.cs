@@ -40,9 +40,7 @@ public sealed class OptimizationPipeline(ImmutableArray<OptimizationPass> passes
 
                     if (functions is not null)
                     {
-                        module = module.WithFunctions(
-                            ImmutableCollectionsMarshal.AsImmutableArray(functions)
-                        );
+                        module = module.WithFunctions(ImmutableCollectionsMarshal.AsImmutableArray(functions));
                     }
 
                     break;

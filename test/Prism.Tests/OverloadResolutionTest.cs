@@ -35,12 +35,7 @@ public class OverloadResolutionTest
         var tree = SyntaxTree.Parse("func foo(x: i32, y: i32 = 0, z: i32 = 0) { }");
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
         Assert.That(members, Has.Length.EqualTo(1));
@@ -71,12 +66,7 @@ public class OverloadResolutionTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
         Assert.That(members, Has.Length.EqualTo(1));
@@ -122,12 +112,7 @@ public class OverloadResolutionTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("bar");
         Assert.That(members, Has.Length.EqualTo(1));
@@ -153,12 +138,7 @@ public class OverloadResolutionTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
         Assert.That(members, Has.Length.EqualTo(1));
@@ -206,12 +186,7 @@ public class OverloadResolutionTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("bar");
         Assert.That(members, Has.Length.EqualTo(1));

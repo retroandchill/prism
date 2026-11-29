@@ -39,12 +39,7 @@ public class GenericSymbolTest
         );
 
         const string assemblyName = "test";
-        var compilation = Compilation.Create(
-            _context,
-            assemblyName,
-            [tree],
-            TestHelpers.TestReferences
-        );
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
 
         var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
         Assert.That(members, Has.Length.EqualTo(1));

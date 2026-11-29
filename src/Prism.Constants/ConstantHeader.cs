@@ -40,11 +40,9 @@ internal readonly partial record struct ConstantHeader
 
     public static ConstantHeader Bool => new((byte)ConstantKind.Bool);
 
-    public static ConstantHeader Integer(IntegerKind kind) =>
-        new((byte)((byte)ConstantKind.Integer | kind.ToRaw()));
+    public static ConstantHeader Integer(IntegerKind kind) => new((byte)((byte)ConstantKind.Integer | kind.ToRaw()));
 
-    public static ConstantHeader Float(FloatKind kind) =>
-        new((byte)((byte)ConstantKind.Float | (byte)kind));
+    public static ConstantHeader Float(FloatKind kind) => new((byte)((byte)ConstantKind.Float | (byte)kind));
 
     public static ConstantHeader Character(CharacterKind kind) =>
         new((byte)((byte)ConstantKind.Character | (byte)kind));

@@ -20,13 +20,7 @@ public sealed class CSharpDiagnosticCategory
 
     public ImmutableArray<CSharpDiagnostic> Diagnostics { get; internal set; } = [];
 
-    internal CSharpDiagnosticCategory(
-        string name,
-        string cSharpName,
-        string displayName,
-        int start,
-        int end
-    )
+    internal CSharpDiagnosticCategory(string name, string cSharpName, string displayName, int start, int end)
     {
         Name = name;
         CSharpName = cSharpName;

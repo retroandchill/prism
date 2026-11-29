@@ -107,11 +107,7 @@ public sealed class ArrayTypeSpecification : TypeSpecification
     private PublicationOnlyValue<ArraySizeSpec> _size;
     private readonly MetadataReader? _reader;
 
-    internal ArrayTypeSpecification(
-        TypeHandle elementType,
-        ArraySizeData size,
-        MetadataReader reader
-    )
+    internal ArrayTypeSpecification(TypeHandle elementType, ArraySizeData size, MetadataReader reader)
     {
         _elementType = elementType;
         _reader = reader;
@@ -146,9 +142,7 @@ public sealed class ArrayTypeSpecification : TypeSpecification
                 Debug.Assert(@this._reader is not null);
                 return @this._sizeData switch
                 {
-                    LooseExpressionHandle constParam => @this._reader.GetLooseExpression(
-                        constParam
-                    ),
+                    LooseExpressionHandle constParam => @this._reader.GetLooseExpression(constParam),
                     ulong resolved => resolved,
                     null => default,
                 };
@@ -161,11 +155,7 @@ public sealed class ReferenceTypeSpecification : TypeSpecification
     private readonly TypeHandle _elementType;
     private readonly MetadataReader? _reader;
 
-    internal ReferenceTypeSpecification(
-        TypeHandle elementType,
-        bool isMutable,
-        MetadataReader reader
-    )
+    internal ReferenceTypeSpecification(TypeHandle elementType, bool isMutable, MetadataReader reader)
     {
         _elementType = elementType;
         _reader = reader;

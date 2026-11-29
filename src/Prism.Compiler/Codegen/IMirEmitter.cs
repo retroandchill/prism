@@ -11,15 +11,9 @@ namespace Prism.Compiler.Codegen;
 
 internal interface IMirEmitter
 {
-    void RegisterGlobalVariable(
-        BoundVariableInitializer boundVariable,
-        CancellationToken cancellationToken = default
-    );
+    void RegisterGlobalVariable(BoundVariableInitializer boundVariable, CancellationToken cancellationToken = default);
 
-    void EmitFunctionBody(
-        BoundFunctionBody function,
-        CancellationToken cancellationToken = default
-    );
+    void EmitFunctionBody(BoundFunctionBody function, CancellationToken cancellationToken = default);
 
     void RegisterEntryPoint(FunctionSymbol functionSymbol);
 

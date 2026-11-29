@@ -46,11 +46,7 @@ public sealed record GotoTerminator(BasicBlock Target) : Terminator
     public override string ToString() => $"goto {Target}";
 }
 
-public sealed record BranchTerminator(
-    Operand Condition,
-    BasicBlock TrueBlock,
-    BasicBlock FalseBlock
-) : Terminator
+public sealed record BranchTerminator(Operand Condition, BasicBlock TrueBlock, BasicBlock FalseBlock) : Terminator
 {
     public override string ToString()
     {

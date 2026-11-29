@@ -34,23 +34,14 @@ internal static class CompilerDriver
     {
         if (
             variable.Data
-            is not SourceVariableSymbol
-            {
-                Syntax: { Initializer: not null } syntax,
-                PublicSymbol.IsLocal: false
-            }
+            is not SourceVariableSymbol { Syntax: { Initializer: not null } syntax, PublicSymbol.IsLocal: false }
         )
             return new BoundVariableInitializer(variable, []);
         var binderFactory = compilation.GetBinderFactory(syntax.SyntaxTree);
         var binder = binderFactory.GetBinder(syntax);
 
         using var context = BindingContext.Create();
-        var initializer = binder.BindInitializer(
-            variable,
-            syntax.Initializer,
-            context,
-            cancellationToken
-        );
+        var initializer = binder.BindInitializer(variable, syntax.Initializer, context, cancellationToken);
         if (context.HasErrors)
         {
             initializer = initializer with { HasErrors = true };
@@ -78,12 +69,7 @@ internal static class CompilerDriver
                 if (syntax.Body is not null)
                 {
                     var binder = binderFactory.GetBinder(syntax.Body);
-                    body = binder.BindStatement(
-                        syntax.Body,
-                        function.ReturnType,
-                        context,
-                        cancellationToken
-                    );
+                    body = binder.BindStatement(syntax.Body, function.ReturnType, context, cancellationToken);
                 }
                 else if (syntax.ExpressionBody is not null)
                 {
@@ -115,12 +101,7 @@ internal static class CompilerDriver
                 if (syntax.Body is not null)
                 {
                     var binder = binderFactory.GetBinder(syntax.Body);
-                    body = binder.BindStatement(
-                        syntax.Body,
-                        function.ReturnType,
-                        context,
-                        cancellationToken
-                    );
+                    body = binder.BindStatement(syntax.Body, function.ReturnType, context, cancellationToken);
                 }
                 else if (syntax.ExpressionBody is not null)
                 {
@@ -170,11 +151,7 @@ internal static class CompilerDriver
 
                     hasErrors |= global.HasErrors;
 
-                    var reference = new BoundVariableAccess(
-                        compilation,
-                        global.Initializer.Syntax,
-                        global.Variable
-                    );
+                    var reference = new BoundVariableAccess(compilation, global.Initializer.Syntax, global.Variable);
                     var assignment = new BoundAssignmentOperation(
                         compilation,
                         global.Initializer.Syntax,
@@ -183,22 +160,12 @@ internal static class CompilerDriver
                         global.Initializer,
                         AssignmentOperation.Simple
                     );
-                    builder.Add(
-                        new BoundExpressionStatement(
-                            compilation,
-                            global.Initializer.Syntax,
-                            assignment
-                        )
-                    );
+                    builder.Add(new BoundExpressionStatement(compilation, global.Initializer.Syntax, assignment));
                 }
 
                 if (builder is not null)
                 {
-                    body = new BoundBlock(
-                        compilation,
-                        compilation.SyntaxTrees[0].Root,
-                        builder.DrainToImmutable()
-                    )
+                    body = new BoundBlock(compilation, compilation.SyntaxTrees[0].Root, builder.DrainToImmutable())
                     {
                         HasErrors = hasErrors,
                     };
@@ -226,13 +193,7 @@ internal static class CompilerDriver
             return new BoundFunctionBody(function, location, context.CollectDiagnostics());
 
         var analysis = FunctionAnalysisBuilder.Build(function, body, context, cancellationToken);
-        return new BoundFunctionBody(
-            function,
-            location,
-            body,
-            analysis,
-            context.CollectDiagnostics()
-        );
+        return new BoundFunctionBody(function, location, body, analysis, context.CollectDiagnostics());
     }
 
     private static BoundBlock SynthesizeDefaultConstructor(
@@ -266,14 +227,8 @@ internal static class CompilerDriver
             var initializer = compilation.GetBoundInitializer(member, cancellationToken);
             hasErrors |= initializer.HasErrors;
 
-            var reference = new BoundVariableAccess(
-                compilation,
-                declaringSyntax,
-                thisReference,
-                member
-            );
-            var initialValue = initializer.Initializer
-                ?? GetDefaultValue(compilation, declaringSyntax, type);
+            var reference = new BoundVariableAccess(compilation, declaringSyntax, thisReference, member);
+            var initialValue = initializer.Initializer ?? GetDefaultValue(compilation, declaringSyntax, type);
             var assignment = new BoundAssignmentOperation(
                 compilation,
                 declaringSyntax,
@@ -285,21 +240,13 @@ internal static class CompilerDriver
             builder.Add(new BoundExpressionStatement(compilation, declaringSyntax, assignment));
         }
 
-        return new BoundBlock(
-            compilation,
-            compilation.SyntaxTrees[0].Root,
-            builder?.DrainToImmutable() ?? []
-        )
+        return new BoundBlock(compilation, compilation.SyntaxTrees[0].Root, builder?.DrainToImmutable() ?? [])
         {
             HasErrors = hasErrors,
         };
     }
 
-    private static BoundExpression GetDefaultValue(
-        Compilation compilation,
-        SyntaxNode syntax,
-        TypeSymbol type
-    )
+    private static BoundExpression GetDefaultValue(Compilation compilation, SyntaxNode syntax, TypeSymbol type)
     {
         return type switch
         {
@@ -315,9 +262,7 @@ internal static class CompilerDriver
         ArrayTypeSymbol type
     )
     {
-        var size = type.Size is ulong s
-            ? s
-            : throw new InvalidOperationException("Array size is not set.");
+        var size = type.Size is ulong s ? s : throw new InvalidOperationException("Array size is not set.");
 
         var defaultValue = GetDefaultValue(compilation, syntax, type.ElementType);
         var elements = new BoundExpression[size];
@@ -334,11 +279,7 @@ internal static class CompilerDriver
         );
     }
 
-    private static BoundExpression GetDefaultForSpecialType(
-        Compilation compilation,
-        SyntaxNode syntax,
-        TypeSymbol type
-    )
+    private static BoundExpression GetDefaultForSpecialType(Compilation compilation, SyntaxNode syntax, TypeSymbol type)
     {
         switch (type.SpecialType)
         {
@@ -361,12 +302,7 @@ internal static class CompilerDriver
             case SpecialType.I64:
                 return new BoundLiteral(compilation, syntax, type, new IntegerConstant(0L));
             case SpecialType.I128:
-                return new BoundLiteral(
-                    compilation,
-                    syntax,
-                    type,
-                    new IntegerConstant(Int128.Zero)
-                );
+                return new BoundLiteral(compilation, syntax, type, new IntegerConstant(Int128.Zero));
             case SpecialType.ISize:
                 return new BoundLiteral(
                     compilation,
@@ -388,12 +324,7 @@ internal static class CompilerDriver
             case SpecialType.U64:
                 return new BoundLiteral(compilation, syntax, type, new IntegerConstant(0UL));
             case SpecialType.U128:
-                return new BoundLiteral(
-                    compilation,
-                    syntax,
-                    type,
-                    new IntegerConstant(UInt128.Zero)
-                );
+                return new BoundLiteral(compilation, syntax, type, new IntegerConstant(UInt128.Zero));
             case SpecialType.USize:
                 return new BoundLiteral(
                     compilation,
@@ -415,12 +346,7 @@ internal static class CompilerDriver
             case SpecialType.Char16:
                 return new BoundLiteral(compilation, syntax, type, new CharacterConstant('\0'));
             case SpecialType.Rune:
-                return new BoundLiteral(
-                    compilation,
-                    syntax,
-                    type,
-                    new CharacterConstant(new Rune('\0'))
-                );
+                return new BoundLiteral(compilation, syntax, type, new CharacterConstant(new Rune('\0')));
             default:
                 throw new InvalidOperationException("Not a default constructible type");
         }

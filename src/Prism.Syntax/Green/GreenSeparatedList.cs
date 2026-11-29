@@ -87,8 +87,7 @@ internal readonly struct GreenSeparatedList<T>
 
     public readonly struct Builder()
     {
-        private readonly GreenSyntaxList<GreenNode>.Builder _builder =
-            GreenSyntaxList.CreateBuilder<GreenNode>();
+        private readonly GreenSyntaxList<GreenNode>.Builder _builder = GreenSyntaxList.CreateBuilder<GreenNode>();
 
         internal GreenListNode.Builder UnderlyingBuilder => _builder.UnderlyingBuilder;
 

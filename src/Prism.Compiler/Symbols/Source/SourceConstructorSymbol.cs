@@ -18,8 +18,7 @@ internal sealed class SourceConstructorSymbol(
     ConstructorDeclarationSyntax syntax
 ) : SourceFunctionSymbolBase(compilation, containingSymbol, syntax)
 {
-    public new ConstructorDeclarationSyntax Syntax =>
-        Unsafe.As<ConstructorDeclarationSyntax>(base.Syntax);
+    public new ConstructorDeclarationSyntax Syntax => Unsafe.As<ConstructorDeclarationSyntax>(base.Syntax);
 
     public override string Name => CommonNames.Ctor;
 

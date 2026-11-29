@@ -6,11 +6,7 @@ internal sealed class GreenMissingToken : GreenToken
 {
     public override string Text => "";
 
-    public GreenMissingToken(
-        SyntaxKind kind,
-        GreenNode? leadingTrivia = null,
-        GreenNode? trailingTrivia = null
-    )
+    public GreenMissingToken(SyntaxKind kind, GreenNode? leadingTrivia = null, GreenNode? trailingTrivia = null)
         : base(kind, 0, leadingTrivia, trailingTrivia)
     {
         ClearFlags(SyntaxFlags.NotMissing);
@@ -22,9 +18,6 @@ internal sealed class GreenMissingToken : GreenToken
         ImmutableArray<SyntaxDiagnosticInfo> diagnostics
     )
     {
-        return new GreenMissingToken(Kind, leadingTrivia, trailingTrivia)
-        {
-            Diagnostics = diagnostics,
-        };
+        return new GreenMissingToken(Kind, leadingTrivia, trailingTrivia) { Diagnostics = diagnostics };
     }
 }

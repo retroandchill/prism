@@ -57,8 +57,7 @@ internal closed class GreenNode(SyntaxKind kind, int fullWidth = 0)
 
     public bool HasLeadingTrivia => LeadingTriviaWidth > 0;
 
-    public virtual GreenNode? TrailingTrivia =>
-        FullWidth != 0 ? LastTerminal!.TrailingTrivia : null;
+    public virtual GreenNode? TrailingTrivia => FullWidth != 0 ? LastTerminal!.TrailingTrivia : null;
 
     public virtual int TrailingTriviaWidth => FullWidth > 0 ? LastTerminal!.TrailingTriviaWidth : 0;
 
@@ -137,8 +136,7 @@ internal closed class GreenNode(SyntaxKind kind, int fullWidth = 0)
         where T : GreenNode
     {
         var node = GetSlot<T>(index);
-        return node
-            ?? throw new InvalidOperationException($"Slot {index} is required but not found");
+        return node ?? throw new InvalidOperationException($"Slot {index} is required but not found");
     }
 
     public int GetSlotOffset(int index)

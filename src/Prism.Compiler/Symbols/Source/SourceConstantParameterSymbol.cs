@@ -11,9 +11,7 @@ using Prism.Syntax;
 
 namespace Prism.Compiler.Symbols.Source;
 
-internal sealed class SourceConstantParameterSymbol
-    : SourceGenericParameterSymbol,
-        IConstantParameterSymbolData
+internal sealed class SourceConstantParameterSymbol : SourceGenericParameterSymbol, IConstantParameterSymbolData
 {
     public SourceConstantParameterSymbol(
         Compilation declaringCompilation,
@@ -83,9 +81,7 @@ internal sealed class SourceConstantParameterSymbol
                 case CompletionPart.None:
                     return;
                 default:
-                    CompletionState.MarkPartComplete(
-                        CompletionPart.All & ~CompletionPart.ConstantParameterAll
-                    );
+                    CompletionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.ConstantParameterAll);
                     break;
             }
 

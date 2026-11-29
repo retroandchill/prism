@@ -21,10 +21,7 @@ internal sealed class MetadataVariableSymbol : IBoundVariableSymbolData, ILocata
     private readonly MetadataAssemblySymbol _containingAssembly;
     private BoundVariableInitializer? _boundInitializer;
 
-    public MetadataVariableSymbol(
-        VariableDefinition definition,
-        MetadataAssemblySymbol containingAssembly
-    )
+    public MetadataVariableSymbol(VariableDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
@@ -64,11 +61,7 @@ internal sealed class MetadataVariableSymbol : IBoundVariableSymbolData, ILocata
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(
-                ref field,
-                _containingAssembly.GetReferencedType(_definition.Type),
-                null
-            );
+            Interlocked.CompareExchange(ref field, _containingAssembly.GetReferencedType(_definition.Type), null);
             return field;
         }
     }
@@ -80,9 +73,7 @@ internal sealed class MetadataVariableSymbol : IBoundVariableSymbolData, ILocata
 
     public ConstantValue? ConstantValue => _definition.ConstantValue;
 
-    public BoundVariableInitializer GetBoundInitializer(
-        CancellationToken cancellationToken = default
-    )
+    public BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
     {
         return LazyComputation.LazyCompute(ref _boundInitializer, this, static @this =>
             @this._containingAssembly.GetBoundInitializer(@this.PublicSymbol, @this._definition)
@@ -94,10 +85,7 @@ internal sealed class MetadataVariableSymbol : IBoundVariableSymbolData, ILocata
         if (!_attributes.IsDefault)
             return _attributes;
 
-        ImmutableInterlocked.InterlockedInitialize(
-            ref _attributes,
-            _containingAssembly.GetAttributes(_definition)
-        );
+        ImmutableInterlocked.InterlockedInitialize(ref _attributes, _containingAssembly.GetAttributes(_definition));
         return _attributes;
     }
 }

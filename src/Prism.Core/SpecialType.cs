@@ -70,8 +70,7 @@ public static class SpecialTypeExtensions
 
         public bool IsNumeric => type.IsInteger || type.IsFloatingPoint;
 
-        public bool IsCharacter =>
-            type is SpecialType.Char or SpecialType.Char16 or SpecialType.Rune;
+        public bool IsCharacter => type is SpecialType.Char or SpecialType.Char16 or SpecialType.Rune;
 
         public string MetadataName
         {

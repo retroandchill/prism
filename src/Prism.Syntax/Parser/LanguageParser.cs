@@ -45,10 +45,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private const int LastTerminatorState = (int)TerminatorState.IsEndOfGenericParameterList;
 
-    private readonly ref struct TerminatorStateScope(
-        LanguageParser parser,
-        TerminatorState oldState
-    ) : IDisposable
+    private readonly ref struct TerminatorStateScope(LanguageParser parser, TerminatorState oldState) : IDisposable
     {
         public void Dispose()
         {
@@ -122,10 +119,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         ReferenceOrAnd,
     }
 
-    private readonly record struct ScanGenericListResult(
-        ScanGenericKind Kind,
-        bool DefinitelyTypeArgumentList
-    );
+    private readonly record struct ScanGenericListResult(ScanGenericKind Kind, bool DefinitelyTypeArgumentList);
 
     private PostSkipAction SkipBadSeparatedListTokensWithExpectedKind<T, TNode>(
         ref T startToken,
@@ -171,10 +165,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 break;
             }
 
-            var token =
-                (first && !CurrentToken.ContainsDiagnostics)
-                    ? ExpectToken(expected)
-                    : ConsumeToken();
+            var token = (first && !CurrentToken.ContainsDiagnostics) ? ExpectToken(expected) : ConsumeToken();
             first = false;
             nodes.Add(token);
         }
@@ -193,12 +184,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     {
         if (list.Count == 0)
         {
-            return SkipBadTokensWithExpectedKind(
-                isNotExpectedFunction,
-                abortFunction,
-                expected,
-                closeKinds
-            );
+            return SkipBadTokensWithExpectedKind(isNotExpectedFunction, abortFunction, expected, closeKinds);
         }
 
         var (action, lastItemTrailingTrivia) = SkipBadTokensWithExpectedKind(
@@ -231,9 +217,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         var list = builder.BuildAndClear();
         var copy = Unsafe.As<T>(
             node.WithDiagnostics(
-                node.Diagnostics.Add(
-                    new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(list[0].ToString()))
-                )
+                node.Diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(list[0].ToString())))
             )
         );
         Debug.Assert(list.Node is not null);
@@ -259,8 +243,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             // ReSharper disable once SwitchStatementMissingSomeEnumCasesNoDefault
             switch (_terminatorState & (TerminatorState)i)
             {
-                case TerminatorState.IsNamespaceMemberStartOrStop
-                    when IsNamespaceMemberStartOrStop():
+                case TerminatorState.IsNamespaceMemberStartOrStop when IsNamespaceMemberStartOrStop():
                 case TerminatorState.IsAttributeTerminator when IsAttributeTerminator():
                 case TerminatorState.IsPossibleMemberStartOrStop when IsPossibleMemberStartOrStop():
                 case TerminatorState.IsEndOfParameterList when IsEndOfParameterList():
@@ -387,10 +370,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
                 var lastTokenPosition = -1;
 
-                while (
-                    immediatelyAbort?.Invoke(node) is not true
-                    || IsMakingProgress(ref lastTokenPosition)
-                )
+                while (immediatelyAbort?.Invoke(node) is not true || IsMakingProgress(ref lastTokenPosition))
                 {
                     if (closeTokenKinds.Contains(CurrentToken.Kind))
                         break tryAgain;
@@ -420,13 +400,8 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                     }
 
                     if (
-                        skipBadTokens(
-                            this,
-                            ref openToken,
-                            nodes,
-                            SyntaxKind.CommaToken,
-                            closeTokenKinds
-                        ) == PostSkipAction.Abort
+                        skipBadTokens(this, ref openToken, nodes, SyntaxKind.CommaToken, closeTokenKinds)
+                        == PostSkipAction.Abort
                     )
                     {
                         break;
@@ -434,13 +409,8 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 }
             }
             else if (
-                skipBadTokens(
-                    this,
-                    ref openToken,
-                    nodes,
-                    SyntaxKind.IdentifierToken,
-                    closeTokenKinds
-                ) == PostSkipAction.Continue
+                skipBadTokens(this, ref openToken, nodes, SyntaxKind.IdentifierToken, closeTokenKinds)
+                == PostSkipAction.Continue
             )
             {
                 continue;
@@ -471,11 +441,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         ParseNamespaceBody(ref tmp, ref body, ref initialBadNodes);
 
         var eof = ExpectToken(SyntaxKind.EofToken);
-        var result = new GreenCompilationUnit(
-            body.Usings.BuildAndClear(),
-            body.Members.BuildAndClear(),
-            eof
-        );
+        var result = new GreenCompilationUnit(body.Usings.BuildAndClear(), body.Members.BuildAndClear(), eof);
 
         var skippedSyntax = initialBadNodes.BuildAndClear();
         if (skippedSyntax is not null)
@@ -524,8 +490,10 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         var modifiers = ParseModifiers();
         return CurrentToken.Kind switch
         {
-            SyntaxKind.ConstKeyword or SyntaxKind.IdentifierToken =>
-                ParseFieldOrSpecialMemberDeclaration(attributes, modifiers),
+            SyntaxKind.ConstKeyword or SyntaxKind.IdentifierToken => ParseFieldOrSpecialMemberDeclaration(
+                attributes,
+                modifiers
+            ),
             SyntaxKind.FuncKeyword => ParseFunctionDeclaration(attributes, modifiers),
             SyntaxKind.AttributeKeyword => ParseAttributeDeclaration(attributes, modifiers),
             SyntaxKind.ClassKeyword => ParseClassDeclaration(attributes, modifiers),
@@ -700,16 +668,8 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         var (block, expressionBody, semicolon) = CurrentToken.Kind switch
         {
-            SyntaxKind.OpenBraceToken => (
-                ParseBlock(),
-                (GreenExpressionBody?)null,
-                (GreenToken?)null
-            ),
-            SyntaxKind.ArrowToken => (
-                null,
-                ParseExpressionBody(),
-                ExpectToken(SyntaxKind.SemicolonToken)
-            ),
+            SyntaxKind.OpenBraceToken => (ParseBlock(), (GreenExpressionBody?)null, (GreenToken?)null),
+            SyntaxKind.ArrowToken => (null, ParseExpressionBody(), ExpectToken(SyntaxKind.SemicolonToken)),
             _ => (null, null, ExpectToken(SyntaxKind.SemicolonToken)),
         };
 
@@ -747,11 +707,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             );
         }
 
-        return new GreenGenericParameterList(
-            open,
-            parameters,
-            ExpectToken(SyntaxKind.GreaterToken)
-        );
+        return new GreenGenericParameterList(open, parameters, ExpectToken(SyntaxKind.GreaterToken));
 
         static PostSkipAction SkipBadGenericParameterListTokens(
             LanguageParser @this,
@@ -764,8 +720,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return @this.SkipBadSeparatedListTokensWithExpectedKind(
                 ref open,
                 list,
-                static p =>
-                    p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleGenericParameter(),
+                static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleGenericParameter(),
                 static (p, closeKinds) => closeKinds.Contains(p.CurrentToken.Kind),
                 expectedKind,
                 closeKinds
@@ -780,10 +735,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private bool IsEndOfGenericParameterList()
     {
-        return CurrentToken.Kind
-            is SyntaxKind.OpenParenToken
-                or SyntaxKind.ColonToken
-                or SyntaxKind.OpenBraceToken;
+        return CurrentToken.Kind is SyntaxKind.OpenParenToken or SyntaxKind.ColonToken or SyntaxKind.OpenBraceToken;
     }
 
     private bool IsPossibleGenericParameter()
@@ -808,9 +760,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         return ParseTypeParameter(attributes);
     }
 
-    private GreenConstantParameter ParseConstGenericParameter(
-        GreenSyntaxList<GreenAttributeList> attributes
-    )
+    private GreenConstantParameter ParseConstGenericParameter(GreenSyntaxList<GreenAttributeList> attributes)
     {
         return new GreenConstantParameter(
             attributes,
@@ -841,13 +791,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 (GreenToken?)null,
                 (GreenToken?)null
             ),
-            SyntaxKind.ArrowToken => (
-                null,
-                ParseExpressionBody(),
-                null,
-                null,
-                ExpectToken(SyntaxKind.SemicolonToken)
-            ),
+            SyntaxKind.ArrowToken => (null, ParseExpressionBody(), null, null, ExpectToken(SyntaxKind.SemicolonToken)),
             _ => (
                 null,
                 null,
@@ -877,18 +821,10 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     {
         var keyword = ExpectToken(SyntaxKind.AttributeKeyword);
         var identifier = ExpectToken(SyntaxKind.IdentifierToken);
-        var parameters =
-            CurrentToken.Kind == SyntaxKind.OpenParenToken ? ParseParameterList() : null;
+        var parameters = CurrentToken.Kind == SyntaxKind.OpenParenToken ? ParseParameterList() : null;
         var semicolon = ExpectToken(SyntaxKind.SemicolonToken);
 
-        return new GreenAttributeDeclaration(
-            attributes,
-            modifiers,
-            keyword,
-            identifier,
-            parameters,
-            semicolon
-        );
+        return new GreenAttributeDeclaration(attributes, modifiers, keyword, identifier, parameters, semicolon);
     }
 
     private GreenClassDeclaration ParseClassDeclaration(
@@ -901,16 +837,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         if (MatchToken(SyntaxKind.SemicolonToken) is { } semicolon)
         {
-            return new GreenClassDeclaration(
-                attributes,
-                modifiers,
-                keyword,
-                identifier,
-                null,
-                [],
-                null,
-                semicolon
-            );
+            return new GreenClassDeclaration(attributes, modifiers, keyword, identifier, null, [], null, semicolon);
         }
 
         var openBrace = ExpectToken(SyntaxKind.OpenBraceToken);
@@ -925,9 +852,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 var kind = CurrentToken.Kind;
                 if (CanStartMember(kind))
                 {
-                    using var scope = EnterTerminatorStateScope(
-                        TerminatorState.IsPossibleMemberStartOrStop
-                    );
+                    using var scope = EnterTerminatorStateScope(TerminatorState.IsPossibleMemberStartOrStop);
 
                     var member = ParseClassLevelDeclaration();
                     if (member is not null)
@@ -939,10 +864,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                         SkipBadMemberListTokens(ref openBrace, ref members);
                     }
                 }
-                else if (
-                    kind is SyntaxKind.CloseBraceToken or SyntaxKind.EofToken
-                    || IsTerminator()
-                )
+                else if (kind is SyntaxKind.CloseBraceToken or SyntaxKind.EofToken || IsTerminator())
                 {
                     break;
                 }
@@ -1017,8 +939,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return SkipBadSeparatedListTokensWithExpectedKind(
                 ref colon,
                 builder,
-                static p =>
-                    p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleAttribute(),
+                static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleAttribute(),
                 static (p, _) => p.CurrentToken.Kind == SyntaxKind.OpenBraceToken,
                 SyntaxKind.CommaToken
             );
@@ -1118,8 +1039,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return @this.SkipBadSeparatedListTokensWithExpectedKind(
                 ref openBrace,
                 list,
-                static p =>
-                    p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleEnumMember(),
+                static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleEnumMember(),
                 static (p, closeKinds) => closeKinds.Contains(p.CurrentToken.Kind),
                 expectedKind,
                 closeKinds
@@ -1133,9 +1053,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 var kind = CurrentToken.Kind;
                 if (CanStartMember(kind))
                 {
-                    using var scope = EnterTerminatorStateScope(
-                        TerminatorState.IsPossibleMemberStartOrStop
-                    );
+                    using var scope = EnterTerminatorStateScope(TerminatorState.IsPossibleMemberStartOrStop);
 
                     var member = ParseClassLevelDeclaration();
                     if (member is not null)
@@ -1147,10 +1065,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                         SkipBadMemberListTokens(ref openBrace, ref members);
                     }
                 }
-                else if (
-                    kind is SyntaxKind.CloseBraceToken or SyntaxKind.EofToken
-                    || IsTerminator()
-                )
+                else if (kind is SyntaxKind.CloseBraceToken or SyntaxKind.EofToken || IsTerminator())
                 {
                     break;
                 }
@@ -1207,9 +1122,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         var token = ConsumeToken();
         token = token.WithDiagnostics(
-            token.Diagnostics.Add(
-                new SyntaxDiagnosticInfo(DiagnosticInfo.InvalidMemberDeclaration(token.Text))
-            )
+            token.Diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.InvalidMemberDeclaration(token.Text)))
         );
         tokens.Add(token);
 
@@ -1298,8 +1211,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             SyntaxKind.WhileKeyword => ParseWhileStatement(),
             SyntaxKind.LoopKeyword => ParseLoopStatement(),
             SyntaxKind.ForKeyword => ParseForStatement(),
-            SyntaxKind.IdentifierToken when PeekToken(1).Kind == SyntaxKind.ColonToken =>
-                ParseLabeledStatement(),
+            SyntaxKind.IdentifierToken when PeekToken(1).Kind == SyntaxKind.ColonToken => ParseLabeledStatement(),
             _ => ParseExpressionStatement(),
         };
     }
@@ -1314,11 +1226,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return new GreenReturnStatement(returnKeyword, null, semicolon);
         }
 
-        return new GreenReturnStatement(
-            returnKeyword,
-            ParseExpression(),
-            ExpectToken(SyntaxKind.SemicolonToken)
-        );
+        return new GreenReturnStatement(returnKeyword, ParseExpression(), ExpectToken(SyntaxKind.SemicolonToken));
     }
 
     private GreenVariableDeclarationStatement? ParseVariableDeclarationStatement()
@@ -1334,10 +1242,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenExpressionStatement ParseExpressionStatement()
     {
-        return new GreenExpressionStatement(
-            ParseExpression(),
-            ExpectToken(SyntaxKind.SemicolonToken)
-        );
+        return new GreenExpressionStatement(ParseExpression(), ExpectToken(SyntaxKind.SemicolonToken));
     }
 
     private GreenBlock ParseBlock()
@@ -1350,11 +1255,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             builder.Add(ParseStatement());
         }
 
-        return new GreenBlock(
-            start,
-            builder.BuildAndClear(),
-            ExpectToken(SyntaxKind.CloseBraceToken)
-        );
+        return new GreenBlock(start, builder.BuildAndClear(), ExpectToken(SyntaxKind.CloseBraceToken));
     }
 
     private GreenIfStatement ParseIfStatement()
@@ -1506,10 +1407,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 var innerPrecedence = next.Kind.OperatorPrecedence;
                 while (innerPrecedence >= precedence)
                 {
-                    right = ParseExpression(
-                        right,
-                        innerPrecedence > precedence ? precedence + 1 : precedence
-                    );
+                    right = ParseExpression(right, innerPrecedence > precedence ? precedence + 1 : precedence);
                     innerPrecedence = right.Kind.OperatorPrecedence;
                 }
 
@@ -1548,13 +1446,11 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                     ConsumeToken();
                     switch (CurrentToken)
                     {
-                        case { Kind: SyntaxKind.GreaterToken } token3
-                            when NoTriviaBetween(token2, token3):
+                        case { Kind: SyntaxKind.GreaterToken } token3 when NoTriviaBetween(token2, token3):
                             ConsumeToken();
                             switch (CurrentToken)
                             {
-                                case { Kind: SyntaxKind.EqualToken } token4
-                                    when NoTriviaBetween(token3, token4):
+                                case { Kind: SyntaxKind.EqualToken } token4 when NoTriviaBetween(token3, token4):
                                     ConsumeToken();
                                     return GreenToken
                                         .From(SyntaxKind.GreaterGreaterGreaterEqualToken)
@@ -1566,8 +1462,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                                         .RequireNonNull()
                                         .Update(token1.LeadingTrivia, token2.TrailingTrivia);
                             }
-                        case { Kind: SyntaxKind.EqualToken } token3
-                            when NoTriviaBetween(token2, token3):
+                        case { Kind: SyntaxKind.EqualToken } token3 when NoTriviaBetween(token2, token3):
                             ConsumeToken();
                             return GreenToken
                                 .From(SyntaxKind.GreaterGreaterEqualToken)
@@ -1594,10 +1489,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         GreenToken GetAmpStartedToken()
         {
-            if (
-                CurrentToken is not { Kind: SyntaxKind.AmpToken } token2
-                || !NoTriviaBetween(token1, token2)
-            )
+            if (CurrentToken is not { Kind: SyntaxKind.AmpToken } token2 || !NoTriviaBetween(token1, token2))
                 return token1;
 
             ConsumeToken();
@@ -1753,12 +1645,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         var openParen = MatchToken(SyntaxKind.OpenParenToken);
         return openParen is null
             ? new GreenDefaultExpression(keyword, null, null, null)
-            : new GreenDefaultExpression(
-                keyword,
-                openParen,
-                ParseType(),
-                ExpectToken(SyntaxKind.CloseParenToken)
-            );
+            : new GreenDefaultExpression(keyword, openParen, ParseType(), ExpectToken(SyntaxKind.CloseParenToken));
     }
 
     private GreenParenthesizedExpression ParseParenthesizedExpression()
@@ -1784,11 +1671,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             allowSemicolonAsSeparator: false
         );
 
-        return new GreenCollectionExpression(
-            openBracket,
-            elements,
-            ExpectToken(SyntaxKind.CloseBracketToken)
-        );
+        return new GreenCollectionExpression(openBracket, elements, ExpectToken(SyntaxKind.CloseBracketToken));
 
         static PostSkipAction SkipBadCollectionElementTokens(
             LanguageParser @this,
@@ -1801,8 +1684,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return @this.SkipBadSeparatedListTokensWithExpectedKind(
                 ref openBracket,
                 list,
-                static p =>
-                    p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleExpression(),
+                static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleExpression(),
                 static (p, closeKinds) => closeKinds.Contains(p.CurrentToken.Kind),
                 expectedKind,
                 closeKinds
@@ -1823,11 +1705,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             requireOneElement: false,
             allowSemicolonAsSeparator: true
         );
-        return new GreenObjectInitializer(
-            openBraceToken,
-            initializer,
-            ExpectToken(SyntaxKind.CloseBraceToken)
-        );
+        return new GreenObjectInitializer(openBraceToken, initializer, ExpectToken(SyntaxKind.CloseBraceToken));
     }
 
     private bool IsInitializerMember()
@@ -1877,9 +1755,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         try
         {
-            using var scope = EnterTerminatorStateScope(
-                TerminatorState.IsNamespaceMemberStartOrStop
-            );
+            using var scope = EnterTerminatorStateScope(TerminatorState.IsNamespaceMemberStartOrStop);
 
             while (true)
             {
@@ -1907,17 +1783,10 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
                         var token = ConsumeToken();
                         token = token.WithDiagnostics(
-                            token.Diagnostics.Add(
-                                new SyntaxDiagnosticInfo(DiagnosticInfo.ExpectedEOF())
-                            )
+                            token.Diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.ExpectedEOF()))
                         );
 
-                        AddSkippedNamespaceText(
-                            ref openBraceOrSemicolon,
-                            ref body,
-                            ref initialBadNodes,
-                            token
-                        );
+                        AddSkippedNamespaceText(ref openBraceOrSemicolon, ref body, ref initialBadNodes, token);
                         reportUnexpectedToken = true;
                         break;
                     case SyntaxKind.UsingKeyword:
@@ -1933,16 +1802,9 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                         if (seen > NamespaceParts.Usings)
                         {
                             @using = @using.WithDiagnostics(
-                                @using.Diagnostics.Add(
-                                    new SyntaxDiagnosticInfo(DiagnosticInfo.UsingAfterElements())
-                                )
+                                @using.Diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.UsingAfterElements()))
                             );
-                            AddSkippedNamespaceText(
-                                ref openBraceOrSemicolon,
-                                ref body,
-                                ref initialBadNodes,
-                                @using
-                            );
+                            AddSkippedNamespaceText(ref openBraceOrSemicolon, ref body, ref initialBadNodes, @using);
                         }
                         else
                         {
@@ -1968,9 +1830,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                             if (reportUnexpectedToken && !skippedToken.ContainsDiagnostics)
                             {
                                 skippedToken = skippedToken.WithDiagnostics(
-                                    skippedToken.Diagnostics.Add(
-                                        new SyntaxDiagnosticInfo(DiagnosticInfo.ExpectedEOF())
-                                    )
+                                    skippedToken.Diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.ExpectedEOF()))
                                 );
                                 reportUnexpectedToken = false;
                             }
@@ -1982,10 +1842,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                                 skippedToken
                             );
                         }
-                        else if (
-                            member.Kind == SyntaxKind.IncompleteDeclaration
-                            && seen < NamespaceParts.Members
-                        )
+                        else if (member.Kind == SyntaxKind.IncompleteDeclaration && seen < NamespaceParts.Members)
                         {
                             pendingIncompleteMembers.Add(member);
                             reportUnexpectedToken = true;
@@ -2046,12 +1903,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     {
         for (var i = 0; i < incompleteMembers.Count; i++)
         {
-            AddSkippedNamespaceText(
-                ref openBraceOrSemicolon,
-                ref body,
-                ref initialBadNodes,
-                incompleteMembers[i]
-            );
+            AddSkippedNamespaceText(ref openBraceOrSemicolon, ref body, ref initialBadNodes, incompleteMembers[i]);
         }
 
         incompleteMembers.Clear();
@@ -2172,11 +2024,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             allowSemicolonAsSeparator: false
         );
 
-        return new GreenAttributeList(
-            openBracket,
-            attributes,
-            ExpectToken(SyntaxKind.CloseBracketToken)
-        );
+        return new GreenAttributeList(openBracket, attributes, ExpectToken(SyntaxKind.CloseBracketToken));
 
         static PostSkipAction SkipBadAttributeListTokens(
             LanguageParser @this,
@@ -2189,8 +2037,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return @this.SkipBadSeparatedListTokensWithExpectedKind(
                 ref openBracket,
                 list,
-                static p =>
-                    p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleAttribute(),
+                static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleAttribute(),
                 static (p, closeKinds) => closeKinds.Contains(p.CurrentToken.Kind),
                 expectedKind,
                 closeKinds
@@ -2264,8 +2111,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     private bool ShouldContextualKeywordBeTreatedAsModifier()
     {
         Debug.Assert(
-            CurrentToken.Kind == SyntaxKind.IdentifierToken
-                && GetModifier(CurrentToken) != DeclarationModifiers.None
+            CurrentToken.Kind == SyntaxKind.IdentifierToken && GetModifier(CurrentToken) != DeclarationModifiers.None
         );
 
         var next = PeekToken(1);
@@ -2274,15 +2120,10 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         // If we see one of these it's likely that we're looking at a field declaration that may or may not have omitted
         // the type declaration.
-        if (
-            next.Kind is SyntaxKind.ColonToken or SyntaxKind.EqualToken or SyntaxKind.SemicolonToken
-        )
+        if (next.Kind is SyntaxKind.ColonToken or SyntaxKind.EqualToken or SyntaxKind.SemicolonToken)
             return false;
 
-        return next.Kind
-            is SyntaxKind.EofToken
-                or SyntaxKind.CloseBraceToken
-                or SyntaxKind.NamespaceKeyword;
+        return next.Kind is SyntaxKind.EofToken or SyntaxKind.CloseBraceToken or SyntaxKind.NamespaceKeyword;
     }
 
     private static bool IsNonContextualModifier(GreenToken token)
@@ -2292,9 +2133,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private static GreenToken ConvertToKeyword(GreenToken token)
     {
-        return token.Kind == SyntaxKind.IdentifierToken
-            ? ReplaceWithContextualKeyword(token)
-            : token;
+        return token.Kind == SyntaxKind.IdentifierToken ? ReplaceWithContextualKeyword(token) : token;
     }
 
     private static DeclarationModifiers GetModifier(GreenToken token)
@@ -2348,25 +2187,13 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                     type = new GreenReferenceType(type, null, ConsumeToken());
                     break;
                 case SyntaxKind.MutableKeyword:
-                    type = new GreenReferenceType(
-                        type,
-                        ConsumeToken(),
-                        ExpectToken(SyntaxKind.AmpToken)
-                    );
+                    type = new GreenReferenceType(type, ConsumeToken(), ExpectToken(SyntaxKind.AmpToken));
                     break;
                 case SyntaxKind.OpenBracketToken:
                 {
                     var openBracket = ConsumeToken();
-                    var expression =
-                        CurrentToken.Kind != SyntaxKind.CloseBracketToken
-                            ? ParseExpression()
-                            : null;
-                    type = new GreenArrayType(
-                        type,
-                        openBracket,
-                        expression,
-                        ExpectToken(SyntaxKind.CloseBracketToken)
-                    );
+                    var expression = CurrentToken.Kind != SyntaxKind.CloseBracketToken ? ParseExpression() : null;
+                    type = new GreenArrayType(type, openBracket, expression, ExpectToken(SyntaxKind.CloseBracketToken));
                     break;
                 }
                 case SyntaxKind.QuestionToken:
@@ -2382,9 +2209,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenType ParseBaseType(NameOptions options = NameOptions.None)
     {
-        return CurrentToken.Kind.IsBuiltInType
-            ? new GreenPredefinedType(ConsumeToken())
-            : ParseNamedType(options);
+        return CurrentToken.Kind.IsBuiltInType ? new GreenPredefinedType(ConsumeToken()) : ParseNamedType(options);
     }
 
     private GreenNamedType ParseNamedType(NameOptions options = NameOptions.None)
@@ -2410,10 +2235,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenSimpleName ParseSimpleName(NameOptions options)
     {
-        return new GreenSimpleName(
-            ExpectToken(SyntaxKind.IdentifierToken),
-            ParseGenericArguments(options)
-        );
+        return new GreenSimpleName(ExpectToken(SyntaxKind.IdentifierToken), ParseGenericArguments(options));
     }
 
     private bool IsEndOfGenericArgumentList()
@@ -2498,13 +2320,11 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                     == SyntaxKind.AmpToken // e is A<B> & e
             => ScanGenericArgumentListResult.DefinitelyYes,
             SyntaxKind.GreaterToken
-                when options.HasFlag(NameOptions.AfterIs)
-                    && PeekToken(1).Kind != SyntaxKind.GreaterToken =>
+                when options.HasFlag(NameOptions.AfterIs) && PeekToken(1).Kind != SyntaxKind.GreaterToken =>
             // The form `e is A<B> > C` is valid. We want to scan 1 more token ahead because it may collapse that
             // into a right shift operator (>>) which creates an ambiguity.
             ScanGenericArgumentListResult.DefinitelyYes,
-            SyntaxKind.IdentifierToken when IsPossiblePatternVariable() =>
-                ScanGenericArgumentListResult.DefinitelyYes,
+            SyntaxKind.IdentifierToken when IsPossiblePatternVariable() => ScanGenericArgumentListResult.DefinitelyYes,
             SyntaxKind.IdentifierToken => ScanGenericArgumentListResult.MaybeYes,
             SyntaxKind.EofToken =>
             // Useful for parsing expressions in isolation
@@ -2597,16 +2417,12 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 return new ScanGenericListResult(kind, isDefinitelyTypeArgumentList);
             }
 
-            return new ScanGenericListResult(
-                ScanGenericKind.NotValid,
-                isDefinitelyTypeArgumentList
-            );
+            return new ScanGenericListResult(ScanGenericKind.NotValid, isDefinitelyTypeArgumentList);
         }
 
         ConsumeToken();
 
-        isDefinitelyTypeArgumentList =
-            isDefinitelyTypeArgumentList || CurrentToken.Kind is SyntaxKind.CloseParenToken;
+        isDefinitelyTypeArgumentList = isDefinitelyTypeArgumentList || CurrentToken.Kind is SyntaxKind.CloseParenToken;
         if (isDefinitelyTypeArgumentList)
         {
             kind = ScanGenericKind.GenericTypeOrFunction;
@@ -2623,10 +2439,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return ScanGenericKind.ConstantExpression;
         }
 
-        if (
-            CurrentToken.Kind is SyntaxKind.MinusToken or SyntaxKind.PlusToken
-            && PeekToken(1).Kind.IsNumericLiteral
-        )
+        if (CurrentToken.Kind is SyntaxKind.MinusToken or SyntaxKind.PlusToken && PeekToken(1).Kind.IsNumericLiteral)
         {
             ConsumeToken();
             ConsumeToken();
@@ -2715,8 +2528,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 case SyntaxKind.AmpToken:
                     switch (result)
                     {
-                        case ScanGenericKind.GenericTypeOrExpression
-                        or ScanGenericKind.NonGenericTypeOrExpression:
+                        case ScanGenericKind.GenericTypeOrExpression or ScanGenericKind.NonGenericTypeOrExpression:
                             ConsumeToken();
                             result = ScanGenericKind.ReferenceOrAnd;
                             break;
@@ -2810,18 +2622,12 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 break;
             }
 
-            if (
-                CurrentToken.Kind is SyntaxKind.IdentifierToken
-                && TokenBreaksArgumentList(PeekToken(1))
-            )
+            if (CurrentToken.Kind is SyntaxKind.IdentifierToken && TokenBreaksArgumentList(PeekToken(1)))
             {
                 break;
             }
 
-            if (
-                CurrentToken.Kind is SyntaxKind.IdentifierToken
-                && PeekToken(1).Kind is SyntaxKind.CloseBracketToken
-            )
+            if (CurrentToken.Kind is SyntaxKind.IdentifierToken && PeekToken(1).Kind is SyntaxKind.CloseBracketToken)
             {
                 break;
             }
@@ -2831,10 +2637,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 builder.AddSeparator(ExpectToken(SyntaxKind.CommaToken));
                 builder.AddItem(ParseGenericArgument());
             }
-            else if (
-                SkipBadGenericArgumentListTokens(builder, SyntaxKind.CommaToken)
-                == PostSkipAction.Abort
-            )
+            else if (SkipBadGenericArgumentListTokens(builder, SyntaxKind.CommaToken) == PostSkipAction.Abort)
             {
                 break;
             }
@@ -2869,8 +2672,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         return SkipBadSeparatedListTokensWithExpectedKind(
             ref temp,
             list,
-            static p =>
-                p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleGenericArgument(),
+            static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleGenericArgument(),
             static (p, _) => p.CurrentToken.Kind == SyntaxKind.GreaterToken,
             expectedKind
         );
@@ -2881,36 +2683,26 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         return IsPossibleType()
             || CurrentToken.Kind.IsLiteral
             || (
-                CurrentToken.Kind is SyntaxKind.MinusToken or SyntaxKind.PlusToken
-                && PeekToken(1).Kind.IsNumericLiteral
+                CurrentToken.Kind is SyntaxKind.MinusToken or SyntaxKind.PlusToken && PeekToken(1).Kind.IsNumericLiteral
             )
             || CurrentToken.ContextualKind == SyntaxKind.ExprKeyword;
     }
 
     private GreenGenericArgument ParseGenericArgument()
     {
-        if (
-            CurrentToken.Kind.IsLiteral
-            || CurrentToken.Kind is SyntaxKind.MinusToken or SyntaxKind.PlusToken
-        )
+        if (CurrentToken.Kind.IsLiteral || CurrentToken.Kind is SyntaxKind.MinusToken or SyntaxKind.PlusToken)
         {
             return new GreenExpressionArgument(null, ParsePrimaryExpression());
         }
 
         if (CurrentToken.ContextualKind == SyntaxKind.ExprKeyword)
         {
-            return new GreenExpressionArgument(
-                ReplaceWithContextualKeyword(ConsumeToken()),
-                ParseExpression()
-            );
+            return new GreenExpressionArgument(ReplaceWithContextualKeyword(ConsumeToken()), ParseExpression());
         }
 
         var type = ParseType(NameOptions.InGenericArgumentList);
         // If we have an unqualified generic name, then we may have either a type or a constant identitifer
-        if (
-            type is GreenNamedType { Identifier: var identifier }
-            && IsPossibleAmbiguousName(identifier)
-        )
+        if (type is GreenNamedType { Identifier: var identifier } && IsPossibleAmbiguousName(identifier))
         {
             return new GreenIdentifierGenericArgument(identifier);
         }
@@ -2966,8 +2758,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return @this.SkipBadSeparatedListTokensWithExpectedKind(
                 ref open,
                 list,
-                static p =>
-                    p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleParameter(),
+                static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleParameter(),
                 static (p, closeKinds) => closeKinds.Contains(p.CurrentToken.Kind),
                 expectedKind,
                 closeKinds
@@ -3061,16 +2852,10 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenNamedParameter? ParseNamedParameter()
     {
-        if (
-            CurrentToken.Kind != SyntaxKind.IdentifierToken
-            || PeekToken(1).Kind != SyntaxKind.ColonToken
-        )
+        if (CurrentToken.Kind != SyntaxKind.IdentifierToken || PeekToken(1).Kind != SyntaxKind.ColonToken)
             return null;
 
-        return new GreenNamedParameter(
-            ExpectToken(SyntaxKind.IdentifierToken),
-            ExpectToken(SyntaxKind.ColonToken)
-        );
+        return new GreenNamedParameter(ExpectToken(SyntaxKind.IdentifierToken), ExpectToken(SyntaxKind.ColonToken));
     }
 
     private GreenElseClause? ParseElseClause()

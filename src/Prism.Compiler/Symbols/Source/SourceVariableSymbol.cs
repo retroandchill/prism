@@ -24,8 +24,7 @@ internal closed class SourceVariableSymbol
         ICompletableSymbolData
 {
     private SymbolCompletionState _completionState;
-    public new VariableDeclarationSyntax Syntax =>
-        Unsafe.As<VariableDeclarationSyntax>(base.Syntax);
+    public new VariableDeclarationSyntax Syntax => Unsafe.As<VariableDeclarationSyntax>(base.Syntax);
 
     private ConstantValue? _constantValue;
     private bool _constantValueComputed;
@@ -35,9 +34,7 @@ internal closed class SourceVariableSymbol
     protected SourceVariableSymbol(Compilation compilation, VariableDeclarationSyntax syntax)
         : base(compilation, syntax)
     {
-        IsMutable = syntax
-            .Modifiers.AsValueEnumerable()
-            .Any(t => t.Kind == SyntaxKind.MutableKeyword);
+        IsMutable = syntax.Modifiers.AsValueEnumerable().Any(t => t.Kind == SyntaxKind.MutableKeyword);
         PublicSymbol = new VariableSymbol(this);
         DeclaringCompilation.CacheSymbol(Syntax, PublicSymbol);
     }
@@ -111,9 +108,7 @@ internal closed class SourceVariableSymbol
         }
     }
 
-    public BoundVariableInitializer GetBoundInitializer(
-        CancellationToken cancellationToken = default
-    )
+    public BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
     {
         return DeclaringCompilation.GetBoundInitializer(PublicSymbol, cancellationToken);
     }
@@ -137,10 +132,7 @@ internal closed class SourceVariableSymbol
         if (value is null)
         {
             context.ReportDiagnostic(
-                Diagnostic.NotConstantExpression(
-                    Syntax.Initializer.Location,
-                    Syntax.Initializer.ToString()
-                )
+                Diagnostic.NotConstantExpression(Syntax.Initializer.Location, Syntax.Initializer.ToString())
             );
         }
 
@@ -160,9 +152,7 @@ internal closed class SourceVariableSymbol
             return _attributes;
 
         using var context = BindingContext.Create();
-        if (
-            !ImmutableInterlocked.InterlockedInitialize(ref _attributes, ComputeAttributes(context))
-        )
+        if (!ImmutableInterlocked.InterlockedInitialize(ref _attributes, ComputeAttributes(context)))
             return _attributes;
 
         AddDeclarationDiagnostics(context);
@@ -179,11 +169,7 @@ internal closed class SourceVariableSymbol
         return binder.BindAttributes(Syntax.Attributes, context);
     }
 
-    public void ForceComplete(
-        SourceLocation? location,
-        Predicate<Symbol>? filter,
-        CancellationToken cancellationToken
-    )
+    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
     {
         if (filter?.Invoke(PublicSymbol) == false)
             return;
@@ -206,9 +192,7 @@ internal closed class SourceVariableSymbol
                 case CompletionPart.None:
                     return;
                 default:
-                    _completionState.MarkPartComplete(
-                        CompletionPart.All & ~CompletionPart.VariableAll
-                    );
+                    _completionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.VariableAll);
                     break;
             }
 
@@ -263,11 +247,7 @@ internal sealed class SourceLocalVariableSymbol(
     {
         Debug.Assert(initializerBinder is not null);
         Debug.Assert(Syntax.Initializer is not null);
-        return initializerBinder.BindExpression(
-            Syntax.Initializer.Value,
-            context,
-            CancellationToken.None
-        );
+        return initializerBinder.BindExpression(Syntax.Initializer.Value, context, CancellationToken.None);
     }
 }
 
@@ -299,8 +279,7 @@ internal sealed class SourceGlobalVariableSymbol(
         }
     }
 
-    public DeclaredVisibility DeclaredVisibility =>
-        DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
 
     protected override BindingContext CreateBindingContext()
     {
@@ -325,12 +304,7 @@ internal sealed class SourceGlobalVariableSymbol(
         Debug.Assert(compilation is not null);
         var factory = compilation.GetBinderFactory(Syntax.SyntaxTree);
         var binder = factory.GetBinder(Syntax);
-        return binder.BindInitializer(
-            PublicSymbol,
-            Syntax.Initializer,
-            context,
-            CancellationToken.None
-        );
+        return binder.BindInitializer(PublicSymbol, Syntax.Initializer, context, CancellationToken.None);
     }
 }
 
@@ -350,9 +324,7 @@ internal sealed class SourceFieldSymbol(
     public override Symbol ContainingSymbol => ContainingType;
 
     public override VariableKind Kind =>
-        _modifiers.HasFlag(DeclarationModifiers.Static) || Syntax.IsConst
-            ? VariableKind.Class
-            : VariableKind.Instance;
+        _modifiers.HasFlag(DeclarationModifiers.Static) || Syntax.IsConst ? VariableKind.Class : VariableKind.Instance;
 
     public override string MetadataName
     {
@@ -366,8 +338,7 @@ internal sealed class SourceFieldSymbol(
         }
     }
 
-    public DeclaredVisibility DeclaredVisibility =>
-        DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
 
     protected override BindingContext CreateBindingContext()
     {
@@ -393,11 +364,6 @@ internal sealed class SourceFieldSymbol(
         Debug.Assert(compilation is not null);
         var factory = compilation.GetBinderFactory(Syntax.SyntaxTree);
         var binder = factory.GetBinder(Syntax);
-        return binder.BindInitializer(
-            PublicSymbol,
-            Syntax.Initializer,
-            context,
-            CancellationToken.None
-        );
+        return binder.BindInitializer(PublicSymbol, Syntax.Initializer, context, CancellationToken.None);
     }
 }

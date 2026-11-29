@@ -4,11 +4,7 @@ namespace Prism.Semantic.Symbols.Error;
 
 internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolData
 {
-    internal ErrorTypeSymbol(
-        string name,
-        Symbol? containingSymbol = null,
-        SpecialType specialType = SpecialType.None
-    )
+    internal ErrorTypeSymbol(string name, Symbol? containingSymbol = null, SpecialType specialType = SpecialType.None)
     {
         Name = name;
         ContainingSymbol = containingSymbol;

@@ -53,10 +53,7 @@ internal static class ArgumentMapper
         return mapped!;
     }
 
-    private static int FindParameterIndexByName(
-        ImmutableArray<ParameterSymbol> parameters,
-        string name
-    )
+    private static int FindParameterIndexByName(ImmutableArray<ParameterSymbol> parameters, string name)
     {
         foreach (var (i, parameter) in parameters.AsValueEnumerable().Index())
         {

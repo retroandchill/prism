@@ -69,12 +69,7 @@ internal static partial class Sections
 }
 
 [Archivable]
-internal readonly partial record struct SectionHeader(
-    Section Kind,
-    int Offset,
-    int Size,
-    int Count
-);
+internal readonly partial record struct SectionHeader(Section Kind, int Offset, int Size, int Count);
 
 public enum TokenType : uint
 {

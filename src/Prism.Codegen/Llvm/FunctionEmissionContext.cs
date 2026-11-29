@@ -22,8 +22,7 @@ internal sealed class FunctionEmissionContext(
     public Function MirFunction { get; } = function;
 
     public LLVMValueRef LlvmFunction { get; } = llvmFunction;
-    public FrozenDictionary<Local, LocalClassification> LocalClassification { get; } =
-        localClassification;
+    public FrozenDictionary<Local, LocalClassification> LocalClassification { get; } = localClassification;
 
     public void BindLocal(Local local, LLVMValueRef value)
     {
@@ -44,8 +43,6 @@ internal sealed class FunctionEmissionContext(
 
     public LLVMBasicBlockRef LookupBlock(BasicBlock block)
     {
-        return _blocks.TryGetValue(block, out var value)
-            ? value
-            : throw new KeyNotFoundException("Invalid block ID");
+        return _blocks.TryGetValue(block, out var value) ? value : throw new KeyNotFoundException("Invalid block ID");
     }
 }

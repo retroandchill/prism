@@ -12,10 +12,7 @@ using Cysharp.Text;
 namespace Prism.Semantic.Symbols;
 
 [Union]
-public readonly struct ArraySize
-    : IUnion,
-        IEquatable<ArraySize>,
-        IEqualityOperators<ArraySize, ArraySize, bool>
+public readonly struct ArraySize : IUnion, IEquatable<ArraySize>, IEqualityOperators<ArraySize, ArraySize, bool>
 {
     private enum Kind : byte
     {

@@ -9,20 +9,14 @@ public sealed class TestAssemblyLoader : IAssemblyLoader
 {
     private static readonly AssemblyDefinition StandardLibraryStub = CreateStandardLibraryStub();
 
-    public AssemblyDefinition? LoadAssembly(
-        string filePath,
-        CancellationToken cancellationToken = default
-    )
+    public AssemblyDefinition? LoadAssembly(string filePath, CancellationToken cancellationToken = default)
     {
         return filePath == "prism-std" ? StandardLibraryStub : null;
     }
 
     private static AssemblyDefinition CreateStandardLibraryStub()
     {
-        var builder = new AssemblyDefinitionBuilder(
-            new AssemblyIdentity("prism-std"),
-            TargetInfo.CurrentPlatform
-        );
+        var builder = new AssemblyDefinitionBuilder(new AssemblyIdentity("prism-std"), TargetInfo.CurrentPlatform);
 
         var stdNamespace = builder.GlobalNamespace.AddNestedNamespace("std");
         foreach (var type in SpecialTypes.GetValues())
@@ -35,10 +29,7 @@ public sealed class TestAssemblyLoader : IAssemblyLoader
         return builder.Build();
     }
 
-    private static void AddSpecialType(
-        NamespaceDefinitionBuilder stdNamespace,
-        SpecialType specialType
-    )
+    private static void AddSpecialType(NamespaceDefinitionBuilder stdNamespace, SpecialType specialType)
     {
         var type = stdNamespace.AddType(specialType.BuiltInTypeName);
         type.SpecialType = specialType;

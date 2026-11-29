@@ -47,9 +47,7 @@ public readonly struct ConversionInfo
     public static ConversionInfo ImplicitReference => new(ConversionInfoKind.ImplicitReference);
     public static ConversionInfo ImplicitSpan => new(ConversionInfoKind.ImplicitSpan);
 
-    public static ConversionInfo ImplicitNullable(
-        params ImmutableArray<ConversionInfo> nestedConversions
-    )
+    public static ConversionInfo ImplicitNullable(params ImmutableArray<ConversionInfo> nestedConversions)
     {
         return new ConversionInfo(
             ConversionInfoKind.ImplicitNullable,
@@ -61,9 +59,7 @@ public readonly struct ConversionInfo
     public static ConversionInfo ExplicitCharacter => new(ConversionInfoKind.ExplicitCharacter);
     public static ConversionInfo ExplicitReference => new(ConversionInfoKind.ExplicitReference);
 
-    public static ConversionInfo UnwrapNullable(
-        params ImmutableArray<ConversionInfo> nestedConversions
-    )
+    public static ConversionInfo UnwrapNullable(params ImmutableArray<ConversionInfo> nestedConversions)
     {
         return new ConversionInfo(
             ConversionInfoKind.UnwrapNullable,
@@ -78,6 +74,5 @@ public readonly struct ConversionInfo
 
     internal closed record SpecialData;
 
-    internal sealed record NestedData(ImmutableArray<ConversionInfo> NestedConversions)
-        : SpecialData;
+    internal sealed record NestedData(ImmutableArray<ConversionInfo> NestedConversions) : SpecialData;
 }
