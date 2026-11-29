@@ -220,6 +220,22 @@ internal partial struct MetadataLayout
             );
             WriteRows(
                 ref tempWriter,
+                value.TypeParameters,
+                sectionHeaders,
+                Section.TypeParameters,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
+                value.ConstantParameters,
+                sectionHeaders,
+                Section.ConstantParameters,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
                 value.Variables,
                 sectionHeaders,
                 Section.Variables,
@@ -271,6 +287,14 @@ internal partial struct MetadataLayout
                 value.FunctionReferences,
                 sectionHeaders,
                 Section.FunctionRefs,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteHeap(
+                ref writer,
+                value.LooseExpressionHeap,
+                sectionHeaders,
+                Section.LooseExpressions,
                 ref currentSection,
                 ref currentOffset
             );
@@ -383,6 +407,12 @@ internal partial struct MetadataLayout
             case Section.TypeAliases:
                 value.TypeAliases = ReadMetadataRows<TypeAliasRow>(ref reader, header.Count);
                 break;
+            case Section.TypeParameters:
+                value.TypeParameters = ReadMetadataRows<TypeParameterRow>(ref reader, header.Count);
+                break;
+            case Section.ConstantParameters:
+                value.ConstantParameters = ReadMetadataRows<ConstantParameterRow>(ref reader, header.Count);
+                break;
             case Section.Variables:
                 value.Variables = ReadMetadataRows<VariableRow>(ref reader, header.Count);
                 break;
@@ -403,6 +433,12 @@ internal partial struct MetadataLayout
                 break;
             case Section.FunctionRefs:
                 value.FunctionReferences = ReadMetadataRows<FunctionReferenceRow>(ref reader, header.Count);
+                break;
+            case Section.VariableInitializers:
+                value.VariableInitializerLookup = ReadMetadataRows<VariableInitializerRow>(ref reader, header.Count);
+                break;
+            case Section.LooseExpressions:
+                value.LooseExpressionHeap = ReadMetadataHeap(ref reader, header.Size, header.Count);
                 break;
             default:
                 throw new ArchiveSerializationException($"Unexpected section kind: {header.Kind}");

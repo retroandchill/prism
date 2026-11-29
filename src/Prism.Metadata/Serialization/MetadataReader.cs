@@ -19,6 +19,7 @@ namespace Prism.Metadata.Serialization;
 
 using AssemblyRefReader = TableRowReader<AssemblyReferenceRow, AssemblyReference>;
 using ConstantParameterReader = TableRowReader<ConstantParameterRow, ConstantParameterDefinition>;
+using ConstParameterContainerMap = FrozenDictionary<GenericContainerDefHandle, ImmutableArray<ConstantParameterHandle>>;
 using CustomAttributeMap = FrozenDictionary<AttributeHolderHandle, ImmutableArray<CustomAttributeHandle>>;
 using CustomAttributeReader = TableRowReader<CustomAttributeRow, CustomAttributeDefinition>;
 using EnumOrdinalMap = FrozenDictionary<TypeDefHandle, ImmutableArray<EnumOrdinalHandle>>;
@@ -35,6 +36,7 @@ using TypeAliasContainerMap = FrozenDictionary<MemberContainerDefHandle, Immutab
 using TypeAliasReader = TableRowReader<TypeAliasRow, TypeAlias>;
 using TypeContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<TypeDefHandle>>;
 using TypeDefReader = TableRowReader<TypeDefinitionRow, TypeDefinition>;
+using TypeParameterContainerMap = FrozenDictionary<GenericContainerDefHandle, ImmutableArray<TypeParameterHandle>>;
 using TypeParameterReader = TableRowReader<TypeParameterRow, TypeParameterDefinition>;
 using TypeRefReader = TableRowReader<TypeReferenceRow, TypeReference>;
 using VariableContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<VariableHandle>>;
@@ -92,7 +94,14 @@ internal sealed class MetadataReader
         );
 
         _typeParameters = new TypeParameterReader(layout.TypeParameters, CreateTypeParameter);
+        _typeParametersByParent = _typeParameters.RegisterAdditionalWork(
+            CreateOrderedMemberMap<TypeParameterRow, GenericContainerDefHandle, TypeParameterHandle>
+        );
+
         _constantParameters = new ConstantParameterReader(layout.ConstantParameters, CreateConstantParameter);
+        _constantParametersByParent = _constantParameters.RegisterAdditionalWork(
+            CreateOrderedMemberMap<ConstantParameterRow, GenericContainerDefHandle, ConstantParameterHandle>
+        );
 
         _variables = new VariableReader(layout.Variables, CreateVariable);
         _variablesByParent = _variables.RegisterAdditionalWork(
@@ -308,6 +317,10 @@ internal sealed class MetadataReader
         );
     }
 
+    private readonly RegisteredLazy<TypeParameterContainerMap> _typeParametersByParent;
+
+    public TypeParameterContainerMap TypeParametersByParent => _typeParametersByParent.Value;
+
     public int ConstantParameterCount => _constantParameters.Count;
 
     public ConstantParameterDefinition GetConstantParameter(ConstantParameterHandle handle)
@@ -326,6 +339,10 @@ internal sealed class MetadataReader
             this
         );
     }
+
+    private readonly RegisteredLazy<ConstParameterContainerMap> _constantParametersByParent;
+
+    public ConstParameterContainerMap ConstantParametersByParent => _constantParametersByParent.Value;
 
     public TypeDescriptor GetTypeDescriptor(TypeHandle handle)
     {

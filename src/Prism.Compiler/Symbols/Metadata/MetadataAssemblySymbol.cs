@@ -25,6 +25,11 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
 
     private readonly ConcurrentDictionary<TypeAlias, MetadataTypeAliasSymbol> _ownedTypeAliases = new();
 
+    private readonly ConcurrentDictionary<
+        GenericParameterDefinition,
+        MetadataGenericParameterSymbol
+    > _ownedGenericParameters = new();
+
     private readonly ConcurrentDictionary<NamespaceReference, NamespaceSymbol> _referencedNamespaces = new();
     private readonly ConcurrentDictionary<TypeReference, NamedTypeSymbol> _referencedTypes = new();
 
@@ -157,7 +162,7 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
             TypeReference reference => GetReferencedType(reference),
             TypeSpecification specification => GetReferencedTypeSpecification(specification),
             TypeAlias alias => GetOrAddTypeAlias(alias),
-            TypeParameterDefinition param => throw new NotImplementedException(),
+            TypeParameterDefinition param => (TypeParameterSymbol)GetOrAddGenericParameter(param),
         };
     }
 
@@ -172,6 +177,32 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
             },
             this
         );
+    }
+
+    internal GenericParameterSymbol GetOrAddGenericParameter(GenericParameterDefinition definition)
+    {
+        return _ownedGenericParameters
+            .GetOrAdd(
+                definition,
+                static (definition, @this) =>
+                {
+                    return definition switch
+                    {
+                        TypeParameterDefinition type => new MetadataTypeParameterSymbol(type, @this),
+                        ConstantParameterDefinition constant => new MetadataConstantParameterSymbol(constant, @this),
+                    };
+                },
+                this
+            )
+            .PublicSymbol;
+    }
+
+    internal Symbol GetGenericContainer(GenericContainerDefinition definition)
+    {
+        return definition switch
+        {
+            FunctionDefinition function => GetOrAddFunction(function),
+        };
     }
 
     private MemberContainerSymbol GetContainer(MemberContainerReference reference)

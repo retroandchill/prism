@@ -10,6 +10,7 @@ using Prism.Metadata.Serialization;
 using Prism.Utils;
 using Riok.Mapperly.Abstractions;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
+using ZLinq;
 
 namespace Prism.Metadata.Symbols;
 
@@ -28,7 +29,7 @@ public readonly union FunctionDescriptor(FunctionDefinition, FunctionReference)
     }
 }
 
-public sealed partial class FunctionDefinition : IAttributeHolderDefinition
+public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGenericContainerDefinition
 {
     private TypeDescriptor _lazyReceiverType;
     public FunctionHandle Handle { get; }
@@ -156,7 +157,30 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition
         private set;
     }
 
-    public ImmutableArray<Symbols.CustomAttributeDefinition> CustomAttributes
+    public ImmutableArray<GenericParameterDefinition> GenericParameters
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this._reader is not null);
+
+                var typeParameters = @this._reader.TypeParametersByParent.GetValueOrDefault(@this.Handle, []);
+                var constantParameters = @this._reader.ConstantParametersByParent.GetValueOrDefault(@this.Handle, []);
+
+                return typeParameters
+                    .AsValueEnumerable()
+                    .Select(GenericParameterDefinition (t) => @this._reader.GetTypeParameter(t))
+                    .Concat(
+                        constantParameters
+                            .AsValueEnumerable()
+                            .Select(GenericParameterDefinition (t) => @this._reader.GetConstantParameter(t))
+                    )
+                    .OrderBy(d => d.Ordinal)
+                    .ToImmutableArray();
+            }); }
+        private set;
+    }
+
+    public ImmutableArray<CustomAttributeDefinition> CustomAttributes
     {
         get
         {
@@ -174,8 +198,9 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
     [UseStaticMapper(typeof(MemberContainerDefinition.Mapper))]
     [UseStaticMapper(typeof(TypeDefinition.Mapper))]
-    [UseStaticMapper(typeof(Builders.DescriptorMapper))]
+    [UseStaticMapper(typeof(DescriptorMapper))]
     [UseStaticMapper(typeof(ParameterDefinition.Mapper))]
+    [UseStaticMapper(typeof(GenericParameterDefinition.Mapper))]
     [UseStaticMapper(typeof(Symbols.CustomAttributeDefinition.Mapper))]
     internal static partial class Mapper
     {

@@ -20,6 +20,11 @@ public readonly union GenericContainerDefinition(FunctionDefinition)
         };
 }
 
+public interface IGenericContainerDefinition
+{
+    ImmutableArray<GenericParameterDefinition> GenericParameters { get; }
+}
+
 public closed partial class GenericParameterDefinition : IAttributeHolderDefinition
 {
     private protected MetadataReader? MetadataReader { get; }

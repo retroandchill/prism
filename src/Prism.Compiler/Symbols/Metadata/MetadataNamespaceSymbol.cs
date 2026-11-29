@@ -31,7 +31,7 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
 
     public string Name => _definition.Name;
 
-    public Symbol ContainingSymbol => (Symbol?)ContainingNamespace ?? _containingAssembly.PublicSymbol;
+    public Symbol ContainingSymbol => (Symbol?)ContainingNamespace ?? ContainingAssembly;
     public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
     public ImmutableArray<Location> Locations => _containingAssembly.Locations;
 

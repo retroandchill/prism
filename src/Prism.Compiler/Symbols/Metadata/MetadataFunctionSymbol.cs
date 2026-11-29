@@ -5,16 +5,15 @@
 
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
-using Prism.Metadata;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Utils;
 using ZLinq;
 using FunctionDefinition = Prism.Metadata.Symbols.FunctionDefinition;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
-internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSymbolData
+internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSymbolData, IGenericSymbolData
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly FunctionDefinition _definition;
@@ -100,6 +99,17 @@ internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSy
             );
             return field;
         }
+    }
+
+    public bool IsGeneric { get; }
+    public ImmutableArray<GenericParameterSymbol> GenericParameters { get; }
+
+    public ImmutableArray<GenericArgument> GenericArguments
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return [.. @this.GenericParameters.Select(p => (GenericArgument)p)];
+            }); }
     }
 
     public FunctionKind Kind => _definition.Kind;

@@ -184,7 +184,7 @@ internal readonly partial record struct TypeParameterRow(
     StringHandle Name,
     GenericContainerDefHandle Container,
     int Ordinal
-) : INestedContainerRow<GenericContainerDefHandle>;
+) : INestedContainerRow<GenericContainerDefHandle>, IOrderedRow;
 
 [Archivable]
 internal readonly partial record struct ConstantParameterRow(
@@ -192,7 +192,7 @@ internal readonly partial record struct ConstantParameterRow(
     GenericContainerDefHandle Container,
     int Ordinal,
     TypeHandle Type
-) : INestedContainerRow<GenericContainerDefHandle>;
+) : INestedContainerRow<GenericContainerDefHandle>, IOrderedRow;
 
 [Archivable]
 internal readonly partial record struct TypeAliasRow(

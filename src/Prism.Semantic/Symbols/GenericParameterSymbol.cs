@@ -23,6 +23,15 @@ public readonly union GenericParameterSymbol(TypeParameterSymbol, ConstantParame
 
     public static implicit operator Symbol(GenericParameterSymbol symbol) => symbol.WrappedSymbol;
 
+    public static explicit operator TypeParameterSymbol(GenericParameterSymbol symbol)
+    {
+        return symbol switch
+        {
+            TypeParameterSymbol typeParameterSymbol => typeParameterSymbol,
+            ConstantParameterSymbol => throw new InvalidCastException(),
+        };
+    }
+
     public static implicit operator GenericArgument(GenericParameterSymbol symbol)
     {
         // Both cases of GenericParameterSymbol work for Generic argument so we can short-circuit the checks
