@@ -217,7 +217,7 @@ internal sealed class SourceFunctionParameterSymbol(
 
     public override Symbol ContainingSymbol => ContainingFunction;
 
-    public override bool IsMutable => Syntax.MutableKeyword is not null;
+    public override bool IsMutable => Syntax.MutKeyword is not null;
 }
 
 internal sealed class SourceAttributeParameterSymbol(

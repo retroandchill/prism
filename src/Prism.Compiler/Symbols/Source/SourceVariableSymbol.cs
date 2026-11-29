@@ -34,7 +34,7 @@ internal closed class SourceVariableSymbol
     protected SourceVariableSymbol(Compilation compilation, VariableDeclarationSyntax syntax)
         : base(compilation, syntax)
     {
-        IsMutable = syntax.Modifiers.AsValueEnumerable().Any(t => t.Kind == SyntaxKind.MutableKeyword);
+        IsMutable = syntax.Modifiers.AsValueEnumerable().Any(t => t.Kind == SyntaxKind.MutKeyword);
         PublicSymbol = new VariableSymbol(this);
         DeclaringCompilation.CacheSymbol(Syntax, PublicSymbol);
     }

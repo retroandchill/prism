@@ -37,7 +37,7 @@
 				},
 				{
 					"name": "keyword.modifier.prism",
-					"match": "\\b(extern|mutable|public|internal|protected|private|static)\\b"
+					"match": "\\b(extern|mut|public|internal|protected|private|static)\\b"
 				},
 				{
 					"name": "keyword.boolean.prism",

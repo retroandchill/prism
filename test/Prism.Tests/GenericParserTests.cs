@@ -134,7 +134,7 @@ public class GenericParserTests
     [Test]
     public void ParseGenericFunctionInvocationWithNullableAndReferenceTypes()
     {
-        var parser = new LanguageParser("foo<Foo?, Bar&, Baz mutable &>(arr)");
+        var parser = new LanguageParser("foo<Foo?, Bar&, Baz mut &>(arr)");
         var expression = parser.ParseExpression();
 
         Assert.That(expression, Is.InstanceOf<GreenInvocationExpression>());

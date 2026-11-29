@@ -68,7 +68,7 @@ internal sealed class SourceFunctionSymbol(
 
         return Syntax.RefQualifier.Value.Kind switch
         {
-            SyntaxKind.MutableKeyword => compilation.CreateReferenceTypeSymbol(containerType, true),
+            SyntaxKind.MutKeyword => compilation.CreateReferenceTypeSymbol(containerType, true),
             SyntaxKind.ValueKeyword => containerType,
             _ => throw new InvalidOperationException("Invalid ref qualifier"),
         };

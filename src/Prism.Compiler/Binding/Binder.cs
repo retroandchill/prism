@@ -114,7 +114,7 @@ internal abstract class Binder : IOverloadResolutionHost
             ),
             ReferenceTypeSyntax referenceTypeSyntax => Compilation.CreateReferenceTypeSymbol(
                 ResolveType(referenceTypeSyntax.ReferencedType, context),
-                referenceTypeSyntax.MutableKeyword is not null
+                referenceTypeSyntax.MutKeyword is not null
             ),
             NullableTypeSyntax nullableTypeSyntax => Compilation.CreateNullableTypeSymbol(
                 ResolveType(nullableTypeSyntax.ElementType, context)
@@ -1326,7 +1326,7 @@ internal abstract class Binder : IOverloadResolutionHost
     )
     {
         var inner = BindExpression(syntax.Operand, context, cancellationToken);
-        var isMutable = syntax.MutableKeyword is not null;
+        var isMutable = syntax.MutKeyword is not null;
         return new BoundAddressOf(
             Compilation,
             syntax,

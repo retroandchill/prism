@@ -596,7 +596,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         GreenToken keyword;
         switch (CurrentToken.Kind)
         {
-            case SyntaxKind.MutableKeyword:
+            case SyntaxKind.MutKeyword:
                 modifiers = ParseModifiers();
                 keyword = ExpectToken(SyntaxKind.VarKeyword);
                 break;
@@ -1580,7 +1580,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         {
             return new GreenAddressOfExpression(
                 ConsumeToken(),
-                MatchToken(SyntaxKind.MutableKeyword),
+                MatchToken(SyntaxKind.MutKeyword),
                 ParsePrefixExpression()
             );
         }
@@ -2151,7 +2151,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             SyntaxKind.PrivateKeyword => DeclarationModifiers.Private,
             SyntaxKind.ExternKeyword => DeclarationModifiers.Extern,
             SyntaxKind.StaticKeyword => DeclarationModifiers.Static,
-            SyntaxKind.MutableKeyword => DeclarationModifiers.Mutable,
+            SyntaxKind.MutKeyword => DeclarationModifiers.Mutable,
             SyntaxKind.IdentifierToken => contextualKind switch
             {
                 SyntaxKind.FileKeyword => DeclarationModifiers.File,
@@ -2186,7 +2186,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 case SyntaxKind.AmpToken:
                     type = new GreenReferenceType(type, null, ConsumeToken());
                     break;
-                case SyntaxKind.MutableKeyword:
+                case SyntaxKind.MutKeyword:
                     type = new GreenReferenceType(type, ConsumeToken(), ExpectToken(SyntaxKind.AmpToken));
                     break;
                 case SyntaxKind.OpenBracketToken:
@@ -2520,7 +2520,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                     ConsumeToken();
                     result = ScanGenericKind.MustBeType;
                     break;
-                case SyntaxKind.MutableKeyword when PeekToken(1).Kind is SyntaxKind.AmpToken:
+                case SyntaxKind.MutKeyword when PeekToken(1).Kind is SyntaxKind.AmpToken:
                     ConsumeToken();
                     ConsumeToken();
                     result = ScanGenericKind.MustBeType;
@@ -2778,7 +2778,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     {
         return CurrentToken.Kind switch
         {
-            SyntaxKind.OpenBracketToken or SyntaxKind.MutableKeyword => true,
+            SyntaxKind.OpenBracketToken or SyntaxKind.MutKeyword => true,
             SyntaxKind.IdentifierToken => IsTrueIdentifier(),
             _ => false,
         };
@@ -2788,7 +2788,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     {
         return new GreenParameter(
             ParseAttributes(),
-            MatchToken(SyntaxKind.MutableKeyword),
+            MatchToken(SyntaxKind.MutKeyword),
             ExpectToken(SyntaxKind.IdentifierToken),
             ParseRequiredTypeSpecifier(),
             ParseInitializer()
@@ -2797,7 +2797,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenToken? ParseRefQualifier()
     {
-        return MatchToken(SyntaxKind.MutableKeyword) ?? MatchToken(SyntaxKind.ValueKeyword);
+        return MatchToken(SyntaxKind.MutKeyword) ?? MatchToken(SyntaxKind.ValueKeyword);
     }
 
     private GreenExpressionBody ParseExpressionBody()

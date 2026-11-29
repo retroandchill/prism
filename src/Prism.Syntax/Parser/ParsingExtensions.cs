@@ -7,7 +7,7 @@ internal static class ParsingExtensions
         public bool IsModifier =>
             kind
                 is SyntaxKind.ExternKeyword
-                    or SyntaxKind.MutableKeyword
+                    or SyntaxKind.MutKeyword
                     or SyntaxKind.PublicKeyword
                     or SyntaxKind.InternalKeyword
                     or SyntaxKind.ProtectedKeyword

@@ -31,8 +31,8 @@ public class LocalClassificationTest
         var tree = SyntaxTree.Parse(
             """
             func nested_break_and_continue() {
-                outer: for (mutable var i = 0; i < 10; i++) {
-                    for (mutable var j = 0; j < 10; j++) {
+                outer: for (mut var i = 0; i < 10; i++) {
+                    for (mut var j = 0; j < 10; j++) {
                         if (i == 5 && j == 5) {
                             continue outer;
                         }

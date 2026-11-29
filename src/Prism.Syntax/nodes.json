@@ -91,8 +91,8 @@
         "text": "return"
       },
       {
-        "name": "MutableKeyword",
-        "text": "mutable"
+        "name": "MutKeyword",
+        "text": "mut"
       },
       {
         "name": "AsKeyword",
@@ -646,11 +646,11 @@
             },
             {
               "$type": "item",
-              "name": "mutable_keyword",
+              "name": "mut_keyword",
               "type": "Token",
               "shape": "optional",
               "kinds": [
-                "MutableKeyword"
+                "MutKeyword"
               ]
             },
             {
@@ -902,11 +902,11 @@
             },
             {
               "$type": "item",
-              "name": "mutable_keyword",
+              "name": "mut_keyword",
               "type": "Token",
               "shape": "optional",
               "kinds": [
-                "MutableKeyword"
+                "MutKeyword"
               ]
             },
             {
@@ -1765,11 +1765,11 @@
             },
             {
               "$type": "item",
-              "name": "mutable_keyword",
+              "name": "mut_keyword",
               "type": "Token",
               "shape": "optional",
               "kinds": [
-                "MutableKeyword"
+                "MutKeyword"
               ]
             },
             {
@@ -2503,7 +2503,7 @@
               "shape": "list",
               "kinds": [
                 "ExternKeyword",
-                "MutableKeyword"
+                "MutKeyword"
               ]
             },
             {
@@ -2556,7 +2556,7 @@
               "shape": "list",
               "kinds": [
                 "ExternKeyword",
-                "MutableKeyword"
+                "MutKeyword"
               ]
             },
             {
@@ -2656,7 +2656,7 @@
               "type": "Token",
               "shape": "optional",
               "kinds": [
-                "MutableKeyword",
+                "MutKeyword",
                 "ValueKeyword"
               ]
             },

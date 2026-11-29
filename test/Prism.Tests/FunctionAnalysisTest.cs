@@ -133,7 +133,7 @@ public class FunctionAnalysisTest
     {
         var tree = SyntaxTree.Parse(
             """
-            func f(p: i32, mutable q: i32): i32 {
+            func f(p: i32, mut q: i32): i32 {
                 loop
                 {
                     if (p == q) {
@@ -164,7 +164,7 @@ public class FunctionAnalysisTest
     {
         var tree = SyntaxTree.Parse(
             """
-            func f(p: i32, mutable q: i32): i32 {
+            func f(p: i32, mut q: i32): i32 {
                 for (;;)
                 {
                     if (p == q) {
@@ -195,7 +195,7 @@ public class FunctionAnalysisTest
     {
         var tree = SyntaxTree.Parse(
             """
-            func f(p: i32, mutable q: i32): i32 {
+            func f(p: i32, mut q: i32): i32 {
                 while (true)
                 {
                     if (p == q) {
@@ -226,7 +226,7 @@ public class FunctionAnalysisTest
     {
         var tree = SyntaxTree.Parse(
             """
-            func f(p: i32 mutable&) {
+            func f(p: i32 mut&) {
                 *p += 3;
                 return;
                 *p *= 43;
@@ -255,7 +255,7 @@ public class FunctionAnalysisTest
             """
             func f(p: i32) {
                 outer: loop  {
-                    for (mutable var i = 0; i < p; i++) {
+                    for (mut var i = 0; i < p; i++) {
                         if (i == p) {
                             break outer;
                         }
@@ -287,7 +287,7 @@ public class FunctionAnalysisTest
             """
             func f(p: i32) {
                 outer: loop  {
-                    for (mutable var i = 0; i < p; i++) {
+                    for (mut var i = 0; i < p; i++) {
                         if (i == p) {
                             return;
                         }
@@ -431,10 +431,10 @@ public class FunctionAnalysisTest
     {
         var tree = SyntaxTree.Parse(
             """
-            extern func g(p: i32 mutable&);
+            extern func g(p: i32 mut&);
 
             func f(p: i32) {
-                g(&mutable p);
+                g(&mut p);
             }
             """
         );
@@ -512,7 +512,7 @@ public class FunctionAnalysisTest
             extern func g(p: i32&);
 
             func f() {
-                g(&mutable 3);
+                g(&mut 3);
             }
             """
         );
