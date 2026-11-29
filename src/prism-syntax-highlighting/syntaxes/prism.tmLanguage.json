@@ -29,7 +29,7 @@
 			},
 				{
 					"name": "keyword.declaration.prism",
-					"match": "\\b(using|var|const|func|namespace|attribute|class)\\b"
+					"match": "\\b(using|var|const|func|namespace|attribute|class|enum|interface|concept|variant)\\b"
 				},
 				{
 					"name": "keyword.type.prism",
