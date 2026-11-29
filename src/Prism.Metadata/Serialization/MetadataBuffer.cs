@@ -15,11 +15,11 @@ internal struct MetadataBuffer() : IBufferWriter<byte>
 
     public int Position { get; private set; }
 
-    private int Capacity => _buffer.Length;
+    private readonly int Capacity => _buffer.Length;
 
-    public ReadOnlySpan<byte> WrittenSpan => _buffer.AsSpan(0, Position);
+    public readonly ReadOnlySpan<byte> WrittenSpan => _buffer.AsSpan(0, Position);
 
-    public ReadOnlyMemory<byte> WrittenMemory => _buffer.AsMemory(0, Position);
+    public readonly ReadOnlyMemory<byte> WrittenMemory => _buffer.AsMemory(0, Position);
 
     public Span<byte> GetSpan(int sizeHint = 0)
     {
