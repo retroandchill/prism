@@ -12,7 +12,7 @@ namespace Prism.Compiler.Symbols;
 
 internal interface ICompiledSymbolData : ISymbolData
 {
-    Compilation DeclaringCompilation { get; }
+    Compilation? DeclaringCompilation { get; }
 
     ImmutableArray<SyntaxReference> DeclaringSyntaxReferences { get; }
 }

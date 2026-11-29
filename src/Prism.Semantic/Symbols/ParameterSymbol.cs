@@ -17,6 +17,8 @@ public sealed class ParameterSymbol : ValueSymbol
 
     internal new IParameterSymbolData Data => Unsafe.As<IParameterSymbolData>(base.Data);
 
+    public int Ordinal => Data.Ordinal;
+
     public FunctionSymbol? ContainingFunction => Data.ContainingFunction;
 
     [MemberNotNullWhen(true, nameof(DefaultValue))]

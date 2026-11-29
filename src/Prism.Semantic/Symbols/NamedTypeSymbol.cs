@@ -38,6 +38,8 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public ImmutableArray<ParameterSymbol> AttributeParameters => Data.AttributeParameters;
 
+    public new NamedTypeSymbol OriginalDefinition => Data.OriginalDefinition;
+
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {
         if (IsDynamicallySized)

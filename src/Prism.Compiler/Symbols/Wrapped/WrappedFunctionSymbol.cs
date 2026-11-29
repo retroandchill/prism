@@ -1,0 +1,60 @@
+﻿// @file WrappedFunctionSymbol.cs
+//
+// @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
+using Prism.BoundTree;
+using Prism.BoundTree.Symbols;
+using Prism.Semantic.Symbols;
+using Prism.Semantic.Symbols.Data;
+
+namespace Prism.Compiler.Symbols.Wrapped;
+
+internal abstract class WrappedFunctionSymbol : WrappedSymbol, IGenericSymbolData, IBoundFunctionSymbolData
+{
+    protected WrappedFunctionSymbol(FunctionSymbol underlyingSymbol)
+        : base(underlyingSymbol)
+    {
+        PublicSymbol = new FunctionSymbol(this);
+    }
+
+    protected new FunctionSymbol UnderlyingSymbol => Unsafe.As<FunctionSymbol>(base.UnderlyingSymbol);
+
+    public new FunctionSymbol PublicSymbol
+    {
+        get => Unsafe.As<FunctionSymbol>(base.PublicSymbol);
+        private init => base.PublicSymbol = value;
+    }
+
+    public new FunctionSymbol OriginalDefinition => UnderlyingSymbol.OriginalDefinition;
+
+    protected abstract override FunctionSymbol GetOriginalDefinition();
+
+    public virtual FunctionKind Kind => UnderlyingSymbol.Kind;
+    public virtual AbiKind AbiKind => UnderlyingSymbol.AbiKind;
+    public virtual bool IsExtern => UnderlyingSymbol.IsExtern;
+    public virtual bool IsDefaultDefined => UnderlyingSymbol.IsDefaultDefined;
+    public virtual TypeSymbol ReturnType => UnderlyingSymbol.ReturnType;
+    public virtual TypeSymbol? ReceiverType => UnderlyingSymbol.ReceiverType;
+    public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
+
+    public virtual bool IsGeneric => UnderlyingSymbol.IsGeneric;
+    public abstract ImmutableArray<GenericParameterSymbol> GenericParameters { get; }
+    public abstract ImmutableArray<GenericArgument> GenericArguments { get; }
+
+    public virtual BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
+    {
+        var original = UnderlyingSymbol.GetBoundBody(cancellationToken);
+        return original.HasBody
+            ? new BoundFunctionBody(
+                PublicSymbol,
+                original.Location,
+                original.Body,
+                original.Analysis,
+                original.Diagnostics
+            )
+            : new BoundFunctionBody(PublicSymbol, original.Location, original.Diagnostics);
+    }
+}
