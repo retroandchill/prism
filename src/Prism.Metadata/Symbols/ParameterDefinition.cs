@@ -45,6 +45,7 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
         string name,
         FunctionOrAttributeHandle parent,
         TypeHandle type,
+        int ordinal,
         ParameterDefaultHandle defaultValue,
         MetadataReader reader
     )
@@ -54,6 +55,7 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
         _reader = reader;
         Attributes = attributes;
         Name = name;
+        Ordinal = ordinal;
         ParentHandle = parent;
         DefaultValueHandle = defaultValue;
     }
@@ -64,6 +66,7 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
         ParameterAttributes attributes,
         string name,
         TypeDescriptor type,
+        int ordinal,
         ParameterDefaultDefinition? defaultValue
     )
     {
@@ -71,12 +74,15 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
         Type = type;
         Attributes = attributes;
         Name = name;
+        Ordinal = ordinal;
         DefaultValue = defaultValue;
     }
 
     internal ParameterAttributes Attributes { get; }
 
     public string Name { get; }
+
+    public int Ordinal { get; }
 
     public FunctionOrAttributeHandle ParentHandle { get; private set; }
 
@@ -127,7 +133,7 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
         }
     }
 
-    public ImmutableArray<Symbols.CustomAttributeDefinition> CustomAttributes
+    public ImmutableArray<CustomAttributeDefinition> CustomAttributes
     {
         get
         {
@@ -145,7 +151,7 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
     [UseStaticMapper(typeof(Symbols.MemberContainerDefinition.Mapper))]
     [UseStaticMapper(typeof(TypeDefinition.Mapper))]
-    [UseStaticMapper(typeof(Builders.DescriptorMapper))]
+    [UseStaticMapper(typeof(DescriptorMapper))]
     [UseStaticMapper(typeof(Symbols.FunctionDefinition.Mapper))]
     [UseStaticMapper(typeof(Symbols.CustomAttributeDefinition.Mapper))]
     internal static partial class Mapper

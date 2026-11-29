@@ -61,14 +61,14 @@ public sealed class TypeDefinitionBuilder(
 
     public EnumOrdinalDefinitionBuilder AddEnumOrdinal(string name, ulong bits)
     {
-        var ordinal = Assembly.AddEnumOrdinal(name, bits, this);
+        var ordinal = Assembly.AddEnumOrdinal(name, _enumOrdinals.Count, bits, this);
         _enumOrdinals.Add(ordinal);
         return ordinal;
     }
 
     public ParameterDefinitionBuilder AddAttributeParameter(string name, TypeDescriptorBuilder type)
     {
-        var parameter = Assembly.AddParameter(name, type, this);
+        var parameter = Assembly.AddParameter(name, type, _attributeParameters.Count, this);
         _attributeParameters.Add(parameter);
         return parameter;
     }

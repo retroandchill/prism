@@ -31,6 +31,7 @@ public sealed class ParameterDefinitionBuilder : IAttributeHolderDefinitionBuild
         string name,
         TypeDescriptorBuilder type,
         FunctionOrAttributeBuilder parent,
+        int ordinal,
         AssemblyDefinitionBuilder assembly
     )
     {
@@ -38,6 +39,7 @@ public sealed class ParameterDefinitionBuilder : IAttributeHolderDefinitionBuild
         Name = name;
         Type = type;
         Parent = parent;
+        Ordinal = ordinal;
         _assembly = assembly;
     }
 
@@ -46,6 +48,8 @@ public sealed class ParameterDefinitionBuilder : IAttributeHolderDefinitionBuild
     internal ParameterAttributes Attributes { get; private set; }
 
     public string Name { get; }
+
+    public int Ordinal { get; }
 
     public FunctionOrAttributeBuilder Parent { get; }
 

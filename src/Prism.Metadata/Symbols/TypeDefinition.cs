@@ -53,7 +53,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
 
     public MemberContainerDefHandle ParentHandle { get; private set; }
 
-    public Symbols.MemberContainerDefinition Parent
+    public MemberContainerDefinition Parent
     {
         get
         {
@@ -83,10 +83,16 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
             UnionInterlocked.Initialize(ref _lazyBaseType, MetadataReader.GetTypeDescriptor(_baseType));
             return _lazyBaseType;
         }
-        internal set;
+        internal set
+        {
+            if (value is not null)
+            {
+                _lazyBaseType = value.Value;
+            }
+        }
     }
 
-    public ImmutableArray<Symbols.EnumOrdinalDefinition> EnumOrdinals
+    public ImmutableArray<EnumOrdinalDefinition> EnumOrdinals
     {
         get
         {
@@ -101,7 +107,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
         private set;
     }
 
-    public ImmutableArray<Symbols.ParameterDefinition> AttributeParameters
+    public ImmutableArray<ParameterDefinition> AttributeParameters
     {
         get
         {
@@ -116,7 +122,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
         private set;
     }
 
-    public ImmutableArray<Symbols.CustomAttributeDefinition> CustomAttributes
+    public ImmutableArray<CustomAttributeDefinition> CustomAttributes
     {
         get
         {
@@ -138,7 +144,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
 
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
     [UseStaticMapper(typeof(Symbols.MemberContainerDefinition.Mapper))]
-    [UseStaticMapper(typeof(Builders.DescriptorMapper))]
+    [UseStaticMapper(typeof(DescriptorMapper))]
     [UseStaticMapper(typeof(Symbols.TypeAlias.Mapper))]
     [UseStaticMapper(typeof(VariableDefinition.Mapper))]
     [UseStaticMapper(typeof(Symbols.FunctionDefinition.Mapper))]

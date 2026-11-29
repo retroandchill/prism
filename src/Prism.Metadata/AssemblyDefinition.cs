@@ -167,6 +167,7 @@ public sealed partial class AssemblyDefinition
                     r.GetTypeParameter(TypeParameterHandle.FromRowId(i))
                 );
             }); }
+        private set;
     }
 
     internal ImmutableArray<ConstantParameterDefinition> ConstantParameters
@@ -178,6 +179,7 @@ public sealed partial class AssemblyDefinition
                     r.GetConstantParameter(ConstantParameterHandle.FromRowId(i))
                 );
             }); }
+        private set;
     }
 
     internal ImmutableArray<TypeSpecification> TypeSpecifications
@@ -362,8 +364,11 @@ public sealed partial class AssemblyDefinition
     [UseStaticMapper(typeof(VariableDefinition.Mapper))]
     [UseStaticMapper(typeof(FunctionDefinition.Mapper))]
     [UseStaticMapper(typeof(FunctionReference.Mapper))]
+    [UseStaticMapper(typeof(EnumOrdinalDefinition.Mapper))]
     [UseStaticMapper(typeof(ParameterDefinition.Mapper))]
     [UseStaticMapper(typeof(CustomAttributeDefinition.Mapper))]
+    [UseStaticMapper(typeof(TypeParameterDefinition.Mapper))]
+    [UseStaticMapper(typeof(ConstantParameterDefinition.Mapper))]
     [UseStaticMapper(typeof(MetadataBuilderMapper))]
     internal static partial class Mapper
     {

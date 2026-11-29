@@ -138,7 +138,7 @@ internal closed class SourceFunctionSymbolBase
             var name = syntax.Name.IdentifierName;
             var list = parametersByName.GetOrAdd(name, () => []);
             list.Add(syntax);
-            var param = new SourceFunctionParameterSymbol(DeclaringCompilation, PublicSymbol, syntax).PublicSymbol;
+            var param = new SourceFunctionParameterSymbol(DeclaringCompilation, PublicSymbol, syntax, i).PublicSymbol;
             parameters[i] = param;
 
             if (param.HasDefaultValue)

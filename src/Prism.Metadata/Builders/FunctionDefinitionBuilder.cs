@@ -96,7 +96,7 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
 
     public ParameterDefinitionBuilder AddParameter(string name, TypeDescriptorBuilder type)
     {
-        var parameter = _assembly.AddParameter(name, type, this);
+        var parameter = _assembly.AddParameter(name, type, _parameters.Count, this);
         _parameters.Add(parameter);
         return parameter;
     }

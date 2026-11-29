@@ -19,6 +19,8 @@ public sealed class EnumOrdinalSymbol : Symbol
 
     public ConstantValue Value => Data.Value;
 
+    public int Ordinal => Data.Ordinal;
+
     public new EnumOrdinalSymbol OriginalDefinition => Data.OriginalDefinition;
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)

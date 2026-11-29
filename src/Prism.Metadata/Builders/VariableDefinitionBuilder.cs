@@ -34,6 +34,7 @@ public sealed class VariableDefinitionBuilder : IAttributeHolderDefinitionBuilde
     internal VariableDefinitionBuilder(
         VariableHandle handle,
         string name,
+        int ordinal,
         TypeDescriptorBuilder type,
         MemberContainerDefinitionBuilder parent,
         AssemblyDefinitionBuilder assembly
@@ -41,12 +42,15 @@ public sealed class VariableDefinitionBuilder : IAttributeHolderDefinitionBuilde
     {
         Handle = handle;
         Name = name;
+        Ordinal = ordinal;
         Type = type;
         Parent = parent;
         _assembly = assembly;
     }
 
     public VariableHandle Handle { get; }
+
+    public int Ordinal { get; }
 
     internal VariableAttributes Attributes { get; private set; }
 

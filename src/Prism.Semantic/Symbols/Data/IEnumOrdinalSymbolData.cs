@@ -12,5 +12,7 @@ internal interface IEnumOrdinalSymbolData : ISymbolData
     new EnumOrdinalSymbol PublicSymbol { get; }
     public ConstantValue Value { get; }
 
+    public int Ordinal { get; }
+
     new EnumOrdinalSymbol OriginalDefinition => PublicSymbol;
 }

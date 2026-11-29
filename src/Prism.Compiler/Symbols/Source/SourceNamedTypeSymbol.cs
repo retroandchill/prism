@@ -149,9 +149,9 @@ internal sealed class SourceNamedTypeSymbol
                 context.ReportDiagnostic(Diagnostic.PartialEnumOrdinalMustBeExplicit(declaration.Ordinals[0].Location));
             }
 
-            foreach (var ordinal in declaration.Ordinals)
+            foreach (var (i, ordinal) in declaration.Ordinals.AsValueEnumerable().Index())
             {
-                current = new SourceEnumOrdinalSymbol(DeclaringCompilation, ordinal, PublicSymbol, current);
+                current = new SourceEnumOrdinalSymbol(DeclaringCompilation, ordinal, PublicSymbol, i, current);
                 builder.Add(current.PublicSymbol);
             }
         }
@@ -188,11 +188,16 @@ internal sealed class SourceNamedTypeSymbol
 
         var seenDefaultValue = false;
         var builder = ImmutableArray.CreateBuilder<ParameterSymbol>();
-        foreach (var parameter in syntax.Parameters.Parameters)
+        foreach (var (i, parameter) in syntax.Parameters.Parameters.AsValueEnumerable().Index())
         {
             var name = parameter.Name.IdentifierName;
 
-            var symbol = new SourceAttributeParameterSymbol(DeclaringCompilation, PublicSymbol, parameter).PublicSymbol;
+            var symbol = new SourceAttributeParameterSymbol(
+                DeclaringCompilation,
+                PublicSymbol,
+                parameter,
+                i
+            ).PublicSymbol;
             builder.Add(symbol);
 
             if (symbol.HasDefaultValue)

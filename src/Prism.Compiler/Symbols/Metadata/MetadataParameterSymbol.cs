@@ -5,12 +5,10 @@
 
 using System.Collections.Immutable;
 using Prism.Compiler.Mappers;
-using Prism.Diagnostics;
-using Prism.Semantic;
+using Prism.Metadata.Symbols;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
-using ParameterDefinition = Prism.Metadata.Symbols.ParameterDefinition;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
@@ -28,6 +26,7 @@ internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatable
     }
 
     public ParameterSymbol PublicSymbol { get; }
+    public int Ordinal => _definition.Ordinal;
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
     ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
     public string Name => _definition.Name;

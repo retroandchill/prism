@@ -193,12 +193,14 @@ public sealed class AssemblyDefinitionBuilder
     internal VariableDefinitionBuilder AddVariable(
         string name,
         TypeDescriptorBuilder type,
+        int ordinal,
         MemberContainerDefinitionBuilder parent
     )
     {
         var variable = new VariableDefinitionBuilder(
             VariableHandle.FromRowId(_variables.Count + 1),
             name,
+            ordinal,
             type,
             parent,
             this
@@ -227,6 +229,7 @@ public sealed class AssemblyDefinitionBuilder
     internal ParameterDefinitionBuilder AddParameter(
         string name,
         TypeDescriptorBuilder type,
+        int ordinal,
         FunctionOrAttributeBuilder parent
     )
     {
@@ -235,17 +238,19 @@ public sealed class AssemblyDefinitionBuilder
             name,
             type,
             parent,
+            ordinal,
             this
         );
         _parameters.Add(param);
         return param;
     }
 
-    internal EnumOrdinalDefinitionBuilder AddEnumOrdinal(string name, ulong bits, TypeDefinitionBuilder type)
+    internal EnumOrdinalDefinitionBuilder AddEnumOrdinal(string name, int order, ulong bits, TypeDefinitionBuilder type)
     {
         var ordinal = new EnumOrdinalDefinitionBuilder(
             EnumOrdinalHandle.FromRowId(_enumOrdinals.Count + 1),
             name,
+            order,
             bits,
             type,
             this

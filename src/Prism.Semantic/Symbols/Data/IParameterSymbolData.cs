@@ -15,9 +15,11 @@ internal interface IParameterSymbolData : IValueSymbolData
 {
     new ParameterSymbol PublicSymbol { get; }
 
+    int Ordinal { get; }
+
     ParameterDefault? DefaultValue { get; }
 
-    FunctionSymbol ContainingFunction { get; }
+    FunctionSymbol? ContainingFunction { get; }
 
     new ParameterSymbol OriginalDefinition => PublicSymbol;
 }

@@ -96,7 +96,7 @@ internal sealed class MetadataReader
 
         _variables = new VariableReader(layout.Variables, CreateVariable);
         _variablesByParent = _variables.RegisterAdditionalWork(
-            CreateMemberMap<VariableRow, MemberContainerDefHandle, VariableHandle>
+            CreateOrderedMemberMap<VariableRow, MemberContainerDefHandle, VariableHandle>
         );
         _functions = new FunctionReader(layout.Functions, CreateFunction);
         _functionsByParent = _functions.RegisterAdditionalWork(
@@ -104,12 +104,12 @@ internal sealed class MetadataReader
         );
         _parameters = new ParameterReader(layout.Parameters, CreateParameter);
         _parametersByParent = _parameters.RegisterAdditionalWork(
-            CreateMemberMap<ParameterRow, FunctionOrAttributeHandle, ParameterHandle>
+            CreateOrderedMemberMap<ParameterRow, FunctionOrAttributeHandle, ParameterHandle>
         );
 
         _enumOrdinals = new EnumOrdinalReader(layout.EnumOrdinals, CreateEnumOrdinal);
         _ordinalsByParent = _enumOrdinals.RegisterAdditionalWork(
-            CreateMemberMap<EnumOrdinalRow, TypeDefHandle, EnumOrdinalHandle>
+            CreateOrderedMemberMap<EnumOrdinalRow, TypeDefHandle, EnumOrdinalHandle>
         );
 
         _customAttributes = new CustomAttributeReader(layout.CustomAttributes, CreateCustomAttribute);
@@ -355,6 +355,7 @@ internal sealed class MetadataReader
             VariableHandle.FromRowId(rowId),
             row.Attributes,
             GetString(row.Name),
+            row.Ordinal,
             row.Container,
             row.Type,
             row.ConstantValue,
@@ -409,6 +410,7 @@ internal sealed class MetadataReader
             GetString(row.Name),
             row.FunctionOrAttribute,
             row.Type,
+            row.Ordinal,
             row.DefaultValue,
             this
         );
@@ -561,5 +563,31 @@ internal sealed class MetadataReader
         }
 
         return builder.ToFrozenDictionary(t => t.Key, t => t.Value.DrainToImmutable());
+    }
+
+    private static FrozenDictionary<TContainer, ImmutableArray<THandle>> CreateOrderedMemberMap<T, TContainer, THandle>(
+        ReadOnlySpan<T> rows
+    )
+        where T : unmanaged, INestedContainerRow<TContainer>, IOrderedRow
+        where THandle : unmanaged, ITableRowHandle<THandle>
+        where TContainer : unmanaged
+    {
+        var builder = new Dictionary<TContainer, List<(int Ordinal, THandle Handle)>>();
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var handle = THandle.Create(i + 1);
+            var parent = rows[i].Container;
+            var innerBuilder = builder.GetOrAdd(parent, () => []);
+            innerBuilder.Add((rows[i].Ordinal, handle));
+        }
+
+        return builder.ToFrozenDictionary(
+            t => t.Key,
+            t =>
+            {
+                t.Value.Sort(static (a, b) => a.Ordinal.CompareTo(b.Ordinal));
+                return t.Value.Select(x => x.Handle).ToImmutableArray();
+            }
+        );
     }
 }

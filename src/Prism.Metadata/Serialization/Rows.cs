@@ -15,6 +15,11 @@ internal interface INestedContainerRow<out THandle>
     THandle Container { get; }
 }
 
+internal interface IOrderedRow
+{
+    int Ordinal { get; }
+}
+
 [Archivable]
 internal readonly partial record struct VersionData(int Major, int Minor, int Build, int Revision)
 {
@@ -203,8 +208,9 @@ internal readonly partial record struct VariableRow(
     StringHandle Name,
     TypeHandle Type,
     MemberContainerDefHandle Container,
+    int Ordinal,
     ConstantHandle ConstantValue
-) : INestedContainerRow<MemberContainerDefHandle>;
+) : INestedContainerRow<MemberContainerDefHandle>, IOrderedRow;
 
 [Archivable]
 internal readonly partial record struct FunctionRow(
@@ -221,8 +227,9 @@ internal readonly partial record struct ParameterRow(
     StringHandle Name,
     TypeHandle Type,
     FunctionOrAttributeHandle FunctionOrAttribute,
+    int Ordinal,
     ParameterDefaultHandle DefaultValue
-) : INestedContainerRow<FunctionOrAttributeHandle>
+) : INestedContainerRow<FunctionOrAttributeHandle>, IOrderedRow
 {
     FunctionOrAttributeHandle INestedContainerRow<FunctionOrAttributeHandle>.Container => FunctionOrAttribute;
 }
@@ -238,10 +245,17 @@ internal readonly partial record struct CustomAttributeRow(
 }
 
 [Archivable]
-internal readonly partial record struct EnumOrdinalRow(TypeDefHandle Parent, StringHandle Name, ulong Bits)
-    : INestedContainerRow<TypeDefHandle>
+internal readonly partial record struct EnumOrdinalRow(
+    TypeDefHandle Parent,
+    StringHandle Name,
+    uint BitsHigh,
+    uint BitsLow,
+    int Ordinal
+) : INestedContainerRow<TypeDefHandle>, IOrderedRow
 {
     TypeDefHandle INestedContainerRow<TypeDefHandle>.Container => Parent;
+
+    public ulong Bits => ((ulong)BitsHigh << 32) | BitsLow;
 }
 
 [Archivable]

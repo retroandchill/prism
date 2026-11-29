@@ -10,7 +10,6 @@ using Prism.BoundTree;
 using Prism.Compiler.Binding;
 using Prism.Constants;
 using Prism.Diagnostics;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -27,10 +26,11 @@ internal closed class SourceParameterSymbol
     private SymbolCompletionState _completionState;
     private ImmutableArray<AttributeData> _attributes;
 
-    internal SourceParameterSymbol(Compilation compilation, ParameterSyntax syntax)
+    internal SourceParameterSymbol(Compilation compilation, ParameterSyntax syntax, int ordinal)
         : base(compilation)
     {
         Syntax = syntax;
+        Ordinal = ordinal;
         PublicSymbol = new ParameterSymbol(this);
         DeclaringCompilation.CacheSymbol(Syntax, PublicSymbol);
     }
@@ -40,6 +40,8 @@ internal closed class SourceParameterSymbol
         get => Unsafe.As<ParameterSymbol>(base.PublicSymbol);
         private init => base.PublicSymbol = value;
     }
+
+    public int Ordinal { get; }
     ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
 
     public sealed override string Name => Syntax.Name.IdentifierName;
@@ -207,8 +209,9 @@ internal closed class SourceParameterSymbol
 internal sealed class SourceFunctionParameterSymbol(
     Compilation compilation,
     FunctionSymbol containingSymbol,
-    ParameterSyntax syntax
-) : SourceParameterSymbol(compilation, syntax)
+    ParameterSyntax syntax,
+    int ordinal
+) : SourceParameterSymbol(compilation, syntax, ordinal)
 {
     public override FunctionSymbol ContainingFunction { get; } = containingSymbol;
 
@@ -220,8 +223,9 @@ internal sealed class SourceFunctionParameterSymbol(
 internal sealed class SourceAttributeParameterSymbol(
     Compilation compilation,
     NamedTypeSymbol containingSymbol,
-    ParameterSyntax syntax
-) : SourceParameterSymbol(compilation, syntax)
+    ParameterSyntax syntax,
+    int ordinal
+) : SourceParameterSymbol(compilation, syntax, ordinal)
 {
     public override TypeSymbol ContainingType { get; } = containingSymbol;
 

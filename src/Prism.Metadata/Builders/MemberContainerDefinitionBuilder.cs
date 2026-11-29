@@ -43,7 +43,7 @@ public closed class MemberContainerDefinitionBuilder(string name, AssemblyDefini
 
     public VariableDefinitionBuilder AddVariable(string name, TypeDescriptorBuilder type)
     {
-        var variable = Assembly.AddVariable(name, type, this);
+        var variable = Assembly.AddVariable(name, type, _variables.Count, this);
         _variables.Add(variable);
         return variable;
     }

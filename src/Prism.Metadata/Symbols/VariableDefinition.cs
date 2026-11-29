@@ -45,6 +45,7 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
         VariableHandle handle,
         VariableAttributes attributes,
         string name,
+        int ordinal,
         MemberContainerDefHandle parent,
         TypeHandle type,
         ConstantHandle constantValue,
@@ -56,6 +57,7 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
         _constantHandle = constantValue;
         _reader = reader;
         Name = name;
+        Ordinal = ordinal;
         Attributes = attributes;
         ParentHandle = parent;
     }
@@ -65,12 +67,14 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
         VariableHandle handle,
         VariableAttributes attributes,
         string name,
+        int ordinal,
         TypeDescriptor type,
         ConstantValue? constantValue
     )
     {
         Handle = handle;
         Name = name;
+        Ordinal = ordinal;
         Attributes = attributes;
         Type = type;
         _constantValue = PublicationOnlyValue.Create(constantValue);
@@ -81,6 +85,8 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
     public VariableKind Kind => Attributes.Kind;
 
     public DeclaredVisibility Visibility => Attributes.Visibility;
+
+    public int Ordinal { get; }
 
     public MemberContainerDefHandle ParentHandle { get; private set; }
 

@@ -44,6 +44,9 @@ public partial class EnumOrdinalDefinition : IAttributeHolderDefinition
 
     public ulong Bits { get; }
 
+    internal uint BitsHigh => (uint)(Bits >> 32);
+    internal uint BitsLow => (uint)Bits;
+
     public TypeDefHandle ParentHandle { get; private set; }
 
     public TypeDefinition Parent
@@ -64,6 +67,17 @@ public partial class EnumOrdinalDefinition : IAttributeHolderDefinition
         }
     }
 
+    public ImmutableArray<CustomAttributeDefinition> CustomAttributes
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this._reader is not null);
+                var mappings = @this._reader.CustomAttributesByMember[@this.Handle];
+                return [.. mappings.Select(@this._reader.GetCustomAttribute)];
+            }); }
+        private set;
+    }
+
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
     [UseStaticMapper(typeof(TypeDefinition.Mapper))]
     [UseStaticMapper(typeof(Symbols.CustomAttributeDefinition.Mapper))]
@@ -74,16 +88,5 @@ public partial class EnumOrdinalDefinition : IAttributeHolderDefinition
             EnumOrdinalDefinitionBuilder builder,
             [ReferenceHandler] IReferenceHandler handler
         );
-    }
-
-    public ImmutableArray<Symbols.CustomAttributeDefinition> CustomAttributes
-    {
-        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
-            {
-                Debug.Assert(@this._reader is not null);
-                var mappings = @this._reader.CustomAttributesByMember[@this.Handle];
-                return [.. mappings.Select(@this._reader.GetCustomAttribute)];
-            }); }
-        private set;
     }
 }

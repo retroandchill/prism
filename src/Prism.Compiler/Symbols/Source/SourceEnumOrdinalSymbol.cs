@@ -30,6 +30,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
         Compilation declaringCompilation,
         EnumOrdinalDeclarationSyntax syntax,
         NamedTypeSymbol containingType,
+        int ordinal,
         SourceEnumOrdinalSymbol? previous
     )
         : base(declaringCompilation)
@@ -37,6 +38,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
         _syntax = syntax;
         ContainingType = containingType;
         _previous = previous;
+        Ordinal = ordinal;
         PublicSymbol = new EnumOrdinalSymbol(this);
     }
 
@@ -48,6 +50,8 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
 
     public override string Name => _syntax.Identifier.IdentifierName;
     public override Symbol ContainingSymbol => ContainingType;
+
+    public int Ordinal { get; }
 
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
 

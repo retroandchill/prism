@@ -17,6 +17,7 @@ public sealed class EnumOrdinalDefinitionBuilder : IAttributeHolderDefinitionBui
     internal EnumOrdinalDefinitionBuilder(
         EnumOrdinalHandle handle,
         string name,
+        int ordinal,
         ulong bits,
         TypeDefinitionBuilder parent,
         AssemblyDefinitionBuilder assembly
@@ -24,6 +25,7 @@ public sealed class EnumOrdinalDefinitionBuilder : IAttributeHolderDefinitionBui
     {
         Handle = handle;
         Name = name;
+        Ordinal = ordinal;
         Bits = bits;
         Parent = parent;
         _assembly = assembly;
@@ -32,6 +34,8 @@ public sealed class EnumOrdinalDefinitionBuilder : IAttributeHolderDefinitionBui
     public EnumOrdinalHandle Handle { get; }
 
     public string Name { get; }
+
+    public int Ordinal { get; }
 
     public TypeDefinitionBuilder Parent { get; }
 
