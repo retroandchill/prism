@@ -143,22 +143,14 @@ internal abstract class Binder : IOverloadResolutionHost
             context,
             CancellationToken.None
         );
-        var size = boundSize.ConstantValue switch
-        {
-            IntegerConstant { IsUnsigned: true } c => c switch
-            {
-                byte v => v,
-                ushort v => v,
-                uint v => v,
-                ulong v => v,
-                _ => default(ArraySize),
-            },
-            not null => default,
-            null => boundSize,
-        };
+
+        // We want to collapse the creation from the constant expression to avoid having to catch exceptions
+        // as control flow. We don't need to emit a diagnostic because the above BindExpression should have taken care
+        // of any conversion errors.
+        var size = ArraySize.TryCreate(boundSize.ToConstantExpression()) ?? default;
 
         // If we're not in a generic context, we can't use a bound expression as the size.
-        if (size is BoundExpression && !IsGenericContext)
+        if (size is IUnevaluatedExpression && !IsGenericContext)
         {
             context.ReportDiagnostic(Diagnostic.NotConstantExpression(syntax.Size.Location, syntax.Size.ToString()));
         }

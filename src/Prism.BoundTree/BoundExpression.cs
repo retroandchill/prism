@@ -24,6 +24,38 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
 
     public TypeSymbol Type { get; }
 
+    ConstantExpression IUnevaluatedExpression.Substitute(AbstractSubstitutionMap map)
+    {
+        if (ConstantValue is { } value)
+            return value;
+
+        var substituted = Substitute(map);
+        if (ReferenceEquals(this, substituted))
+            return this;
+
+        return substituted.ToConstantExpression();
+    }
+
+    public ConstantExpression ToConstantExpression()
+    {
+        if (ConstantValue is { } substitutedValue)
+            return substitutedValue;
+
+        return ToConstantExpressionCore();
+    }
+
+    protected virtual ConstantExpression ToConstantExpressionCore()
+    {
+        return this;
+    }
+
+    protected virtual BoundExpression Substitute(AbstractSubstitutionMap map)
+    {
+        // TODO: Make this abstract and apply the actual mapping
+
+        throw new NotImplementedException();
+    }
+
     public bool Equals(IUnevaluatedExpression? other, SymbolCompareKind kind)
     {
         return Equals(other);
@@ -568,4 +600,9 @@ internal sealed record BoundUnresolvedGenericConstant : BoundExpression
     }
 
     public ConstantParameterSymbol Parameter { get; }
+
+    protected override ConstantExpression ToConstantExpressionCore()
+    {
+        return Parameter;
+    }
 }

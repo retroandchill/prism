@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
+using Prism.Constants;
 
 namespace Prism.Semantic.Symbols;
 
@@ -85,6 +86,46 @@ public readonly struct ArraySize : IUnion, IEquatable<ArraySize>, IEqualityOpera
 
         value = null;
         return false;
+    }
+
+    public static explicit operator ArraySize(ConstantExpression expression)
+    {
+        return expression switch
+        {
+            ConstantValue v => (ArraySize)v,
+            IUnevaluatedExpression e => e,
+        };
+    }
+
+    public static explicit operator ArraySize(ConstantValue value)
+    {
+        const string errorMessage = "Cannot represent this value as an array size";
+        return TryCreate(value) ?? throw new InvalidCastException(errorMessage);
+    }
+
+    public static ArraySize? TryCreate(ConstantExpression expression)
+    {
+        return expression switch
+        {
+            ConstantValue v => TryCreate(in v),
+            IUnevaluatedExpression e => e,
+        };
+    }
+
+    public static ArraySize? TryCreate(in ConstantValue value)
+    {
+        return value switch
+        {
+            IntegerConstant i => i switch
+            {
+                byte b => b,
+                ushort s => s,
+                uint u => u,
+                ulong l => l,
+                _ => null,
+            },
+            _ => null,
+        };
     }
 
     public override bool Equals(object? obj)

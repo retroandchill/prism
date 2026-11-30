@@ -40,6 +40,11 @@ public sealed class ConstantParameterSymbol : ValueSymbol, IUnevaluatedExpressio
         return HashCode.Combine(ContainingSymbol.RequireNonNull().GetHashCode(kind), Ordinal);
     }
 
+    ConstantExpression IUnevaluatedExpression.Substitute(AbstractSubstitutionMap map)
+    {
+        return map.SubstituteConstantParameter(this);
+    }
+
     public bool Equals(IUnevaluatedExpression? other, SymbolCompareKind kind)
     {
         return other is ConstantParameterSymbol otherConstant && Equals(otherConstant, kind);
