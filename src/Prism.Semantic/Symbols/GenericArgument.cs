@@ -8,13 +8,57 @@ using Prism.Constants;
 
 namespace Prism.Semantic.Symbols;
 
-public readonly union ConstantExpression(ConstantValue, IUnevaluatedExpression);
+public readonly union ConstantExpression(ConstantValue, IUnevaluatedExpression) : IEquatable<ConstantExpression>
+{
+    public override bool Equals(object? obj)
+    {
+        return obj is ConstantExpression other && Equals(other);
+    }
+
+    public bool Equals(ConstantExpression other)
+    {
+        return Equals(Value, other.Value);
+    }
+
+    public override int GetHashCode()
+    {
+        return Value != null ? Value.GetHashCode() : 0;
+    }
+
+    public static bool operator ==(ConstantExpression left, ConstantExpression right)
+    {
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(ConstantExpression left, ConstantExpression right)
+    {
+        return !left.Equals(right);
+    }
+}
 
 public readonly union GenericArgument(TypeSymbol, ConstantValue, IUnevaluatedExpression) : IEquatable<GenericArgument>
 {
     public static implicit operator GenericArgument(ConstantExpression expression)
     {
         return Unsafe.As<ConstantExpression, GenericArgument>(ref expression);
+    }
+
+    public static explicit operator TypeSymbol(GenericArgument argument)
+    {
+        return argument switch
+        {
+            TypeSymbol t => t,
+            _ => throw new InvalidCastException(),
+        };
+    }
+
+    public static explicit operator ConstantExpression(GenericArgument argument)
+    {
+        return argument switch
+        {
+            TypeSymbol => throw new InvalidCastException(),
+            _ => Unsafe.As<GenericArgument, ConstantExpression>(ref argument),
+        };
     }
 
     public override bool Equals(object? obj)

@@ -13,6 +13,7 @@ using Prism.Compiler.Symbols.Error;
 using Prism.Compiler.Symbols.Source;
 using Prism.Configuration;
 using Prism.Diagnostics;
+using Prism.Semantic;
 using Prism.Semantic.Layout;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
@@ -26,7 +27,7 @@ internal sealed record EntryPoint(FunctionSymbol? Function, ImmutableArray<Diagn
     public static readonly EntryPoint Empty = new(null, []);
 }
 
-public class Compilation : IAbiLookup, IBoundSemanticContext
+public class Compilation : IAbiLookup, ISemanticContext
 {
     private readonly CompilationContext _context;
     private readonly SyntaxAndDeclarationManager _syntaxAndDeclarationManager;
@@ -79,7 +80,7 @@ public class Compilation : IAbiLookup, IBoundSemanticContext
 
     public CompilationSettings Settings { get; }
 
-    PointerWidth IBoundSemanticContext.PointerWidth => Settings.PointerWidth;
+    PointerWidth ISemanticContext.PointerWidth => Settings.PointerWidth;
 
     internal TargetInfo TargetInfo => Settings.TargetInfo;
 

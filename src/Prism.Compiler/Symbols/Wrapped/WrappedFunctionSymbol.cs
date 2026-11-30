@@ -9,10 +9,14 @@ using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Utils;
 
 namespace Prism.Compiler.Symbols.Wrapped;
 
-internal abstract class WrappedFunctionSymbol : WrappedSymbol, IGenericSymbolData, IBoundFunctionSymbolData
+internal abstract class WrappedFunctionSymbol
+    : WrappedSymbol,
+        IGenericSymbolData<FunctionSymbol>,
+        IBoundFunctionSymbolData
 {
     protected WrappedFunctionSymbol(FunctionSymbol underlyingSymbol)
         : base(underlyingSymbol)
@@ -26,6 +30,13 @@ internal abstract class WrappedFunctionSymbol : WrappedSymbol, IGenericSymbolDat
     {
         get => Unsafe.As<FunctionSymbol>(base.PublicSymbol);
         private init => base.PublicSymbol = value;
+    }
+
+    public virtual FunctionSymbol ConstructedFrom => PublicSymbol;
+
+    public FunctionSymbol Construct(params ImmutableArray<GenericArgument> genericArguments)
+    {
+        throw new NotImplementedException();
     }
 
     public new FunctionSymbol OriginalDefinition => UnderlyingSymbol.OriginalDefinition;
@@ -42,7 +53,17 @@ internal abstract class WrappedFunctionSymbol : WrappedSymbol, IGenericSymbolDat
 
     public virtual bool IsGeneric => UnderlyingSymbol.IsGeneric;
     public abstract ImmutableArray<GenericParameterSymbol> GenericParameters { get; }
-    public abstract ImmutableArray<GenericArgument> GenericArguments { get; }
+
+    public ImmutableArray<GenericArgument> GenericArguments
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeGenericArguments()); }
+        protected init;
+    }
+
+    protected virtual ImmutableArray<GenericArgument> ComputeGenericArguments()
+    {
+        return [.. GenericParameters.Select(p => (GenericArgument)p)];
+    }
 
     public virtual BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
     {

@@ -35,7 +35,7 @@ internal abstract class WrappedConstantParameterSymbol : WrappedSymbol, IConstan
     protected abstract override ConstantParameterSymbol GetOriginalDefinition();
 
     public virtual int Ordinal => UnderlyingSymbol.Ordinal;
-    public virtual FunctionSymbol? ContainingFunction => UnderlyingSymbol.ContainingFunction;
+    public virtual FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
 
     public virtual TypeSymbol Type => UnderlyingSymbol.Type;
     public virtual bool IsMutable => UnderlyingSymbol.IsMutable;

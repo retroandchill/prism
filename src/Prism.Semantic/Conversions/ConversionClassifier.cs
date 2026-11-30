@@ -1,14 +1,8 @@
 ﻿using System.Diagnostics;
-using Prism.BoundTree.Symbols.Intermediate;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Symbols;
 using Prism.Configuration;
-using Prism.Metadata;
-using Prism.Semantic;
-using Prism.Semantic.Conversions;
 using Prism.Semantic.Symbols;
 
-namespace Prism.Compiler.Semantic;
+namespace Prism.Semantic.Conversions;
 
 internal readonly record struct OperandConversion(Conversion Conversion, TypeSymbol Type);
 
@@ -18,7 +12,7 @@ internal readonly record struct BinaryOperandConversion(
     TypeSymbol Type
 );
 
-internal sealed class ConversionClassifier(Binder binder)
+internal sealed class ConversionClassifier(ISemanticContext context)
 {
     public Conversion ClassifyConversion(TypeSymbol source, TypeSymbol target)
     {
@@ -52,7 +46,7 @@ internal sealed class ConversionClassifier(Binder binder)
             return ClassifyCharacterConversion(source.SpecialType, target.SpecialType);
         }
 
-        if (source.Data is UnboundNullTypeSymbol && target is NullableTypeSymbol)
+        if (source.IsNullType && target is NullableTypeSymbol)
         {
             return Conversion.NullToNullable;
         }
@@ -173,12 +167,12 @@ internal sealed class ConversionClassifier(Binder binder)
                     return new BinaryOperandConversion(Conversion.Identity, Conversion.Identity, promoted);
                 }
 
-                if (left.Data is UnboundNullTypeSymbol && right is NullableTypeSymbol)
+                if (left.IsNullType && right is NullableTypeSymbol)
                 {
                     return new BinaryOperandConversion(Conversion.NullToNullable, Conversion.Identity, right);
                 }
 
-                if (right.Data is UnboundNullTypeSymbol && left is NullableTypeSymbol)
+                if (right.IsNullType && left is NullableTypeSymbol)
                 {
                     return new BinaryOperandConversion(Conversion.Identity, Conversion.NullToNullable, left);
                 }
@@ -245,8 +239,6 @@ internal sealed class ConversionClassifier(Binder binder)
             );
         }
     }
-
-    private Compilation Compilation => binder.Compilation;
 
     private static bool IsNumericType(TypeSymbol type)
     {
@@ -318,19 +310,13 @@ internal sealed class ConversionClassifier(Binder binder)
             SpecialType.I32 => new NumericInfo(NumericFamily.SignedInteger, 32),
             SpecialType.I64 => new NumericInfo(NumericFamily.SignedInteger, 64),
             SpecialType.I128 => new NumericInfo(NumericFamily.SignedInteger, 128),
-            SpecialType.ISize => new NumericInfo(
-                NumericFamily.SignedInteger,
-                Compilation.Settings.PointerWidth.BitWidth
-            ),
+            SpecialType.ISize => new NumericInfo(NumericFamily.SignedInteger, context.PointerWidth.BitWidth),
             SpecialType.U8 => new NumericInfo(NumericFamily.UnsignedInteger, 8),
             SpecialType.U16 => new NumericInfo(NumericFamily.UnsignedInteger, 16),
             SpecialType.U32 => new NumericInfo(NumericFamily.UnsignedInteger, 32),
             SpecialType.U64 => new NumericInfo(NumericFamily.UnsignedInteger, 64),
             SpecialType.U128 => new NumericInfo(NumericFamily.UnsignedInteger, 128),
-            SpecialType.USize => new NumericInfo(
-                NumericFamily.UnsignedInteger,
-                Compilation.Settings.PointerWidth.BitWidth
-            ),
+            SpecialType.USize => new NumericInfo(NumericFamily.UnsignedInteger, context.PointerWidth.BitWidth),
             SpecialType.F32 => new NumericInfo(NumericFamily.FloatingPoint, 32, 24),
             SpecialType.F64 => new NumericInfo(NumericFamily.FloatingPoint, 64, 53),
             _ => default,
@@ -347,7 +333,7 @@ internal sealed class ConversionClassifier(Binder binder)
         Debug.Assert(source.SpecialType.IsNumeric);
         return source.SpecialType switch
         {
-            SpecialType.I8 or SpecialType.I16 or SpecialType.U8 or SpecialType.U16 => Compilation.GetSpecialType(
+            SpecialType.I8 or SpecialType.I16 or SpecialType.U8 or SpecialType.U16 => context.GetSpecialType(
                 SpecialType.I32
             ),
             _ => source,
@@ -359,15 +345,15 @@ internal sealed class ConversionClassifier(Binder binder)
         Debug.Assert(source.SpecialType.IsNumeric);
         return source.SpecialType switch
         {
-            SpecialType.I8 or SpecialType.I16 or SpecialType.U8 or SpecialType.U16 => Compilation.GetSpecialType(
+            SpecialType.I8 or SpecialType.I16 or SpecialType.U8 or SpecialType.U16 => context.GetSpecialType(
                 SpecialType.I32
             ),
-            SpecialType.U32 => Compilation.GetSpecialType(SpecialType.I64),
-            SpecialType.U64 => Compilation.GetSpecialType(SpecialType.I128),
-            SpecialType.USize => Compilation.Settings.PointerWidth switch
+            SpecialType.U32 => context.GetSpecialType(SpecialType.I64),
+            SpecialType.U64 => context.GetSpecialType(SpecialType.I128),
+            SpecialType.USize => context.PointerWidth switch
             {
-                PointerWidth.X32 => Compilation.GetSpecialType(SpecialType.I64),
-                PointerWidth.X64 => Compilation.GetSpecialType(SpecialType.I128),
+                PointerWidth.X32 => context.GetSpecialType(SpecialType.I64),
+                PointerWidth.X64 => context.GetSpecialType(SpecialType.I128),
                 _ => throw new InvalidOperationException("Invalid pointer width"),
             },
             SpecialType.U128 => null,
@@ -438,7 +424,7 @@ internal sealed class ConversionClassifier(Binder binder)
             && integerInfo.Precision <= GetNumericInfo(SpecialType.F64).Precision
         )
         {
-            return Compilation.GetSpecialType(SpecialType.F64);
+            return context.GetSpecialType(SpecialType.F64);
         }
 
         return null;
@@ -456,15 +442,15 @@ internal sealed class ConversionClassifier(Binder binder)
 
         return unsignedType.SpecialType switch
         {
-            SpecialType.U8 => Compilation.GetSpecialType(SpecialType.I16),
-            SpecialType.U16 => Compilation.GetSpecialType(SpecialType.I32),
-            SpecialType.U32 => Compilation.GetSpecialType(SpecialType.I64),
-            SpecialType.U64 => Compilation.GetSpecialType(SpecialType.I128),
+            SpecialType.U8 => context.GetSpecialType(SpecialType.I16),
+            SpecialType.U16 => context.GetSpecialType(SpecialType.I32),
+            SpecialType.U32 => context.GetSpecialType(SpecialType.I64),
+            SpecialType.U64 => context.GetSpecialType(SpecialType.I128),
             SpecialType.U128 => (TypeSymbol?)null,
-            SpecialType.USize => Compilation.Settings.PointerWidth switch
+            SpecialType.USize => context.PointerWidth switch
             {
-                PointerWidth.X32 => Compilation.GetSpecialType(SpecialType.I64),
-                PointerWidth.X64 => Compilation.GetSpecialType(SpecialType.I128),
+                PointerWidth.X32 => context.GetSpecialType(SpecialType.I64),
+                PointerWidth.X64 => context.GetSpecialType(SpecialType.I128),
                 _ => throw new InvalidOperationException("Invalid pointer width"),
             },
             _ => throw new InvalidOperationException("Invalid unsigned type"),

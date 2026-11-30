@@ -54,6 +54,9 @@ public sealed class FunctionSymbol : Symbol
     public ImmutableArray<GenericArgument> GenericArguments =>
         Data is IGenericSymbolData data ? data.GenericArguments : [];
 
+    public FunctionSymbol ConstructedFrom =>
+        Data is IGenericSymbolData<FunctionSymbol> { ConstructedFrom: { } constructedFrom } ? constructedFrom : this;
+
     public new FunctionSymbol OriginalDefinition => Data.OriginalDefinition;
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)

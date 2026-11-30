@@ -15,3 +15,11 @@ internal interface IGenericSymbolData : ISymbolData
 
     ImmutableArray<GenericArgument> GenericArguments { get; }
 }
+
+internal interface IGenericSymbolData<out T> : IGenericSymbolData
+    where T : Symbol
+{
+    new T PublicSymbol { get; }
+
+    T ConstructedFrom => PublicSymbol;
+}

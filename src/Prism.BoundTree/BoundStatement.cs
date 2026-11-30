@@ -1,21 +1,18 @@
 ﻿using System.Collections.Immutable;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 
 namespace Prism.BoundTree;
 
 internal closed record BoundStatement : BoundNode
 {
-    protected BoundStatement(IBoundSemanticContext semanticContext, IBoundSource syntax)
+    protected BoundStatement(ISemanticContext semanticContext, IBoundSource syntax)
         : base(semanticContext, syntax) { }
 }
 
 internal sealed record BoundBlock : BoundStatement
 {
-    public BoundBlock(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        ImmutableArray<BoundStatement> statements
-    )
+    public BoundBlock(ISemanticContext semanticContext, IBoundSource syntax, ImmutableArray<BoundStatement> statements)
         : base(semanticContext, syntax)
     {
         Statements = statements;
@@ -27,7 +24,7 @@ internal sealed record BoundBlock : BoundStatement
 internal sealed record BoundVariableDeclaration : BoundStatement
 {
     public BoundVariableDeclaration(
-        IBoundSemanticContext semanticContext,
+        ISemanticContext semanticContext,
         IBoundSource syntax,
         VariableSymbol variable,
         BoundExpression? initializer
@@ -45,11 +42,7 @@ internal sealed record BoundVariableDeclaration : BoundStatement
 
 internal sealed record BoundExpressionStatement : BoundStatement
 {
-    public BoundExpressionStatement(
-        IBoundSemanticContext semanticContext,
-        IBoundSource syntax,
-        BoundExpression expression
-    )
+    public BoundExpressionStatement(ISemanticContext semanticContext, IBoundSource syntax, BoundExpression expression)
         : base(semanticContext, syntax)
     {
         Expression = expression;
@@ -60,7 +53,7 @@ internal sealed record BoundExpressionStatement : BoundStatement
 
 internal sealed record BoundReturnStatement : BoundStatement
 {
-    public BoundReturnStatement(IBoundSemanticContext semanticContext, IBoundSource syntax, BoundExpression? expression)
+    public BoundReturnStatement(ISemanticContext semanticContext, IBoundSource syntax, BoundExpression? expression)
         : base(semanticContext, syntax)
     {
         Expression = expression;
@@ -72,7 +65,7 @@ internal sealed record BoundReturnStatement : BoundStatement
 internal sealed record BoundIfStatement : BoundStatement
 {
     public BoundIfStatement(
-        IBoundSemanticContext semanticContext,
+        ISemanticContext semanticContext,
         IBoundSource syntax,
         BoundExpression condition,
         BoundStatement thenStatement,
@@ -95,7 +88,7 @@ internal sealed record BoundIfStatement : BoundStatement
 internal closed record BoundLoopBase : BoundStatement
 {
     protected BoundLoopBase(
-        IBoundSemanticContext semanticContext,
+        ISemanticContext semanticContext,
         IBoundSource syntax,
         BoundStatement loopBody,
         LabelSymbol label
@@ -114,7 +107,7 @@ internal closed record BoundLoopBase : BoundStatement
 internal sealed record BoundWhileStatement : BoundLoopBase
 {
     public BoundWhileStatement(
-        IBoundSemanticContext semanticContext,
+        ISemanticContext semanticContext,
         IBoundSource syntax,
         BoundExpression condition,
         BoundStatement body,
@@ -131,7 +124,7 @@ internal sealed record BoundWhileStatement : BoundLoopBase
 internal sealed record BoundLoopStatement : BoundLoopBase
 {
     public BoundLoopStatement(
-        IBoundSemanticContext semanticContext,
+        ISemanticContext semanticContext,
         IBoundSource syntax,
         BoundStatement loopBody,
         LabelSymbol label
@@ -142,7 +135,7 @@ internal sealed record BoundLoopStatement : BoundLoopBase
 internal sealed record BoundForStatement : BoundLoopBase
 {
     public BoundForStatement(
-        IBoundSemanticContext semanticContext,
+        ISemanticContext semanticContext,
         IBoundSource syntax,
         BoundVariableDeclaration? variable,
         ImmutableArray<BoundExpression> initializers,
@@ -170,7 +163,7 @@ internal sealed record BoundForStatement : BoundLoopBase
 
 internal sealed record BoundBreakStatement : BoundStatement
 {
-    public BoundBreakStatement(IBoundSemanticContext semanticContext, IBoundSource syntax, LabelSymbol label)
+    public BoundBreakStatement(ISemanticContext semanticContext, IBoundSource syntax, LabelSymbol label)
         : base(semanticContext, syntax)
     {
         Label = label;
@@ -181,7 +174,7 @@ internal sealed record BoundBreakStatement : BoundStatement
 
 internal sealed record BoundContinueStatement : BoundStatement
 {
-    public BoundContinueStatement(IBoundSemanticContext semanticContext, IBoundSource syntax, LabelSymbol label)
+    public BoundContinueStatement(ISemanticContext semanticContext, IBoundSource syntax, LabelSymbol label)
         : base(semanticContext, syntax)
     {
         Label = label;

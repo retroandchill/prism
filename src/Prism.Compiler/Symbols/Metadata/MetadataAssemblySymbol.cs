@@ -9,6 +9,7 @@ using Prism.Configuration;
 using Prism.Metadata;
 using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
+using Prism.Semantic;
 using Prism.Semantic.Layout;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
@@ -17,7 +18,7 @@ using ZLinq;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
-internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSymbolData, IBoundSemanticContext
+internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSymbolData, ISemanticContext
 {
     private readonly ConcurrentDictionary<AssemblyReference, AssemblySymbol> _referencedAssemblySymbols = new();
     private readonly ConcurrentDictionary<NamespaceDefinition, MetadataNamespaceSymbol> _ownedNamespaces = new();
@@ -398,7 +399,7 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
 
     public PointerWidth PointerWidth => _definition.TargetInfo.Architecture.PointerWidth;
 
-    NamedTypeSymbol IBoundSemanticContext.GetSpecialType(SpecialType specialType)
+    NamedTypeSymbol ISemanticContext.GetSpecialType(SpecialType specialType)
     {
         return PublicSymbol.GetSpecialType(specialType);
     }

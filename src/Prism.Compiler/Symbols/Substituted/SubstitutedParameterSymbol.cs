@@ -12,8 +12,8 @@ namespace Prism.Compiler.Symbols.Substituted;
 internal sealed class SubstitutedParameterSymbol(
     FunctionSymbol function,
     SubstitutionMap mapOrType,
-    ParameterSymbol underlyingSymbol
-) : WrappedParameterSymbol(underlyingSymbol), IEquatableSymbolData
+    ParameterSymbol originalDefinition
+) : WrappedParameterSymbol(originalDefinition), IEquatableSymbolData
 {
     private MapOrType _mapOrType = mapOrType;
 
@@ -38,7 +38,7 @@ internal sealed class SubstitutedParameterSymbol(
 
     private TypeSymbol ApplyTypeSubstitution(SubstitutionMap map)
     {
-        var substituted = map.SubstituteType(UnderlyingSymbol.Type);
+        var substituted = map.SubstituteType(OriginalDefinition.Type);
         _mapOrType = substituted;
         return substituted;
     }
@@ -55,6 +55,6 @@ internal sealed class SubstitutedParameterSymbol(
 
     public int GetHashCode(SymbolCompareKind kind)
     {
-        return HashCode.Combine(ContainingSymbol, UnderlyingSymbol.Ordinal);
+        return HashCode.Combine(ContainingSymbol.GetHashCode(kind), OriginalDefinition.Ordinal);
     }
 }

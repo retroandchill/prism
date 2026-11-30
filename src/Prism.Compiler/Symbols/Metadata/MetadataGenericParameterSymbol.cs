@@ -25,7 +25,6 @@ internal closed class MetadataGenericParameterSymbol(
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
 
     public int Ordinal => Definition.Ordinal;
-    public FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
 
     public Symbol? ContainingSymbol
     {

@@ -6,9 +6,9 @@
 using Prism.Configuration;
 using Prism.Semantic.Symbols;
 
-namespace Prism.BoundTree;
+namespace Prism.Semantic;
 
-internal interface IBoundSemanticContext
+internal interface ISemanticContext
 {
     PointerWidth PointerWidth { get; }
 

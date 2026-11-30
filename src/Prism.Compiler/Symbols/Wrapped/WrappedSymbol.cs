@@ -6,6 +6,7 @@
 using System.Collections.Immutable;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Syntax;
 using Prism.Text;
 
 namespace Prism.Compiler.Symbols.Wrapped;
@@ -14,7 +15,8 @@ internal abstract class WrappedSymbol(Symbol underlyingSymbol)
     : IVisibilityGuardedSymbolData,
         ILocatableSymbolData,
         IDeclaredSymbolData,
-        IAttributeHolderSymbolData
+        IAttributeHolderSymbolData,
+        ICompiledSymbolData
 {
     protected Symbol UnderlyingSymbol { get; } = underlyingSymbol;
     public Symbol PublicSymbol { get; protected init; } = null!;
@@ -80,4 +82,8 @@ internal abstract class WrappedSymbol(Symbol underlyingSymbol)
     {
         return UnderlyingSymbol.GetAttributes();
     }
+
+    public virtual Compilation? DeclaringCompilation => UnderlyingSymbol.DeclaringCompilation;
+    public virtual ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
+        UnderlyingSymbol.DeclaringSyntaxReferences;
 }

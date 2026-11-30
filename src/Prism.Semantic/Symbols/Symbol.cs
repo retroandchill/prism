@@ -61,6 +61,8 @@ public closed class Symbol : IEquatable<Symbol>
 
     public Symbol OriginalDefinition => Data.OriginalDefinition;
 
+    public bool IsDefinition => this == OriginalDefinition;
+
     public ImmutableArray<AttributeData> GetAttributes()
     {
         return Data is IAttributeHolderSymbolData attributeHolderData ? attributeHolderData.GetAttributes() : [];
@@ -115,6 +117,19 @@ public closed class Symbol : IEquatable<Symbol>
     public bool Equals(Symbol? other)
     {
         return other is not null && Equals(other, SymbolCompareKind.ConsiderEverything);
+    }
+
+    public static bool Equals(Symbol? left, Symbol? right, SymbolCompareKind kind)
+    {
+        if (ReferenceEquals(left, right))
+            return true;
+
+        if (left is null)
+        {
+            return right is null;
+        }
+
+        return left.Equals(right, kind);
     }
 
     public bool Equals(Symbol? other, SymbolCompareKind kind)

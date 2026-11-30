@@ -1,4 +1,5 @@
-﻿using Prism.Constants;
+﻿using System.Collections.Immutable;
+using Prism.Constants;
 using Prism.Semantic.Symbols;
 
 namespace Prism.Semantic;
@@ -18,6 +19,24 @@ internal abstract class AbstractSubstitutionMap
         };
     }
 
+    public ImmutableArray<GenericParameterSymbol> SubstituteGenericParameters(
+        ImmutableArray<GenericParameterSymbol> genericParameters
+    )
+    {
+        return genericParameters.Select(SubstituteGenericParameter).ToImmutableArray();
+    }
+
+    private GenericParameterSymbol SubstituteGenericParameter(GenericParameterSymbol genericParameterSymbol)
+    {
+        // Note, these casts are safe because the only places these get used are contexts where we know we mapped
+        // to a type parameter or constant parameter.
+        return genericParameterSymbol switch
+        {
+            TypeParameterSymbol s => (TypeParameterSymbol)SubstituteTypeParameter(s),
+            ConstantParameterSymbol c => (ConstantParameterSymbol)SubstituteConstantParameter(c),
+        };
+    }
+
     public ConstantExpression SubstituteConstant(ConstantExpression constantExpression)
     {
         return constantExpression switch
@@ -34,6 +53,12 @@ internal abstract class AbstractSubstitutionMap
     protected virtual TypeSymbol SubstituteTypeAlias(TypeAliasSymbol typeSymbol) => typeSymbol;
 
     protected virtual TypeSymbol SubstituteTypeParameter(TypeParameterSymbol typeSymbol) => typeSymbol;
+
+    public virtual VariableSymbol SubstituteVariable(VariableSymbol variableSymbol) => variableSymbol;
+
+    public virtual FunctionSymbol SubstituteFunction(FunctionSymbol functionSymbol) => functionSymbol;
+
+    public virtual ParameterSymbol SubstituteParameter(ParameterSymbol parameterSymbol) => parameterSymbol;
 
     public virtual ConstantExpression SubstituteConstantParameter(ConstantParameterSymbol constantParameterSymbol) =>
         constantParameterSymbol;

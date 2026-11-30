@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Prism.Semantic;
 
 namespace Prism.BoundTree;
 
@@ -13,14 +14,14 @@ internal closed record BoundNode
     }
 
     // ReSharper disable once ConvertToPrimaryConstructor
-    protected BoundNode(IBoundSemanticContext semanticContext, IBoundSource syntax)
+    protected BoundNode(ISemanticContext semanticContext, IBoundSource syntax)
     {
         SemanticContext = semanticContext;
         Syntax = syntax;
         _flags = BoundNodeFlags.None;
     }
 
-    public IBoundSemanticContext SemanticContext { get; }
+    public ISemanticContext SemanticContext { get; }
 
     public IBoundSource Syntax { get; }
 

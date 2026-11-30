@@ -20,7 +20,7 @@ internal closed class SourceFunctionSymbolBase
         IAttributeHolderSymbolData,
         IVisibilityGuardedSymbolData,
         ICompletableSymbolData,
-        IGenericSymbolData
+        IGenericSymbolData<FunctionSymbol>
 {
     private SymbolCompletionState _completionState;
     private readonly Lock _functionChecksLock = new();
@@ -45,6 +45,11 @@ internal closed class SourceFunctionSymbolBase
     {
         get => Unsafe.As<FunctionSymbol>(base.PublicSymbol);
         private init => base.PublicSymbol = value;
+    }
+
+    public FunctionSymbol Construct(params ImmutableArray<GenericArgument> genericArguments)
+    {
+        throw new NotImplementedException();
     }
 
     public abstract FunctionKind Kind { get; }

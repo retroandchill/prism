@@ -21,6 +21,8 @@ public sealed class ConstantParameterSymbol : ValueSymbol, IUnevaluatedExpressio
 
     public int Ordinal => Data.Ordinal;
 
+    public new ConstantParameterSymbol OriginalDefinition => Data.OriginalDefinition;
+
     protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
         return Equals(other as ConstantParameterSymbol, kind);
@@ -43,6 +45,15 @@ public sealed class ConstantParameterSymbol : ValueSymbol, IUnevaluatedExpressio
     ConstantExpression IUnevaluatedExpression.Substitute(AbstractSubstitutionMap map)
     {
         return map.SubstituteConstantParameter(this);
+    }
+
+    public static explicit operator ConstantParameterSymbol(ConstantExpression expression)
+    {
+        return expression switch
+        {
+            ConstantParameterSymbol c => c,
+            _ => throw new InvalidCastException(),
+        };
     }
 
     public bool Equals(IUnevaluatedExpression? other, SymbolCompareKind kind)

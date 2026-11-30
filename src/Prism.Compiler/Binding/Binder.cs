@@ -53,7 +53,7 @@ internal abstract class Binder : IOverloadResolutionHost
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(ref field, new ConversionClassifier(this), null);
+            Interlocked.CompareExchange(ref field, new ConversionClassifier(Compilation), null);
             return field;
         }
     }
@@ -1076,7 +1076,7 @@ internal abstract class Binder : IOverloadResolutionHost
                     o.ContainingType.RequireNonNull(),
                     o.Value
                 ),
-                ConstantParameterSymbol c => new BoundUnresolvedGenericConstant(Compilation, syntax, c),
+                ConstantParameterSymbol c => new BoundGenericConstant(Compilation, syntax, c),
                 _ => throw new InvalidOperationException(
                     "We must have added a symbol type that can hold a value that we haven't accounted for yet."
                 ),
@@ -1655,7 +1655,6 @@ internal abstract class Binder : IOverloadResolutionHost
     )
     {
         TypeSymbol collectionType;
-        var foundElementType = elementType;
         if (targetType is ArrayTypeSymbol arrayType)
         {
             if (arrayType.IsDynamicallySized)
@@ -1673,12 +1672,10 @@ internal abstract class Binder : IOverloadResolutionHost
             {
                 collectionType = arrayType;
             }
-
-            foundElementType = arrayType.ElementType;
         }
         else if (expressions.Length > 0)
         {
-            foundElementType = expressions[0].Type;
+            var foundElementType = expressions[0].Type;
             var mutableExpressions = ImmutableCollectionsMarshal.AsArray(expressions);
             Debug.Assert(mutableExpressions is not null);
             for (var i = 1; i < expressions.Length; i++)

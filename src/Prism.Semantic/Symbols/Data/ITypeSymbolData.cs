@@ -13,6 +13,8 @@ internal interface ITypeSymbolData : ISymbolData
 
     bool IsErrorType => false;
 
+    bool IsNullType => false;
+
     bool IsDynamicallySized { get; }
 
     bool IsDefaultConstructible { get; }
