@@ -6,100 +6,102 @@ namespace Prism.Semantic;
 
 internal abstract class AbstractSubstitutionMap
 {
-    public TypeSymbol SubstituteType(TypeSymbol typeSymbol)
+    public TypeSymbol SubstituteType(TypeSymbol typeSymbol, ISpecializationContext context)
     {
         return typeSymbol switch
         {
-            NamedTypeSymbol s => SubstituteNamedType(s),
-            TypeAliasSymbol s => SubstituteTypeAlias(s),
-            TypeParameterSymbol s => SubstituteTypeParameter(s),
-            ArrayTypeSymbol s => SubstituteArrayType(s),
-            NullableTypeSymbol s => SubstituteNullableType(s),
-            ReferenceTypeSymbol s => SubstituteReferenceType(s),
+            NamedTypeSymbol s => SubstituteNamedType(s, context),
+            TypeAliasSymbol s => SubstituteTypeAlias(s, context),
+            TypeParameterSymbol s => SubstituteTypeParameter(s, context),
+            ArrayTypeSymbol s => SubstituteArrayType(s, context),
+            NullableTypeSymbol s => SubstituteNullableType(s, context),
+            ReferenceTypeSymbol s => SubstituteReferenceType(s, context),
         };
     }
 
     public ImmutableArray<GenericParameterSymbol> SubstituteGenericParameters(
-        ImmutableArray<GenericParameterSymbol> genericParameters
+        ImmutableArray<GenericParameterSymbol> genericParameters,
+        ISpecializationContext context
     )
     {
-        return genericParameters.Select(SubstituteGenericParameter).ToImmutableArray();
+        return [.. genericParameters.Select(x => SubstituteGenericParameter(x, context))];
     }
 
-    private GenericParameterSymbol SubstituteGenericParameter(GenericParameterSymbol genericParameterSymbol)
+    private GenericParameterSymbol SubstituteGenericParameter(
+        GenericParameterSymbol genericParameterSymbol,
+        ISpecializationContext context
+    )
     {
         // Note, these casts are safe because the only places these get used are contexts where we know we mapped
         // to a type parameter or constant parameter.
         return genericParameterSymbol switch
         {
-            TypeParameterSymbol s => (TypeParameterSymbol)SubstituteTypeParameter(s),
+            TypeParameterSymbol s => (TypeParameterSymbol)SubstituteTypeParameter(s, context),
             ConstantParameterSymbol c => (ConstantParameterSymbol)SubstituteConstantParameter(c),
         };
     }
 
-    public ConstantExpression SubstituteConstant(ConstantExpression constantExpression)
+    public GenericArgument SubstituteGenericArgument(GenericArgument genericArgument, ISpecializationContext context)
     {
-        return constantExpression switch
+        return genericArgument switch
         {
-            // If we return the original constant expression instead of the underlying value we avoid unboxing
-            // a value only to box it again.
-            ConstantValue => constantExpression,
-            IUnevaluatedExpression e => e.Substitute(this),
+            TypeSymbol t => SubstituteType(t, context),
+            ConstantValue => genericArgument,
+            IUnevaluatedExpression e => e.Substitute(this, context),
         };
     }
 
-    protected virtual TypeSymbol SubstituteNamedType(NamedTypeSymbol typeSymbol) => typeSymbol;
+    protected virtual TypeSymbol SubstituteNamedType(NamedTypeSymbol typeSymbol, ISpecializationContext context) =>
+        typeSymbol;
 
-    protected virtual TypeSymbol SubstituteTypeAlias(TypeAliasSymbol typeSymbol) => typeSymbol;
+    protected virtual TypeSymbol SubstituteTypeAlias(TypeAliasSymbol typeSymbol, ISpecializationContext context) =>
+        typeSymbol;
 
-    protected virtual TypeSymbol SubstituteTypeParameter(TypeParameterSymbol typeSymbol) => typeSymbol;
-
-    public virtual VariableSymbol SubstituteVariable(VariableSymbol variableSymbol) => variableSymbol;
-
-    public virtual FunctionSymbol SubstituteFunction(FunctionSymbol functionSymbol) => functionSymbol;
-
-    public virtual ParameterSymbol SubstituteParameter(ParameterSymbol parameterSymbol) => parameterSymbol;
+    protected virtual TypeSymbol SubstituteTypeParameter(
+        TypeParameterSymbol typeSymbol,
+        ISpecializationContext context
+    ) => typeSymbol;
 
     public virtual ConstantExpression SubstituteConstantParameter(ConstantParameterSymbol constantParameterSymbol) =>
         constantParameterSymbol;
 
-    private ArrayTypeSymbol SubstituteArrayType(ArrayTypeSymbol typeSymbol)
+    private ArrayTypeSymbol SubstituteArrayType(ArrayTypeSymbol typeSymbol, ISpecializationContext context)
     {
         var oldElementType = typeSymbol.ElementType;
-        var elementType = SubstituteType(oldElementType);
+        var elementType = SubstituteType(oldElementType, context);
 
         var oldSize = typeSymbol.Size;
-        var size = SubstituteArraySize(oldSize);
+        var size = SubstituteArraySize(oldSize, context);
 
         return ReferenceEquals(oldElementType, elementType) && size.SameAs(oldSize)
             ? typeSymbol
             : new ArrayTypeSymbol(elementType, size);
     }
 
-    private NullableTypeSymbol SubstituteNullableType(NullableTypeSymbol typeSymbol)
+    private NullableTypeSymbol SubstituteNullableType(NullableTypeSymbol typeSymbol, ISpecializationContext context)
     {
         var oldElementType = typeSymbol.ElementType;
-        var elementType = SubstituteType(oldElementType);
+        var elementType = SubstituteType(oldElementType, context);
 
         return ReferenceEquals(oldElementType, elementType) ? typeSymbol : new NullableTypeSymbol(elementType);
     }
 
-    private ReferenceTypeSymbol SubstituteReferenceType(ReferenceTypeSymbol typeSymbol)
+    private ReferenceTypeSymbol SubstituteReferenceType(ReferenceTypeSymbol typeSymbol, ISpecializationContext context)
     {
         var oldReferencedType = typeSymbol.ReferencedType;
-        var referencedType = SubstituteType(oldReferencedType);
+        var referencedType = SubstituteType(oldReferencedType, context);
 
         return ReferenceEquals(oldReferencedType, referencedType)
             ? typeSymbol
             : new ReferenceTypeSymbol(referencedType, typeSymbol.IsMutable, typeSymbol.PointerWidth);
     }
 
-    private ArraySize SubstituteArraySize(ArraySize arraySize)
+    private ArraySize SubstituteArraySize(ArraySize arraySize, ISpecializationContext context)
     {
         return arraySize switch
         {
             null or ulong => arraySize,
-            IUnevaluatedExpression e => (ArraySize)e.Substitute(this),
+            IUnevaluatedExpression e => (ArraySize)e.Substitute(this, context),
         };
     }
 }

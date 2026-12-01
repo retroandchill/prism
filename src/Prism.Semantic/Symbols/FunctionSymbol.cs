@@ -57,6 +57,13 @@ public sealed class FunctionSymbol : Symbol
     public FunctionSymbol ConstructedFrom =>
         Data is IGenericSymbolData<FunctionSymbol> { ConstructedFrom: { } constructedFrom } ? constructedFrom : this;
 
+    public FunctionSymbol Construct(params ImmutableArray<GenericArgument> arguments)
+    {
+        return Data is IGenericSymbolData<FunctionSymbol> data
+            ? data.Construct(arguments)
+            : throw new InvalidOperationException("Not a generic function");
+    }
+
     public new FunctionSymbol OriginalDefinition => Data.OriginalDefinition;
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)

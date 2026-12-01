@@ -42,7 +42,7 @@ public sealed class ConstantParameterSymbol : ValueSymbol, IUnevaluatedExpressio
         return HashCode.Combine(ContainingSymbol.RequireNonNull().GetHashCode(kind), Ordinal);
     }
 
-    ConstantExpression IUnevaluatedExpression.Substitute(AbstractSubstitutionMap map)
+    ConstantExpression IUnevaluatedExpression.Substitute(AbstractSubstitutionMap map, ISpecializationContext context)
     {
         return map.SubstituteConstantParameter(this);
     }

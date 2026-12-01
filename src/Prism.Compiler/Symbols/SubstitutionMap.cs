@@ -82,7 +82,10 @@ internal sealed class SubstitutionMap : AbstractSubstitutionMap
         _constantMapping = constantMapping.ToDictionary(ReferenceEqualityComparer.Instance);
     }
 
-    protected override TypeSymbol SubstituteTypeParameter(TypeParameterSymbol typeSymbol)
+    protected override TypeSymbol SubstituteTypeParameter(
+        TypeParameterSymbol typeSymbol,
+        ISpecializationContext context
+    )
     {
         // If it's not mapped we need to pass it through
         return _typeMapping.GetValueOrDefault(typeSymbol) ?? typeSymbol;
@@ -98,7 +101,8 @@ internal sealed class SubstitutionMap : AbstractSubstitutionMap
     public (SubstitutionMap, ImmutableArray<GenericParameterSymbol>) WithAlphaRename(
         ImmutableArray<GenericParameterSymbol> oldGenericParameters,
         Symbol newOwner,
-        bool propagateAttributes
+        bool propagateAttributes,
+        ISpecializationContext specializationContext
     )
     {
         if (oldGenericParameters.Length == 0)
@@ -141,9 +145,16 @@ internal sealed class SubstitutionMap : AbstractSubstitutionMap
                             result,
                             constantParam,
                             ordinal,
-                            propagateAttributes
+                            propagateAttributes,
+                            specializationContext
                         ).PublicSymbol
-                        : new SubstitutedConstantParameterSymbol(newOwner, result, constantParam, ordinal).PublicSymbol;
+                        : new SubstitutedConstantParameterSymbol(
+                            newOwner,
+                            result,
+                            constantParam,
+                            ordinal,
+                            specializationContext
+                        ).PublicSymbol;
                     result._constantMapping.Add(constantParam, newParam);
                     newGenericParameters[ordinal] = newParam;
                     break;
@@ -157,14 +168,16 @@ internal sealed class SubstitutionMap : AbstractSubstitutionMap
     internal (SubstitutionMap, ImmutableArray<GenericParameterSymbol>) WithAlphaRename(
         FunctionSymbol oldOwner,
         Symbol newOwner,
-        bool propagateAttributes
+        bool propagateAttributes,
+        ISpecializationContext specializationContext
     )
     {
         Debug.Assert(oldOwner.ConstructedFrom == oldOwner);
         return WithAlphaRename(
             oldOwner.OriginalDefinition.GenericParameters,
             newOwner,
-            propagateAttributes: propagateAttributes
+            propagateAttributes,
+            specializationContext
         );
     }
 }

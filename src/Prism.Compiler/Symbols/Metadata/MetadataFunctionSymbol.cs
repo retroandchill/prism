@@ -13,7 +13,10 @@ using FunctionDefinition = Prism.Metadata.Symbols.FunctionDefinition;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
-internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSymbolData, IGenericSymbolData
+internal sealed class MetadataFunctionSymbol
+    : IFunctionSymbolData,
+        ILocatableSymbolData,
+        IGenericSymbolData<FunctionSymbol>
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly FunctionDefinition _definition;
@@ -27,6 +30,12 @@ internal sealed class MetadataFunctionSymbol : IFunctionSymbolData, ILocatableSy
     }
 
     public FunctionSymbol PublicSymbol { get; }
+
+    public FunctionSymbol Construct(params ImmutableArray<GenericArgument> arguments)
+    {
+        return SymbolConstruction.Construct(PublicSymbol, arguments);
+    }
+
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
 
     public string Name => _definition.Name;

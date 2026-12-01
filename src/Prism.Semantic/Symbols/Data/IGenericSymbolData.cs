@@ -22,4 +22,6 @@ internal interface IGenericSymbolData<out T> : IGenericSymbolData
     new T PublicSymbol { get; }
 
     T ConstructedFrom => PublicSymbol;
+
+    T Construct(params ImmutableArray<GenericArgument> arguments);
 }

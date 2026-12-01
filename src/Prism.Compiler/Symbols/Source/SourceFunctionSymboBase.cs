@@ -49,7 +49,7 @@ internal closed class SourceFunctionSymbolBase
 
     public FunctionSymbol Construct(params ImmutableArray<GenericArgument> genericArguments)
     {
-        throw new NotImplementedException();
+        return SymbolConstruction.Construct(PublicSymbol, genericArguments);
     }
 
     public abstract FunctionKind Kind { get; }

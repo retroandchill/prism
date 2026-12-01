@@ -6,7 +6,7 @@ public interface IUnevaluatedExpression
 {
     TypeSymbol Type { get; }
 
-    internal ConstantExpression Substitute(AbstractSubstitutionMap map);
+    internal ConstantExpression Substitute(AbstractSubstitutionMap map, ISpecializationContext context);
 
     bool Equals(IUnevaluatedExpression? other, SymbolCompareKind kind);
     int GetHashCode(SymbolCompareKind kind);

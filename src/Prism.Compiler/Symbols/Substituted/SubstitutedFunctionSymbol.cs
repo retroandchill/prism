@@ -1,9 +1,10 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using LLVMSharp;
 using Prism.Compiler.Symbols.Wrapped;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
@@ -18,6 +19,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
     private ImmutableArray<GenericParameterSymbol> _genericParameters;
     private SubstitutionMap? _lazyMap;
     private ImmutableDictionary<SymbolCompareKind, int> _cachedHashCodes = [];
+    private readonly SpecializationContext _specializationContext;
 
     protected SubstitutedFunctionSymbol(
         MemberContainerSymbol containingSymbol,
@@ -41,6 +43,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         {
             ConstructedFrom = PublicSymbol;
         }
+        _specializationContext = new SpecializationContext(PublicSymbol);
     }
 
     public sealed override Symbol ContainingSymbol => ContainingMemberContainer;
@@ -52,7 +55,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
                 @this.EnsureMapAndTypeParameters();
-                return @this._lazyMap.SubstituteType(@this.UnderlyingSymbol.ReturnType);
+                return @this._lazyMap.SubstituteType(@this.UnderlyingSymbol.ReturnType, @this._specializationContext);
             }); }
     }
 
@@ -62,7 +65,9 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
             {
                 @this.EnsureMapAndTypeParameters();
                 var receiverType = @this.UnderlyingSymbol.ReceiverType;
-                return receiverType is not null ? @this._lazyMap.SubstituteType(receiverType) : null;
+                return receiverType is not null
+                    ? @this._lazyMap.SubstituteType(receiverType, @this._specializationContext)
+                    : null;
             }); }
     }
 
@@ -81,7 +86,12 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         var newParameters = new ParameterSymbol[originalParameters.Length];
         foreach (var (i, param) in originalParameters.AsValueEnumerable().Index())
         {
-            newParameters[i] = new SubstitutedParameterSymbol(PublicSymbol, _lazyMap, param).PublicSymbol;
+            newParameters[i] = new SubstitutedParameterSymbol(
+                PublicSymbol,
+                _lazyMap,
+                param,
+                _specializationContext
+            ).PublicSymbol;
         }
 
         return ImmutableCollectionsMarshal.AsImmutableArray(newParameters);
@@ -106,12 +116,20 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         }
 
         Debug.Assert(ReferenceEquals(ConstructedFrom, PublicSymbol));
-        var (newMap, genericParameters) = _inputMap.WithAlphaRename(OriginalDefinition, PublicSymbol, false);
+        var (newMap, genericParameters) = _inputMap.WithAlphaRename(
+            OriginalDefinition,
+            PublicSymbol,
+            false,
+            _specializationContext
+        );
 
         var prevMap = Interlocked.CompareExchange(ref _lazyMap, newMap, null);
         if (prevMap is not null)
         {
-            genericParameters = prevMap.SubstituteGenericParameters(OriginalDefinition.GenericParameters);
+            genericParameters = prevMap.SubstituteGenericParameters(
+                OriginalDefinition.GenericParameters,
+                _specializationContext
+            );
         }
 
         ImmutableInterlocked.InterlockedInitialize(ref _genericParameters, genericParameters);
@@ -177,5 +195,22 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         }
 
         return hashCode.ToHashCode();
+    }
+
+    private sealed class SpecializationContext(FunctionSymbol functionSymbol) : ISpecializationContext
+    {
+        public TSymbol? GetRemappedSymbol<TSymbol>(TSymbol originalSymbol)
+            where TSymbol : Symbol
+        {
+            if (
+                originalSymbol is ParameterSymbol paramSymbol
+                && paramSymbol.ContainingFunction?.OriginalDefinition == functionSymbol.OriginalDefinition
+            )
+            {
+                return Unsafe.As<TSymbol>(functionSymbol.Parameters[paramSymbol.Ordinal]);
+            }
+
+            return null;
+        }
     }
 }

@@ -4,6 +4,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using Prism.Compiler.Symbols.Wrapped;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 
@@ -12,7 +13,8 @@ namespace Prism.Compiler.Symbols.Substituted;
 internal sealed class SubstitutedParameterSymbol(
     FunctionSymbol function,
     SubstitutionMap mapOrType,
-    ParameterSymbol originalDefinition
+    ParameterSymbol originalDefinition,
+    ISpecializationContext specializationContext
 ) : WrappedParameterSymbol(originalDefinition), IEquatableSymbolData
 {
     private MapOrType _mapOrType = mapOrType;
@@ -38,7 +40,7 @@ internal sealed class SubstitutedParameterSymbol(
 
     private TypeSymbol ApplyTypeSubstitution(SubstitutionMap map)
     {
-        var substituted = map.SubstituteType(OriginalDefinition.Type);
+        var substituted = map.SubstituteType(OriginalDefinition.Type, specializationContext);
         _mapOrType = substituted;
         return substituted;
     }

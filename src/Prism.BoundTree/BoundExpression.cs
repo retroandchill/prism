@@ -24,12 +24,12 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
 
     public TypeSymbol Type { get; init; }
 
-    ConstantExpression IUnevaluatedExpression.Substitute(AbstractSubstitutionMap map)
+    ConstantExpression IUnevaluatedExpression.Substitute(AbstractSubstitutionMap map, ISpecializationContext context)
     {
         if (ConstantValue is { } value)
             return value;
 
-        var substituted = BoundSubstitutionRewriter.Rewrite(this, map);
+        var substituted = BoundSubstitutionRewriter.Rewrite(this, map, context);
         if (ReferenceEquals(this, substituted))
             return this;
 
@@ -187,10 +187,12 @@ internal sealed record BoundTypeSize : BoundExpression
 
 internal sealed record BoundVariableAccess : BoundExpression
 {
+    private readonly VariableSymbol _symbol;
+
     public BoundVariableAccess(ISemanticContext semanticContext, IBoundSource syntax, VariableSymbol symbol)
         : base(semanticContext, syntax, symbol.Type)
     {
-        Symbol = symbol;
+        _symbol = symbol;
     }
 
     [MapperConstructor]
@@ -203,12 +205,20 @@ internal sealed record BoundVariableAccess : BoundExpression
         : base(semanticContext, syntax, symbol.Type)
     {
         Owner = owner;
-        Symbol = symbol;
+        _symbol = symbol;
     }
 
-    public BoundExpression? Owner { get; }
+    public BoundExpression? Owner { get; init; }
 
-    public VariableSymbol Symbol { get; }
+    public VariableSymbol Symbol
+    {
+        get => _symbol;
+        init
+        {
+            _symbol = value;
+            Type = value.Type;
+        }
+    }
 
     public override bool IsAddressable => true;
 
@@ -220,13 +230,23 @@ internal sealed record BoundVariableAccess : BoundExpression
 
 internal sealed record BoundParameterAccess : BoundExpression
 {
+    private readonly ParameterSymbol _symbol;
+
     public BoundParameterAccess(ISemanticContext semanticContext, IBoundSource syntax, ParameterSymbol symbol)
         : base(semanticContext, syntax, symbol.Type)
     {
-        Symbol = symbol;
+        _symbol = symbol;
     }
 
-    public ParameterSymbol Symbol { get; }
+    public ParameterSymbol Symbol
+    {
+        get => _symbol;
+        init
+        {
+            _symbol = value;
+            Type = value.Type;
+        }
+    }
 
     public override bool IsAddressable => true;
 

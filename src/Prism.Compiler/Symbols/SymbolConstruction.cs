@@ -8,7 +8,7 @@ namespace Prism.Compiler.Symbols;
 
 public static class SymbolConstruction
 {
-    public static FunctionSymbol Construct(this FunctionSymbol symbol, params ImmutableArray<GenericArgument> arguments)
+    public static FunctionSymbol Construct(FunctionSymbol symbol, params ImmutableArray<GenericArgument> arguments)
     {
         if (!ReferenceEquals(symbol, symbol.ConstructedFrom) || !symbol.IsGeneric)
             throw new InvalidOperationException();
