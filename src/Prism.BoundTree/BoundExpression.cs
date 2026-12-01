@@ -320,20 +320,19 @@ internal sealed record BoundAssignmentOperation : BoundExpression
     public BoundAssignmentOperation(
         ISemanticContext semanticContext,
         IBoundSource syntax,
-        TypeSymbol type,
         BoundExpression left,
         BoundExpression right,
         AssignmentOperation operation
     )
-        : base(semanticContext, syntax, type)
+        : base(semanticContext, syntax, semanticContext.GetSpecialType(SpecialType.Void))
     {
         Left = left;
         Right = right;
         Operation = operation;
     }
 
-    public BoundExpression Left { get; }
-    public BoundExpression Right { get; }
+    public BoundExpression Left { get; init; }
+    public BoundExpression Right { get; init; }
     public AssignmentOperation Operation { get; }
 }
 

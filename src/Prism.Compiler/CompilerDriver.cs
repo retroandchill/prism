@@ -155,7 +155,6 @@ internal static class CompilerDriver
                     var assignment = new BoundAssignmentOperation(
                         compilation,
                         global.Initializer.Syntax,
-                        compilation.GetSpecialType(SpecialType.Void),
                         reference,
                         global.Initializer,
                         AssignmentOperation.Simple
@@ -208,7 +207,6 @@ internal static class CompilerDriver
 
         var mutableReference = compilation.CreateReferenceTypeSymbol(type, true);
         var typeSyntax = type.DeclaringSyntaxReferences[0].Syntax;
-        var voidType = compilation.GetSpecialType(SpecialType.Void);
 
         var thisReference = new BoundThisExpression(compilation, typeSyntax, mutableReference);
 
@@ -232,7 +230,6 @@ internal static class CompilerDriver
             var assignment = new BoundAssignmentOperation(
                 compilation,
                 declaringSyntax,
-                voidType,
                 reference,
                 initialValue,
                 AssignmentOperation.Simple

@@ -1200,14 +1200,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
         var assigned = BindExpression(syntax.Right, assignee.Type, context, cancellationToken);
         assigned = AddConversionIfNecessary(assigned, assignee.Type, context);
-        return new BoundAssignmentOperation(
-            Compilation,
-            syntax,
-            Compilation.GetSpecialType(SpecialType.Void),
-            assignee,
-            assigned,
-            operation
-        );
+        return new BoundAssignmentOperation(Compilation, syntax, assignee, assigned, operation);
     }
 
     private BoundExpression BindPrefixExpression(

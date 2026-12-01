@@ -37,10 +37,11 @@ internal sealed class BoundSubstitutionRewriter
         {
             null => null,
             BoundTypeSize x => VisitTypeSize(x),
-            BoundParameterAccess x => VisitParameterAccess(x),
             BoundVariableAccess x => VisitVariableAccess(x),
+            BoundParameterAccess x => VisitParameterAccess(x),
             BoundUnaryOperation x => VisitUnaryOperation(x),
             BoundBinaryOperation x => VisitBinaryOperation(x),
+            BoundAssignmentOperation x => VisitAssignment(x),
             BoundConditional x => VisitConditional(x),
             BoundInvocation x => VisitInvocation(x),
             BoundConversion x => VisitConversion(x),
@@ -113,6 +114,20 @@ internal sealed class BoundSubstitutionRewriter
         return node with
         {
             Type = newType,
+            Left = left,
+            Right = right,
+        };
+    }
+
+    private BoundAssignmentOperation VisitAssignment(BoundAssignmentOperation node)
+    {
+        var left = VisitExpression(node.Left);
+        var right = VisitExpression(node.Right);
+        if (ReferenceEquals(left, node.Left) && ReferenceEquals(right, node.Right))
+            return node;
+
+        return node with
+        {
             Left = left,
             Right = right,
         };
