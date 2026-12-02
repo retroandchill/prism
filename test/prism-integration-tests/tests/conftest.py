@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -11,6 +12,19 @@ def compiler_config() -> CompilerConfig:
     compiler_path = Path(
         os.environ.get("PRISM_COMPILER_PATH", "../../build/bin/prismc.exe")
     )
+    return construct_compiler_config(compiler_path)
+
+
+@pytest.fixture(scope="session")
+def clang_config() -> CompilerConfig:
+    program_path = shutil.which("clang-cl")
+    if program_path is None:
+        raise RuntimeError("clang-cl not found")
+
+    return construct_compiler_config(Path(program_path))
+
+
+def construct_compiler_config(compiler_path: Path) -> CompilerConfig:
     file_root = Path(__file__).parent.resolve()
     if not compiler_path.is_absolute():
         compiler_path = file_root / compiler_path
