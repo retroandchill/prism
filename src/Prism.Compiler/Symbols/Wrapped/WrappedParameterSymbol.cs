@@ -35,6 +35,7 @@ internal abstract class WrappedParameterSymbol : WrappedSymbol, IParameterSymbol
     public virtual bool IsMutable => UnderlyingSymbol.IsMutable;
 
     public virtual int Ordinal => UnderlyingSymbol.Ordinal;
+    public virtual bool HasDefaultValue => UnderlyingSymbol.HasDefaultValue;
     public virtual ParameterDefault? DefaultValue => UnderlyingSymbol.DefaultValue;
     public virtual FunctionSymbol? ContainingFunction => UnderlyingSymbol.ContainingFunction;
 }

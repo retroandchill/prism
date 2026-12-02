@@ -102,6 +102,8 @@ internal closed class SourceParameterSymbol
         return binder.ResolveType(Syntax.TypeSpecifier.Type, context);
     }
 
+    public bool HasDefaultValue => Syntax.DefaultValue is not null;
+
     public ParameterDefault? DefaultValue
     {
         get

@@ -42,10 +42,6 @@ internal sealed class CompilationCache(Compilation compilation)
         ReferenceEqualityComparer.Instance
     );
 
-    private readonly ConcurrentDictionary<WellKnownAttribute, NamedTypeSymbol?> _wellKnownAttributes = new();
-
-    private readonly ConcurrentDictionary<FunctionSymbol, IntrinsicFunction> _intrinsicFunctions = new();
-
     private ImmutableArray<VariableSymbol> _topLevelVariables;
 
     public NamespaceSymbol? GetCompilationNamespace(NamespaceSymbol symbol)
@@ -94,28 +90,6 @@ internal sealed class CompilationCache(Compilation compilation)
         return _errorVariables.GetOrAdd(key, static k =>
             new ErrorFieldSymbol(k.Name, Unsafe.As<TypeSymbol>(k.Container)!).PublicSymbol
         );
-    }
-
-    public NamespaceSymbol StdNamespace
-    {
-        get
-        {
-            if (field is not null)
-                return field;
-
-            Interlocked.Exchange(ref field, compilation.FindStdNamespace());
-            return field;
-        }
-    }
-
-    public NamedTypeSymbol? GetWellKnownAttribute(WellKnownAttribute attribute)
-    {
-        return _wellKnownAttributes.GetOrAdd(attribute, static (a, c) => c.FindWellKnownAttribute(a), compilation);
-    }
-
-    public IntrinsicFunction GetIntrinsicFunction(FunctionSymbol function)
-    {
-        return _intrinsicFunctions.GetOrAdd(function, static (f, c) => c.ComputeIntrinsicKind(f), compilation);
     }
 
     public BinderFactory GetBinderFactory(SyntaxTree syntaxTree)

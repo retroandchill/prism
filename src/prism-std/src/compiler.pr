@@ -8,4 +8,4 @@ public enum Inlining : u8 {
     Never = 2
 }
 
-public attribute Inline(type: Inlining = Inlining::Default);
+public attribute Inline(kind: Inlining = Inlining::Default);

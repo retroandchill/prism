@@ -5,6 +5,7 @@
 
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
+using Prism.Compiler.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
@@ -16,7 +17,8 @@ namespace Prism.Compiler.Symbols.Metadata;
 internal sealed class MetadataFunctionSymbol
     : IFunctionSymbolData,
         ILocatableSymbolData,
-        IGenericSymbolData<FunctionSymbol>
+        IGenericSymbolData<FunctionSymbol>,
+        IAttributeHolderSymbolData<FunctionWellKnownAttributeData>
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly FunctionDefinition _definition;
@@ -146,4 +148,11 @@ internal sealed class MetadataFunctionSymbol
         ImmutableInterlocked.InterlockedInitialize(ref _attributes, _containingAssembly.GetAttributes(_definition));
         return _attributes;
     }
+
+    public FunctionWellKnownAttributeData WellKnownAttributeData =>
+        LazyComputation.LazyCompute(
+            ref field,
+            PublicSymbol,
+            WellKnownAttributeDataBuilder.BuildFunctionWellKnownAttributeData
+        );
 }

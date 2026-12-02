@@ -14,9 +14,12 @@ namespace Prism.Compiler.Symbols.Metadata;
 internal closed class MetadataGenericParameterSymbol(
     GenericParameterDefinition definition,
     MetadataAssemblySymbol containingAssembly
-) : IGenericParameterSymbolData, ILocatableSymbolData
+) : IGenericParameterSymbolData, ILocatableSymbolData, IAttributeHolderSymbolData
 {
+    private ImmutableArray<AttributeData> _attributes;
+
     protected MetadataAssemblySymbol ContainingAssembly { get; } = containingAssembly;
+
     protected GenericParameterDefinition Definition { get; } = definition;
 
     public string Name => Definition.Name;
@@ -38,4 +41,11 @@ internal closed class MetadataGenericParameterSymbol(
 
     AssemblySymbol ISymbolData.ContainingAssembly => ContainingAssembly.PublicSymbol;
     public ImmutableArray<Location> Locations => ContainingAssembly.Locations;
+
+    public ImmutableArray<AttributeData> GetAttributes()
+    {
+        return LazyComputation.LazyCompute(ref _attributes, this, static @this =>
+            @this.ContainingAssembly.GetAttributes(@this.Definition)
+        );
+    }
 }

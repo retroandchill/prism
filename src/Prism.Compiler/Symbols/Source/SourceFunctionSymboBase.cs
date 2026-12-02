@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Semantic;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
@@ -17,7 +18,7 @@ namespace Prism.Compiler.Symbols.Source;
 internal closed class SourceFunctionSymbolBase
     : SourceSyntaxSymbol,
         IBoundFunctionSymbolData,
-        IAttributeHolderSymbolData,
+        IAttributeHolderSymbolData<FunctionWellKnownAttributeData>,
         IVisibilityGuardedSymbolData,
         ICompletableSymbolData,
         IGenericSymbolData<FunctionSymbol>
@@ -122,7 +123,7 @@ internal closed class SourceFunctionSymbolBase
         return DeclaringCompilation.GetBoundBody(PublicSymbol, cancellationToken);
     }
 
-    public AbiKind AbiKind => AbiKind.Internal;
+    public AbiKind AbiKind => WellKnownAttributeData.Abi;
     public bool IsExtern => _modifiers.HasFlag(DeclarationModifiers.Extern);
 
     protected abstract ImmutableArray<ParameterSymbol> ComputeParameters(BindingContext context);
@@ -224,6 +225,13 @@ internal closed class SourceFunctionSymbolBase
         var binder = semanticModel.GetBinder(Syntax);
         return binder.BindAttributes(Syntax.Attributes, context);
     }
+
+    public FunctionWellKnownAttributeData WellKnownAttributeData =>
+        LazyComputation.LazyCompute(
+            ref field,
+            PublicSymbol,
+            WellKnownAttributeDataBuilder.BuildFunctionWellKnownAttributeData
+        );
 
     public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
     {

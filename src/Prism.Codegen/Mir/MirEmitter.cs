@@ -12,6 +12,7 @@ using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Compiler.Codegen;
+using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
 using Prism.Constants;
 using Prism.Mir;
@@ -1012,7 +1013,7 @@ internal sealed class MirEmitter : IMirEmitter
         CancellationToken cancellationToken
     )
     {
-        var intrinsicFunction = _compilation.GetIntrinsicFunction(call.Function);
+        var intrinsicFunction = call.Function.IntrinsicFunction;
         switch (intrinsicFunction)
         {
             case IntrinsicFunction.None:

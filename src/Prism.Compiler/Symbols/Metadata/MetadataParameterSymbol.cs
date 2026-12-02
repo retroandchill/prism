@@ -12,7 +12,7 @@ using Prism.Syntax;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
-internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatableSymbolData
+internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatableSymbolData, IAttributeHolderSymbolData
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly ParameterDefinition _definition;
@@ -49,7 +49,6 @@ internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatable
     }
 
     public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
-    public ImmutableArray<SyntaxReference> DeclaringSyntaxReferences => [];
 
     public TypeSymbol Type
     {
@@ -67,6 +66,7 @@ internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatable
 
     public FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
 
+    public bool HasDefaultValue => _definition.DefaultValue is not null;
     public ParameterDefault? DefaultValue
     {
         get

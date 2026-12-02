@@ -80,7 +80,9 @@ public readonly partial struct ConstantValue
 
     public bool IsNull => _header.Kind == ConstantKind.Null;
 
-    public bool IsNumeric => IsSignedInteger || IsUnsignedInteger || IsFloat;
+    public bool IsNumeric => IsInteger || IsFloat;
+
+    public bool IsInteger => _header.Kind == ConstantKind.Integer;
 
     public bool IsSignedInteger => _header is { Kind: ConstantKind.Integer, IntegerKind.Sign: IntegerSign.Signed };
 
@@ -216,6 +218,36 @@ public readonly partial struct ConstantValue
     private string AsString()
     {
         return Unsafe.As<string>(_storage.ReferenceValue);
+    }
+
+    public static explicit operator NullConstant(in ConstantValue value)
+    {
+        return value.IsNull ? new NullConstant() : throw new InvalidCastException();
+    }
+
+    public static explicit operator bool(in ConstantValue value)
+    {
+        return value._header.Kind == ConstantKind.Bool ? value.AsBoolean() : throw new InvalidCastException();
+    }
+
+    public static explicit operator CharacterConstant(in ConstantValue value)
+    {
+        return value.IsCharacter ? value.AsCharacter() : throw new InvalidCastException();
+    }
+
+    public static explicit operator IntegerConstant(in ConstantValue value)
+    {
+        return value.IsInteger ? value.AsInteger() : throw new InvalidCastException();
+    }
+
+    public static explicit operator FloatConstant(in ConstantValue value)
+    {
+        return value.IsInteger ? value.AsFloat() : throw new InvalidCastException();
+    }
+
+    public static explicit operator string(in ConstantValue value)
+    {
+        return value.IsString ? value.AsString() : throw new InvalidCastException();
     }
 
     private static ConstantValue? FromNullable(bool? value)

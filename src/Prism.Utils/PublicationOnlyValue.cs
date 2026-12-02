@@ -31,8 +31,8 @@ internal struct PublicationOnlyValue<T>
 
         var computed = factory(state);
 
-        if (Interlocked.CompareExchange(ref _initialized, true, false))
-            _value = computed;
+        _value = computed;
+        Volatile.Write(ref _initialized, true);
 
         return _value;
     }

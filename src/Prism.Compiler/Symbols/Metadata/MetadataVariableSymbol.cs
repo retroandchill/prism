@@ -14,7 +14,10 @@ using Prism.Utils;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
-internal sealed class MetadataVariableSymbol : IBoundVariableSymbolData, ILocatableSymbolData
+internal sealed class MetadataVariableSymbol
+    : IBoundVariableSymbolData,
+        ILocatableSymbolData,
+        IAttributeHolderSymbolData
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly VariableDefinition _definition;

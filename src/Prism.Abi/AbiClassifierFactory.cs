@@ -11,8 +11,8 @@ internal static class AbiClassifierFactory
     {
         return kind switch
         {
-            AbiKind.Internal => InternalAbiClassifier.Instance,
-            AbiKind.C => throw new NotSupportedException("Extern C is not supported yet"),
+            // TODO: Actually add platform-aware C-linkage detection
+            AbiKind.Internal or AbiKind.C => InternalAbiClassifier.Instance,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
     }

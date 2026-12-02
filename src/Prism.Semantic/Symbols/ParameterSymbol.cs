@@ -22,7 +22,7 @@ public sealed class ParameterSymbol : ValueSymbol
     public FunctionSymbol? ContainingFunction => Data.ContainingFunction;
 
     [MemberNotNullWhen(true, nameof(DefaultValue))]
-    public bool HasDefaultValue => DefaultValue is not null;
+    public bool HasDefaultValue => Data.HasDefaultValue;
 
     public ParameterDefault? DefaultValue => Data.DefaultValue;
 

@@ -18,7 +18,8 @@ internal sealed class MetadataNamedTypeSymbol
     : INamedTypeSymbolData,
         IMemberContainerSymbolData,
         ILocatableSymbolData,
-        IVisibilityGuardedSymbolData
+        IVisibilityGuardedSymbolData,
+        IAttributeHolderSymbolData
 {
     private ImmutableArray<Symbol> _members;
     private ImmutableArray<AttributeData> _attributes;

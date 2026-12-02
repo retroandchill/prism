@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Declarations;
+using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols.Synthesized;
 using Prism.Constants;
 using Prism.Diagnostics;
@@ -22,14 +23,15 @@ namespace Prism.Compiler.Symbols.Source;
 
 internal sealed class SourceNamedTypeSymbol
     : SourceMemberContainerSymbol,
-        INamedTypeSymbolData,
         IAttributeHolderSymbolData,
-        IVisibilityGuardedSymbolData
+        IVisibilityGuardedSymbolData,
+        IWellKnownAttributeSymbolData
 {
     private readonly MergedTypeDeclaration _mergedDeclaration;
     private ImmutableArray<AttributeData> _attributes;
     private readonly Lock _memberChecksLock = new();
     private ThreeState _isDefaultConstructible;
+    private PublicationOnlyValue<WellKnownAttribute> _attributeType;
 
     internal SourceNamedTypeSymbol(
         Compilation compilation,
@@ -497,6 +499,9 @@ internal sealed class SourceNamedTypeSymbol
             _ => throw new InvalidOperationException("Unknown named type kind"),
         };
     }
+
+    public WellKnownAttribute WellKnownAttribute =>
+        _attributeType.GetOrInitialize(PublicSymbol, WellKnownAttributeDataBuilder.GetWellKnownAttributeKind);
 
     public ImmutableArray<AttributeData> GetAttributes()
     {

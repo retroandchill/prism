@@ -37,21 +37,10 @@ public static class NameMangler
 
     public static string Mangle(this FunctionSymbol function, Compilation compilation)
     {
-        var cLinkageAttribute = compilation.GetWellKnownAttribute(WellKnownAttribute.CLinkage);
-        if (cLinkageAttribute is not null)
+        if (function.AbiKind == AbiKind.C)
         {
-            // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
-            foreach (var attribute in function.GetAttributes())
-            {
-                if (attribute.Attribute != cLinkageAttribute)
-                    continue;
-
-                var arg = attribute.Arguments[0].Value;
-                if (arg is not string str)
-                    throw new InvalidOperationException("Expected string constant for CLinkage attribute");
-
-                return string.IsNullOrWhiteSpace(str) ? function.Name : str;
-            }
+            var name = function.LinkageName;
+            return string.IsNullOrWhiteSpace(name) ? function.Name : name;
         }
 
         var builder = ZString.CreateStringBuilder();

@@ -10,4 +10,5 @@ internal enum WellKnownAttribute
     None = 0,
     CLinkage,
     Intrinsic,
+    Inline,
 }

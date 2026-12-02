@@ -348,6 +348,32 @@ public readonly partial record struct IntegerConstant : IUnion
         return false;
     }
 
+    public T? TryGetAs<T>()
+        where T : unmanaged, IBinaryInteger<T>
+    {
+        return IsSigned
+            ? TryGetRoundTrip<T, Int128>(unchecked((Int128)RawValue))
+            : TryGetRoundTrip<T, UInt128>(RawValue);
+    }
+
+    public T GetAs<T>()
+        where T : unmanaged, IBinaryInteger<T>
+    {
+        return TryGetAs<T>() ?? throw new InvalidCastException();
+    }
+
+    private static T? TryGetRoundTrip<T, TOther>(TOther value)
+        where T : unmanaged, IBinaryInteger<T>
+        where TOther : unmanaged, IBinaryInteger<TOther>
+    {
+        var candidate = T.CreateSaturating(value);
+
+        if (TOther.CreateSaturating(candidate) == value)
+            return candidate;
+
+        return null;
+    }
+
     private static UInt128 Truncate(IntegerWidth width, UInt128 value)
     {
         return width switch
