@@ -1,3 +1,11 @@
 ﻿namespace std;
 
 internal attribute Intrinsic;
+
+public enum Inlining : u8 {
+    Default = 0,
+    Aggressive = 1,
+    Never = 2
+}
+
+public attribute Inline(type: Inlining = Inlining::Default);
