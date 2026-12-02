@@ -76,7 +76,19 @@ internal static partial class Sections
 }
 
 [Archivable]
-internal readonly partial record struct SectionHeader(Section Kind, int Offset, int Size, int Count);
+internal readonly partial record struct SectionHeader(Section Kind, int Offset, int Size, int Count)
+    : IComparable<SectionHeader>
+{
+    public int CompareTo(SectionHeader other)
+    {
+        var offsetComparison = Offset.CompareTo(other.Offset);
+        if (offsetComparison != 0)
+            return offsetComparison;
+
+        var sizeComparison = Size.CompareTo(other.Size);
+        return sizeComparison != 0 ? sizeComparison : Kind.CompareTo(other.Kind);
+    }
+}
 
 public enum TokenType : uint
 {

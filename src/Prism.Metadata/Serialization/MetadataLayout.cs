@@ -308,7 +308,7 @@ internal partial struct MetadataLayout
                 ref tempWriter,
                 value.Labels,
                 sectionHeaders,
-                Section.LocalVariables,
+                Section.Labels,
                 ref currentSection,
                 ref currentOffset
             );
@@ -336,11 +336,35 @@ internal partial struct MetadataLayout
                 ref currentSection,
                 ref currentOffset
             );
+            WriteRows(
+                ref tempWriter,
+                value.VariableInitializerLookup,
+                sectionHeaders,
+                Section.VariableInitializers,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
+                value.FunctionBodyLookup,
+                sectionHeaders,
+                Section.FunctionBodies,
+                ref currentSection,
+                ref currentOffset
+            );
             WriteHeap(
                 ref writer,
                 value.LooseExpressionHeap,
                 sectionHeaders,
                 Section.LooseExpressions,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteHeap(
+                ref writer,
+                value.StatementBodyHeap,
+                sectionHeaders,
+                Section.StatementBodies,
                 ref currentSection,
                 ref currentOffset
             );
@@ -406,7 +430,7 @@ internal partial struct MetadataLayout
                 Debug.Assert(read);
             }
 
-            sectionHeaders.Sort((a, b) => a.Offset.CompareTo(b.Offset));
+            sectionHeaders.Sort();
 
             var start = reader.ConsumedBytes;
             foreach (var header in sectionHeaders)
@@ -489,8 +513,14 @@ internal partial struct MetadataLayout
             case Section.VariableInitializers:
                 value.VariableInitializerLookup = ReadMetadataRows<VariableInitializerRow>(ref reader, header.Count);
                 break;
+            case Section.FunctionBodies:
+                value.FunctionBodyLookup = ReadMetadataRows<FunctionBodyRow>(ref reader, header.Count);
+                break;
             case Section.LooseExpressions:
                 value.LooseExpressionHeap = ReadMetadataHeap(ref reader, header.Size, header.Count);
+                break;
+            case Section.StatementBodies:
+                value.StatementBodyHeap = ReadMetadataHeap(ref reader, header.Size, header.Count);
                 break;
             default:
                 throw new ArchiveSerializationException($"Unexpected section kind: {header.Kind}");

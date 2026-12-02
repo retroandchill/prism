@@ -141,7 +141,7 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
                 return field;
 
             Debug.Assert(_reader is not null);
-            var mappings = _reader.CustomAttributesByMember[Handle];
+            var mappings = _reader.CustomAttributesByMember.GetValueOrDefault(Handle, []);
             ImmutableInterlocked.InterlockedInitialize(ref field, [.. mappings.Select(_reader.GetCustomAttribute)]);
             return field;
         }

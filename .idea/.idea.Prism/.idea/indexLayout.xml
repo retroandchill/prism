@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
-    <component name="UserContentModel">
-        <attachedFolders />
-        <explicitIncludes />
-        <explicitExcludes />
-    </component>
+  <component name="UserContentModel">
+    <attachedFolders>
+      <Path>examples</Path>
+      <Path>src/prism-std</Path>
+      <Path>src/prism-syntax-highlighting</Path>
+      <Path>test/prism-integration-tests</Path>
+    </attachedFolders>
+    <explicitIncludes />
+    <explicitExcludes />
+  </component>
 </project>

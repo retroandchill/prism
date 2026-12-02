@@ -1,0 +1,20 @@
+[project]
+name = "prism"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.uv.workspace]
+members = ["test/prism-integration-tests"]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "prism-integration-tests",
+    "ruff>=0.17.6",
+]
+
+[tool.uv.sources]
+prism-integration-tests = { workspace = true }

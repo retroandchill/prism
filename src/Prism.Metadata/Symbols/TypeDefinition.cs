@@ -130,7 +130,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
                 return field;
 
             Debug.Assert(MetadataReader is not null);
-            var mappings = MetadataReader.CustomAttributesByMember[Handle];
+            var mappings = MetadataReader.CustomAttributesByMember.GetValueOrDefault(Handle, []);
             ImmutableInterlocked.InterlockedInitialize(
                 ref field,
                 [.. mappings.Select(MetadataReader.GetCustomAttribute)]

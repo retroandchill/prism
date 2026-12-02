@@ -36,6 +36,9 @@ public class CompileCommand
     [CliOption(Alias = "O", Description = "Disable optimizations", AllowedValues = ["0", "1", "2", "3"])]
     public int Optimization { get; set; } = 2;
 
+    [CliOption(Alias = "o", Name = "output", Description = "The location to output the files to")]
+    public DirectoryInfo? OutputDirectory { get; set; }
+
     [CliOption(
         Alias = "l",
         Arity = CliArgumentArity.ZeroOrMore,
@@ -80,8 +83,9 @@ public class CompileCommand
             new CompilationSettings { OutputKind = GetOutputKind(), OptimizationLevel = optimizationLevel }
         );
 
+        var outputDirectory = OutputDirectory?.FullName ?? Directory.GetCurrentDirectory();
         var (succeeded, diagnostics) = await compilation.EmitAsync(
-            new CodeGenOptions { OutputDirectory = Directory.GetCurrentDirectory(), LinkLibraries = linkLibraries },
+            new CodeGenOptions { OutputDirectory = outputDirectory, LinkLibraries = linkLibraries },
             context.CancellationToken
         );
 

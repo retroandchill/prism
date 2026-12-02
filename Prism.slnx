@@ -1,8 +1,6 @@
 <Solution>
     <Folder Name="/src/">
         <Project Path="src/facet/facet.csproj" />
-        <Project Path="src/prism-std/prism-std.csproj" />
-        <Project Path="src/prism-syntax-highlighting/prism-syntax-highlighting.csproj" />
         <Project Path="src/Prism.Abi/Prism.Abi.csproj" />
         <Project Path="src/Prism.BoundTree/Prism.BoundTree.csproj" />
         <Project Path="src/Prism.Build/Prism.Build.csproj" />

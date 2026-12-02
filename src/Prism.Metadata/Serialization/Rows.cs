@@ -261,6 +261,7 @@ internal readonly partial record struct EnumOrdinalRow(
 {
     TypeDefHandle INestedContainerRow<TypeDefHandle>.Container => Parent;
 
+    [ArchiveIgnore]
     public ulong Bits => ((ulong)BitsHigh << 32) | BitsLow;
 }
 

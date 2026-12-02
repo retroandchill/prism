@@ -72,7 +72,7 @@ internal sealed class FunctionCompiler
 
         var initializer = _compilation.GetBoundInitializer(variableSymbol, _cancellationToken);
         _context.ReportDiagnostics(initializer.Diagnostics);
-        if (initializer.Initializer is null)
+        if (initializer.Initializer is null || initializer.HasErrors)
             return;
 
         _emitter?.RegisterGlobalVariable(initializer, _cancellationToken);
@@ -84,7 +84,7 @@ internal sealed class FunctionCompiler
 
         var body = _compilation.GetBoundBody(functionSymbol, _cancellationToken);
         _context.ReportDiagnostics(body.Diagnostics);
-        if (body.Body is null)
+        if (body.Body is null || body.HasErrors)
             return;
 
         if (functionSymbol.Data is SynthesizedGlobalConstructor globalCtor)
