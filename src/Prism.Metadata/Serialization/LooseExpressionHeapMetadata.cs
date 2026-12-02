@@ -6,7 +6,7 @@ namespace Prism.Metadata.Serialization;
 
 [MustDisposeResource]
 internal sealed class LooseExpressionHeapBuilder()
-    : SerializedHeapBuilder<LooseExpressionHandle, MetadataExpression>(LooseExpressionHeapMetadata.HandleShift);
+    : SerializedHeapBuilder<LooseExpressionHandle, MetadataExpressionEntry>(LooseExpressionHeapMetadata.HandleShift);
 
 internal static class LooseExpressionHeapMetadata
 {

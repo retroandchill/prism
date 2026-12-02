@@ -10,15 +10,15 @@ namespace Prism.BoundTree.Analysis;
 
 internal sealed class FunctionBodyAnalysis
 {
-    private readonly ImmutableHashSet<Symbol> _addressTakenSymbols;
+    public ImmutableHashSet<Symbol> AddressTakenSymbols { get; }
 
     public FunctionBodyAnalysis(ImmutableHashSet<Symbol> addressTakenSymbols)
     {
-        _addressTakenSymbols = addressTakenSymbols;
+        AddressTakenSymbols = addressTakenSymbols;
     }
 
     public bool IsAddressTaken(Symbol symbol)
     {
-        return _addressTakenSymbols.Contains(symbol);
+        return AddressTakenSymbols.Contains(symbol);
     }
 }

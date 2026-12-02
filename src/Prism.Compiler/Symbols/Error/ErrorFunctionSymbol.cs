@@ -26,10 +26,11 @@ internal sealed class ErrorFunctionSymbol : IFunctionSymbolData, IEquatableSymbo
 
     public Symbol? ContainingSymbol { get; }
     public bool IsDefaultDefined => false;
+    public bool IsConcrete => true;
     public TypeSymbol ReturnType { get; }
     public TypeSymbol? ReceiverType => null;
     public ImmutableArray<ParameterSymbol> Parameters => [];
-    public FunctionSymbol OriginalDefinition { get; }
+    public FunctionSymbol OriginalDefinition => PublicSymbol;
     public FunctionKind Kind => FunctionKind.Ordinary;
     public AbiKind AbiKind => AbiKind.Internal;
     public bool IsExtern => false;

@@ -21,6 +21,8 @@ public sealed class ConstantParameterSymbol : ValueSymbol, IUnevaluatedExpressio
 
     public int Ordinal => Data.Ordinal;
 
+    bool IUnevaluatedExpression.ContainsGenericParameters => true;
+
     public new ConstantParameterSymbol OriginalDefinition => Data.OriginalDefinition;
 
     protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)

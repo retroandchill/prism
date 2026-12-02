@@ -4,6 +4,8 @@ namespace Prism;
 
 public interface ISourceDocument
 {
+    Guid Id { get; }
+
     string? Path { get; }
 
     FileSourcePositionSpan GetPositionSpan(TextSpan span);

@@ -5,7 +5,7 @@ using Prism.Semantic.Symbols;
 
 namespace Prism.Semantic;
 
-internal static class SemanticConstantExtensions
+public static class SemanticConstantExtensions
 {
     extension(ConstantValue)
     {
@@ -26,7 +26,7 @@ internal static class SemanticConstantExtensions
 
     extension(in ConstantValue value)
     {
-        public ConstantValue? TryConvert(TypeSymbol typeSymbol, PointerWidth pointerWidth)
+        internal ConstantValue? TryConvert(TypeSymbol typeSymbol, PointerWidth pointerWidth)
         {
             while (true)
             {
@@ -73,39 +73,9 @@ internal static class SemanticConstantExtensions
             };
         }
 
-        private IntegerKind ToIntegerKind(SpecialType type, PointerWidth width)
-        {
-            return type switch
-            {
-                SpecialType.I8 => IntegerKind.I8,
-                SpecialType.I16 => IntegerKind.I16,
-                SpecialType.I32 => IntegerKind.I32,
-                SpecialType.I64 => IntegerKind.I64,
-                SpecialType.I128 => IntegerKind.I128,
-                SpecialType.ISize => width switch
-                {
-                    PointerWidth.X32 => IntegerKind.I32,
-                    PointerWidth.X64 => IntegerKind.I64,
-                    _ => throw new ArgumentOutOfRangeException(nameof(width), width, null),
-                },
-                SpecialType.U8 => IntegerKind.U8,
-                SpecialType.U16 => IntegerKind.U16,
-                SpecialType.U32 => IntegerKind.U32,
-                SpecialType.U64 => IntegerKind.U64,
-                SpecialType.U128 => IntegerKind.U128,
-                SpecialType.USize => width switch
-                {
-                    PointerWidth.X32 => IntegerKind.U32,
-                    PointerWidth.X64 => IntegerKind.U64,
-                    _ => throw new ArgumentOutOfRangeException(nameof(width), width, null),
-                },
-                _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
-            };
-        }
-
         private ConstantValue? TryConvertToInteger(SpecialType type, PointerWidth pointerWidth)
         {
-            var integerKind = value.ToIntegerKind(type, pointerWidth);
+            var integerKind = type.ToIntegerKind(pointerWidth);
             return value switch
             {
                 IntegerConstant i => i.ConvertTo(integerKind),
@@ -119,8 +89,8 @@ internal static class SemanticConstantExtensions
             var floatKind = ToFloatKind(type);
             return value switch
             {
-                IntegerConstant i => i.ConvertTo((FloatKind)floatKind),
-                FloatConstant f => f.ConvertTo((FloatKind)floatKind),
+                IntegerConstant i => i.ConvertTo(floatKind),
+                FloatConstant f => f.ConvertTo(floatKind),
                 _ => null,
             };
         }
@@ -144,6 +114,36 @@ internal static class SemanticConstantExtensions
             SpecialType.F32 => FloatKind.F32,
             SpecialType.F64 => FloatKind.F64,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
+        };
+    }
+
+    public static IntegerKind ToIntegerKind(this SpecialType type, PointerWidth pointerWidth)
+    {
+        return type switch
+        {
+            SpecialType.I8 => IntegerKind.I8,
+            SpecialType.I16 => IntegerKind.I16,
+            SpecialType.I32 => IntegerKind.I32,
+            SpecialType.I64 => IntegerKind.I64,
+            SpecialType.I128 => IntegerKind.I128,
+            SpecialType.ISize => pointerWidth switch
+            {
+                PointerWidth.X32 => IntegerKind.I32,
+                PointerWidth.X64 => IntegerKind.I64,
+                _ => throw new InvalidOperationException("Invalid pointer width"),
+            },
+            SpecialType.U8 => IntegerKind.U8,
+            SpecialType.U16 => IntegerKind.U16,
+            SpecialType.U32 => IntegerKind.U32,
+            SpecialType.U64 => IntegerKind.U64,
+            SpecialType.U128 => IntegerKind.U128,
+            SpecialType.USize => pointerWidth switch
+            {
+                PointerWidth.X32 => IntegerKind.U32,
+                PointerWidth.X64 => IntegerKind.U64,
+                _ => throw new InvalidOperationException("Invalid pointer width"),
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Special type must be an integer type"),
         };
     }
 }

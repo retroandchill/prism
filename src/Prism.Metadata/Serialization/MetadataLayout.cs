@@ -58,13 +58,21 @@ internal partial struct MetadataLayout
 
     public ImmutableArray<CustomAttributeRow> CustomAttributes { get; private set; }
 
+    public ImmutableArray<LabelRow> Labels { get; private set; }
+
+    public ImmutableArray<LocalVariableRow> LocalVariables { get; private set; }
+
     public ImmutableArray<VariableReferenceRow> VariableReferences { get; private set; }
 
     public ImmutableArray<FunctionReferenceRow> FunctionReferences { get; private set; }
 
     public ImmutableArray<VariableInitializerRow> VariableInitializerLookup { get; private set; }
 
+    public ImmutableArray<FunctionBodyRow> FunctionBodyLookup { get; private set; }
+
     public MetadataHeap LooseExpressionHeap { get; private set; }
+
+    public MetadataHeap StatementBodyHeap { get; private set; }
 
     public static MetadataLayout Create(AssemblyDefinition assembly)
     {
@@ -72,6 +80,7 @@ internal partial struct MetadataLayout
         using var blobs = new BlobHeapBuilder();
         using var typeSpecs = new TypeSpecHeapBuilder();
         using var looseExpressions = new LooseExpressionHeapBuilder();
+        using var statementBodies = new StatementBodyHeapBuilder();
 
         var mapper = new MetadataRowMapper(strings, blobs, typeSpecs, looseExpressions);
 
@@ -91,21 +100,26 @@ internal partial struct MetadataLayout
             Parameters = mapper.Map(assembly.Parameters),
             EnumOrdinals = mapper.Map(assembly.EnumOrdinals),
             CustomAttributes = mapper.Map(assembly.CustomAttributes),
+            Labels = mapper.Map(assembly.Labels),
+            LocalVariables = mapper.Map(assembly.LocalVariables),
             VariableReferences = mapper.Map(assembly.ReferencedVariables),
             FunctionReferences = mapper.Map(assembly.ReferencedFunctions),
-            VariableInitializerLookup = CreateVariableInitializerRows(assembly, looseExpressions),
+            VariableInitializerLookup = CreateVariableInitializerRows(assembly, mapper, looseExpressions),
+            FunctionBodyLookup = CreateFunctionBodyRows(assembly, mapper, statementBodies),
 
             // We have to do the heaps last to ensure everything in them gets written correctly
             StringHeap = FinalizeHeap(strings),
             BlobHeap = FinalizeHeap(blobs),
             TypeSpecHeap = FinalizeHeap(typeSpecs),
             LooseExpressionHeap = FinalizeHeap(looseExpressions),
+            StatementBodyHeap = FinalizeHeap(statementBodies),
         };
 
         return target;
 
         static ImmutableArray<VariableInitializerRow> CreateVariableInitializerRows(
             AssemblyDefinition assembly,
+            MetadataRowMapper mapper,
             LooseExpressionHeapBuilder looseExpressions
         )
         {
@@ -114,7 +128,23 @@ internal partial struct MetadataLayout
                 .. assembly.VariableInitializers.Select(x => new VariableInitializerRow(
                     x.Key,
                     // ReSharper disable once AccessToDisposedClosure
-                    looseExpressions.Add(x.Value)
+                    looseExpressions.Add(mapper.Map(x.Value))
+                )),
+            ];
+        }
+
+        static ImmutableArray<FunctionBodyRow> CreateFunctionBodyRows(
+            AssemblyDefinition assembly,
+            MetadataRowMapper mapper,
+            StatementBodyHeapBuilder statementBodies
+        )
+        {
+            return
+            [
+                .. assembly.FunctionBodies.Select(x => new FunctionBodyRow(
+                    x.Key,
+                    // ReSharper disable once AccessToDisposedClosure
+                    statementBodies.Add(mapper.Map(x.Value))
                 )),
             ];
         }
@@ -276,6 +306,22 @@ internal partial struct MetadataLayout
             );
             WriteRows(
                 ref tempWriter,
+                value.Labels,
+                sectionHeaders,
+                Section.LocalVariables,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
+                value.LocalVariables,
+                sectionHeaders,
+                Section.LocalVariables,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
                 value.VariableReferences,
                 sectionHeaders,
                 Section.VariableRefs,
@@ -427,6 +473,12 @@ internal partial struct MetadataLayout
                 break;
             case Section.CustomAttributes:
                 value.CustomAttributes = ReadMetadataRows<CustomAttributeRow>(ref reader, header.Count);
+                break;
+            case Section.Labels:
+                value.Labels = ReadMetadataRows<LabelRow>(ref reader, header.Count);
+                break;
+            case Section.LocalVariables:
+                value.LocalVariables = ReadMetadataRows<LocalVariableRow>(ref reader, header.Count);
                 break;
             case Section.VariableRefs:
                 value.VariableReferences = ReadMetadataRows<VariableReferenceRow>(ref reader, header.Count);

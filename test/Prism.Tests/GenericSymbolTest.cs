@@ -5,6 +5,8 @@
 
 using Prism.BoundTree;
 using Prism.Compiler;
+using Prism.Constants;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Prism.Tests.Helpers;
@@ -74,7 +76,23 @@ public class GenericSymbolTest
         using (Assert.EnterMultipleScope())
         {
             Assert.That(arrayType.ElementType, Is.EqualTo(typeParam));
-            Assert.That(arrayType.Size.Value, Is.InstanceOf<BoundExpression>());
+            Assert.That(arrayType.Size.Value, Is.InstanceOf<ConstantParameterSymbol>());
+        }
+
+        var typeArg = compilation.GetSpecialType(SpecialType.I32);
+        var integerKind = SpecialType.USize.ToIntegerKind(compilation.PointerWidth);
+        ConstantValue sizeArg = IntegerConstant.Create(integerKind, 5);
+
+        var constructedType = function.Construct(typeArg, sizeArg);
+        var constructedParameters = constructedType.Parameters;
+        var constructedParam = constructedParameters[0];
+        Assert.That(constructedParam.Type, Is.InstanceOf<ArrayTypeSymbol>());
+        var constructedArray = (ArrayTypeSymbol)constructedParam.Type;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(constructedArray.ElementType, Is.EqualTo(typeArg));
+            Assert.That(constructedArray.Size is ulong);
         }
     }
 }

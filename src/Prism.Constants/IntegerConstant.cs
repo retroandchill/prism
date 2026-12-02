@@ -113,11 +113,11 @@ public readonly partial record struct IntegerConstant : IUnion
         RawValue = value;
     }
 
-    internal static IntegerConstant From(IntegerKind kind, UInt128 value) => new(kind, value);
+    public static IntegerConstant Create(IntegerKind kind, UInt128 value) => new(kind, value);
 
-    public static IntegerConstant Zero(IntegerKind kind) => From(kind, 0);
+    public static IntegerConstant Zero(IntegerKind kind) => Create(kind, 0);
 
-    public static IntegerConstant One(IntegerKind kind) => From(kind, 1);
+    public static IntegerConstant One(IntegerKind kind) => Create(kind, 1);
 
     public IntegerConstant(sbyte value)
     {
@@ -594,11 +594,11 @@ public readonly partial record struct IntegerConstant : IUnion
 
         return commonKind.Sign switch
         {
-            IntegerSign.Unsigned => From(
+            IntegerSign.Unsigned => Create(
                 IntegerKind.I8,
                 unchecked((UInt128)commonThis.RawValue.CompareTo(commonOther.RawValue))
             ),
-            IntegerSign.Signed => From(
+            IntegerSign.Signed => Create(
                 IntegerKind.I8,
                 unchecked((UInt128)commonThis.GetSignedValue().CompareTo(commonOther.GetSignedValue()))
             ),

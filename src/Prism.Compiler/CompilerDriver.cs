@@ -44,7 +44,11 @@ internal static class CompilerDriver
         var initializer = binder.BindInitializer(variable, syntax.Initializer, context, cancellationToken);
         if (context.HasErrors)
         {
-            initializer = initializer with { HasErrors = true };
+            initializer = initializer with
+            {
+                HasErrors = true,
+                ContainsGenericParameters = initializer.ContainsGenericParameters,
+            };
         }
 
         return new BoundVariableInitializer(variable, initializer, context.CollectDiagnostics());
@@ -88,7 +92,7 @@ internal static class CompilerDriver
 
                 if (context.HasErrors && body is not null)
                 {
-                    body = body with { HasErrors = true };
+                    body = body with { HasErrors = true, ContainsGenericParameters = body.ContainsGenericParameters };
                 }
 
                 break;
@@ -125,7 +129,7 @@ internal static class CompilerDriver
 
                 if (context.HasErrors && body is not null)
                 {
-                    body = body with { HasErrors = true };
+                    body = body with { HasErrors = true, ContainsGenericParameters = body.ContainsGenericParameters };
                 }
 
                 break;

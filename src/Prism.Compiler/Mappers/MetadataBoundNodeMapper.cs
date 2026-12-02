@@ -18,6 +18,7 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
     [MapValue(nameof(BoundNode.HasErrors), false)]
     [MapValue(nameof(BoundNode.WasCompilerGenerated), false)]
     [MapperIgnoreTarget(nameof(BoundNode.Location))]
+    [MapperIgnoreTarget(nameof(BoundNode.ContainsGenericParameters))]
     [MapDerivedType<MetadataConstantExpression, BoundLiteral>]
     [MapDerivedType<MetadataThisExpression, BoundThisExpression>]
     [MapDerivedType<MetadataVariableAccess, BoundVariableAccess>]
@@ -97,6 +98,8 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
     // TODO: Replace this with a real source document class that can load from PDB files or other sources to get the actual source code.
     private sealed class StubSourceDocument(string path) : ISourceDocument
     {
+        public Guid Id { get; } = Guid.CreateVersion7();
+
         public string Path => path;
 
         public FileSourcePositionSpan GetPositionSpan(TextSpan span)

@@ -1,8 +1,11 @@
-﻿using System.Collections.Immutable;
+﻿using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Prism.BoundTree;
+using Prism.BoundTree.Symbols;
 using Prism.Compiler.Symbols.Wrapped;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
@@ -20,6 +23,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
     private SubstitutionMap? _lazyMap;
     private ImmutableDictionary<SymbolCompareKind, int> _cachedHashCodes = [];
     private readonly SpecializationContext _specializationContext;
+    private BoundFunctionBody? _boundFunctionBody;
 
     protected SubstitutedFunctionSymbol(
         MemberContainerSymbol containingSymbol,
@@ -43,7 +47,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         {
             ConstructedFrom = PublicSymbol;
         }
-        _specializationContext = new SpecializationContext(PublicSymbol);
+        _specializationContext = new SpecializationContext(this);
     }
 
     public sealed override Symbol ContainingSymbol => ContainingMemberContainer;
@@ -143,6 +147,29 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         return UnderlyingSymbol;
     }
 
+    public override BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
+    {
+        return LazyComputation.LazyCompute(ref _boundFunctionBody, (this, cancellationToken), static t =>
+        {
+            var (@this, cancellationToken) = t;
+            return @this.ComputeBoundFunctionBody(cancellationToken);
+        });
+    }
+
+    private BoundFunctionBody ComputeBoundFunctionBody(CancellationToken cancellationToken)
+    {
+        var original = UnderlyingSymbol.GetBoundBody(cancellationToken);
+        EnsureMapAndTypeParameters();
+        if (!original.HasBody)
+        {
+            return new BoundFunctionBody(PublicSymbol, original.Location, original.Diagnostics);
+        }
+
+        var newBody = BoundSubstitutionRewriter.Rewrite(original.Body, _lazyMap, _specializationContext);
+        var newAnalysis = BoundSubstitutionRewriter.Rewrite(original.Analysis, _lazyMap, _specializationContext);
+        return new BoundFunctionBody(PublicSymbol, original.Location, newBody, newAnalysis, original.Diagnostics);
+    }
+
     public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
     {
         if (other is not (IFunctionSymbolData and IGenericSymbolData genericSymbolData))
@@ -186,31 +213,74 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         hashCode.Add(OriginalDefinition.GetHashCode(kind));
         hashCode.Add(ContainingSymbol.GetHashCode(kind));
 
-        if (ConstructedFrom != PublicSymbol)
+        if (ConstructedFrom == PublicSymbol)
+            return hashCode.ToHashCode();
+
+        foreach (var param in GenericArguments)
         {
-            foreach (var param in GenericArguments)
-            {
-                hashCode.Add(param.GetHashCode(kind));
-            }
+            hashCode.Add(param.GetHashCode(kind));
         }
 
         return hashCode.ToHashCode();
     }
 
-    private sealed class SpecializationContext(FunctionSymbol functionSymbol) : ISpecializationContext
+    private sealed class SpecializationContext(SubstitutedFunctionSymbol functionSymbol) : ISpecializationContext
     {
+        private readonly SubstitutedFunctionSymbol _functionSymbol = functionSymbol;
+
+        private ConcurrentDictionary<Symbol, Symbol> SymbolMapping
+        {
+            get
+            {
+                if (field is not null)
+                    return field;
+
+                Interlocked.CompareExchange(
+                    ref field,
+                    new ConcurrentDictionary<Symbol, Symbol>(ReferenceEqualityComparer.Instance),
+                    null
+                );
+                return field;
+            }
+        }
+
         public TSymbol? GetRemappedSymbol<TSymbol>(TSymbol originalSymbol)
             where TSymbol : Symbol
         {
-            if (
-                originalSymbol is ParameterSymbol paramSymbol
-                && paramSymbol.ContainingFunction?.OriginalDefinition == functionSymbol.OriginalDefinition
-            )
+            return originalSymbol switch
             {
-                return Unsafe.As<TSymbol>(functionSymbol.Parameters[paramSymbol.Ordinal]);
-            }
-
-            return null;
+                ParameterSymbol paramSymbol
+                    when (paramSymbol.ContainingFunction?.OriginalDefinition == _functionSymbol.OriginalDefinition) =>
+                    Unsafe.As<TSymbol>(_functionSymbol.Parameters[paramSymbol.Ordinal]),
+                LabelSymbol label
+                    when label.ContainingFunction.OriginalDefinition == _functionSymbol.OriginalDefinition => (TSymbol)
+                    SymbolMapping.GetOrAdd(
+                        label,
+                        static (label, @this) =>
+                            new SubstitutedLabelSymbol(
+                                Unsafe.As<LabelSymbol>(label),
+                                @this._functionSymbol.PublicSymbol
+                            ).PublicSymbol,
+                        this
+                    ),
+                VariableSymbol { IsLocal: true, ContainingFunction: var containingFunction } variable
+                    when (containingFunction?.OriginalDefinition == _functionSymbol.OriginalDefinition) => (TSymbol)
+                    SymbolMapping.GetOrAdd(
+                        variable,
+                        static (variable, @this) =>
+                        {
+                            @this._functionSymbol.EnsureMapAndTypeParameters();
+                            return new SubstitutedLocalVariableSymbol(
+                                Unsafe.As<VariableSymbol>(variable),
+                                @this._functionSymbol._lazyMap,
+                                @this._functionSymbol.PublicSymbol,
+                                @this
+                            ).PublicSymbol;
+                        },
+                        this
+                    ),
+                _ => null,
+            };
         }
     }
 }

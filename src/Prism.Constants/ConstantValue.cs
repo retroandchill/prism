@@ -200,7 +200,7 @@ public readonly partial struct ConstantValue
 
     private IntegerConstant AsInteger()
     {
-        return IntegerConstant.From(_header.IntegerKind, _storage.IntegerValue);
+        return IntegerConstant.Create(_header.IntegerKind, _storage.IntegerValue);
     }
 
     private FloatConstant AsFloat()

@@ -45,7 +45,7 @@ internal static class ComparisonHelpers
 
         if (comparison3 != sentinel)
         {
-            return IntegerConstant.From(IntegerKind.I8, unchecked((UInt128)comparison3));
+            return IntegerConstant.Create(IntegerKind.I8, unchecked((UInt128)comparison3));
         }
 
         return new NullConstant();

@@ -8,4 +8,6 @@ namespace Prism.Semantic.Symbols.Data;
 internal interface ILabelSymbolData : ISymbolData
 {
     public FunctionSymbol ContainingFunction { get; }
+
+    public new LabelSymbol PublicSymbol { get; }
 }

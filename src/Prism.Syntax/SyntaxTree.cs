@@ -41,6 +41,7 @@ public sealed class SyntaxTree : ISourceDocument
         return new SyntaxTree(filename, text, root);
     }
 
+    public Guid Id { get; } = Guid.CreateVersion7();
     public string Path { get; } = "";
 
     public SourceText? Text { get; }

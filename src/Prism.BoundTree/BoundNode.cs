@@ -11,6 +11,9 @@ internal closed record BoundNode
         None = 0,
         HasErrors = 1 << 0,
         CompilerGenerated = 1 << 1,
+        ContainsGenericParameters = 1 << 2,
+
+        RetainedOnCopy = HasErrors | CompilerGenerated,
     }
 
     // ReSharper disable once ConvertToPrimaryConstructor
@@ -21,11 +24,20 @@ internal closed record BoundNode
         _flags = BoundNodeFlags.None;
     }
 
+    protected BoundNode(BoundNode other)
+    {
+        SemanticContext = other.SemanticContext;
+        Syntax = other.Syntax;
+        _flags = other._flags & ~BoundNodeFlags.RetainedOnCopy;
+    }
+
     public ISemanticContext SemanticContext { get; }
 
     public IBoundSource Syntax { get; }
 
     public SourceLocation Location => Syntax.Location;
+
+    public abstract bool IsTerminal { get; }
 
     private readonly BoundNodeFlags _flags;
 
@@ -72,6 +84,25 @@ internal closed record BoundNode
                 Debug.Assert(
                     !_flags.HasFlag(BoundNodeFlags.CompilerGenerated),
                     "Can't remove the CompilerGenerated flag"
+                );
+            }
+        }
+    }
+
+    public bool ContainsGenericParameters
+    {
+        get => _flags.HasFlag(BoundNodeFlags.ContainsGenericParameters);
+        init
+        {
+            if (value)
+            {
+                _flags |= BoundNodeFlags.ContainsGenericParameters;
+            }
+            else
+            {
+                Debug.Assert(
+                    !_flags.HasFlag(BoundNodeFlags.ContainsGenericParameters),
+                    "Can't remove the ContainsGenericParameters flag"
                 );
             }
         }

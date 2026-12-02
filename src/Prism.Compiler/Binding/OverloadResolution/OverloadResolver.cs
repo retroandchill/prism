@@ -2,10 +2,7 @@
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.Compiler.Binding.Utils;
-using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
-using Prism.Metadata;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Prism.Utils;

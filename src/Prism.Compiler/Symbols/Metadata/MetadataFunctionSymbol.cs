@@ -111,6 +111,7 @@ internal sealed class MetadataFunctionSymbol
     }
 
     public bool IsGeneric => !_definition.GenericParameters.IsEmpty;
+    public bool IsConcrete => false;
 
     public ImmutableArray<GenericParameterSymbol> GenericParameters
     {

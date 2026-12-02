@@ -76,6 +76,7 @@ internal static partial class DescriptorMapper
         {
             VariableDefinitionBuilder b => b.ToDefinition(handler),
             VariableReference r => r,
+            LocalVariableDefinitionBuilder b => b.ToDefinition(handler),
         };
     }
 

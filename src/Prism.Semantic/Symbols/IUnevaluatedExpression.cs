@@ -6,6 +6,8 @@ public interface IUnevaluatedExpression
 {
     TypeSymbol Type { get; }
 
+    bool ContainsGenericParameters { get; }
+
     internal ConstantExpression Substitute(AbstractSubstitutionMap map, ISpecializationContext context);
 
     bool Equals(IUnevaluatedExpression? other, SymbolCompareKind kind);

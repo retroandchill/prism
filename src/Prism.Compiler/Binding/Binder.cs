@@ -1422,19 +1422,17 @@ internal abstract class Binder : IOverloadResolutionHost
                 );
                 if (overloads.IsViable)
                 {
-                    if (overloads.Symbols is [NamedTypeSymbol named])
-                    {
-                        var ctors = LookupQualifiedName(CommonNames.Ctor, named, LookupOptions.Callable);
-
-                        var arguments = GetCallArguments(syntax.Arguments, context, cancellationToken);
-                        var (overload, realArgs) = ResolveOverload(ctors, null, arguments, syntax, context);
-
-                        return new BoundNewExpression(Compilation, syntax, named, overload, realArgs);
-                    }
-                    else
+                    if (overloads.Symbols is not [NamedTypeSymbol named])
                     {
                         return BindOverloadSet(syntax, overloads, context, cancellationToken);
                     }
+
+                    var ctors = LookupQualifiedName(CommonNames.Ctor, named, LookupOptions.Callable);
+
+                    var arguments = GetCallArguments(syntax.Arguments, context, cancellationToken);
+                    var (overload, realArgs) = ResolveOverload(ctors, null, arguments, syntax, context);
+
+                    return new BoundNewExpression(Compilation, syntax, named, overload, realArgs);
                 }
 
                 break;

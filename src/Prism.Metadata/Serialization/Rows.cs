@@ -245,6 +245,12 @@ internal readonly partial record struct CustomAttributeRow(
 }
 
 [Archivable]
+internal readonly partial record struct LabelRow(StringHandle Name, FunctionHandle Function);
+
+[Archivable]
+internal readonly partial record struct LocalVariableRow(StringHandle Name, TypeHandle Type, FunctionHandle Function);
+
+[Archivable]
 internal readonly partial record struct EnumOrdinalRow(
     TypeDefHandle Parent,
     StringHandle Name,
@@ -274,3 +280,6 @@ internal readonly partial record struct VariableInitializerRow(
     VariableHandle Variable,
     LooseExpressionHandle Initializer
 );
+
+[Archivable]
+internal readonly partial record struct FunctionBodyRow(FunctionHandle Function, StatementBodyHandle Body);

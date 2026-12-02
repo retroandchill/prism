@@ -38,6 +38,19 @@ public readonly union ConstantExpression(ConstantValue, IUnevaluatedExpression) 
 
 public readonly union GenericArgument(TypeSymbol, ConstantValue, IUnevaluatedExpression) : IEquatable<GenericArgument>
 {
+    public bool IsConcrete
+    {
+        get
+        {
+            return this switch
+            {
+                TypeSymbol t => t.IsOrContainsTypeParameter,
+                ConstantValue => true,
+                IUnevaluatedExpression e => e.ContainsGenericParameters,
+            };
+        }
+    }
+
     public static implicit operator GenericArgument(ConstantExpression expression)
     {
         return Unsafe.As<ConstantExpression, GenericArgument>(ref expression);

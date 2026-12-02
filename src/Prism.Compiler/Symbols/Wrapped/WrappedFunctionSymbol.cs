@@ -52,6 +52,7 @@ internal abstract class WrappedFunctionSymbol
     public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
 
     public virtual bool IsGeneric => UnderlyingSymbol.IsGeneric;
+    public virtual bool IsConcrete => UnderlyingSymbol.IsConcrete;
     public abstract ImmutableArray<GenericParameterSymbol> GenericParameters { get; }
 
     public ImmutableArray<GenericArgument> GenericArguments

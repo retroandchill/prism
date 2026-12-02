@@ -20,5 +20,8 @@ internal sealed class ConstructedFunctionSymbol : SubstitutedFunctionSymbol
         )
     {
         GenericArguments = genericArguments;
+        IsConcrete = GenericArguments.All(g => g.IsConcrete);
     }
+
+    public override bool IsConcrete { get; }
 }

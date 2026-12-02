@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.Metadata.BoundTree.Serialized;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
 using Riok.Mapperly.Abstractions;
@@ -13,8 +14,24 @@ namespace Prism.Metadata.BoundTree.Builders;
 [Mapper(UseReferenceHandling = true)]
 [UseStaticMapper(typeof(DescriptorMapper))]
 [UseStaticMapper(typeof(ParameterDefinition.Mapper))]
+[UseStaticMapper(typeof(LabelDefinition.Mapper))]
 internal static partial class MetadataBuilderMapper
 {
+    [MapDerivedType<MetadataBlockBuilder, MetadataBlock>]
+    [MapDerivedType<MetadataVariableDeclarationBuilder, MetadataVariableDeclaration>]
+    [MapDerivedType<MetadataExpressionStatementBuilder, MetadataExpressionStatement>]
+    [MapDerivedType<MetadataReturnStatementBuilder, MetadataReturnStatement>]
+    [MapDerivedType<MetadataIfStatementBuilder, MetadataIfStatement>]
+    [MapDerivedType<MetadataWhileStatementBuilder, MetadataWhileStatement>]
+    [MapDerivedType<MetadataLoopStatementBuilder, MetadataLoopStatement>]
+    [MapDerivedType<MetadataForStatementBuilder, MetadataForStatement>]
+    [MapDerivedType<MetadataBreakStatementBuilder, MetadataBreakStatement>]
+    [MapDerivedType<MetadataContinueStatementBuilder, MetadataContinueStatement>]
+    public static partial MetadataStatement Map(
+        MetadataStatementBuilder statement,
+        [ReferenceHandler] IReferenceHandler referenceHandler
+    );
+
     [MapDerivedType<MetadataConstantExpressionBuilder, MetadataConstantExpression>]
     [MapDerivedType<ThisMetadataExpressionBuilder, MetadataThisExpression>]
     [MapDerivedType<MetadataVariableAccessBuilder, MetadataVariableAccess>]
@@ -35,4 +52,9 @@ internal static partial class MetadataBuilderMapper
         MetadataExpressionBuilder builder,
         [ReferenceHandler] IReferenceHandler referenceHandler
     );
+
+    private static SyntaxLocation MapSyntaxLocation(SourceLocation location)
+    {
+        return new SyntaxLocation(location.SyntaxTree.Path ?? location.SyntaxTree.Id.ToString(), location.SourceSpan);
+    }
 }

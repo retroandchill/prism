@@ -11,20 +11,11 @@ using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Builders;
 
-public readonly union VariableDescriptorBuilder(VariableDefinitionBuilder, VariableReference)
-{
-    public VariableDescriptorHandle Handle
-    {
-        get
-        {
-            return this switch
-            {
-                VariableDefinitionBuilder def => def.Handle,
-                VariableReference @ref => @ref.Handle,
-            };
-        }
-    }
-}
+public readonly union VariableDescriptorBuilder(
+    VariableDefinitionBuilder,
+    VariableReference,
+    LocalVariableDefinitionBuilder
+);
 
 public sealed class VariableDefinitionBuilder : IAttributeHolderDefinitionBuilder
 {
@@ -74,7 +65,15 @@ public sealed class VariableDefinitionBuilder : IAttributeHolderDefinitionBuilde
 
     public ConstantValue? ConstantValue { get; set; }
 
-    public MetadataExpressionBuilder? Initializer { get; set; }
+    public MetadataExpressionBuilder? Initializer
+    {
+        get;
+        set
+        {
+            field = value;
+            _assembly.SetVariableInitializer(Handle, value);
+        }
+    }
 
     public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 

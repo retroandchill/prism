@@ -18,7 +18,18 @@ internal sealed record BoundBlock : BoundStatement
         Statements = statements;
     }
 
-    public ImmutableArray<BoundStatement> Statements { get; }
+    public ImmutableArray<BoundStatement> Statements
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.Any(e => e.ContainsGenericParameters))
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundVariableDeclaration : BoundStatement
@@ -35,9 +46,29 @@ internal sealed record BoundVariableDeclaration : BoundStatement
         Initializer = initializer;
     }
 
-    public VariableSymbol Variable { get; }
+    public VariableSymbol Variable
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.Type.IsOrContainsTypeParameter)
+                ContainsGenericParameters = true;
+        }
+    }
 
-    public BoundExpression? Initializer { get; }
+    public BoundExpression? Initializer
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value?.ContainsGenericParameters is true)
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundExpressionStatement : BoundStatement
@@ -48,7 +79,9 @@ internal sealed record BoundExpressionStatement : BoundStatement
         Expression = expression;
     }
 
-    public BoundExpression Expression { get; }
+    public BoundExpression Expression { get; init; }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundReturnStatement : BoundStatement
@@ -59,7 +92,18 @@ internal sealed record BoundReturnStatement : BoundStatement
         Expression = expression;
     }
 
-    public BoundExpression? Expression { get; }
+    public BoundExpression? Expression
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value?.ContainsGenericParameters is true)
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => Expression is null;
 }
 
 internal sealed record BoundIfStatement : BoundStatement
@@ -78,11 +122,40 @@ internal sealed record BoundIfStatement : BoundStatement
         ElseStatement = elseStatement;
     }
 
-    public BoundExpression Condition { get; }
+    public BoundExpression Condition
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
 
-    public BoundStatement ThenStatement { get; }
+    public BoundStatement ThenStatement
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
 
-    public BoundStatement? ElseStatement { get; }
+    public BoundStatement? ElseStatement
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value?.ContainsGenericParameters is true)
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => false;
 }
 
 internal closed record BoundLoopBase : BoundStatement
@@ -99,9 +172,20 @@ internal closed record BoundLoopBase : BoundStatement
         Label = label;
     }
 
-    public BoundStatement Body { get; }
+    public BoundStatement Body
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
 
-    public LabelSymbol Label { get; }
+    public LabelSymbol Label { get; init; }
+
+    public sealed override bool IsTerminal => false;
 }
 
 internal sealed record BoundWhileStatement : BoundLoopBase
@@ -118,7 +202,16 @@ internal sealed record BoundWhileStatement : BoundLoopBase
         Condition = condition;
     }
 
-    public BoundExpression Condition { get; }
+    public BoundExpression Condition
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
 }
 
 internal sealed record BoundLoopStatement : BoundLoopBase
@@ -152,13 +245,49 @@ internal sealed record BoundForStatement : BoundLoopBase
         Incrementors = incrementors;
     }
 
-    public BoundVariableDeclaration? Variable { get; }
+    public BoundVariableDeclaration? Variable
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value?.ContainsGenericParameters is true)
+                ContainsGenericParameters = true;
+        }
+    }
 
-    public ImmutableArray<BoundExpression> Initializers { get; }
+    public ImmutableArray<BoundExpression> Initializers
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.Any(e => e.ContainsGenericParameters))
+                ContainsGenericParameters = true;
+        }
+    }
 
-    public BoundExpression? Condition { get; }
+    public BoundExpression? Condition
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value?.ContainsGenericParameters is true)
+                ContainsGenericParameters = true;
+        }
+    }
 
-    public ImmutableArray<BoundExpression> Incrementors { get; }
+    public ImmutableArray<BoundExpression> Incrementors
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.Any(e => e.ContainsGenericParameters))
+                ContainsGenericParameters = true;
+        }
+    }
 }
 
 internal sealed record BoundBreakStatement : BoundStatement
@@ -169,7 +298,9 @@ internal sealed record BoundBreakStatement : BoundStatement
         Label = label;
     }
 
-    public LabelSymbol Label { get; }
+    public LabelSymbol Label { get; init; }
+
+    public override bool IsTerminal => true;
 }
 
 internal sealed record BoundContinueStatement : BoundStatement
@@ -180,5 +311,7 @@ internal sealed record BoundContinueStatement : BoundStatement
         Label = label;
     }
 
-    public LabelSymbol Label { get; }
+    public LabelSymbol Label { get; init; }
+
+    public override bool IsTerminal => true;
 }

@@ -27,12 +27,16 @@ internal enum Section
     Parameters = 32,
     EnumOrdinals = 33,
     CustomAttributes = 50,
+    Labels = 51,
+    LocalVariables = 52,
     VariableRefs = 80,
     FunctionRefs = 81,
 
     VariableInitializers = 120,
+    FunctionBodies = 121,
 
     LooseExpressions = 150,
+    StatementBodies = 151,
 }
 
 internal static partial class Sections
@@ -58,12 +62,15 @@ internal static partial class Sections
     public const uint FunctionRef = 41;
 
     public const uint CustomAttribute = 80;
+    public const uint Labels = 81;
+    public const uint LocalVariables = 82;
 
     public const uint String = 120;
     public const uint Blob = 121;
     public const uint InlineConst = 122;
 
     public const uint LooseExpressions = 150;
+    public const uint StatementBody = 151;
 
     public const int RowIdBitCount = 24;
 }
@@ -95,10 +102,13 @@ public enum TokenType : uint
     FunctionRef = Sections.FunctionRef << Sections.RowIdBitCount,
 
     CustomAttribute = Sections.CustomAttribute << Sections.RowIdBitCount,
+    Label = Sections.Labels << Sections.RowIdBitCount,
+    LocalVariable = Sections.LocalVariables << Sections.RowIdBitCount,
 
     String = Sections.String << Sections.RowIdBitCount,
     Blob = Sections.Blob << Sections.RowIdBitCount,
     InlineConst = Sections.InlineConst << Sections.RowIdBitCount,
 
     LooseExpression = Sections.LooseExpressions << Sections.RowIdBitCount,
+    StatementBody = Sections.StatementBody << Sections.RowIdBitCount,
 }

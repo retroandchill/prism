@@ -290,6 +290,30 @@ public sealed partial class AssemblyDefinition
         private set;
     }
 
+    internal ImmutableArray<LabelDefinition> Labels
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this._metadataReader is not null);
+                return @this.ReadAll(@this._metadataReader.LabelCount, static (r, i) =>
+                    r.GetLabel(LabelHandle.FromRowId(i))
+                );
+            }); }
+        private set;
+    }
+
+    internal ImmutableArray<LocalVariableDefinition> LocalVariables
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this._metadataReader is not null);
+                return @this.ReadAll(@this._metadataReader.LocalVariableCount, static (r, i) =>
+                    r.GetLocalVariable(LocalVariableHandle.FromRowId(i))
+                );
+            }); }
+        private set;
+    }
+
     internal ImmutableArray<VariableReference> ReferencedVariables
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
@@ -322,6 +346,19 @@ public sealed partial class AssemblyDefinition
                 return @this._metadataReader.VariableInitializerMapping.ToImmutableSortedDictionary(
                     x => x.Key,
                     x => @this._metadataReader.GetLooseExpression(x.Value)
+                );
+            }); }
+        private set;
+    }
+
+    internal ImmutableSortedDictionary<FunctionHandle, MetadataStatement> FunctionBodies
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this._metadataReader is not null);
+                return @this._metadataReader.FunctionBodyMapping.ToImmutableSortedDictionary(
+                    x => x.Key,
+                    x => @this._metadataReader.GetStatementBody(x.Value)
                 );
             }); }
         private set;
@@ -370,6 +407,8 @@ public sealed partial class AssemblyDefinition
     [UseStaticMapper(typeof(TypeParameterDefinition.Mapper))]
     [UseStaticMapper(typeof(ConstantParameterDefinition.Mapper))]
     [UseStaticMapper(typeof(MetadataBuilderMapper))]
+    [UseStaticMapper(typeof(LabelDefinition.Mapper))]
+    [UseStaticMapper(typeof(LocalVariableDefinition.Mapper))]
     internal static partial class Mapper
     {
         public static partial AssemblyDefinition ToDefinition(AssemblyDefinitionBuilder builder);

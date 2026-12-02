@@ -171,6 +171,8 @@ internal closed class SourceFunctionSymbolBase
 
     public virtual bool IsGeneric => false;
 
+    public bool IsConcrete => false;
+
     public ImmutableArray<GenericParameterSymbol> GenericParameters
     {
         get

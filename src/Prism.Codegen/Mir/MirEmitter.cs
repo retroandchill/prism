@@ -7,12 +7,11 @@ using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using ConcurrentCollections;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Compiler.Codegen;
-using Prism.Compiler.Mappers;
-using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
 using Prism.Constants;
 using Prism.Mir;
@@ -33,8 +32,10 @@ internal sealed class MirEmitter : IMirEmitter
     private readonly ImmutableArray<ConstantOperand> _floatOnes;
 
     private FunctionSymbol? _entryPoint;
-    private readonly ConcurrentBag<Semantic.Symbols.VariableSymbol> _globalVariables = [];
+    private readonly ConcurrentBag<VariableSymbol> _globalVariables = [];
     private readonly ConcurrentDictionary<FunctionSymbol, Function> _functions = [];
+    private readonly ConcurrentHashSet<FunctionSymbol> _seenGenericInstantiations = [];
+    private readonly ConcurrentQueue<FunctionSymbol> _genericInstantiationQueue = [];
 
     public MirEmitter(Compilation compilation)
     {
@@ -130,11 +131,34 @@ internal sealed class MirEmitter : IMirEmitter
 
     public Module BuildModule(CancellationToken cancellationToken = default)
     {
+        EmitGenericInstantiations(cancellationToken);
+
         var variables = _globalVariables.OrderBy(x => x.GetLexicalSortKey()).ToImmutableArray();
 
         var functions = _functions.OrderBy(x => x.Key.GetLexicalSortKey()).Select(x => x.Value).ToImmutableArray();
 
         return new Module(variables, functions, _entryPoint);
+    }
+
+    private void EmitGenericInstantiations(CancellationToken cancellationToken)
+    {
+        while (_genericInstantiationQueue.TryDequeue(out var function))
+        {
+            var body = function.GetBoundBody(cancellationToken);
+            if (!body.HasBody)
+                continue;
+
+            EmitFunctionBody(body, cancellationToken);
+        }
+    }
+
+    private void EnqueueGenericInstantiation(FunctionSymbol function)
+    {
+        Debug.Assert(function.IsConcrete);
+        if (!_seenGenericInstantiations.Add(function))
+            return;
+
+        _genericInstantiationQueue.Enqueue(function);
     }
 
     private void EmitStatement(BoundStatement statement, EmissionContext context, CancellationToken cancellationToken)
@@ -1025,6 +1049,11 @@ internal sealed class MirEmitter : IMirEmitter
             : null;
         var arguments = EmitExpressionList(call.Arguments, lifetime, context, cancellationToken);
         CreateCallInstruction(returnPlace, call.Function, receiver, arguments, context);
+
+        if (call.Function.IsGeneric)
+        {
+            EnqueueGenericInstantiation(call.Function);
+        }
     }
 
     private static void CreateCallInstruction(
@@ -1142,12 +1171,7 @@ internal sealed class MirEmitter : IMirEmitter
             // Special case where we do full aggregate initialization
             var lookup = newExpression.Initializers.ToDictionary(x => x.Field, x => x.Value);
 
-            foreach (
-                var field in newExpression
-                    .Type.GetMembers()
-                    .OfType<Semantic.Symbols.VariableSymbol>()
-                    .Where(v => v.IsInstance)
-            )
+            foreach (var field in newExpression.Type.GetMembers().OfType<VariableSymbol>().Where(v => v.IsInstance))
             {
                 var fieldPlace = destination.AddProjection(new FieldProjection(field));
 
@@ -1243,7 +1267,7 @@ internal sealed class MirEmitter : IMirEmitter
         var integerKind = SpecialType.USize.ToIntegerKind(_compilation.Settings.PointerWidth);
         for (var i = 0UL; i < size; i++)
         {
-            var index = new ConstantOperand(IntegerConstant.From(integerKind, 0), usizeType);
+            var index = new ConstantOperand(IntegerConstant.Create(integerKind, 0), usizeType);
             var indexDestination = destination.AddProjection(new IndexProjection(index, type.ElementType));
             EmitDefaultValueToPlace(indexDestination, type.ElementType, context);
         }

@@ -3,7 +3,6 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using Prism.Configuration;
 using Prism.Metadata.BoundTree.Builders;
@@ -35,11 +34,14 @@ public sealed class AssemblyDefinitionBuilder
     private readonly List<ParameterDefinitionBuilder> _parameters = [];
     private readonly List<EnumOrdinalDefinitionBuilder> _enumOrdinals = [];
     private readonly List<CustomAttributeDefinitionBuilder> _customAttributes = [];
+    private readonly List<LabelDefinitionBuilder> _labels = [];
+    private readonly List<LocalVariableDefinitionBuilder> _localVariables = [];
 
     private readonly List<VariableReference> _variableRefs = [];
     private readonly List<FunctionReferenceBuilder> _functionRefs = [];
 
     private readonly Dictionary<VariableHandle, MetadataExpressionBuilder> _variableInitializers = [];
+    private readonly Dictionary<FunctionHandle, MetadataStatementBuilder> _functionBodies = [];
 
     public AssemblyDefinitionBuilder(AssemblyIdentity identity, TargetInfo targetInfo)
     {
@@ -86,12 +88,19 @@ public sealed class AssemblyDefinitionBuilder
 
     internal ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
+    internal ReadOnlyCollection<LabelDefinitionBuilder> Labels => _labels.AsReadOnly();
+
+    internal ReadOnlyCollection<LocalVariableDefinitionBuilder> LocalVariables => _localVariables.AsReadOnly();
+
     internal ReadOnlyCollection<VariableReference> ReferencedVariables => _variableRefs.AsReadOnly();
 
     internal ReadOnlyCollection<FunctionReferenceBuilder> ReferencedFunctions => _functionRefs.AsReadOnly();
 
     internal ReadOnlyDictionary<VariableHandle, MetadataExpressionBuilder> VariableInitializers =>
         _variableInitializers.AsReadOnly();
+
+    internal ReadOnlyDictionary<FunctionHandle, MetadataStatementBuilder> FunctionBodies =>
+        _functionBodies.AsReadOnly();
 
     internal NamespaceDefinitionBuilder AddNamespaceDefinition(string name, NamespaceDefinitionBuilder parent)
     {
@@ -271,6 +280,29 @@ public sealed class AssemblyDefinitionBuilder
         return attribute;
     }
 
+    internal LabelDefinitionBuilder AddLabel(string name, FunctionDefinitionBuilder function)
+    {
+        var label = new LabelDefinitionBuilder(LabelHandle.FromRowId(_labels.Count + 1), name, function);
+        _labels.Add(label);
+        return label;
+    }
+
+    internal LocalVariableDefinitionBuilder AddLocalVariable(
+        string name,
+        TypeDescriptorBuilder type,
+        FunctionDefinitionBuilder function
+    )
+    {
+        var variable = new LocalVariableDefinitionBuilder(
+            LocalVariableHandle.FromRowId(_localVariables.Count + 1),
+            name,
+            type,
+            function
+        );
+        _localVariables.Add(variable);
+        return variable;
+    }
+
     public VariableReference AddVariableReference(string name, MemberContainerReference container)
     {
         var variable = new VariableReference(VariableRefHandle.FromRowId(_variableRefs.Count + 1), name, container);
@@ -298,6 +330,18 @@ public sealed class AssemblyDefinitionBuilder
         else
         {
             _variableInitializers.Remove(handle);
+        }
+    }
+
+    internal void SetFunctionBody(FunctionHandle handle, MetadataStatementBuilder? builder)
+    {
+        if (builder is not null)
+        {
+            _functionBodies[handle] = builder;
+        }
+        else
+        {
+            _functionBodies.Remove(handle);
         }
     }
 

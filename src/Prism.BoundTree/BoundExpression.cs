@@ -22,7 +22,26 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
         Type = type;
     }
 
-    public TypeSymbol Type { get; init; }
+    protected BoundExpression(BoundExpression expression)
+        : base(expression)
+    {
+        // We intentionally don't copy the constant value, as we want it to get invalidated by the copy and recompute
+        // after the with expression
+        Type = expression.Type;
+    }
+
+    public TypeSymbol Type
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.IsOrContainsTypeParameter)
+            {
+                ContainsGenericParameters = true;
+            }
+        }
+    }
 
     ConstantExpression IUnevaluatedExpression.Substitute(AbstractSubstitutionMap map, ISpecializationContext context)
     {
@@ -86,6 +105,8 @@ internal sealed record BoundBadExpression : BoundExpression
     {
         HasErrors = true;
     }
+
+    public override bool IsTerminal => true;
 }
 
 internal closed record BoundSpeculativeExpression : BoundExpression
@@ -101,7 +122,18 @@ internal closed record BoundSpeculativeExpression : BoundExpression
         DefaultType = defaultType;
     }
 
-    public TypeSymbol DefaultType { get; }
+    public TypeSymbol DefaultType
+    {
+        get;
+        private init
+        {
+            field = value;
+            if (value.IsOrContainsTypeParameter)
+            {
+                ContainsGenericParameters = true;
+            }
+        }
+    }
 }
 
 internal sealed record BoundUnfixedIntegerLiteral : BoundSpeculativeExpression
@@ -120,6 +152,8 @@ internal sealed record BoundUnfixedIntegerLiteral : BoundSpeculativeExpression
     public RawIntegerLiteralData Data { get; }
 
     public bool Negated { get; init; }
+
+    public override bool IsTerminal => true;
 }
 
 internal sealed record BoundUnfixedFloatLiteral : BoundSpeculativeExpression
@@ -138,6 +172,8 @@ internal sealed record BoundUnfixedFloatLiteral : BoundSpeculativeExpression
     public RawFloatLiteralData Data { get; }
 
     public bool Negated { get; init; }
+
+    public override bool IsTerminal => true;
 }
 
 internal sealed record BoundLiteral : BoundExpression
@@ -152,12 +188,16 @@ internal sealed record BoundLiteral : BoundExpression
     public ConstantValue Value { get; }
 
     protected override ConstantValue? ComputeConstantValue() => Value;
+
+    public override bool IsTerminal => true;
 }
 
 internal sealed record BoundThisExpression : BoundExpression
 {
     public BoundThisExpression(ISemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
         : base(semanticContext, syntax, type) { }
+
+    public override bool IsTerminal => true;
 }
 
 internal sealed record BoundTypeSize : BoundExpression
@@ -168,7 +208,16 @@ internal sealed record BoundTypeSize : BoundExpression
         TargetType = targetType;
     }
 
-    public TypeSymbol TargetType { get; init; }
+    public TypeSymbol TargetType
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.IsOrContainsTypeParameter)
+                ContainsGenericParameters = true;
+        }
+    }
 
     protected override ConstantValue? ComputeConstantValue()
     {
@@ -183,6 +232,8 @@ internal sealed record BoundTypeSize : BoundExpression
             _ => throw new InvalidOperationException("Invalid pointer width"),
         };
     }
+
+    public override bool IsTerminal => true;
 }
 
 internal sealed record BoundVariableAccess : BoundExpression
@@ -226,6 +277,8 @@ internal sealed record BoundVariableAccess : BoundExpression
     public override bool IsAssignable => true;
 
     protected override ConstantValue? ComputeConstantValue() => Symbol.ConstantValue;
+
+    public override bool IsTerminal => Owner is null;
 }
 
 internal sealed record BoundParameterAccess : BoundExpression
@@ -251,6 +304,8 @@ internal sealed record BoundParameterAccess : BoundExpression
     public override bool IsAddressable => true;
 
     public override bool IsAssignable => true;
+
+    public override bool IsTerminal => true;
 }
 
 internal sealed record BoundUnaryOperation : BoundExpression
@@ -268,7 +323,16 @@ internal sealed record BoundUnaryOperation : BoundExpression
         Operation = operation;
     }
 
-    public BoundExpression Operand { get; init; }
+    public BoundExpression Operand
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
 
     public UnaryOperation Operation { get; }
 
@@ -283,6 +347,8 @@ internal sealed record BoundUnaryOperation : BoundExpression
             _ => null,
         };
     }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundBinaryOperation : BoundExpression
@@ -302,8 +368,26 @@ internal sealed record BoundBinaryOperation : BoundExpression
         Operation = operation;
     }
 
-    public BoundExpression Left { get; init; }
-    public BoundExpression Right { get; init; }
+    public BoundExpression Left
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+    public BoundExpression Right
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
     public BinaryOperation Operation { get; }
 
     protected override ConstantValue? ComputeConstantValue()
@@ -313,6 +397,8 @@ internal sealed record BoundBinaryOperation : BoundExpression
 
         return leftConst.TryBinary(Operation.ToConstantOperation(), in rightConst);
     }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundAssignmentOperation : BoundExpression
@@ -331,9 +417,29 @@ internal sealed record BoundAssignmentOperation : BoundExpression
         Operation = operation;
     }
 
-    public BoundExpression Left { get; init; }
-    public BoundExpression Right { get; init; }
+    public BoundExpression Left
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+    public BoundExpression Right
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
     public AssignmentOperation Operation { get; }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundSpeculativeConditional : BoundSpeculativeExpression
@@ -358,9 +464,38 @@ internal sealed record BoundSpeculativeConditional : BoundSpeculativeExpression
         WhenFalse = whenFalse;
     }
 
-    public BoundExpression Condition { get; }
-    public BoundExpression WhenTrue { get; }
-    public BoundExpression WhenFalse { get; }
+    public BoundExpression Condition
+    {
+        get;
+        private init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+    public BoundExpression WhenTrue
+    {
+        get;
+        private init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+    public BoundExpression WhenFalse
+    {
+        get;
+        private init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundConditional : BoundExpression
@@ -380,9 +515,38 @@ internal sealed record BoundConditional : BoundExpression
         WhenFalse = whenFalse;
     }
 
-    public BoundExpression Condition { get; init; }
-    public BoundExpression WhenTrue { get; init; }
-    public BoundExpression WhenFalse { get; init; }
+    public BoundExpression Condition
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+    public BoundExpression WhenTrue
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+    public BoundExpression WhenFalse
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundInvocation : BoundExpression
@@ -413,9 +577,29 @@ internal sealed record BoundInvocation : BoundExpression
         }
     }
 
-    public BoundExpression? Receiver { get; init; }
+    public BoundExpression? Receiver
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value?.ContainsGenericParameters is true)
+                ContainsGenericParameters = true;
+        }
+    }
 
-    public ImmutableArray<BoundExpression> Arguments { get; init; }
+    public ImmutableArray<BoundExpression> Arguments
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.Any(e => e.ContainsGenericParameters))
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundConversion : BoundExpression
@@ -433,7 +617,16 @@ internal sealed record BoundConversion : BoundExpression
         Conversion = conversion;
     }
 
-    public BoundExpression Operand { get; init; }
+    public BoundExpression Operand
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
 
     public Conversion Conversion { get; }
 
@@ -441,6 +634,8 @@ internal sealed record BoundConversion : BoundExpression
     {
         return Operand.ConstantValue?.TryConvert(Type, SemanticContext.PointerWidth);
     }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundAddressOf : BoundExpression
@@ -458,9 +653,20 @@ internal sealed record BoundAddressOf : BoundExpression
         IsMutable = isMutable;
     }
 
-    public BoundExpression Operand { get; }
+    public BoundExpression Operand
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
 
     public bool IsMutable { get; }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundDereference : BoundExpression
@@ -478,11 +684,22 @@ internal sealed record BoundDereference : BoundExpression
         IsAssignable = isAssignable;
     }
 
-    public BoundExpression Operand { get; }
+    public BoundExpression Operand
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
 
     public override bool IsAddressable => true;
 
     public override bool IsAssignable { get; }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundIndex : BoundExpression
@@ -500,8 +717,28 @@ internal sealed record BoundIndex : BoundExpression
         Index = index;
     }
 
-    public BoundExpression Operand { get; }
-    public BoundExpression Index { get; }
+    public BoundExpression Operand
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+    public BoundExpression Index
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.ContainsGenericParameters)
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundCollectionExpression : BoundExpression
@@ -517,7 +754,18 @@ internal sealed record BoundCollectionExpression : BoundExpression
         Expressions = expressions;
     }
 
-    public ImmutableArray<BoundExpression> Expressions { get; }
+    public ImmutableArray<BoundExpression> Expressions
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.Any(e => e.ContainsGenericParameters))
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => false;
 }
 
 internal sealed record BoundSpeculativeCollectionExpression : BoundSpeculativeExpression
@@ -533,7 +781,18 @@ internal sealed record BoundSpeculativeCollectionExpression : BoundSpeculativeEx
         Expressions = expressions;
     }
 
-    public ImmutableArray<BoundExpression> Expressions { get; }
+    public ImmutableArray<BoundExpression> Expressions
+    {
+        get;
+        private init
+        {
+            field = value;
+            if (value.Any(e => e.ContainsGenericParameters))
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => false;
 }
 
 internal readonly record struct BoundFieldInitializer(VariableSymbol Field, BoundExpression Value);
@@ -555,9 +814,40 @@ internal sealed record BoundNewExpression : BoundExpression
         Initializers = initializers.NullToEmpty();
     }
 
-    public FunctionSymbol Constructor { get; }
-    public ImmutableArray<BoundExpression> Arguments { get; }
-    public ImmutableArray<BoundFieldInitializer> Initializers { get; }
+    public FunctionSymbol Constructor
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.IsConcrete)
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public ImmutableArray<BoundExpression> Arguments
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.Any(e => e.ContainsGenericParameters))
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public ImmutableArray<BoundFieldInitializer> Initializers
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value.Any(e => e.Value.ContainsGenericParameters))
+                ContainsGenericParameters = true;
+        }
+    }
+
+    public override bool IsTerminal => Arguments.IsEmpty;
 }
 
 internal sealed record BoundDefaultExpression : BoundExpression
@@ -581,12 +871,16 @@ internal sealed record BoundDefaultExpression : BoundExpression
             return Constants.ConstantValue.Zero(specialType, SemanticContext.PointerWidth);
         }
     }
+
+    public override bool IsTerminal => true;
 }
 
 internal sealed record BoundSpeculativeDefaultExpression : BoundSpeculativeExpression
 {
     public BoundSpeculativeDefaultExpression(ISemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
         : base(semanticContext, syntax, type, UndeterminedObjectTypeSymbol.Instance.PublicSymbol) { }
+
+    public override bool IsTerminal => true;
 }
 
 internal sealed record BoundGenericConstant : BoundExpression
@@ -601,6 +895,7 @@ internal sealed record BoundGenericConstant : BoundExpression
         : base(semanticContext, syntax, parameter.Type)
     {
         _parameter = parameter;
+        ContainsGenericParameters = true;
     }
 
     public ConstantParameterSymbol Parameter
@@ -617,4 +912,6 @@ internal sealed record BoundGenericConstant : BoundExpression
     {
         return _parameter;
     }
+
+    public override bool IsTerminal => true;
 }

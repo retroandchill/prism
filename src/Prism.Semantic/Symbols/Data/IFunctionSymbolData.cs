@@ -18,6 +18,8 @@ internal interface IFunctionSymbolData : ISymbolData
 
     bool IsDefaultDefined { get; }
 
+    bool IsConcrete { get; }
+
     TypeSymbol ReturnType { get; }
 
     TypeSymbol? ReceiverType { get; }

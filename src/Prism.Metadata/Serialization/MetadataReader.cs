@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
 using Prism.Utils;
+using ZLinq;
 using ConstantValue = Prism.Constants.ConstantValue;
 using CustomAttributeDefinition = Prism.Metadata.Symbols.CustomAttributeDefinition;
 using EnumOrdinalDefinition = Prism.Metadata.Symbols.EnumOrdinalDefinition;
@@ -27,6 +28,8 @@ using EnumOrdinalReader = TableRowReader<EnumOrdinalRow, EnumOrdinalDefinition>;
 using FunctionContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<FunctionHandle>>;
 using FunctionReader = TableRowReader<FunctionRow, FunctionDefinition>;
 using FunctionRefReader = TableRowReader<FunctionReferenceRow, FunctionReference>;
+using LabelReader = TableRowReader<LabelRow, LabelDefinition>;
+using LocalVariableReader = TableRowReader<LocalVariableRow, LocalVariableDefinition>;
 using NamespaceDefReader = TableRowReader<NamespaceDefRow, NamespaceDefinition>;
 using NamespaceParentMap = FrozenDictionary<NamespaceDefHandle, ImmutableArray<NamespaceDefHandle>>;
 using NamespaceRefReader = TableRowReader<NamespaceRefRow, NamespaceReference>;
@@ -62,9 +65,12 @@ internal sealed class MetadataReader
     private readonly ParameterReader _parameters;
     private readonly EnumOrdinalReader _enumOrdinals;
     private readonly CustomAttributeReader _customAttributes;
+    private readonly LabelReader _labels;
+    private readonly LocalVariableReader _localVariables;
     private readonly VariableRefReader _variableRefs;
     private readonly FunctionRefReader _functionRefs;
     private readonly LooseExpressionHeapReader _looseExpressions;
+    private readonly StatementBodyHeapReader _statementBodies;
 
     private readonly ConcurrentDictionary<ConstantHandle, ConstantValue> _constantsCache = new();
 
@@ -126,16 +132,27 @@ internal sealed class MetadataReader
             CreateMemberMap<CustomAttributeRow, AttributeHolderHandle, CustomAttributeHandle>
         );
 
+        _labels = new LabelReader(layout.Labels, CreateLabel);
+        _localVariables = new LocalVariableReader(layout.LocalVariables, CreateLocalVariable);
+
         _variableRefs = new VariableRefReader(layout.VariableReferences, CreateVariableRef);
         _functionRefs = new FunctionRefReader(layout.FunctionReferences, CreateFunctionRef);
 
-        VariableInitializerMapping = layout.VariableInitializerLookup.ToFrozenDictionary(
-            x => x.Variable,
-            x => x.Initializer
-        );
+        VariableInitializerMapping = layout
+            .VariableInitializerLookup.AsValueEnumerable()
+            .ToFrozenDictionary(x => x.Variable, x => x.Initializer);
         _looseExpressions = new LooseExpressionHeapReader(
             layout.LooseExpressionHeap.Memory,
             layout.LooseExpressionHeap.Count,
+            this
+        );
+
+        FunctionBodyMapping = layout
+            .FunctionBodyLookup.AsValueEnumerable()
+            .ToFrozenDictionary(x => x.Function, x => x.Body);
+        _statementBodies = new StatementBodyHeapReader(
+            layout.StatementBodyHeap.Memory,
+            layout.StatementBodyHeap.Count,
             this
         );
     }
@@ -484,6 +501,36 @@ internal sealed class MetadataReader
     private readonly RegisteredLazy<CustomAttributeMap> _customAttributesByMember;
     public CustomAttributeMap CustomAttributesByMember => _customAttributesByMember.Value;
 
+    public int LabelCount => _labels.Count;
+
+    public LabelDefinition GetLabel(LabelHandle handle)
+    {
+        return _labels.GetRow(handle.Id);
+    }
+
+    private LabelDefinition CreateLabel(int rowId, in LabelRow row)
+    {
+        return new LabelDefinition(LabelHandle.FromRowId(rowId), GetString(row.Name), row.Function, this);
+    }
+
+    public int LocalVariableCount => _localVariables.Count;
+
+    public LocalVariableDefinition GetLocalVariable(LocalVariableHandle handle)
+    {
+        return _localVariables.GetRow(handle.Id);
+    }
+
+    private LocalVariableDefinition CreateLocalVariable(int rowId, in LocalVariableRow row)
+    {
+        return new LocalVariableDefinition(
+            LocalVariableHandle.FromRowId(rowId),
+            GetString(row.Name),
+            row.Type,
+            row.Function,
+            this
+        );
+    }
+
     public int VariableRefCount => _variableRefs.Count;
 
     public VariableReference GetVariableRef(VariableRefHandle handle)
@@ -502,6 +549,7 @@ internal sealed class MetadataReader
         {
             VariableHandle h => GetVariable(h),
             VariableRefHandle h => GetVariableRef(h),
+            LocalVariableHandle h => GetLocalVariable(h),
         };
     }
 
@@ -537,6 +585,13 @@ internal sealed class MetadataReader
     public MetadataExpression GetLooseExpression(LooseExpressionHandle handle)
     {
         return _looseExpressions.GetValue(handle.Id);
+    }
+
+    internal FrozenDictionary<FunctionHandle, StatementBodyHandle> FunctionBodyMapping { get; }
+
+    public MetadataStatement GetStatementBody(StatementBodyHandle handle)
+    {
+        return _statementBodies.GetValue(handle.Id);
     }
 
     public ConstantValue GetConstant(ConstantHandle handle)

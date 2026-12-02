@@ -10,6 +10,7 @@
         <ProjectReference Include="..\Prism.Mir\Prism.Mir.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <PackageReference Include="ConcurrentHashSet" />
         <PackageReference Include="Riok.Mapperly" />
         <PackageReference Include="Utf8StringInterpolation" />
     </ItemGroup>

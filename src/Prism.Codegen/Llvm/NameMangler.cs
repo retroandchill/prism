@@ -6,6 +6,7 @@
 using Cysharp.Text;
 using Prism.Compiler;
 using Prism.Compiler.Symbols;
+using Prism.Constants;
 using Prism.Semantic.Symbols;
 
 namespace Prism.Codegen.Llvm;
@@ -63,6 +64,15 @@ public static class NameMangler
             builder.Append("_F_");
             MangleContainerPath(function, ref builder);
             MangleName(function.MetadataName, ref builder);
+            if (!function.GenericArguments.IsEmpty)
+            {
+                builder.Append("T_");
+                foreach (var arg in function.GenericArguments)
+                {
+                    MangleGenericArg(arg, ref builder);
+                    builder.Append('_');
+                }
+            }
             builder.Append("E_");
             foreach (var param in function.Parameters)
             {
@@ -76,6 +86,21 @@ public static class NameMangler
         finally
         {
             builder.Dispose();
+        }
+    }
+
+    private static void MangleGenericArg(GenericArgument argument, ref Utf16ValueStringBuilder builder)
+    {
+        switch (argument)
+        {
+            case TypeSymbol t:
+                MangleType(t, ref builder);
+                break;
+            case ConstantValue value:
+                builder.Append(value);
+                break;
+            case IUnevaluatedExpression:
+                throw new InvalidOperationException("Generic arguments must be either types or constant values.");
         }
     }
 

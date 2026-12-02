@@ -80,7 +80,7 @@ public class Compilation : IAbiLookup, ISemanticContext
 
     public CompilationSettings Settings { get; }
 
-    PointerWidth ISemanticContext.PointerWidth => Settings.PointerWidth;
+    public PointerWidth PointerWidth => Settings.PointerWidth;
 
     internal TargetInfo TargetInfo => Settings.TargetInfo;
 

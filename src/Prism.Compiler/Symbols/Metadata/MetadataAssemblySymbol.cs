@@ -10,7 +10,6 @@ using Prism.Metadata;
 using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
 using Prism.Semantic;
-using Prism.Semantic.Layout;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
@@ -39,6 +38,8 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
     private readonly ConcurrentDictionary<VariableDefinition, MetadataVariableSymbol> _ownedVariables = new();
     private readonly ConcurrentDictionary<FunctionDefinition, MetadataFunctionSymbol> _ownedFunctions = new();
     private readonly ConcurrentDictionary<ParameterDefinition, MetadataParameterSymbol> _ownedParameters = new();
+    private readonly ConcurrentDictionary<LocalVariableDefinition, MetadataLocalVariableSymbol> _localVariables = new();
+    private readonly ConcurrentDictionary<LabelDefinition, MetadataLabelSymbol> _labels = new();
 
     private readonly ConcurrentDictionary<VariableReference, VariableSymbol> _referencedVariables = new();
     private readonly ConcurrentDictionary<FunctionReference, FunctionSymbol> _referencedFunctions = new();
@@ -294,6 +295,7 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
         {
             VariableDefinition variable => GetOrAddVariable(variable),
             VariableReference reference => GetReferencedVariable(reference),
+            LocalVariableDefinition local => GetOrAddLocalVariable(local),
         };
     }
 
@@ -308,6 +310,13 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
             },
             this
         );
+    }
+
+    internal VariableSymbol GetOrAddLocalVariable(LocalVariableDefinition definition)
+    {
+        return _localVariables
+            .GetOrAdd(definition, static (d, @this) => new MetadataLocalVariableSymbol(d, @this), this)
+            .PublicSymbol;
     }
 
     internal FunctionSymbol GetOrAddFunction(FunctionDefinition function)
@@ -386,6 +395,17 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
         }
 
         return ImmutableCollectionsMarshal.AsImmutableArray(data);
+    }
+
+    internal LabelSymbol GetOrAddLabel(LabelDefinition definition)
+    {
+        return _labels
+            .GetOrAdd(
+                definition,
+                static (definition, containingAssembly) => new MetadataLabelSymbol(definition, containingAssembly),
+                this
+            )
+            .PublicSymbol;
     }
 
     internal BoundVariableInitializer GetBoundInitializer(VariableSymbol symbol, VariableDefinition variable)

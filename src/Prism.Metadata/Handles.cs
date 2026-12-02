@@ -471,7 +471,7 @@ public readonly partial record struct FunctionRefHandle
 }
 
 [Archivable]
-[CompositeHandle(typeof(VariableHandle), typeof(VariableRefHandle))]
+[CompositeHandle(typeof(VariableHandle), typeof(VariableRefHandle), typeof(LocalVariableHandle))]
 public readonly partial record struct VariableDescriptorHandle
 {
     [ArchiveInclude]
@@ -500,6 +500,16 @@ public readonly partial record struct LooseExpressionHandle
 }
 
 [Archivable]
+[Handle]
+public readonly partial record struct StatementBodyHandle
+{
+    [ArchiveInclude]
+    private readonly int _id;
+
+    private partial StatementBodyHandle([UsedImplicitly] int id);
+}
+
+[Archivable]
 [CompositeHandle(typeof(ConstantParameterHandle), typeof(LooseExpressionHandle))]
 public readonly partial record struct UnevaluatedConstantExpressionHandle
 {
@@ -507,4 +517,24 @@ public readonly partial record struct UnevaluatedConstantExpressionHandle
     private readonly MetadataToken _token;
 
     private partial UnevaluatedConstantExpressionHandle([UsedImplicitly] MetadataToken token);
+}
+
+[Archivable]
+[Handle]
+public readonly partial record struct LabelHandle
+{
+    [ArchiveInclude]
+    private readonly int _id;
+
+    private partial LabelHandle([UsedImplicitly] int id);
+}
+
+[Archivable]
+[Handle]
+public readonly partial record struct LocalVariableHandle
+{
+    [ArchiveInclude]
+    private readonly int _id;
+
+    private partial LocalVariableHandle([UsedImplicitly] int id);
 }

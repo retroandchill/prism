@@ -11,6 +11,8 @@ internal interface IGenericSymbolData : ISymbolData
 {
     bool IsGeneric { get; }
 
+    bool IsConcrete { get; }
+
     ImmutableArray<GenericParameterSymbol> GenericParameters { get; }
 
     ImmutableArray<GenericArgument> GenericArguments { get; }

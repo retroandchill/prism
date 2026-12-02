@@ -1,6 +1,4 @@
 ﻿using Prism.Compiler.Binding;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using VariableSymbol = Prism.Semantic.Symbols.VariableSymbol;

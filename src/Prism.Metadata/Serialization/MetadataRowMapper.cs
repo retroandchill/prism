@@ -69,7 +69,7 @@ internal sealed partial class MetadataRowMapper(
         return sizeSpec switch
         {
             null => default,
-            MetadataExpression unresolved => (UnevaluatedConstantExpressionHandle)looseExpressions.Add(unresolved),
+            MetadataExpression unresolved => (UnevaluatedConstantExpressionHandle)looseExpressions.Add(Map(unresolved)),
             ConstantParameterDefinition param => (UnevaluatedConstantExpressionHandle)param.Handle,
             ulong resolved => resolved,
         };
@@ -86,12 +86,14 @@ internal sealed partial class MetadataRowMapper(
 
     public partial ImmutableArray<TypeParameterRow> Map(ImmutableArray<TypeParameterDefinition> typeParameters);
 
+    [MapProperty(nameof(TypeParameterDefinition.ParentHandle), nameof(TypeParameterRow.Container))]
     private partial TypeParameterRow Map(TypeParameterDefinition typeParameter);
 
     public partial ImmutableArray<ConstantParameterRow> Map(
         ImmutableArray<ConstantParameterDefinition> constantParameters
     );
 
+    [MapProperty(nameof(ConstantParameterDefinition.ParentHandle), nameof(ConstantParameterRow.Container))]
     private partial ConstantParameterRow Map(ConstantParameterDefinition constantParameter);
 
     private TypeHandle MapType(TypeDescriptor descriptor)
@@ -151,6 +153,16 @@ internal sealed partial class MetadataRowMapper(
     [MapProperty(nameof(CustomAttributeDefinition.Type), nameof(CustomAttributeRow.Type))]
     private partial CustomAttributeRow Map(CustomAttributeDefinition definition);
 
+    public partial ImmutableArray<LabelRow> Map(ImmutableArray<LabelDefinition> labels);
+
+    [MapProperty(nameof(LabelDefinition.FunctionHandle), nameof(LabelRow.Function))]
+    private partial LabelRow Map(LabelDefinition label);
+
+    public partial ImmutableArray<LocalVariableRow> Map(ImmutableArray<LocalVariableDefinition> labels);
+
+    [MapProperty(nameof(LocalVariableDefinition.FunctionHandle), nameof(LocalVariableRow.Function))]
+    private partial LocalVariableRow Map(LocalVariableDefinition label);
+
     public partial ImmutableArray<VariableReferenceRow> Map(ImmutableArray<VariableReference> variables);
 
     [MapProperty(nameof(VariableReference.ParentHandle), nameof(VariableReferenceRow.Container))]
@@ -192,9 +204,9 @@ internal sealed partial class MetadataRowMapper(
         }
     }
 
-    private SyntaxLocationData Map(SourceLocation location)
+    private static LocalVariableHandle MapToHandle(LocalVariableDefinition definition)
     {
-        return new SyntaxLocationData(MapString(location.SyntaxTree.Path ?? ""), location.SourceSpan);
+        return definition.Handle;
     }
 
     private static VariableDescriptorHandle MapToHandle(VariableDescriptor descriptor)
@@ -217,6 +229,18 @@ internal sealed partial class MetadataRowMapper(
     [MapDerivedType<ConversionInfo.NestedData, ConversionInfoData.NestedData>]
     private partial ConversionInfoData.SpecialData Map(ConversionInfo.SpecialData data);
 
+    [MapDerivedType<MetadataBlock, MetadataBlockEntry>]
+    [MapDerivedType<MetadataVariableDeclaration, MetadataVariableDeclarationEntry>]
+    [MapDerivedType<MetadataExpressionStatement, MetadataExpressionStatementEntry>]
+    [MapDerivedType<MetadataReturnStatement, MetadataReturnStatementEntry>]
+    [MapDerivedType<MetadataIfStatement, MetadataIfStatementEntry>]
+    [MapDerivedType<MetadataWhileStatement, MetadataWhileStatementEntry>]
+    [MapDerivedType<MetadataLoopStatement, MetadataLoopStatementEntry>]
+    [MapDerivedType<MetadataForStatement, MetadataForStatementEntry>]
+    [MapDerivedType<MetadataBreakStatement, MetadataBreakStatementEntry>]
+    [MapDerivedType<MetadataContinueStatement, MetadataContinueStatementEntry>]
+    public partial MetadataStatementEntry Map(MetadataStatement statement);
+
     [MapDerivedType<MetadataConstantExpression, MetadataConstantExpressionEntry>]
     [MapDerivedType<MetadataThisExpression, ThisMetadataExpressionEntry>]
     [MapDerivedType<MetadataVariableAccess, MetadataVariableAccessEntry>]
@@ -234,6 +258,11 @@ internal sealed partial class MetadataRowMapper(
     [MapDerivedType<MetadataNewExpression, MetadataNewExpressionEntry>]
     [MapDerivedType<MetadataDefaultExpression, MetadataDefaultExpressionEntry>]
     public partial MetadataExpressionEntry Map(MetadataExpression expression);
+
+    private static LabelHandle MapToHandle(LabelDefinition definition)
+    {
+        return definition.Handle;
+    }
 
     private BlobHandle MapConstantArray(ImmutableArray<ConstantValue> arguments)
     {

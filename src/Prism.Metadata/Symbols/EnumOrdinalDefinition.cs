@@ -35,12 +35,15 @@ public partial class EnumOrdinalDefinition : IAttributeHolderDefinition
     }
 
     [MapperConstructor]
-    internal EnumOrdinalDefinition(EnumOrdinalHandle handle, string name, ulong bits)
+    internal EnumOrdinalDefinition(EnumOrdinalHandle handle, string name, int ordinal, ulong bits)
     {
         Handle = handle;
         Name = name;
+        Ordinal = ordinal;
         Bits = bits;
     }
+
+    public int Ordinal { get; }
 
     public ulong Bits { get; }
 

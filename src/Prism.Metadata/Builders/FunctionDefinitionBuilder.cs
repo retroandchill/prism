@@ -4,6 +4,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Symbols;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
 
@@ -94,6 +95,16 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
 
     public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
+    public MetadataStatementBuilder? Body
+    {
+        get;
+        set
+        {
+            field = value;
+            _assembly.SetFunctionBody(Handle, value);
+        }
+    }
+
     public ParameterDefinitionBuilder AddParameter(string name, TypeDescriptorBuilder type)
     {
         var parameter = _assembly.AddParameter(name, type, _parameters.Count, this);
@@ -120,6 +131,16 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
         var attribute = _assembly.AddCustomAttribute(type, this);
         _customAttributes.Add(attribute);
         return attribute;
+    }
+
+    public LabelDefinitionBuilder AddLabel(string name)
+    {
+        return _assembly.AddLabel(name, this);
+    }
+
+    public LocalVariableDefinitionBuilder AddLocalVariable(string name, TypeDescriptorBuilder type)
+    {
+        return _assembly.AddLocalVariable(name, type, this);
     }
 
     internal FunctionDefinition ToDefinition(IReferenceHandler handler)

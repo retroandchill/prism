@@ -17,6 +17,8 @@ public sealed class TypeParameterSymbol : TypeSymbol
 
     public int Ordinal => Data.Ordinal;
 
+    public override bool IsOrContainsTypeParameter => true;
+
     public new TypeParameterSymbol OriginalDefinition => Data.OriginalDefinition;
 
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)

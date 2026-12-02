@@ -9,6 +9,18 @@ namespace Prism.Metadata.Serialization;
 [Mapper]
 internal sealed partial class MetadataBoundTreeReader(MetadataReader reader)
 {
+    [MapDerivedType<MetadataBlockEntry, MetadataBlock>]
+    [MapDerivedType<MetadataVariableDeclarationEntry, MetadataVariableDeclaration>]
+    [MapDerivedType<MetadataExpressionStatementEntry, MetadataExpressionStatement>]
+    [MapDerivedType<MetadataReturnStatementEntry, MetadataReturnStatement>]
+    [MapDerivedType<MetadataIfStatementEntry, MetadataIfStatement>]
+    [MapDerivedType<MetadataWhileStatementEntry, MetadataWhileStatement>]
+    [MapDerivedType<MetadataLoopStatementEntry, MetadataLoopStatement>]
+    [MapDerivedType<MetadataForStatementEntry, MetadataForStatement>]
+    [MapDerivedType<MetadataBreakStatementEntry, MetadataBreakStatement>]
+    [MapDerivedType<MetadataContinueStatementEntry, MetadataContinueStatement>]
+    public partial MetadataStatement Map(MetadataStatementEntry statement);
+
     [MapDerivedType<MetadataConstantExpressionEntry, MetadataConstantExpression>]
     [MapDerivedType<ThisMetadataExpressionEntry, MetadataThisExpression>]
     [MapDerivedType<MetadataVariableAccessEntry, MetadataVariableAccess>]
@@ -35,6 +47,16 @@ internal sealed partial class MetadataBoundTreeReader(MetadataReader reader)
     private TypeDescriptor GetTypeDescriptor(TypeHandle handle)
     {
         return reader.GetTypeDescriptor(handle);
+    }
+
+    private LabelDefinition GetLabel(LabelHandle handle)
+    {
+        return reader.GetLabel(handle);
+    }
+
+    private LocalVariableDefinition GetLocalVariable(LocalVariableHandle handle)
+    {
+        return reader.GetLocalVariable(handle);
     }
 
     private VariableDescriptor GetVariableDescriptor(VariableDescriptorHandle handle)

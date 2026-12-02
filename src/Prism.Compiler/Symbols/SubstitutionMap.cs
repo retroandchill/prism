@@ -24,12 +24,6 @@ internal sealed class SubstitutionMap : AbstractSubstitutionMap
     private readonly TypeMapping _typeMapping;
     private readonly ConstantMapping _constantMapping;
 
-    public SubstitutionMap()
-    {
-        _typeMapping = [with(ReferenceEqualityComparer.Instance)];
-        _constantMapping = [with(ReferenceEqualityComparer.Instance)];
-    }
-
     public SubstitutionMap(
         MemberContainerSymbol containingMemberContainer,
         ImmutableArray<GenericParameterSymbol> genericParameters,
@@ -53,7 +47,7 @@ internal sealed class SubstitutionMap : AbstractSubstitutionMap
                 }
                 case ConstantParameterSymbol constantParam:
                 {
-                    var expression = (ConstantExpression)constantParam;
+                    var expression = (ConstantExpression)arg;
                     if (expression != constantParam)
                     {
                         _constantMapping.Add(constantParam, (ConstantExpression)arg);
