@@ -1478,12 +1478,17 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         LLVMValueRef GetFieldAddress(VariableSymbol field)
         {
-            var fieldIndex = GetFieldIndex(field);
+            var baseLayout = currentType.GetLayout();
+            if (baseLayout is not StructLayout layout)
+            {
+                return address;
+            }
+
+            var fieldIndex = GetFieldIndex(field, layout);
 
             // ReSharper disable once InvertIf
             if (byteRange is { Offset: var offset } range)
             {
-                var layout = (StructLayout)currentType.GetLayout();
                 offset += layout.Fields[(int)fieldIndex].ByteOffset;
                 byteRange = range with { Offset = offset };
             }
@@ -1582,11 +1587,8 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         }
     }
 
-    private uint GetFieldIndex(VariableSymbol field)
+    private static uint GetFieldIndex(VariableSymbol field, StructLayout layout)
     {
-        var baseType = field.ContainingType.RequireNonNull();
-        var layout = (StructLayout)baseType.GetLayout();
-
         uint i = 0;
         foreach (var (name, _, _) in layout.Fields)
         {

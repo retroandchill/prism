@@ -237,7 +237,7 @@ internal abstract class Binder : IOverloadResolutionHost
                     yield return value;
                 }
 
-                foreach (var value in namedType.LookupMethods(name))
+                foreach (var value in namedType.LookupEnumOrdinals(name))
                 {
                     yield return value;
                 }

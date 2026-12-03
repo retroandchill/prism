@@ -207,11 +207,7 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     private TypeLayout CreateClassLayout(CancellationToken cancellationToken)
     {
-        using var fields = GetMembers()
-            .AsValueEnumerable()
-            .OfType<VariableSymbol>()
-            .Where(v => v.IsInstance)
-            .ToArrayPool();
+        using var fields = Fields.AsValueEnumerable().Where(v => v.IsInstance).ToArrayPool();
 
         if (fields.Size == 0)
         {
@@ -240,6 +236,11 @@ public sealed class NamedTypeSymbol : TypeSymbol
         }
 
         size = (size + alignment - 1) & ~(alignment - 1);
+
+        if (builder.Count == 1 && size == builder[0].Type.Size && alignment == builder[0].Type.Alignment)
+        {
+            return builder[0].Type;
+        }
 
         return new StructLayout(new TypeLayoutInfo(size, alignment), builder.DrainToImmutable());
     }
