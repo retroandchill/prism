@@ -1,0 +1,6 @@
+﻿using std::native;
+
+[CLinkage]
+public func add_isize(a: isize, b: isize): isize {
+    return a + b;
+}

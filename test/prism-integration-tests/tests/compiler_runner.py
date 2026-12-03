@@ -8,7 +8,7 @@ CaseName = str | Path | list[str | Path] | tuple[str | Path, ...]
 
 
 @dataclass
-class CompilerRunResult:
+class RunResult:
     command: tuple[str, ...]
     exit_code: int
     stdout: str
@@ -51,8 +51,11 @@ class CompilerConfig:
         inputs: str | Path | list[str | Path] | tuple[str | Path, ...],
         *args: str,
         cwd: Path | None = None,
-    ) -> CompilerRunResult:
+    ) -> RunResult:
         command = self.build_command(inputs, *args)
+
+        if cwd is not None and not cwd.is_dir():
+            raise ValueError(f"cwd must be a directory, got {cwd}")
 
         completed = subprocess.run(
             command,
@@ -62,7 +65,7 @@ class CompilerConfig:
             check=False,
         )
 
-        return CompilerRunResult(
+        return RunResult(
             command=command,
             exit_code=completed.returncode,
             stdout=completed.stdout,
@@ -75,11 +78,13 @@ class CompilerConfig:
         *args: str,
         cwd: Optional[Path] = None,
         name: Optional[str] = None,
-    ) -> CompilerRunResult:
+    ) -> RunResult:
         normalized_inputs = normalize_inputs(case)
         normalized_name = normalize_case_name(case) if name is None else name
         case_paths = tuple(
-            path if path.is_absolute() else self.cases_dir / normalize_file_name(path)
+            path
+            if path.is_absolute()
+            else self.cases_dir / normalize_file_name(path, ".pr")
             for path in normalized_inputs
         )
         artifacts_dir = self.artifacts_dir / normalized_name
@@ -90,6 +95,25 @@ class CompilerConfig:
             normalized_name,
             "--output",
             str(artifacts_dir),
+            *args,
+            cwd=cwd,
+        )
+
+    def run_clang(
+        self, case: CaseName, *args: str, cwd: Optional[Path] = None
+    ) -> RunResult:
+        normalized_inputs = normalize_inputs(case)
+        normalized_name = normalize_case_name(case)
+        case_paths = tuple(
+            path
+            if path.is_absolute()
+            else self.cases_dir / normalize_file_name(path, ".cpp")
+            for path in normalized_inputs
+        )
+        artifacts_dir = self.artifacts_dir / normalized_name
+        os.makedirs(artifacts_dir, exist_ok=True)
+        return self.run(
+            case_paths,
             *args,
             cwd=cwd,
         )
@@ -121,14 +145,34 @@ def normalize_case_name(inputs: CaseName) -> str:
         return Path(value).stem
 
 
-def normalize_file_name(value: Path) -> Path:
-    return value if value.name.endswith(".pr") else Path(f"{value}.pr")
+def normalize_file_name(value: Path, extension: str) -> Path:
+    return value if value.name.endswith(extension) else Path(f"{value}{extension}")
 
 
-def assert_success(result: CompilerRunResult) -> None:
+def assert_success(result: RunResult) -> None:
     assert result.exit_code == 0, (
         f"Expected command to succeed, but it exited with code {result.exit_code}.\n"
         f"Command: {' '.join(result.command)}\n"
         f"stdout:\n{result.stdout}\n"
         f"stderr:\n{result.stderr}"
+    )
+
+
+def run_output_executable(
+    file: str | Path, *args: str, cwd: Optional[Path] = None
+) -> RunResult:
+    command = (str(file), *args)
+    completed = subprocess.run(
+        command,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    return RunResult(
+        command=command,
+        exit_code=completed.returncode,
+        stdout=completed.stdout,
+        stderr=completed.stderr,
     )

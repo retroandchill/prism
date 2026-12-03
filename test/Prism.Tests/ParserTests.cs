@@ -248,4 +248,22 @@ public sealed class ParserTests
         };
         Assert.That(token.Kind, Is.EqualTo(kind));
     }
+
+    [Test]
+    public void ParseIndexOperators()
+    {
+        var parser = new LanguageParser(
+            """
+            func get_index(slice: i32[]&, index: usize): i32 {
+                return slice[index];
+            }
+            """
+        );
+        var expression = parser.ParseCompilationUnit();
+
+        foreach (var node in expression.ChildNodesAndTokens)
+        {
+            Assert.That(node.ContainsDiagnostics, Is.False);
+        }
+    }
 }

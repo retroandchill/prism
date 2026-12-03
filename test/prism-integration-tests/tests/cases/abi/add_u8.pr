@@ -1,0 +1,6 @@
+﻿using std::native;
+
+[CLinkage]
+public func add_u8(a: u8, b: u8): u8 {
+    return (a + b) as u8;
+}

@@ -1,0 +1,6 @@
+﻿using std::native;
+
+[CLinkage]
+public func add_u64(a: u64, b: u64): u64 {
+    return a + b;
+}

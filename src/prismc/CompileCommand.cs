@@ -36,7 +36,7 @@ public class CompileCommand
     [CliOption(Alias = "O", Description = "Disable optimizations", AllowedValues = ["0", "1", "2", "3"])]
     public int Optimization { get; set; } = 2;
 
-    [CliOption(Alias = "o", Name = "output", Description = "The location to output the files to")]
+    [CliOption(Alias = "o", Name = "output", Description = "The location to output the files to", Required = false)]
     public DirectoryInfo? OutputDirectory { get; set; }
 
     [CliOption(

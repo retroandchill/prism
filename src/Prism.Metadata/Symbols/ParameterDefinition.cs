@@ -114,10 +114,10 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
     {
         get
         {
-            if (DefaultValueHandle.IsNone)
-                return null;
-
             if (field is not null)
+                return field;
+
+            if (DefaultValueHandle.IsNone)
                 return null;
 
             Debug.Assert(_reader is not null);

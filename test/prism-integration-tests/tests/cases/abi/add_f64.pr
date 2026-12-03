@@ -1,0 +1,6 @@
+﻿using std::native;
+
+[CLinkage]
+public func add_f64(a: f64, b: f64): f64 {
+    return a + b;
+}

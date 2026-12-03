@@ -1,4 +1,6 @@
-﻿var a: i32 = 1;
+﻿using std::native;
+
+var a: i32 = 1;
 var b: i32 = a + 2;
 
 func add(a: i32, b: i32): i32 {
@@ -160,4 +162,9 @@ func optional_bool(cond: bool?) {
     if (cond != null) {
         print("Hello world!");
     }
+}
+
+[CLinkage]
+public func add_i8(a: i8, b: i8): i8 {
+    return (a + b) as i8;
 }

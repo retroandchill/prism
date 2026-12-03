@@ -238,7 +238,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return true;
         }
 
-        for (var i = 0; i < LastTerminatorState; i++)
+        for (var i = 1; i < LastTerminatorState; i <<= 1)
         {
             // ReSharper disable once SwitchStatementMissingSomeEnumCasesNoDefault
             switch (_terminatorState & (TerminatorState)i)
@@ -1594,7 +1594,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         var index = -1;
         loop:
-        while (IsMakingProgress(ref index) && !IsTerminator())
+        while (IsMakingProgress(ref index))
         {
             var kind = CurrentToken.Kind;
             switch (kind)

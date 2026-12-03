@@ -6,6 +6,7 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using Prism.Compiler.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
@@ -15,17 +16,18 @@ using TypeDefinition = Prism.Metadata.Symbols.TypeDefinition;
 namespace Prism.Compiler.Symbols.Metadata;
 
 internal sealed class MetadataNamedTypeSymbol
-    : INamedTypeSymbolData,
-        IMemberContainerSymbolData,
+    : IMemberContainerSymbolData,
         ILocatableSymbolData,
         IVisibilityGuardedSymbolData,
-        IAttributeHolderSymbolData
+        IAttributeHolderSymbolData,
+        IWellKnownAttributeSymbolData
 {
     private ImmutableArray<Symbol> _members;
     private ImmutableArray<AttributeData> _attributes;
     private ThreeState _isDefaultConstructible;
     private readonly TypeDefinition _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
+    private PublicationOnlyValue<WellKnownAttribute> _attributeType;
 
     public MetadataNamedTypeSymbol(TypeDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
@@ -127,6 +129,9 @@ internal sealed class MetadataNamedTypeSymbol
             );
         }
     }
+
+    public WellKnownAttribute WellKnownAttribute =>
+        _attributeType.GetOrInitialize(PublicSymbol, WellKnownAttributeDataBuilder.GetWellKnownAttributeKind);
 
     private ImmutableArray<Symbol> ComputeMembers()
     {

@@ -138,8 +138,16 @@ internal sealed partial class MetadataRowMapper(
     public partial ImmutableArray<ParameterRow> Map(ImmutableArray<ParameterDefinition> namespaces);
 
     [MapProperty(nameof(ParameterDefinition.ParentHandle), nameof(ParameterRow.FunctionOrAttribute))]
-    [MapProperty(nameof(ParameterDefinition.DefaultValueHandle), nameof(ParameterRow.DefaultValue))]
     private partial ParameterRow Map(ParameterDefinition function);
+
+    private ParameterDefaultHandle ParameterDefaultToHandle(ParameterDefaultDefinition? definition)
+    {
+        return definition switch
+        {
+            null => default,
+            ConstantParameterDefaultDefinition(var constant) => MapConstant(constant),
+        };
+    }
 
     [MapProperty(nameof(EnumOrdinalDefinition.ParentHandle), nameof(EnumOrdinalRow.Parent))]
     public partial ImmutableArray<EnumOrdinalRow> Map(ImmutableArray<EnumOrdinalDefinition> ordinals);

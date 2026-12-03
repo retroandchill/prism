@@ -1,0 +1,6 @@
+﻿using std::native;
+
+[CLinkage]
+public func add_usize(a: usize, b: usize): usize {
+    return a + b;
+}

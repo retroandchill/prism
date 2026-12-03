@@ -1786,7 +1786,7 @@ internal abstract class Binder : IOverloadResolutionHost
         bool isExplicit = false
     )
     {
-        var syntax = (ExpressionSyntax)expression.Syntax;
+        var syntax = expression.Syntax;
         if (!conversion.Exists)
         {
             context.ReportDiagnostic(

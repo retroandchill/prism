@@ -1,0 +1,6 @@
+﻿using std::native;
+
+[CLinkage]
+public func add_i16(a: i16, b: i16): i16 {
+    return (a + b) as i16;
+}

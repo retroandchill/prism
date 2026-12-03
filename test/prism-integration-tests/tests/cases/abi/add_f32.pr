@@ -1,0 +1,6 @@
+﻿using std::native;
+
+[CLinkage]
+public func add_f32(a: f32, b: f32): f32 {
+    return a + b;
+}
