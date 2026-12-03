@@ -158,6 +158,15 @@ def assert_success(result: RunResult) -> None:
     )
 
 
+def assert_exit_code(result: RunResult, exit_code: int) -> None:
+    assert result.exit_code == exit_code, (
+        f"Expected exit code {exit_code}, but got {result.exit_code}.\n"
+        f"Command: {' '.join(result.command)}\n"
+        f"stdout:\n{result.stdout}\n"
+        f"stderr:\n{result.stderr}"
+    )
+
+
 def run_output_executable(
     file: str | Path, *args: str, cwd: Optional[Path] = None
 ) -> RunResult:

@@ -7,7 +7,6 @@ using Prism.BoundTree.Symbols.Intermediate;
 using Prism.Compiler.Binding.OverloadResolution;
 using Prism.Compiler.Binding.Utils;
 using Prism.Compiler.Mappers;
-using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
 using Prism.Compiler.Symbols.Error;
 using Prism.Compiler.Symbols.Source;
@@ -210,50 +209,101 @@ internal abstract class Binder : IOverloadResolutionHost
 
     protected LookupResult LookupQualifiedName(string name, MemberContainerSymbol container, LookupOptions options)
     {
-        var symbols = ImmutableArray.CreateBuilder<Symbol>();
-        foreach (var symbol in container.GetMembers(name).Where(VisibleFrom))
+        return MakeLookupResult([.. LookupValidMembers(name, container, options).Where(VisibleFrom)], options);
+    }
+
+    private static IEnumerable<Symbol> LookupValidMembers(
+        string name,
+        MemberContainerSymbol container,
+        LookupOptions options
+    )
+    {
+        return container switch
+        {
+            NamespaceSymbol ns => LookupValidMembers(name, ns, options),
+            TypeSymbol type => LookupValidMembers(name, type, options),
+        };
+    }
+
+    private static IEnumerable<Symbol> LookupValidMembers(string name, TypeSymbol container, LookupOptions options)
+    {
+        var unwrapped = container.UnwrapTypeAlias();
+        if (unwrapped is NamedTypeSymbol namedType)
+        {
+            if (options.HasFlag(LookupOptions.Value))
+            {
+                foreach (var value in namedType.LookupFields(name))
+                {
+                    yield return value;
+                }
+
+                foreach (var value in namedType.LookupMethods(name))
+                {
+                    yield return value;
+                }
+            }
+
+            if (options.HasFlag(LookupOptions.Callable))
+            {
+                foreach (var value in namedType.LookupMethods(name))
+                {
+                    yield return value;
+                }
+            }
+
+            if (options.HasFlag(LookupOptions.Type))
+            {
+                foreach (var value in namedType.LookupNestedTypes(name))
+                {
+                    yield return value;
+                }
+
+                foreach (var value in namedType.LookupTypeAliases(name))
+                {
+                    yield return value;
+                }
+            }
+        }
+
+        // TODO: We need to eventually inspect the base-types and concepts, which non-named types may participate in
+    }
+
+    private static IEnumerable<Symbol> LookupValidMembers(string name, NamespaceSymbol container, LookupOptions options)
+    {
+        foreach (var symbol in container.GetMembers(name))
         {
             switch (symbol)
             {
                 case VariableSymbol variable:
                     if (options.HasFlag(LookupOptions.Value))
                     {
-                        symbols.Add(variable);
+                        yield return variable;
                     }
 
                     break;
                 case FunctionSymbol function:
                     if (options.HasFlag(LookupOptions.Callable))
                     {
-                        symbols.Add(function);
+                        yield return function;
                     }
 
                     break;
                 case NamespaceSymbol namespaceSymbol:
                     if (options.HasFlag(LookupOptions.Namespace))
                     {
-                        symbols.Add(namespaceSymbol);
+                        yield return namespaceSymbol;
                     }
 
                     break;
                 case TypeSymbol type:
                     if (options.HasFlag(LookupOptions.Type))
                     {
-                        symbols.Add(type);
-                    }
-
-                    break;
-                case EnumOrdinalSymbol ordinal:
-                    if (options.HasFlag(LookupOptions.Value))
-                    {
-                        symbols.Add(ordinal);
+                        yield return type;
                     }
 
                     break;
             }
         }
-
-        return MakeLookupResult(symbols.DrainToImmutable(), options);
     }
 
     private LookupResult LookupFromSimpleName(SimpleNameSyntax syntax, LookupOptions options, BindingContext context)
@@ -1685,7 +1735,7 @@ internal abstract class Binder : IOverloadResolutionHost
         return new BoundCollectionExpression(Compilation, syntax, collectionType, expressions);
     }
 
-    private BoundNewExpression BindObjectCreationExpression(
+    private BoundExpression BindObjectCreationExpression(
         ObjectCreationExpressionSyntax syntax,
         BindingContext context,
         CancellationToken cancellationToken
@@ -1693,6 +1743,17 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         var constructedType = ResolveType(syntax.Type, context);
         var ctors = LookupQualifiedName(CommonNames.Ctor, constructedType, LookupOptions.Callable);
+        if (!ctors.IsViable)
+        {
+            DiagnoseLookupFailure(
+                ctors,
+                syntax.Type,
+                _ => constructedType.ToDisplayString(),
+                LookupOptions.Callable,
+                context
+            );
+            return new BoundBadExpression(Compilation, syntax, constructedType);
+        }
 
         var arguments = GetCallArguments(syntax.Arguments, context, cancellationToken);
         var (overload, realArgs) = ResolveOverload(ctors, null, arguments, syntax, context);

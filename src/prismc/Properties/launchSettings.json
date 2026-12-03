@@ -20,6 +20,14 @@
       "environmentVariables": {
         "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
       }
+    },
+    "WrapperClasses": {
+      "commandName": "Project",
+      "commandLineArgs": "tests/cases/wrapper_classes.pr --name wrapper_classes --output artifacts/wrapper_classes",
+      "workingDirectory": "../../test/prism-integration-tests",
+      "environmentVariables": {
+        "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
+      }
     }
   }
 }

@@ -38,6 +38,7 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
     private readonly ConcurrentDictionary<VariableDefinition, MetadataVariableSymbol> _ownedVariables = new();
     private readonly ConcurrentDictionary<FunctionDefinition, MetadataFunctionSymbol> _ownedFunctions = new();
     private readonly ConcurrentDictionary<ParameterDefinition, MetadataParameterSymbol> _ownedParameters = new();
+    private readonly ConcurrentDictionary<EnumOrdinalDefinition, MetadataEnumOrdinalSymbol> _ownedEnumOrdinals = new();
     private readonly ConcurrentDictionary<LocalVariableDefinition, MetadataLocalVariableSymbol> _localVariables = new();
     private readonly ConcurrentDictionary<LabelDefinition, MetadataLabelSymbol> _labels = new();
 
@@ -366,6 +367,13 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
     {
         return _ownedParameters
             .GetOrAdd(parameter, static (d, @this) => new MetadataParameterSymbol(d, @this), this)
+            .PublicSymbol;
+    }
+
+    internal EnumOrdinalSymbol GetOrAddEnumOrdinal(EnumOrdinalDefinition parameter)
+    {
+        return _ownedEnumOrdinals
+            .GetOrAdd(parameter, static (d, @this) => new MetadataEnumOrdinalSymbol(d, @this), this)
             .PublicSymbol;
     }
 

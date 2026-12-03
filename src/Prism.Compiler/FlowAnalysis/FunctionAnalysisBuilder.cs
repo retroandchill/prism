@@ -528,6 +528,10 @@ internal sealed class FunctionAnalysisBuilder
                 if (variable.IsStaticStorage && _function.Data is SynthesizedGlobalConstructor)
                     return state;
 
+                // TODO: Temp fix until we can actually repair the real issue which is that field assignment isn't working correctly
+                if (variable.IsInstance && _function.Data is SynthesizedDefaultConstructor)
+                    return state;
+
                 if (variable.IsMutable || (owner is not null && owner.IsAssignable))
                 {
                     if (state.State.GetVariableInitialization(variable) == InitializationState.Undeclared)

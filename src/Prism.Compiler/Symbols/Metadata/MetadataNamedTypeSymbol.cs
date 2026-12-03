@@ -86,6 +86,50 @@ internal sealed class MetadataNamedTypeSymbol
         }
     }
 
+    public ImmutableArray<NamedTypeSymbol> NestedTypes
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    ._definition.Types.AsValueEnumerable()
+                    .Select(x => @this._containingAssembly.GetOrAddType(x))
+                    .ToImmutableArray();
+            }); }
+    }
+
+    public ImmutableArray<TypeAliasSymbol> TypeAliases
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    ._definition.TypeAliases.AsValueEnumerable()
+                    .Select(x => @this._containingAssembly.GetOrAddTypeAlias(x))
+                    .ToImmutableArray();
+            }); }
+    }
+
+    public ImmutableArray<VariableSymbol> Fields
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    ._definition.Variables.AsValueEnumerable()
+                    .Select(x => @this._containingAssembly.GetOrAddVariable(x))
+                    .ToImmutableArray();
+            }); }
+    }
+
+    public ImmutableArray<FunctionSymbol> Methods
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    ._definition.Functions.AsValueEnumerable()
+                    .Select(x => @this._containingAssembly.GetOrAddFunction(x))
+                    .ToImmutableArray();
+            }); }
+    }
+
     public ImmutableArray<Symbol> GetMembers()
     {
         if (!_members.IsDefault)
@@ -117,6 +161,19 @@ internal sealed class MetadataNamedTypeSymbol
         }
     }
 
+    public ImmutableArray<EnumOrdinalSymbol> EnumOrdinals
+    {
+        get
+        {
+            return LazyComputation.LazyCompute(ref field, this, static @this =>
+                @this
+                    ._definition.EnumOrdinals.AsValueEnumerable()
+                    .Select(x => @this._containingAssembly.GetOrAddEnumOrdinal(x))
+                    .ToImmutableArray()
+            );
+        }
+    }
+
     public ImmutableArray<ParameterSymbol> AttributeParameters
     {
         get
@@ -130,25 +187,114 @@ internal sealed class MetadataNamedTypeSymbol
         }
     }
 
+    private FrozenDictionary<string, ImmutableArray<NamedTypeSymbol>> NestedTypesByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .NestedTypes.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<TypeAliasSymbol>> TypeAliasesByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .TypeAliases.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<VariableSymbol>> FieldsByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .Fields.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<FunctionSymbol>> MethodsByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .Methods.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<EnumOrdinalSymbol>> EnumOrdinalsByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .EnumOrdinals.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<ParameterSymbol>> AttributeParametersByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .AttributeParameters.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    public ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name)
+    {
+        return NestedTypesByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name)
+    {
+        return TypeAliasesByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<VariableSymbol> LookupFields(string name)
+    {
+        return FieldsByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<FunctionSymbol> LookupMethods(string name)
+    {
+        return MethodsByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<EnumOrdinalSymbol> LookupEnumOrdinals(string name)
+    {
+        return EnumOrdinalsByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<ParameterSymbol> LookupAttributeParameters(string name)
+    {
+        return AttributeParametersByName.GetValueOrDefault(name, []);
+    }
+
     public WellKnownAttribute WellKnownAttribute =>
         _attributeType.GetOrInitialize(PublicSymbol, WellKnownAttributeDataBuilder.GetWellKnownAttributeKind);
 
     private ImmutableArray<Symbol> ComputeMembers()
     {
-        return _definition
-            .Types.AsValueEnumerable()
-            .Select(Symbol (x) => _containingAssembly.GetOrAddType(x))
-            .Concat(
-                _definition
-                    .TypeAliases.AsValueEnumerable()
-                    .Select(Symbol (x) => _containingAssembly.GetOrAddTypeAlias(x))
-            )
-            .Concat(
-                _definition.Variables.AsValueEnumerable().Select(Symbol (x) => _containingAssembly.GetOrAddVariable(x))
-            )
-            .Concat(
-                _definition.Functions.AsValueEnumerable().Select(Symbol (x) => _containingAssembly.GetOrAddFunction(x))
-            )
+        return ImmutableArray<Symbol>
+            .CastUp(NestedTypes)
+            .AsValueEnumerable()
+            .Concat(ImmutableArray<Symbol>.CastUp(TypeAliases).AsValueEnumerable())
+            .Concat(ImmutableArray<Symbol>.CastUp(Fields).AsValueEnumerable())
+            .Concat(ImmutableArray<Symbol>.CastUp(Methods).AsValueEnumerable())
+            .Concat(ImmutableArray<Symbol>.CastUp(EnumOrdinals).AsValueEnumerable())
             .Concat(ImmutableArray<Symbol>.CastUp(AttributeParameters).AsValueEnumerable())
             .ToImmutableArray();
     }
@@ -177,14 +323,9 @@ internal sealed class MetadataNamedTypeSymbol
             if (_isDefaultConstructible.HasValue)
                 return _isDefaultConstructible.Value;
 
-            var isDefaultConstructible = ComputeIsDefaultConstructible();
+            var isDefaultConstructible = this.ComputeIsDefaultConstructible();
             Interlocked.Exchange(ref _isDefaultConstructible, isDefaultConstructible.ToThreeState());
             return isDefaultConstructible;
         }
-    }
-
-    private bool ComputeIsDefaultConstructible()
-    {
-        return GetMembers(CommonNames.Ctor).OfType<FunctionSymbol>().Any(f => f.Parameters.Length == 0);
     }
 }

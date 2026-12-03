@@ -168,3 +168,31 @@ func optional_bool(cond: bool?) {
 public func add_i8(a: i8, b: i8): i8 {
     return (a + b) as i8;
 }
+
+public class WrapperClass {
+    public value: i32;
+}
+
+public class NestedWrapper {
+    public value: WrapperClass;
+}
+
+public func wrap(value: i32): WrapperClass {
+    return WrapperClass {
+        value = value
+    };
+}
+
+public func wrap(value: WrapperClass): NestedWrapper {
+    return NestedWrapper {
+        value = value
+    };
+}
+
+public func unwrap(value: WrapperClass): i32 {
+    return value.value;
+}
+
+public func unwrap(value: NestedWrapper): WrapperClass {
+    return value.value;
+}

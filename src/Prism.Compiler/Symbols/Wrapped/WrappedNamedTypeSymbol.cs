@@ -30,6 +30,18 @@ internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbol
     }
 
     TypeSymbol ITypeSymbolData.OriginalDefinition => OriginalDefinition;
+    public abstract ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name);
+
+    public abstract ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name);
+
+    public abstract ImmutableArray<VariableSymbol> LookupFields(string name);
+
+    public abstract ImmutableArray<FunctionSymbol> LookupMethods(string name);
+
+    public abstract ImmutableArray<EnumOrdinalSymbol> LookupEnumOrdinals(string name);
+
+    public abstract ImmutableArray<ParameterSymbol> LookupAttributeParameters(string name);
+
     public new NamedTypeSymbol OriginalDefinition => GetOriginalDefinition();
 
     protected abstract override NamedTypeSymbol GetOriginalDefinition();
@@ -38,6 +50,15 @@ internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbol
 
     public virtual bool IsDynamicallySized => UnderlyingSymbol.IsDynamicallySized;
     public virtual bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
+
+    public abstract ImmutableArray<NamedTypeSymbol> NestedTypes { get; }
+    public abstract ImmutableArray<TypeAliasSymbol> TypeAliases { get; }
+    public abstract ImmutableArray<VariableSymbol> Fields { get; }
+    public abstract ImmutableArray<FunctionSymbol> Methods { get; }
+
+    public abstract ImmutableArray<EnumOrdinalSymbol> EnumOrdinals { get; }
+
+    public abstract ImmutableArray<ParameterSymbol> AttributeParameters { get; }
 
     public abstract ImmutableArray<Symbol> GetMembers();
     public abstract ImmutableArray<Symbol> GetMembers(string name);

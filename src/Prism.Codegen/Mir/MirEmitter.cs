@@ -1160,9 +1160,6 @@ internal sealed class MirEmitter : IMirEmitter
         CancellationToken cancellationToken
     )
     {
-        var referenceType = _compilation.CreateReferenceTypeSymbol(newExpression.Type, true);
-        var (_, address) = context.CreateTemporary(referenceType, lifetime);
-        context.CurrentBlock.AddAssignment(address, new ReferenceRValue(destination, true));
         if (
             newExpression.Arguments.IsEmpty
             && newExpression.Constructor.IsDefaultDefined
@@ -1188,6 +1185,9 @@ internal sealed class MirEmitter : IMirEmitter
         }
         else
         {
+            var referenceType = _compilation.CreateReferenceTypeSymbol(newExpression.Type, true);
+            var (_, address) = context.CreateTemporary(referenceType, lifetime);
+            context.CurrentBlock.AddAssignment(address, new ReferenceRValue(destination, true));
             var arguments = EmitExpressionList(newExpression.Arguments, lifetime, context, cancellationToken);
 
             // TODO: At some point we will change this so that aggregate construction will not default initialize everything.

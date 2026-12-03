@@ -14,6 +14,10 @@ internal sealed class ErrorNamespaceSymbol : INamespaceSymbolData, IEquatableSym
     }
 
     public NamespaceSymbol PublicSymbol { get; }
+    public ImmutableArray<NamespaceSymbol> NestedNamespaces => [];
+    public ImmutableArray<TypeSymbol> Types => [];
+    public ImmutableArray<VariableSymbol> GlobalVariables => [];
+    public ImmutableArray<FunctionSymbol> Functions => [];
     MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
     public string Name { get; }

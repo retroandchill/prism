@@ -15,9 +15,29 @@ internal interface INamedTypeSymbolData : ITypeSymbolData
 
     TypeSymbol? EnumUnderlyingType => null;
 
+    ImmutableArray<NamedTypeSymbol> NestedTypes { get; }
+
+    ImmutableArray<TypeAliasSymbol> TypeAliases { get; }
+
+    ImmutableArray<VariableSymbol> Fields { get; }
+
+    ImmutableArray<FunctionSymbol> Methods { get; }
+
     ImmutableArray<EnumOrdinalSymbol> EnumOrdinals => [];
 
     ImmutableArray<ParameterSymbol> AttributeParameters => [];
 
     new NamedTypeSymbol OriginalDefinition => PublicSymbol;
+
+    ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name);
+
+    ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name);
+
+    ImmutableArray<VariableSymbol> LookupFields(string name);
+
+    ImmutableArray<FunctionSymbol> LookupMethods(string name);
+
+    ImmutableArray<EnumOrdinalSymbol> LookupEnumOrdinals(string name) => [];
+
+    ImmutableArray<ParameterSymbol> LookupAttributeParameters(string name) => [];
 }

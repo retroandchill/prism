@@ -70,7 +70,7 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
             return _nameToMembersMap;
 
         using var context = BindingContext.Create();
-        if (Interlocked.CompareExchange(ref _nameToMembersMap, MakeNameToMembersMap(context), null) is not null)
+        if (Interlocked.CompareExchange(ref _nameToMembersMap, MakeNameToMembersMap(), null) is not null)
             return _nameToMembersMap;
 
         AddDeclarationDiagnostics(context);
@@ -78,7 +78,7 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
         return _nameToMembersMap;
     }
 
-    protected abstract FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap(BindingContext context);
+    protected abstract FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap();
 
     private protected static void ValidateMembers(string name, ImmutableArray<Symbol> members, BindingContext context)
     {

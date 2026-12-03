@@ -1,0 +1,32 @@
+﻿
+public class WrapperClass {
+    public value: i32;
+}
+
+public class NestedWrapper {
+    public value: WrapperClass;
+}
+
+public func wrap(value: i32): WrapperClass {
+    return WrapperClass {
+        value = value
+    };
+}
+
+public func wrap(value: WrapperClass): NestedWrapper {
+    return NestedWrapper {
+        value = value
+    };
+}
+
+public func unwrap(value: WrapperClass): i32 {
+    return value.value;
+}
+
+public func unwrap(value: NestedWrapper): WrapperClass {
+    return value.value;
+}
+
+func main(): i32 {
+    return unwrap(unwrap(wrap(wrap(42))));
+}

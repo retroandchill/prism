@@ -36,11 +36,49 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public TypeSymbol? EnumUnderlyingType => Data.EnumUnderlyingType;
 
+    public ImmutableArray<NamedTypeSymbol> NestedTypes => Data.NestedTypes;
+
+    public ImmutableArray<TypeAliasSymbol> TypeAliases => Data.TypeAliases;
+
+    public ImmutableArray<VariableSymbol> Fields => Data.Fields;
+
+    public ImmutableArray<FunctionSymbol> Methods => Data.Methods;
+
     public ImmutableArray<EnumOrdinalSymbol> EnumOrdinals => Data.EnumOrdinals;
 
     public ImmutableArray<ParameterSymbol> AttributeParameters => Data.AttributeParameters;
 
     public new NamedTypeSymbol OriginalDefinition => Data.OriginalDefinition;
+
+    public ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name)
+    {
+        return Data.LookupNestedTypes(name);
+    }
+
+    public ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name)
+    {
+        return Data.LookupTypeAliases(name);
+    }
+
+    public ImmutableArray<VariableSymbol> LookupFields(string name)
+    {
+        return Data.LookupFields(name);
+    }
+
+    public ImmutableArray<FunctionSymbol> LookupMethods(string name)
+    {
+        return Data.LookupMethods(name);
+    }
+
+    public ImmutableArray<EnumOrdinalSymbol> LookupEnumOrdinals(string name)
+    {
+        return Data.LookupEnumOrdinals(name);
+    }
+
+    public ImmutableArray<ParameterSymbol> LookupAttributeParameters(string name)
+    {
+        return Data.LookupAttributeParameters(name);
+    }
 
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {

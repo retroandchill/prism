@@ -177,7 +177,7 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         }
     }
 
-    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap(BindingContext context)
+    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap()
     {
         var result = new Dictionary<string, ImmutableArray<Symbol>.Builder>();
 

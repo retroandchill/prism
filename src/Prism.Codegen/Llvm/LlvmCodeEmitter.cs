@@ -444,6 +444,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 || local.AssociatedSymbol is ParameterSymbol
             )
             {
+                var isDirectReturn = local.Id == LocalId.ReturnSlot && !abi.Return.IsIndirect;
                 var rawParam = context.LlvmFunction.GetParam(paramIndex);
                 if (classification.StorageKind == LocalStorageKind.StackSlot)
                 {
@@ -451,14 +452,17 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                     var alloca = _builder.BuildAlloca(GetOrCreateType(layout));
                     alloca.SetAlignment((uint)layout.Alignment);
                     context.BindLocal(local, alloca);
-                    _builder.BuildStore(rawParam, alloca);
+                    if (!isDirectReturn)
+                    {
+                        _builder.BuildStore(rawParam, alloca);
+                    }
                 }
                 else
                 {
                     context.BindLocal(local, rawParam);
                 }
 
-                if (local.Id == LocalId.ReturnSlot && !abi.Return.IsIndirect)
+                if (isDirectReturn)
                     continue;
 
                 paramIndex++;

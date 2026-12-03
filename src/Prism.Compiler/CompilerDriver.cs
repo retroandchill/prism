@@ -200,7 +200,7 @@ internal static class CompilerDriver
     }
 
     private static BoundBlock SynthesizeDefaultConstructor(
-        TypeSymbol type,
+        NamedTypeSymbol type,
         Compilation compilation,
         CancellationToken cancellationToken
     )
@@ -213,13 +213,9 @@ internal static class CompilerDriver
         var typeSyntax = type.DeclaringSyntaxReferences[0].Syntax;
 
         var thisReference = new BoundThisExpression(compilation, typeSyntax, mutableReference);
+        var dereferencedThis = new BoundDereference(compilation, typeSyntax, thisReference, type, true);
 
-        foreach (
-            var member in type.GetMembers()
-                .AsValueEnumerable()
-                .OfType<Prism.Semantic.Symbols.VariableSymbol>()
-                .Where(v => v.IsInstance)
-        )
+        foreach (var member in type.Fields.AsValueEnumerable().Where(v => v.IsInstance))
         {
             var declaringSyntax = member.DeclaringSyntaxReferences[0].Syntax;
 
@@ -229,8 +225,8 @@ internal static class CompilerDriver
             var initializer = compilation.GetBoundInitializer(member, cancellationToken);
             hasErrors |= initializer.HasErrors;
 
-            var reference = new BoundVariableAccess(compilation, declaringSyntax, thisReference, member);
-            var initialValue = initializer.Initializer ?? GetDefaultValue(compilation, declaringSyntax, type);
+            var reference = new BoundVariableAccess(compilation, declaringSyntax, dereferencedThis, member);
+            var initialValue = initializer.Initializer ?? GetDefaultValue(compilation, declaringSyntax, member.Type);
             var assignment = new BoundAssignmentOperation(
                 compilation,
                 declaringSyntax,

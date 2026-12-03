@@ -55,7 +55,7 @@ public closed class Symbol : IEquatable<Symbol>
 
     public NamespaceSymbol? ContainingNamespace => Data.ContainingNamespace;
 
-    public TypeSymbol? ContainingType => Data.ContainingType;
+    public NamedTypeSymbol? ContainingType => Data.ContainingType;
 
     public MemberContainerSymbol? ContainingMemberContainer => Data.ContainingMemberContainer;
 

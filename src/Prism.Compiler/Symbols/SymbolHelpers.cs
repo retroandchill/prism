@@ -1,7 +1,8 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Semantic;
+using Prism.Constants;
 using Prism.Semantic.Symbols;
+using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 
 namespace Prism.Compiler.Symbols;
@@ -86,5 +87,28 @@ internal static class SymbolHelpers
                 };
             }
         }
+    }
+
+    public static bool ComputeIsDefaultConstructible<T>(this T data)
+        where T : INamedTypeSymbolData, IMemberContainerSymbolData
+    {
+        return data.Kind switch
+        {
+            NamedTypeKind.Class => data.SpecialType switch
+            {
+                SpecialType.None => data
+                    .Methods.Where(x => x.Kind == FunctionKind.Constructor)
+                    .Any(f => f.Parameters.Length == 0),
+                { IsNumeric: true } => true,
+                { IsCharacter: true } => true,
+                _ => false,
+            },
+            NamedTypeKind.Interface => false,
+            NamedTypeKind.Concept => false,
+            NamedTypeKind.Enum => data.EnumOrdinals.Any(o => o.Value is IntegerConstant { IsZero: true }),
+            NamedTypeKind.Variant => throw new NotImplementedException(),
+            NamedTypeKind.Attribute => false,
+            _ => throw new InvalidOperationException("Unknown named type kind"),
+        };
     }
 }

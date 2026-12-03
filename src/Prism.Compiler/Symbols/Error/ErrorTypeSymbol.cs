@@ -1,4 +1,5 @@
-﻿using Prism.Semantic.Symbols;
+﻿using System.Collections.Immutable;
+using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 
 namespace Prism.Compiler.Symbols.Error;
@@ -27,6 +28,18 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolDa
     public SpecialType SpecialType { get; }
 
     public NamedTypeKind Kind => NamedTypeKind.Class;
+    public ImmutableArray<NamedTypeSymbol> NestedTypes => [];
+    public ImmutableArray<TypeAliasSymbol> TypeAliases => [];
+    public ImmutableArray<VariableSymbol> Fields => [];
+    public ImmutableArray<FunctionSymbol> Methods => [];
+
+    public ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name) => [];
+
+    public ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name) => [];
+
+    public ImmutableArray<VariableSymbol> LookupFields(string name) => [];
+
+    public ImmutableArray<FunctionSymbol> LookupMethods(string name) => [];
 
     public static readonly ErrorTypeSymbol Unnamed = new();
 

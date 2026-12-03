@@ -27,11 +27,21 @@ internal sealed class SourceNamedTypeSymbol
         IVisibilityGuardedSymbolData,
         IWellKnownAttributeSymbolData
 {
+    private sealed class DeclaredMembers
+    {
+        public required ImmutableArray<VariableSymbol> Fields { get; init; }
+
+        public required ImmutableArray<FunctionSymbol> Methods { get; init; }
+
+        public required ImmutableArray<TypeAliasSymbol> TypeAliases { get; init; }
+    }
+
     private readonly MergedTypeDeclaration _mergedDeclaration;
     private ImmutableArray<AttributeData> _attributes;
     private readonly Lock _memberChecksLock = new();
     private ThreeState _isDefaultConstructible;
     private PublicationOnlyValue<WellKnownAttribute> _attributeType;
+    private DeclaredMembers? _declaredMembers;
 
     internal SourceNamedTypeSymbol(
         Compilation compilation,
@@ -112,6 +122,75 @@ internal sealed class SourceNamedTypeSymbol
     public DeclaredVisibility DeclaredVisibility =>
         DeclaredVisibility.FromDeclarationModifiers(_mergedDeclaration.Modifiers);
 
+    public ImmutableArray<NamedTypeSymbol> NestedTypes
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeNestedTypes()); }
+    }
+
+    private ImmutableArray<NamedTypeSymbol> ComputeNestedTypes()
+    {
+        return [.. _mergedDeclaration.Members.Select(BuildSymbol)];
+    }
+
+    public ImmutableArray<TypeAliasSymbol> TypeAliases
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeTypeAliases()); }
+    }
+
+    private ImmutableArray<TypeAliasSymbol> ComputeTypeAliases()
+    {
+        ImmutableArray<TypeAliasSymbol>.Builder? builder = null;
+        var declaredAliases = GetDeclaredMembers().TypeAliases;
+
+        if (Kind != NamedTypeKind.Enum)
+            return builder?.DrainToImmutable() ?? declaredAliases;
+
+        builder ??= declaredAliases.ToBuilder();
+        builder.Add(new SynthesizedEnumUnderlyingType(DeclaringCompilation, PublicSymbol).PublicSymbol);
+
+        return builder?.DrainToImmutable() ?? declaredAliases;
+    }
+
+    public ImmutableArray<VariableSymbol> Fields
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeFields()); }
+    }
+
+    private ImmutableArray<VariableSymbol> ComputeFields()
+    {
+        return GetDeclaredMembers().Fields;
+    }
+
+    public ImmutableArray<FunctionSymbol> Methods
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeMethods()); }
+    }
+
+    private ImmutableArray<FunctionSymbol> ComputeMethods()
+    {
+        ImmutableArray<FunctionSymbol>.Builder? builder = null;
+        var declaredMethods = GetDeclaredMembers().Methods;
+
+        if (!declaredMethods.Any(x => x.Name == CommonNames.Ctor))
+        {
+            TryAddDefaultConstructor();
+        }
+
+        return builder?.DrainToImmutable() ?? declaredMethods;
+
+        void TryAddDefaultConstructor()
+        {
+            foreach (var field in Fields.AsValueEnumerable().Where(v => v.IsInstance))
+            {
+                if (field is { HasInitializer: false, Type.IsDefaultConstructible: false })
+                    return;
+            }
+
+            builder ??= declaredMethods.ToBuilder();
+            builder.Add(new SynthesizedDefaultConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol);
+        }
+    }
+
     public ImmutableArray<EnumOrdinalSymbol> EnumOrdinals
     {
         get
@@ -174,6 +253,102 @@ internal sealed class SourceNamedTypeSymbol
         }
     }
 
+    private FrozenDictionary<string, ImmutableArray<NamedTypeSymbol>> NestedTypesByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .NestedTypes.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<TypeAliasSymbol>> TypeAliasesByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .TypeAliases.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<VariableSymbol>> FieldsByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .Fields.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<FunctionSymbol>> MethodsByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .Methods.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<EnumOrdinalSymbol>> EnumOrdinalsByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .EnumOrdinals.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    private FrozenDictionary<string, ImmutableArray<ParameterSymbol>> AttributeParametersByName
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    .AttributeParameters.AsValueEnumerable()
+                    .GroupBy(t => t.Name)
+                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
+            }); }
+    }
+
+    public ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name)
+    {
+        return NestedTypesByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name)
+    {
+        return TypeAliasesByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<VariableSymbol> LookupFields(string name)
+    {
+        return FieldsByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<FunctionSymbol> LookupMethods(string name)
+    {
+        return MethodsByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<EnumOrdinalSymbol> LookupEnumOrdinals(string name)
+    {
+        return EnumOrdinalsByName.GetValueOrDefault(name, []);
+    }
+
+    public ImmutableArray<ParameterSymbol> LookupAttributeParameters(string name)
+    {
+        return AttributeParametersByName.GetValueOrDefault(name, []);
+    }
+
     private ImmutableArray<ParameterSymbol> ComputeAttributeParameters(BindingContext context)
     {
         if (Kind != NamedTypeKind.Attribute)
@@ -215,13 +390,69 @@ internal sealed class SourceNamedTypeSymbol
         return builder.DrainToImmutable();
     }
 
-    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap(BindingContext context)
+    private DeclaredMembers GetDeclaredMembers()
+    {
+        return LazyComputation.LazyCompute(ref _declaredMembers, this, static @this => @this.CreateDeclaredMembers());
+    }
+
+    private DeclaredMembers CreateDeclaredMembers()
+    {
+        var fields = ImmutableArray.CreateBuilder<VariableSymbol>();
+        var methods = ImmutableArray.CreateBuilder<FunctionSymbol>();
+        var typeAliases = ImmutableArray.CreateBuilder<TypeAliasSymbol>();
+        foreach (
+            var syntax in _mergedDeclaration
+                .Declarations.AsValueEnumerable()
+                .SelectMany(x => GetSyntaxMembers(x).AsValueEnumerable())
+        )
+        {
+            switch (syntax)
+            {
+                case FieldDeclarationSyntax field:
+                    fields.Add(BuildSymbol(field));
+                    break;
+                case FunctionDeclarationSyntax function:
+                    methods.Add(BuildSymbol(function));
+                    break;
+                case ConstructorDeclarationSyntax constructor:
+                    methods.Add(BuildSymbol(constructor));
+                    break;
+                case TypeAliasDeclarationSyntax typeAliasDeclaration:
+                    typeAliases.Add(BuildSymbol(typeAliasDeclaration));
+                    break;
+            }
+        }
+
+        return new DeclaredMembers
+        {
+            Fields = fields.DrainToImmutable(),
+            Methods = methods.DrainToImmutable(),
+            TypeAliases = typeAliases.DrainToImmutable(),
+        };
+    }
+
+    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap()
     {
         var builder = new Dictionary<string, ImmutableArray<Symbol>.Builder>();
 
-        foreach (var symbol in _mergedDeclaration.Members.Select(BuildSymbol))
+        foreach (var symbol in NestedTypes)
         {
             builder.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
+        }
+
+        foreach (var alias in TypeAliases)
+        {
+            builder.GetOrAdd(alias.Name, ImmutableArray.CreateBuilder<Symbol>).Add(alias);
+        }
+
+        foreach (var field in Fields)
+        {
+            builder.GetOrAdd(field.Name, ImmutableArray.CreateBuilder<Symbol>).Add(field);
+        }
+
+        foreach (var field in Methods)
+        {
+            builder.GetOrAdd(field.Name, ImmutableArray.CreateBuilder<Symbol>).Add(field);
         }
 
         foreach (var ordinal in EnumOrdinals)
@@ -234,42 +465,20 @@ internal sealed class SourceNamedTypeSymbol
             builder.GetOrAdd(parameter.Name, ImmutableArray.CreateBuilder<Symbol>).Add(parameter);
         }
 
-        foreach (
-            var syntax in _mergedDeclaration
-                .Declarations.AsValueEnumerable()
-                .SelectMany(x => GetSyntaxMembers(x).AsValueEnumerable())
-        )
-        {
-            Symbol? symbol = syntax switch
-            {
-                TypeDeclarationSyntax => null,
-                TypeAliasDeclarationSyntax typeAliasDeclaration => BuildSymbol(typeAliasDeclaration),
-                FieldDeclarationSyntax field => BuildSymbol(field),
-                FunctionDeclarationSyntax function => BuildSymbol(function),
-                ConstructorDeclarationSyntax constructor => BuildSymbol(constructor),
-                _ => null,
-            };
-            if (symbol is null)
-                continue;
-
-            builder.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
-        }
-
-        AddSynthesizedMembers(builder);
-
         return builder.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.DrainToImmutable());
-
-        static SyntaxList<DeclarationSyntax> GetSyntaxMembers(SingleTypeDeclaration x)
-        {
-            return x.SyntaxReference.Syntax switch
-            {
-                ClassDeclarationSyntax cu => cu.Members,
-                _ => new SyntaxList<DeclarationSyntax>(),
-            };
-        }
     }
 
-    private Symbol BuildSymbol(MergedTypeDeclaration declaration)
+    private static SyntaxList<DeclarationSyntax> GetSyntaxMembers(SingleTypeDeclaration x)
+    {
+        return x.SyntaxReference.Syntax switch
+        {
+            ClassDeclarationSyntax cu => cu.Members,
+            EnumDeclarationSyntax @enum => @enum.Members,
+            _ => new SyntaxList<DeclarationSyntax>(),
+        };
+    }
+
+    private NamedTypeSymbol BuildSymbol(MergedTypeDeclaration declaration)
     {
         return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol).PublicSymbol;
     }
@@ -292,50 +501,6 @@ internal sealed class SourceNamedTypeSymbol
     private FunctionSymbol BuildSymbol(ConstructorDeclarationSyntax constructorDeclaration)
     {
         return new SourceConstructorSymbol(DeclaringCompilation, PublicSymbol, constructorDeclaration).PublicSymbol;
-    }
-
-    private void AddSynthesizedMembers(Dictionary<string, ImmutableArray<Symbol>.Builder> nameToMembersMap)
-    {
-        switch (Kind)
-        {
-            case NamedTypeKind.Class when SpecialType is SpecialType.None:
-            {
-                if (!nameToMembersMap.ContainsKey(CommonNames.Ctor))
-                {
-                    TryAddDefaultConstructor(nameToMembersMap);
-                }
-
-                break;
-            }
-            case NamedTypeKind.Enum:
-            {
-                var builder = nameToMembersMap.GetOrAdd(
-                    CommonNames.UnderlyingType,
-                    ImmutableArray.CreateBuilder<Symbol>
-                );
-                builder.Add(new SynthesizedEnumUnderlyingType(DeclaringCompilation, PublicSymbol).PublicSymbol);
-                break;
-            }
-        }
-    }
-
-    private void TryAddDefaultConstructor(Dictionary<string, ImmutableArray<Symbol>.Builder> nameToMembersMap)
-    {
-        foreach (
-            var field in nameToMembersMap
-                .AsValueEnumerable()
-                .SelectMany(x => x.Value.AsValueEnumerable())
-                .OfType<VariableSymbol>()
-                .Where(v => v.IsInstance)
-        )
-        {
-            if (field is { HasInitializer: false, Type.IsDefaultConstructible: false })
-                return;
-        }
-
-        var builder = ImmutableArray.CreateBuilder<Symbol>();
-        builder.Add(new SynthesizedDefaultConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol);
-        nameToMembersMap.Add(CommonNames.Ctor, builder);
     }
 
     private void LazyMemberChecks()
@@ -478,26 +643,10 @@ internal sealed class SourceNamedTypeSymbol
             if (_isDefaultConstructible.HasValue)
                 return _isDefaultConstructible.Value;
 
-            var isDefaultConstructible = ComputeIsDefaultConstructible();
+            var isDefaultConstructible = this.ComputeIsDefaultConstructible();
             Interlocked.Exchange(ref _isDefaultConstructible, isDefaultConstructible.ToThreeState());
             return isDefaultConstructible;
         }
-    }
-
-    private bool ComputeIsDefaultConstructible()
-    {
-        return Kind switch
-        {
-            NamedTypeKind.Class => GetMembers(CommonNames.Ctor)
-                .OfType<FunctionSymbol>()
-                .Any(f => f.Parameters.Length == 0),
-            NamedTypeKind.Interface => false,
-            NamedTypeKind.Concept => false,
-            NamedTypeKind.Enum => EnumOrdinals.Any(o => o.Value is IntegerConstant { IsZero: true }),
-            NamedTypeKind.Variant => throw new NotImplementedException(),
-            NamedTypeKind.Attribute => false,
-            _ => throw new InvalidOperationException("Unknown named type kind"),
-        };
     }
 
     public WellKnownAttribute WellKnownAttribute =>
