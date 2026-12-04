@@ -22,14 +22,24 @@ public sealed class NamespaceSymbol : MemberContainerSymbol
 
     public NamespaceKind NamespaceKind => Data.NamespaceKind;
 
+    public ImmutableArray<NamespaceSymbol> NestedNamespaces => Data.NestedNamespaces;
+
+    public ImmutableArray<NamedTypeSymbol> Types => Data.Types;
+
+    public ImmutableArray<TypeAliasSymbol> TypeAliases => Data.TypeAliases;
+
+    public ImmutableArray<VariableSymbol> GlobalVariables => Data.GlobalVariables;
+
+    public ImmutableArray<FunctionSymbol> Functions => Data.Functions;
+
     public NamespaceSymbol? GetNestedNamespace(string name)
     {
-        return GetMembers(name).AsValueEnumerable().OfType<NamespaceSymbol>().FirstOrDefault();
+        return GetMembers<NamespaceSymbol>(name).FirstOrDefault();
     }
 
     public NamespaceSymbol? GetNestedNamespace(ReadOnlySpan<char> name)
     {
-        return GetMembers(name).AsValueEnumerable().OfType<NamespaceSymbol>().FirstOrDefault();
+        return GetMembers<NamespaceSymbol>(name).FirstOrDefault();
     }
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)

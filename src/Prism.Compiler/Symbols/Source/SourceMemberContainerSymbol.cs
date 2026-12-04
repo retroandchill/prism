@@ -57,6 +57,12 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
             : [];
     }
 
+    public abstract ImmutableArray<TSymbol> GetMembers<TSymbol>()
+        where TSymbol : Symbol;
+
+    public abstract ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+        where TSymbol : Symbol;
+
     private ImmutableArray<Symbol> ComputeMembers()
     {
         var members = GetNameToMembersMap().Values.AsValueEnumerable().SelectMany(v => v.AsValueEnumerable()).ToArray();

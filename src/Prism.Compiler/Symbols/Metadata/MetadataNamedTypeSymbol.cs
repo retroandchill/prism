@@ -28,12 +28,14 @@ internal sealed class MetadataNamedTypeSymbol
     private readonly TypeDefinition _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
     private PublicationOnlyValue<WellKnownAttribute> _attributeType;
+    private readonly NamedTypeMemberCache _memberCache;
 
     public MetadataNamedTypeSymbol(TypeDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
         PublicSymbol = new NamedTypeSymbol(this);
+        _memberCache = new NamedTypeMemberCache(PublicSymbol);
     }
 
     public NamedTypeSymbol PublicSymbol { get; }
@@ -147,6 +149,18 @@ internal sealed class MetadataNamedTypeSymbol
     public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
     {
         return MembersByName.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var value) ? value : [];
+    }
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
+        where TSymbol : Symbol
+    {
+        return _memberCache.GetMembers<TSymbol>();
+    }
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+        where TSymbol : Symbol
+    {
+        return _memberCache.GetMembersByName<TSymbol>(name);
     }
 
     private FrozenDictionary<string, ImmutableArray<Symbol>> MembersByName

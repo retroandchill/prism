@@ -5,6 +5,7 @@ using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
+using Prism.Utils;
 using ZLinq;
 using NamespaceDefinition = Prism.Metadata.Symbols.NamespaceDefinition;
 
@@ -15,15 +16,61 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
     private ImmutableArray<Symbol> _members;
     private readonly NamespaceDefinition _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
+    private readonly NamespaceMemberCache _membersCache;
 
     public MetadataNamespaceSymbol(NamespaceDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
         PublicSymbol = new NamespaceSymbol(this);
+        _membersCache = new NamespaceMemberCache(PublicSymbol);
     }
 
     public NamespaceSymbol PublicSymbol { get; }
+
+    public ImmutableArray<NamespaceSymbol> NestedNamespaces
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return
+                [
+                    .. @this._definition.NestedNamespaces.Select(ns => @this._containingAssembly.GetOrAddNamespace(ns)),
+                ];
+            }); }
+    }
+
+    public ImmutableArray<NamedTypeSymbol> Types
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return [.. @this._definition.Types.Select(ns => @this._containingAssembly.GetOrAddType(ns))];
+            }); }
+    }
+
+    public ImmutableArray<TypeAliasSymbol> TypeAliases
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return [.. @this._definition.TypeAliases.Select(ns => @this._containingAssembly.GetOrAddTypeAlias(ns))];
+            }); }
+    }
+
+    public ImmutableArray<VariableSymbol> GlobalVariables
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return [.. @this._definition.Variables.Select(ns => @this._containingAssembly.GetOrAddVariable(ns))];
+            }); }
+    }
+
+    public ImmutableArray<FunctionSymbol> Functions
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return [.. @this._definition.Functions.Select(ns => @this._containingAssembly.GetOrAddFunction(ns))];
+            }); }
+    }
+
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
     MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
 
@@ -73,6 +120,18 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
         return MembersByName.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var value) ? value : [];
     }
 
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
+        where TSymbol : Symbol
+    {
+        return _membersCache.GetMembers<TSymbol>();
+    }
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+        where TSymbol : Symbol
+    {
+        return _membersCache.GetMembersByName<TSymbol>(name);
+    }
+
     private FrozenDictionary<string, ImmutableArray<Symbol>> MembersByName
     {
         get
@@ -87,21 +146,13 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
 
     private ImmutableArray<Symbol> ComputeMembers()
     {
-        return _definition
-            .NestedNamespaces.AsValueEnumerable()
-            .Select(Symbol (x) => _containingAssembly.GetOrAddNamespace(x))
-            .Concat(_definition.Types.AsValueEnumerable().Select(Symbol (x) => _containingAssembly.GetOrAddType(x)))
-            .Concat(
-                _definition
-                    .TypeAliases.AsValueEnumerable()
-                    .Select(Symbol (x) => _containingAssembly.GetOrAddTypeAlias(x))
-            )
-            .Concat(
-                _definition.Variables.AsValueEnumerable().Select(Symbol (x) => _containingAssembly.GetOrAddVariable(x))
-            )
-            .Concat(
-                _definition.Functions.AsValueEnumerable().Select(Symbol (x) => _containingAssembly.GetOrAddFunction(x))
-            )
+        return NestedNamespaces
+            .CastArray<Symbol>()
+            .AsValueEnumerable()
+            .Concat(Types.CastArray<Symbol>().AsValueEnumerable())
+            .Concat(TypeAliases.CastArray<Symbol>().AsValueEnumerable())
+            .Concat(GlobalVariables.CastArray<Symbol>().AsValueEnumerable())
+            .Concat(Functions.CastArray<Symbol>().AsValueEnumerable())
             .ToImmutableArray();
     }
 

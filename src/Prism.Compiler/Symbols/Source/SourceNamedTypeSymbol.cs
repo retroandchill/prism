@@ -42,6 +42,7 @@ internal sealed class SourceNamedTypeSymbol
     private ThreeState _isDefaultConstructible;
     private PublicationOnlyValue<WellKnownAttribute> _attributeType;
     private DeclaredMembers? _declaredMembers;
+    private readonly NamedTypeMemberCache _memberCache;
 
     internal SourceNamedTypeSymbol(
         Compilation compilation,
@@ -55,6 +56,7 @@ internal sealed class SourceNamedTypeSymbol
         SpecialType = SpecialTypeFacts.FromMetadataName(mergedDeclaration.Name, containingSymbol as NamespaceSymbol);
 
         PublicSymbol = new NamedTypeSymbol(this);
+        _memberCache = new NamedTypeMemberCache(PublicSymbol);
         foreach (var decl in _mergedDeclaration.Declarations)
         {
             DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, PublicSymbol);
@@ -148,7 +150,7 @@ internal sealed class SourceNamedTypeSymbol
         builder ??= declaredAliases.ToBuilder();
         builder.Add(new SynthesizedEnumUnderlyingType(DeclaringCompilation, PublicSymbol).PublicSymbol);
 
-        return builder?.DrainToImmutable() ?? declaredAliases;
+        return builder.DrainToImmutable();
     }
 
     public ImmutableArray<VariableSymbol> Fields
@@ -257,102 +259,6 @@ internal sealed class SourceNamedTypeSymbol
         }
     }
 
-    private FrozenDictionary<string, ImmutableArray<NamedTypeSymbol>> NestedTypesByName
-    {
-        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
-            {
-                return @this
-                    .NestedTypes.AsValueEnumerable()
-                    .GroupBy(t => t.Name)
-                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
-            }); }
-    }
-
-    private FrozenDictionary<string, ImmutableArray<TypeAliasSymbol>> TypeAliasesByName
-    {
-        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
-            {
-                return @this
-                    .TypeAliases.AsValueEnumerable()
-                    .GroupBy(t => t.Name)
-                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
-            }); }
-    }
-
-    private FrozenDictionary<string, ImmutableArray<VariableSymbol>> FieldsByName
-    {
-        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
-            {
-                return @this
-                    .Fields.AsValueEnumerable()
-                    .GroupBy(t => t.Name)
-                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
-            }); }
-    }
-
-    private FrozenDictionary<string, ImmutableArray<FunctionSymbol>> MethodsByName
-    {
-        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
-            {
-                return @this
-                    .Methods.AsValueEnumerable()
-                    .GroupBy(t => t.Name)
-                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
-            }); }
-    }
-
-    private FrozenDictionary<string, ImmutableArray<EnumOrdinalSymbol>> EnumOrdinalsByName
-    {
-        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
-            {
-                return @this
-                    .EnumOrdinals.AsValueEnumerable()
-                    .GroupBy(t => t.Name)
-                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
-            }); }
-    }
-
-    private FrozenDictionary<string, ImmutableArray<ParameterSymbol>> AttributeParametersByName
-    {
-        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
-            {
-                return @this
-                    .AttributeParameters.AsValueEnumerable()
-                    .GroupBy(t => t.Name)
-                    .ToFrozenDictionary(g => g.Key, g => g.ToImmutableArray());
-            }); }
-    }
-
-    public ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name)
-    {
-        return NestedTypesByName.GetValueOrDefault(name, []);
-    }
-
-    public ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name)
-    {
-        return TypeAliasesByName.GetValueOrDefault(name, []);
-    }
-
-    public ImmutableArray<VariableSymbol> LookupFields(string name)
-    {
-        return FieldsByName.GetValueOrDefault(name, []);
-    }
-
-    public ImmutableArray<FunctionSymbol> LookupMethods(string name)
-    {
-        return MethodsByName.GetValueOrDefault(name, []);
-    }
-
-    public ImmutableArray<EnumOrdinalSymbol> LookupEnumOrdinals(string name)
-    {
-        return EnumOrdinalsByName.GetValueOrDefault(name, []);
-    }
-
-    public ImmutableArray<ParameterSymbol> LookupAttributeParameters(string name)
-    {
-        return AttributeParametersByName.GetValueOrDefault(name, []);
-    }
-
     private ImmutableArray<ParameterSymbol> ComputeAttributeParameters(BindingContext context)
     {
         if (Kind != NamedTypeKind.Attribute)
@@ -433,6 +339,16 @@ internal sealed class SourceNamedTypeSymbol
             Methods = methods.DrainToImmutable(),
             TypeAliases = typeAliases.DrainToImmutable(),
         };
+    }
+
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>()
+    {
+        return _memberCache.GetMembers<TSymbol>();
+    }
+
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+    {
+        return _memberCache.GetMembersByName<TSymbol>(name);
     }
 
     protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap()

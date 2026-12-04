@@ -27,4 +27,22 @@ public closed class MemberContainerSymbol : Symbol
     {
         return Data is IMemberContainerSymbolData container ? container.GetMembers(name) : [];
     }
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
+        where TSymbol : Symbol
+    {
+        return Data is IMemberContainerSymbolData container ? container.GetMembers<TSymbol>() : [];
+    }
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>(string name)
+        where TSymbol : Symbol
+    {
+        return Data is IMemberContainerSymbolData container ? container.GetMembers<TSymbol>(name) : [];
+    }
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+        where TSymbol : Symbol
+    {
+        return Data is IMemberContainerSymbolData container ? container.GetMembers<TSymbol>(name) : [];
+    }
 }

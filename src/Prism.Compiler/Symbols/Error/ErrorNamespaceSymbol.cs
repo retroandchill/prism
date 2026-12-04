@@ -15,7 +15,8 @@ internal sealed class ErrorNamespaceSymbol : INamespaceSymbolData, IEquatableSym
 
     public NamespaceSymbol PublicSymbol { get; }
     public ImmutableArray<NamespaceSymbol> NestedNamespaces => [];
-    public ImmutableArray<TypeSymbol> Types => [];
+    public ImmutableArray<NamedTypeSymbol> Types => [];
+    public ImmutableArray<TypeAliasSymbol> TypeAliases => [];
     public ImmutableArray<VariableSymbol> GlobalVariables => [];
     public ImmutableArray<FunctionSymbol> Functions => [];
     MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
@@ -27,6 +28,12 @@ internal sealed class ErrorNamespaceSymbol : INamespaceSymbolData, IEquatableSym
     public ImmutableArray<Symbol> GetMembers() => [];
 
     public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => [];
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
+        where TSymbol : Symbol => [];
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+        where TSymbol : Symbol => [];
 
     public NamespaceKind NamespaceKind => NamespaceKind.Assembly;
 

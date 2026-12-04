@@ -50,36 +50,6 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public new NamedTypeSymbol OriginalDefinition => Data.OriginalDefinition;
 
-    public ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name)
-    {
-        return Data.LookupNestedTypes(name);
-    }
-
-    public ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name)
-    {
-        return Data.LookupTypeAliases(name);
-    }
-
-    public ImmutableArray<VariableSymbol> LookupFields(string name)
-    {
-        return Data.LookupFields(name);
-    }
-
-    public ImmutableArray<FunctionSymbol> LookupMethods(string name)
-    {
-        return Data.LookupMethods(name);
-    }
-
-    public ImmutableArray<EnumOrdinalSymbol> LookupEnumOrdinals(string name)
-    {
-        return Data.LookupEnumOrdinals(name);
-    }
-
-    public ImmutableArray<ParameterSymbol> LookupAttributeParameters(string name)
-    {
-        return Data.LookupAttributeParameters(name);
-    }
-
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {
         if (IsDynamicallySized)

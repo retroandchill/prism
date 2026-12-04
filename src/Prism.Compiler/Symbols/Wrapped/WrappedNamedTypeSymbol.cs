@@ -12,10 +12,13 @@ namespace Prism.Compiler.Symbols.Wrapped;
 
 internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbolData, IMemberContainerSymbolData
 {
+    private readonly NamedTypeMemberCache _memberCache;
+
     protected WrappedNamedTypeSymbol(NamedTypeSymbol underlyingSymbol)
         : base(underlyingSymbol)
     {
         PublicSymbol = new NamedTypeSymbol(this);
+        _memberCache = new NamedTypeMemberCache(PublicSymbol);
     }
 
     protected new NamedTypeSymbol UnderlyingSymbol => Unsafe.As<NamedTypeSymbol>(base.UnderlyingSymbol);
@@ -63,4 +66,16 @@ internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbol
     public abstract ImmutableArray<Symbol> GetMembers();
     public abstract ImmutableArray<Symbol> GetMembers(string name);
     public abstract ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name);
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
+        where TSymbol : Symbol
+    {
+        return _memberCache.GetMembers<TSymbol>();
+    }
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+        where TSymbol : Symbol
+    {
+        return _memberCache.GetMembersByName<TSymbol>(name);
+    }
 }

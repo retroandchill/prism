@@ -45,4 +45,22 @@ internal abstract class WrappedTypeAliasSymbol : WrappedSymbol, ITypeAliasSymbol
     public ImmutableArray<Symbol> GetMembers(string name) => AliasedType.GetMembers(name);
 
     public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => AliasedType.GetMembers(name);
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
+        where TSymbol : Symbol
+    {
+        return AliasedType.GetMembers<TSymbol>();
+    }
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>(string name)
+        where TSymbol : Symbol
+    {
+        return AliasedType.GetMembers<TSymbol>(name);
+    }
+
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+        where TSymbol : Symbol
+    {
+        return AliasedType.GetMembers<TSymbol>(name);
+    }
 }

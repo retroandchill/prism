@@ -17,5 +17,16 @@ internal interface IMemberContainerSymbolData : ISymbolData
 
     ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name);
 
+    ImmutableArray<TSymbol> GetMembers<TSymbol>()
+        where TSymbol : Symbol;
+    ImmutableArray<TSymbol> GetMembers<TSymbol>(string name)
+        where TSymbol : Symbol
+    {
+        return GetMembers<TSymbol>(name.AsSpan());
+    }
+
+    ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+        where TSymbol : Symbol;
+
     new MemberContainerSymbol OriginalDefinition => PublicSymbol;
 }

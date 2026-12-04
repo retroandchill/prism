@@ -218,90 +218,40 @@ internal abstract class Binder : IOverloadResolutionHost
         LookupOptions options
     )
     {
-        return container switch
+        if (options.HasFlag(LookupOptions.Value))
         {
-            NamespaceSymbol ns => LookupValidMembers(name, ns, options),
-            TypeSymbol type => LookupValidMembers(name, type, options),
-        };
-    }
-
-    private static IEnumerable<Symbol> LookupValidMembers(string name, TypeSymbol container, LookupOptions options)
-    {
-        var unwrapped = container.UnwrapTypeAlias();
-        if (unwrapped is NamedTypeSymbol namedType)
-        {
-            if (options.HasFlag(LookupOptions.Value))
+            foreach (var value in container.GetMembers<VariableSymbol>(name))
             {
-                foreach (var value in namedType.LookupFields(name))
-                {
-                    yield return value;
-                }
-
-                foreach (var value in namedType.LookupEnumOrdinals(name))
-                {
-                    yield return value;
-                }
+                yield return value;
             }
 
-            if (options.HasFlag(LookupOptions.Callable))
+            foreach (var value in container.GetMembers<EnumOrdinalSymbol>(name))
             {
-                foreach (var value in namedType.LookupMethods(name))
-                {
-                    yield return value;
-                }
-            }
-
-            if (options.HasFlag(LookupOptions.Type))
-            {
-                foreach (var value in namedType.LookupNestedTypes(name))
-                {
-                    yield return value;
-                }
-
-                foreach (var value in namedType.LookupTypeAliases(name))
-                {
-                    yield return value;
-                }
+                yield return value;
             }
         }
 
-        // TODO: We need to eventually inspect the base-types and concepts, which non-named types may participate in
-    }
-
-    private static IEnumerable<Symbol> LookupValidMembers(string name, NamespaceSymbol container, LookupOptions options)
-    {
-        foreach (var symbol in container.GetMembers(name))
+        if (options.HasFlag(LookupOptions.Callable))
         {
-            switch (symbol)
+            foreach (var value in container.GetMembers<FunctionSymbol>(name))
             {
-                case VariableSymbol variable:
-                    if (options.HasFlag(LookupOptions.Value))
-                    {
-                        yield return variable;
-                    }
+                yield return value;
+            }
+        }
 
-                    break;
-                case FunctionSymbol function:
-                    if (options.HasFlag(LookupOptions.Callable))
-                    {
-                        yield return function;
-                    }
+        if (options.HasFlag(LookupOptions.Type))
+        {
+            foreach (var value in container.GetMembers<TypeSymbol>(name))
+            {
+                yield return value;
+            }
+        }
 
-                    break;
-                case NamespaceSymbol namespaceSymbol:
-                    if (options.HasFlag(LookupOptions.Namespace))
-                    {
-                        yield return namespaceSymbol;
-                    }
-
-                    break;
-                case TypeSymbol type:
-                    if (options.HasFlag(LookupOptions.Type))
-                    {
-                        yield return type;
-                    }
-
-                    break;
+        if (options.HasFlag(LookupOptions.Namespace))
+        {
+            foreach (var value in container.GetMembers<NamespaceSymbol>(name))
+            {
+                yield return value;
             }
         }
     }

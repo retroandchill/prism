@@ -21,6 +21,21 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
 {
     private readonly MergedNamespaceDeclaration _mergedDeclaration;
     private readonly Lock _memberChecksLock = new();
+    private DeclaredMembers? _declaredMembers;
+    private NamespaceMemberCache _memberCache;
+
+    private sealed class DeclaredMembers
+    {
+        public required ImmutableArray<NamespaceSymbol> NestedNamespaces { get; init; }
+
+        public required ImmutableArray<NamedTypeSymbol> NamedTypes { get; init; }
+
+        public required ImmutableArray<VariableSymbol> GlobalVariables { get; init; }
+
+        public required ImmutableArray<FunctionSymbol> Functions { get; init; }
+
+        public required ImmutableArray<TypeAliasSymbol> TypeAliases { get; init; }
+    }
 
     public SourceNamespaceSymbol(
         Compilation compilation,
@@ -35,6 +50,7 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         ContainingNamespace = containingSymbol;
 
         PublicSymbol = new NamespaceSymbol(this);
+        _memberCache = new NamespaceMemberCache(PublicSymbol);
         foreach (var decl in _mergedDeclaration.Declarations)
         {
             DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, PublicSymbol);
@@ -45,6 +61,27 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
     {
         get => Unsafe.As<NamespaceSymbol>(base.PublicSymbol);
         private init => base.PublicSymbol = value;
+    }
+
+    public ImmutableArray<NamespaceSymbol> NestedNamespaces => GetDeclaredMembers().NestedNamespaces;
+    public ImmutableArray<NamedTypeSymbol> Types => GetDeclaredMembers().NamedTypes;
+
+    public ImmutableArray<TypeAliasSymbol> TypeAliases => GetDeclaredMembers().TypeAliases;
+    public ImmutableArray<VariableSymbol> GlobalVariables => GetDeclaredMembers().GlobalVariables;
+    public ImmutableArray<FunctionSymbol> Functions
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeFunctions()); }
+    }
+
+    private ImmutableArray<FunctionSymbol> ComputeFunctions()
+    {
+        var baseFunctions = GetDeclaredMembers().Functions;
+
+        if (!PublicSymbol.IsGlobal)
+            return baseFunctions;
+
+        var globalCtor = new SynthesizedGlobalConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol;
+        return baseFunctions.Add(globalCtor);
     }
 
     public override string Name => _mergedDeclaration.Name;
@@ -177,62 +214,135 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         }
     }
 
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>()
+    {
+        return _memberCache.GetMembers<TSymbol>();
+    }
+
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+    {
+        return _memberCache.GetMembersByName<TSymbol>(name);
+    }
+
     protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap()
     {
         var result = new Dictionary<string, ImmutableArray<Symbol>.Builder>();
+
+        foreach (var symbol in NestedNamespaces)
+        {
+            result.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
+        }
+
+        foreach (var symbol in Types)
+        {
+            result.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
+        }
+
+        foreach (var symbol in TypeAliases)
+        {
+            result.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
+        }
+
+        foreach (var symbol in GlobalVariables)
+        {
+            result.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
+        }
+
+        foreach (var symbol in Functions)
+        {
+            result.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
+        }
 
         foreach (var symbol in _mergedDeclaration.Members.Select(BuildSymbol))
         {
             result.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
         }
 
+        return result.ToFrozenDictionary(x => x.Key, x => x.Value.DrainToImmutable());
+    }
+
+    private static SyntaxList<DeclarationSyntax> GetSyntaxMembers(SingleNamespaceDeclaration x)
+    {
+        return x.SyntaxReference.Syntax switch
+        {
+            CompilationUnitSyntax cu => cu.Members,
+            NamespaceDeclarationSyntax ns => ns.Members,
+            _ => new SyntaxList<DeclarationSyntax>(),
+        };
+    }
+
+    private DeclaredMembers GetDeclaredMembers()
+    {
+        return LazyComputation.LazyCompute(ref _declaredMembers, this, static @this => @this.CreateDeclaredMembers());
+    }
+
+    private DeclaredMembers CreateDeclaredMembers()
+    {
+        var namespaces = ImmutableArray.CreateBuilder<NamespaceSymbol>();
+        var namedTypes = ImmutableArray.CreateBuilder<NamedTypeSymbol>();
+        foreach (var declaration in _mergedDeclaration.Members)
+        {
+            switch (declaration)
+            {
+                case MergedTypeDeclaration type:
+                    namedTypes.Add(BuildSymbol(type));
+                    break;
+                case MergedNamespaceDeclaration ns:
+                    namespaces.Add(BuildSymbol(ns));
+                    break;
+            }
+        }
+
+        var globalVariables = ImmutableArray.CreateBuilder<VariableSymbol>();
+        var functions = ImmutableArray.CreateBuilder<FunctionSymbol>();
+        var typeAliases = ImmutableArray.CreateBuilder<TypeAliasSymbol>();
         foreach (
             var syntax in _mergedDeclaration
                 .Declarations.AsValueEnumerable()
                 .SelectMany(x => GetSyntaxMembers(x).AsValueEnumerable())
         )
         {
-            Symbol? symbol = syntax switch
+            switch (syntax)
             {
-                NamespaceDeclarationSyntax or TypeDeclarationSyntax => null,
-                GlobalVariableDeclarationSyntax variable => BuildSymbol(variable),
-                FunctionDeclarationSyntax function => BuildSymbol(function),
-                TypeAliasDeclarationSyntax typeAliasDeclaration => BuildSymbol(typeAliasDeclaration),
-                _ => null,
-            };
-            if (symbol is null)
-                continue;
-
-            result.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
+                case GlobalVariableDeclarationSyntax global:
+                    globalVariables.Add(BuildSymbol(global));
+                    break;
+                case FunctionDeclarationSyntax function:
+                    functions.Add(BuildSymbol(function));
+                    break;
+                case TypeAliasDeclarationSyntax typeAliasDeclaration:
+                    typeAliases.Add(BuildSymbol(typeAliasDeclaration));
+                    break;
+            }
         }
 
-        AddSynthesizedMembers(result);
-
-        return result.ToFrozenDictionary(x => x.Key, x => x.Value.DrainToImmutable());
-
-        SyntaxList<DeclarationSyntax> GetSyntaxMembers(SingleNamespaceDeclaration x)
+        return new DeclaredMembers
         {
-            return x.SyntaxReference.Syntax switch
-            {
-                CompilationUnitSyntax cu => cu.Members,
-                NamespaceDeclarationSyntax ns => ns.Members,
-                _ => new SyntaxList<DeclarationSyntax>(),
-            };
-        }
+            NestedNamespaces = namespaces.DrainToImmutable(),
+            NamedTypes = namedTypes.DrainToImmutable(),
+            GlobalVariables = globalVariables.DrainToImmutable(),
+            Functions = functions.DrainToImmutable(),
+            TypeAliases = typeAliases.DrainToImmutable(),
+        };
     }
 
     private Symbol BuildSymbol(MergedDeclaration declaration)
     {
         return declaration switch
         {
-            MergedNamespaceDeclaration ns => new SourceNamespaceSymbol(
-                DeclaringCompilation,
-                ns,
-                ContainingAssembly,
-                PublicSymbol
-            ).PublicSymbol,
+            MergedNamespaceDeclaration ns => BuildSymbol(ns),
             MergedTypeDeclaration t => BuildSymbol(t),
         };
+    }
+
+    private NamespaceSymbol BuildSymbol(MergedNamespaceDeclaration declaration)
+    {
+        return new SourceNamespaceSymbol(
+            DeclaringCompilation,
+            declaration,
+            ContainingAssembly,
+            PublicSymbol
+        ).PublicSymbol;
     }
 
     private NamedTypeSymbol BuildSymbol(MergedTypeDeclaration declaration)
@@ -253,15 +363,6 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
     private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration)
     {
         return new SourceTypeAliasSymbol(DeclaringCompilation, PublicSymbol, typeAliasDeclaration).PublicSymbol;
-    }
-
-    private void AddSynthesizedMembers(Dictionary<string, ImmutableArray<Symbol>.Builder> nameToMembersMap)
-    {
-        if (!PublicSymbol.IsGlobal)
-            return;
-
-        var globalCtor = new SynthesizedGlobalConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol;
-        nameToMembersMap.GetOrAdd(globalCtor.Name, ImmutableArray.CreateBuilder<Symbol>).Add(globalCtor);
     }
 
     public NamespaceKind NamespaceKind => NamespaceKind.Assembly;

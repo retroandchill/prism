@@ -1,7 +1,7 @@
-﻿using System.Collections.Concurrent;
+﻿using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Semantic;
+using System.Diagnostics.CodeAnalysis;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -14,7 +14,8 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
 {
     private readonly ImmutableArray<NamespaceSymbol> _namespaces;
     private ImmutableArray<Symbol> _members;
-    private readonly ConcurrentDictionary<string, ImmutableArray<Symbol>> _nameToMembers = new();
+    private FrozenDictionary<string, ImmutableArray<Symbol>>? _nameToMembers;
+    private NamespaceMemberCache _memberCache;
 
     private MergedNamespaceSymbol(
         Symbol? containingSymbol,
@@ -27,11 +28,82 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         ContainingSymbol = containingSymbol;
         _namespaces = namespaces;
         PublicSymbol = new NamespaceSymbol(this);
+        _memberCache = new NamespaceMemberCache(PublicSymbol);
     }
 
     public string Name => _namespaces[0].Name;
 
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
+
+    public ImmutableArray<NamespaceSymbol> NestedNamespaces
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeNestedNamespaces()); }
+    }
+
+    private ImmutableArray<NamespaceSymbol> ComputeNestedNamespaces()
+    {
+        var namespaceGroups = _namespaces
+            .AsValueEnumerable()
+            .SelectMany(x => x.NestedNamespaces.AsValueEnumerable())
+            .GroupBy(x => x.Name)
+            .ToDictionary(x => x.Key, x => x.ToImmutableArray());
+
+        var emittedNamespaces = new HashSet<string>();
+        var mergedMembers = ImmutableArray.CreateBuilder<NamespaceSymbol>();
+
+        foreach (var member in _namespaces.AsValueEnumerable().SelectMany(x => x.NestedNamespaces.AsValueEnumerable()))
+        {
+            if (emittedNamespaces.Add(member.Name))
+            {
+                mergedMembers.Add(Create(ContainingCompilation, PublicSymbol, namespaceGroups[member.Name]));
+            }
+        }
+
+        return mergedMembers.DrainToImmutable();
+    }
+
+    public ImmutableArray<NamedTypeSymbol> Types
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    ._namespaces.AsValueEnumerable()
+                    .SelectMany(x => x.Types.AsValueEnumerable())
+                    .ToImmutableArray();
+            }); }
+    }
+
+    public ImmutableArray<TypeAliasSymbol> TypeAliases
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    ._namespaces.AsValueEnumerable()
+                    .SelectMany(x => x.TypeAliases.AsValueEnumerable())
+                    .ToImmutableArray();
+            }); }
+    }
+
+    public ImmutableArray<VariableSymbol> GlobalVariables
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    ._namespaces.AsValueEnumerable()
+                    .SelectMany(x => x.GlobalVariables.AsValueEnumerable())
+                    .ToImmutableArray();
+            }); }
+    }
+    public ImmutableArray<FunctionSymbol> Functions
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    ._namespaces.AsValueEnumerable()
+                    .SelectMany(x => x.Functions.AsValueEnumerable())
+                    .ToImmutableArray();
+            }); }
+    }
 
     MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
 
@@ -90,75 +162,55 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         if (!_members.IsDefault)
             return _members;
 
-        var namespaceGroups = _namespaces
+        var newMembers = NestedNamespaces
+            .CastArray<Symbol>()
             .AsValueEnumerable()
-            .SelectMany(x => x.GetMembers().AsValueEnumerable())
-            .OfType<NamespaceSymbol>()
-            .GroupBy(x => x.Name)
-            .ToDictionary(x => x.Key, x => x.ToImmutableArray());
-
-        var emittedNamespaces = new HashSet<string>();
-        var mergedMembers = ImmutableArray.CreateBuilder<Symbol>();
-
-        foreach (var member in _namespaces.AsValueEnumerable().SelectMany(x => x.GetMembers().AsValueEnumerable()))
-        {
-            if (member is NamespaceSymbol ns)
-            {
-                if (emittedNamespaces.Add(ns.Name))
-                {
-                    mergedMembers.Add(Create(ContainingCompilation, PublicSymbol, namespaceGroups[ns.Name]));
-                }
-
-                continue;
-            }
-
-            mergedMembers.Add(member);
-        }
-
-        ImmutableInterlocked.InterlockedCompareExchange(ref _members, mergedMembers.DrainToImmutable(), default);
+            .Concat(Types.CastArray<Symbol>().AsValueEnumerable())
+            .Concat(TypeAliases.CastArray<Symbol>().AsValueEnumerable())
+            .Concat(GlobalVariables.CastArray<Symbol>().AsValueEnumerable())
+            .Concat(Functions.CastArray<Symbol>().AsValueEnumerable())
+            .ToImmutableArray();
+        ImmutableInterlocked.InterlockedCompareExchange(ref _members, newMembers, default);
         return _members;
     }
 
     public ImmutableArray<Symbol> GetMembers(string name)
     {
-        return _nameToMembers.GetOrAdd(name, static (n, self) => self.ComputeMembers(n), this);
+        EnsureNameToMembers();
+        return _nameToMembers.GetValueOrDefault(name, []);
     }
 
     public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
     {
+        EnsureNameToMembers();
         var lookup = _nameToMembers.GetAlternateLookup<ReadOnlySpan<char>>();
-        return lookup.TryGetValue(name, out var symbols) ? symbols : GetMembers(name.ToString());
+        return lookup.TryGetValue(name, out var symbols) ? symbols : [];
     }
 
-    private ImmutableArray<Symbol> ComputeMembers(string name)
+    [MemberNotNull(nameof(_nameToMembers))]
+    private void EnsureNameToMembers()
     {
-        using var foundSymbols = _namespaces
+        if (_nameToMembers is not null)
+            return;
+
+        var mapping = GetMembers()
             .AsValueEnumerable()
-            .SelectMany(x => x.GetMembers(name).AsValueEnumerable())
-            .ToArrayPool();
+            .GroupBy(x => x.Name)
+            .ToFrozenDictionary(x => x.Key, x => x.ToImmutableArray());
 
-        var namespaces = foundSymbols.Span.AsValueEnumerable().OfType<NamespaceSymbol>().ToImmutableArray();
+        Interlocked.CompareExchange(ref _nameToMembers, mapping, null);
+    }
 
-        var allSymbols = ImmutableArray.CreateBuilder<Symbol>(foundSymbols.Size);
-        var namespacesMerged = false;
-        foreach (var symbol in foundSymbols.Span)
-        {
-            if (symbol is NamespaceSymbol)
-            {
-                if (namespacesMerged)
-                    continue;
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
+        where TSymbol : Symbol
+    {
+        return _memberCache.GetMembers<TSymbol>();
+    }
 
-                var mergedNamespace = Create(ContainingCompilation, PublicSymbol, namespaces);
-                allSymbols.Add(mergedNamespace);
-                namespacesMerged = true;
-            }
-            else
-            {
-                allSymbols.Add(symbol);
-            }
-        }
-
-        return allSymbols.DrainToImmutable();
+    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+        where TSymbol : Symbol
+    {
+        return _memberCache.GetMembersByName<TSymbol>(name);
     }
 
     public NamespaceKind NamespaceKind => NamespaceKind.Compilation;

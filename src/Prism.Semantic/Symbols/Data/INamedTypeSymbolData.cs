@@ -28,16 +28,4 @@ internal interface INamedTypeSymbolData : ITypeSymbolData
     ImmutableArray<ParameterSymbol> AttributeParameters => [];
 
     new NamedTypeSymbol OriginalDefinition => PublicSymbol;
-
-    ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name);
-
-    ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name);
-
-    ImmutableArray<VariableSymbol> LookupFields(string name);
-
-    ImmutableArray<FunctionSymbol> LookupMethods(string name);
-
-    ImmutableArray<EnumOrdinalSymbol> LookupEnumOrdinals(string name) => [];
-
-    ImmutableArray<ParameterSymbol> LookupAttributeParameters(string name) => [];
 }
