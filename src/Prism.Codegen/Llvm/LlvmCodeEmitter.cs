@@ -1444,9 +1444,16 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 }
                 case AbiValueClassification.CoerceToSingleRegister:
                 {
-                    // We essentially store and unload the value to convert our aggregate to the correct type
-                    var temp = AllocateDestination(type, "temp", value);
+                    var layout = type.GetLayout();
+                    var llvmType = GetOrCreateType(layout);
                     var coercedType = GetCoercedIntegerType(type);
+                    if (coercedType == llvmType)
+                    {
+                        return EmitOperandAsValue(value, context);
+                    }
+
+                    // We essentially store and unload the value to convert our aggregate to the correct type
+                    var temp = AllocateDestinationCore(llvmType, "temp", layout, value);
                     return _builder.BuildLoad2(coercedType, temp);
                 }
                 default:
@@ -1458,6 +1465,11 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         {
             var layout = type.GetLayout();
             var llvmType = GetOrCreateType(layout);
+            return AllocateDestinationCore(llvmType, name, layout, value);
+        }
+
+        LLVMValueRef AllocateDestinationCore(LLVMTypeRef llvmType, string name, TypeLayout layout, Operand value)
+        {
             var destination = CreateEntryAlloca(llvmType, name, context);
             destination.SetAlignment((uint)layout.Alignment);
 

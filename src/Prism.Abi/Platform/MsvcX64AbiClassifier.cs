@@ -3,9 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Prism.Semantic.Layout;
 using Prism.Semantic.Symbols;
 using ZLinq;
 
@@ -43,32 +41,23 @@ internal sealed class MsvcX64AbiClassifier : IAbiClassifier
 
     private static AbiValueClassification ClassifyType(TypeSymbol type)
     {
+        if (type is ArrayTypeSymbol)
+            return AbiValueClassification.Indirect;
+
         var layout = type.GetLayout();
-        return ClassifyType(layout);
-    }
-
-    private static AbiValueClassification ClassifyType(TypeLayout layout)
-    {
-        return layout switch
+        if (layout.Size == 0)
         {
-            EmptyLayout => AbiValueClassification.Ignore,
-            ScalarLayout => IsWin64DirectAggregateSize(layout.Size)
-                ? AbiValueClassification.Direct
-                : AbiValueClassification.Indirect,
-            StructLayout structLayout => ClassifyType(structLayout),
-            ArrayLayout => AbiValueClassification.Indirect,
-            TaggedNullableLayout tagged => ClassifyType(tagged.StructRepresentation),
-            OptimizedNullableLayout optimized => ClassifyType(optimized.UnderlyingLayout),
-        };
-    }
+            // The C-standard does not allow zero-sized types, but we need to handle them anyway.
+            return AbiValueClassification.Ignore;
+        }
 
-    private static AbiValueClassification ClassifyType(StructLayout layout)
-    {
-        Debug.Assert(layout.Fields.Length >= 2);
+        if (!IsWin64DirectAggregateSize(layout.Size))
+            return AbiValueClassification.Indirect;
 
-        return IsWin64DirectAggregateSize(layout.Size)
-            ? AbiValueClassification.CoerceToSingleRegister
-            : AbiValueClassification.Indirect;
+        if (type.SpecialType.IsNumeric || type.SpecialType.IsCharacter)
+            return AbiValueClassification.Direct;
+
+        return AbiValueClassification.CoerceToSingleRegister;
     }
 
     private static bool IsWin64DirectAggregateSize(ulong size)
