@@ -12,7 +12,13 @@ public func print(msg: str&) {
     var handle = get_std_handle(STD_OUTPUT_HANDLE);
     var data = get_data(msg);
     var length = msg.length();
-    write_win32(handle, data, length as u32, null, null);
+
+    mut var lp_mode = 0;
+    if (get_console_mode(handle, &mut lp_mode) != 0) {
+        write_console(handle, data, length as u32, null, null);
+    } else {
+        write_file(handle, data, length as u32, null, null);
+    }
 }
 
 internal const STD_INPUT_HANDLE: u32 = -10 as u32;
@@ -22,5 +28,11 @@ internal const STD_ERROR_HANDLE: u32 = -12 as u32;
 [CLinkage("GetStdHandle")]
 internal extern func get_std_handle(std_handle: u32): usize;
 
+[CLinkage("GetConsoleMode")]
+internal extern func get_console_mode(output: usize, mode: i32 mut&): i32;
+
 [CLinkage("WriteConsoleA")]
-internal extern func write_win32(output: usize, buffer: char&, num_to_write: u32, chars_written: char mut&?, reserved: u8&?): i32;
+internal extern func write_console(output: usize, buffer: char&, num_to_write: u32, chars_written: char mut&?, reserved: u8&?): i32;
+
+[CLinkage("WriteFile")]
+internal extern func write_file(output: usize, buffer: char&, num_to_write: u32, chars_written: char mut&?, reserved: u8&?): i32;

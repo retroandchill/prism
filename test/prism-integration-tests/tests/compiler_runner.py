@@ -167,6 +167,15 @@ def assert_exit_code(result: RunResult, exit_code: int) -> None:
     )
 
 
+def assert_stdout(run: RunResult, expected: str) -> None:
+    assert run.stdout == expected, (
+        f"Expected stdout to be:\n{expected}\n"
+        f"But got:\n{run.stdout}\n"
+        f"Command: {' '.join(run.command)}\n"
+        f"stderr:\n{run.stderr}"
+    )
+
+
 def run_output_executable(
     file: str | Path, *args: str, cwd: Optional[Path] = None
 ) -> RunResult:
