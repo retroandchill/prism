@@ -98,10 +98,12 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
     protected sealed override void LookupLocal(LookupResult result, string name, LookupOptions options)
     {
         if (!options.HasFlag(LookupOptions.Value))
-            return LookupResult.NotFound();
+            return;
 
-        var found = LocalVariables.AsValueEnumerable().Where(s => s.Name == name).ToImmutableArray();
-        return MakeLookupResult(ImmutableArray<Symbol>.CastUp(found), LookupOptions.Value);
+        foreach (var local in LocalVariables.AsValueEnumerable().Where(s => s.Name == name))
+        {
+            result.MergeEqual(LookupResult.Viable(local));
+        }
     }
 
     public override LabelSymbol? LookupLoopLabel(string name)

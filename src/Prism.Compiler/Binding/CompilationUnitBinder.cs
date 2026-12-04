@@ -16,14 +16,15 @@ internal sealed class CompilationUnitBinder(Binder next, CompilationUnitSyntax s
 
     protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
     {
-        var found = GetUsingNamespaces()
-            .AsValueEnumerable()
-            .SelectMany(x => LookupQualifiedName(name, x, options).Symbols.AsValueEnumerable())
-            .ToImmutableArray();
+        foreach (var symbol in GetUsingNamespaces())
+        {
+            LookupQualifiedName(result, name, symbol, options);
+        }
 
-        return !found.IsEmpty
-            ? MakeLookupResult(found, options)
-            : LookupQualifiedName(name, Compilation.GlobalNamespace, options);
+        if (result.IsMultiViable)
+            return;
+
+        LookupQualifiedName(result, name, Compilation.GlobalNamespace, options);
     }
 
     private ImmutableArray<NamespaceSymbol> GetUsingNamespaces()

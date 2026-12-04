@@ -36,50 +36,11 @@ internal enum IntegerTargetKind
 
 internal static class BindingHelpers
 {
-    public static void DiagnoseLookupFailure(
-        LookupResult result,
-        NameSyntax syntax,
-        LookupOptions expected,
-        BindingContext context
-    )
-    {
-        DiagnoseLookupFailure(result, syntax, s => s.UnqualifiedName, expected, context);
-    }
-
-    public static void DiagnoseLookupFailure<T>(
-        LookupResult result,
-        T syntax,
-        Func<T, string> expectedName,
-        LookupOptions expected,
-        BindingContext context
-    )
+    public static void AddErrorIfExists<T>(this LookupResult result, T syntax, BindingContext context)
         where T : ISyntaxItem
     {
-        switch (result.Kind)
-        {
-            case LookupResultKind.Viable:
-                break;
-            case LookupResultKind.Empty:
-                context.ReportDiagnostic(Diagnostic.UnresolvedSymbol(syntax.Location, expectedName(syntax)));
-                break;
-            case LookupResultKind.Ambiguous:
-            {
-                var name = !result.Symbols.IsEmpty ? result.Symbols[0].Name : expectedName(syntax);
-                context.ReportDiagnostic(Diagnostic.AmbiguousSymbol(syntax.Location, name));
-                break;
-            }
-            case LookupResultKind.Inaccessible:
-            {
-                var name = !result.Symbols.IsEmpty ? result.Symbols[0].Name : expectedName(syntax);
-                context.ReportDiagnostic(Diagnostic.SymbolInaccessible(syntax.Location, name));
-                break;
-            }
-            case LookupResultKind.WrongKind:
-                context.ReportDiagnostic(
-                    Diagnostic.InvalidSymbol(syntax.Location, expectedName(syntax), expected.ToDisplayString())
-                );
-                break;
-        }
+        if (result.Error is not null)
+            context.ReportDiagnostic(new Diagnostic(result.Error, syntax.Location));
     }
 
     public static NamedTypeSymbol CreateErrorTypeSymbol(

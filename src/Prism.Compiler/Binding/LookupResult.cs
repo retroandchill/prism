@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.ObjectPool;
 using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
@@ -28,7 +29,7 @@ internal sealed class LookupResult : IDisposable
 
     public List<Symbol> Symbols { get; } = [];
 
-    public Symbol? SingleSymbolOrNull => Symbols.Count == 1 ? Symbols[0] : null;
+    public Symbol? SingleSymbol => Symbols.Count == 1 ? Symbols[0] : null;
 
     public DiagnosticInfo? Error { get; private set; }
 
@@ -43,6 +44,7 @@ internal sealed class LookupResult : IDisposable
 
     public bool IsMultiViable => Kind == LookupResultKind.Viable;
 
+    [MemberNotNullWhen(true, nameof(SingleSymbol))]
     public bool IsSingleViable => Kind == LookupResultKind.Viable && Symbols.Count == 1;
 
     public static SingleLookupResult Viable(Symbol symbol)
@@ -53,6 +55,15 @@ internal sealed class LookupResult : IDisposable
     internal static SingleLookupResult WrongArity(Symbol symbol, DiagnosticInfo error)
     {
         return new SingleLookupResult(LookupResultKind.WrongArity, symbol, error);
+    }
+
+    internal static SingleLookupResult WrongKind(Symbol symbol, LookupOptions expected)
+    {
+        return new SingleLookupResult(
+            LookupResultKind.WrongArity,
+            symbol,
+            DiagnosticInfo.InvalidSymbol(symbol.Name, expected.ToDisplayString())
+        );
     }
 
     internal static SingleLookupResult Empty()
@@ -127,12 +138,12 @@ internal sealed class LookupResult : IDisposable
 
         if (Kind == LookupResultKind.WrongArity && other.Kind == LookupResultKind.WrongArity)
         {
-            if (IsNonGenericVersusGeneric(other.Symbol, SingleSymbolOrNull))
+            if (IsNonGenericVersusGeneric(other.Symbol, SingleSymbol))
             {
                 return;
             }
 
-            if (IsNonGenericVersusGeneric(SingleSymbolOrNull, other.Symbol))
+            if (IsNonGenericVersusGeneric(SingleSymbol, other.Symbol))
             {
                 SetFrom(other);
                 return;

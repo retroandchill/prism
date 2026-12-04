@@ -253,11 +253,6 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
             result.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
         }
 
-        foreach (var symbol in _mergedDeclaration.Members.Select(BuildSymbol))
-        {
-            result.GetOrAdd(symbol.Name, ImmutableArray.CreateBuilder<Symbol>).Add(symbol);
-        }
-
         return result.ToFrozenDictionary(x => x.Key, x => x.Value.DrainToImmutable());
     }
 

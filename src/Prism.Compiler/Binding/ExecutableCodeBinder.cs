@@ -15,10 +15,7 @@ internal sealed class ExecutableCodeBinder(Binder next, SyntaxNode syntax) : Bin
         return BinderMappings.TryGetValue(node, out var binder) ? binder : base.GetBinder(node);
     }
 
-    protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
-    {
-        return LookupResult.NotFound();
-    }
+    protected override void LookupLocal(LookupResult result, string name, LookupOptions options) { }
 
     public override LabelSymbol? LookupLoopLabel(string name) => null;
 

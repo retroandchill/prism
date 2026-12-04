@@ -34,7 +34,6 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
 
     protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
     {
-        ImmutableArray<Symbol>.Builder? builder = null;
         foreach (var genericParam in symbol.GenericParameters)
         {
             switch (genericParam)
@@ -63,15 +62,14 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
             }
         }
 
-        return MakeLookupResult(builder?.DrainToImmutable() ?? [], options);
+        return;
 
         void AddIfValid(Symbol sym)
         {
             if (sym.Name != name)
                 return;
 
-            builder ??= ImmutableArray.CreateBuilder<Symbol>();
-            builder.Add(sym);
+            result.MergeEqual(LookupResult.Viable(sym));
         }
     }
 

@@ -39,10 +39,13 @@ internal sealed class ConstructorSignatureBinder(
     protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
     {
         if (!options.HasFlag(LookupOptions.Value))
-            return LookupResult.NotFound();
+            return;
 
         var validParameters = symbol.Parameters.AsValueEnumerable().Where(p => p.Name == name).ToImmutableArray();
-        return MakeLookupResult(ImmutableArray<Symbol>.CastUp(validParameters), LookupOptions.Value);
+        foreach (var param in validParameters)
+        {
+            result.MergeEqual(LookupResult.Viable(param));
+        }
     }
 
     public override LabelSymbol? LookupLoopLabel(string name) => null;
