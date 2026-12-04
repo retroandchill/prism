@@ -49,27 +49,13 @@ public readonly record struct LocalClassification
         CancellationToken cancellationToken
     )
     {
-        if (
-            local.Id == LocalId.ReturnSlot && abi.Return.IsIndirect
-            || local.Id == LocalId.ThisSlot && abi.Receiver is AbiValueClassification.Indirect
-        )
+        var abiClassification = GetClassification();
+        switch (abiClassification)
         {
-            return new LocalClassification { StorageKind = LocalStorageKind.IndirectParameter };
-        }
-
-        if (local.AssociatedSymbol is ParameterSymbol p)
-        {
-            switch (abi.GetParameterClassification(p))
-            {
-                case AbiValueClassification.Ignore:
-                case AbiValueClassification.Direct:
-                    // Fall-through to the next option
-                    break;
-                case AbiValueClassification.Indirect:
-                    return new LocalClassification { StorageKind = LocalStorageKind.IndirectParameter };
-                default:
-                    throw new InvalidOperationException("Unknown classification");
-            }
+            case AbiValueClassification.Indirect:
+                return new LocalClassification { StorageKind = LocalStorageKind.IndirectParameter };
+            case AbiValueClassification.CoerceToSingleRegister or AbiValueClassification.CoerceToTwoRegisters:
+                return new LocalClassification { StorageKind = LocalStorageKind.StackSlot };
         }
 
         if (local.Type is ArrayTypeSymbol)
@@ -89,5 +75,21 @@ public readonly record struct LocalClassification
         }
 
         return new LocalClassification { StorageKind = LocalStorageKind.SsaRegister };
+
+        AbiValueClassification? GetClassification()
+        {
+            if (local.Id == LocalId.ReturnSlot)
+                return abi.Return.Classification;
+
+            if (local.Id == LocalId.ThisSlot && abi.Receiver is not null)
+                return abi.Receiver;
+
+            if (local.AssociatedSymbol is ParameterSymbol p)
+            {
+                return abi.GetParameterClassification(p);
+            }
+
+            return null;
+        }
     }
 }

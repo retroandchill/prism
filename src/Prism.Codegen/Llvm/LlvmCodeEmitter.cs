@@ -186,49 +186,35 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             extraParams++;
 
         var totalParameters = functionSymbol.Parameters.Length + extraParams;
-        Span<LLVMTypeRef> parameters = stackalloc LLVMTypeRef[totalParameters];
+        // Allocate double the size since we may split stuff across two registers
+        Span<LLVMTypeRef> parameters = stackalloc LLVMTypeRef[totalParameters * 2];
 
         LLVMTypeRef returnType;
-        int firstParamIndex;
+        int paramIndex;
         if (indirectReturn)
         {
             returnType = _context.VoidType;
             parameters[0] = _context.CreatePointerType(0);
-            firstParamIndex = 1;
+            paramIndex = 1;
         }
         else
         {
             returnType = GetOrCreateType(functionSymbol.ReturnType);
-            firstParamIndex = 0;
+            paramIndex = 0;
         }
 
-        if (abi.Receiver is not null)
+        if (abi.Receiver is { } receiver)
         {
-            if (abi.Receiver is AbiValueClassification.Indirect)
-            {
-                parameters[firstParamIndex++] = _context.CreatePointerType(0);
-            }
-            else
-            {
-                parameters[firstParamIndex++] = GetOrCreateType(functionSymbol.ReceiverType.RequireNonNull());
-            }
+            AddParameter(functionSymbol.ReceiverType.RequireNonNull(), receiver, parameters);
         }
 
-        Debug.Assert(abi.Parameters.Length + firstParamIndex == parameters.Length);
-        foreach (var (i, parameterAbi) in abi.Parameters.AsValueEnumerable().Index())
+        foreach (var parameterAbi in abi.Parameters)
         {
-            if (parameterAbi.IsIndirect)
-            {
-                parameters[i + firstParamIndex] = _context.CreatePointerType(0);
-            }
-            else
-            {
-                parameters[i + firstParamIndex] = GetOrCreateType(parameterAbi.Parameter.Type);
-            }
+            AddParameter(parameterAbi.Parameter.Type, parameterAbi.Classification, parameters);
         }
 
         var name = functionSymbol.Mangle(_compilation);
-        var functionType = LLVMTypeRef.CreateFunction(returnType, parameters, false);
+        var functionType = LLVMTypeRef.CreateFunction(returnType, parameters[..paramIndex], false);
         var func = _module.AddFunction(name, functionType);
 
         if (indirectReturn)
@@ -251,11 +237,35 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             if (!parameterAbi.IsIndirect)
                 continue;
             var byValAttr = _context.CreateTypeAttribute(ByValAttr, GetOrCreateType(parameterAbi.Parameter.Type));
-            func.AddAttributeAtIndex((LLVMAttributeIndex)(i + unchecked((uint)firstParamIndex) + 1), byValAttr);
+            func.AddAttributeAtIndex((LLVMAttributeIndex)(i + unchecked((uint)paramIndex) + 1), byValAttr);
         }
 
         _symbolToValue[functionSymbol] = func;
         return func;
+
+        void AddParameter(TypeSymbol type, AbiValueClassification classification, scoped Span<LLVMTypeRef> parameters)
+        {
+            switch (classification)
+            {
+                case AbiValueClassification.Indirect:
+                    parameters[paramIndex++] = _context.CreatePointerType(0);
+                    break;
+                case AbiValueClassification.CoerceToSingleRegister:
+                {
+                    parameters[paramIndex++] = GetCoercedIntegerType(type);
+                    break;
+                }
+                default:
+                    parameters[paramIndex++] = GetOrCreateType(type);
+                    break;
+            }
+        }
+    }
+
+    private LLVMTypeRef GetCoercedIntegerType(TypeSymbol type)
+    {
+        var matchingType = GetOrCreateType(type);
+        return _context.GetIntType(matchingType.ByteWidth * 8);
     }
 
     private LLVMValueRef GetLifetimeStartFunction()
@@ -444,7 +454,10 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 || local.AssociatedSymbol is ParameterSymbol
             )
             {
-                var isDirectReturn = local.Id == LocalId.ReturnSlot && !abi.Return.IsIndirect;
+                var abiClassification = GetAbiValueClassification(local);
+
+                var isDirectReturn =
+                    local.Id == LocalId.ReturnSlot && abiClassification != AbiValueClassification.Indirect;
                 var rawParam = context.LlvmFunction.GetParam(paramIndex);
                 if (classification.StorageKind is LocalStorageKind.StackSlot)
                 {
@@ -454,6 +467,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                     context.BindLocal(local, alloca);
                     if (!isDirectReturn)
                     {
+                        // TODO: When we coerce to two registers, we need to know the exact size of each allocation to align correctly
                         _builder.BuildStore(rawParam, alloca);
                     }
                 }
@@ -474,6 +488,21 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 alloca.SetAlignment((uint)layout.Alignment);
                 context.BindLocal(local, alloca);
             }
+        }
+
+        return;
+
+        AbiValueClassification GetAbiValueClassification(Local local)
+        {
+            if (local.Id == LocalId.ReturnSlot)
+                return abi.Return.Classification;
+
+            if (local.Id == LocalId.ThisSlot && abi.Receiver is { } receiver)
+                return receiver;
+
+            var parameter = local.AssociatedSymbol as ParameterSymbol;
+            Debug.Assert(parameter is not null);
+            return abi.GetParameterClassification(parameter);
         }
     }
 
@@ -1340,49 +1369,45 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         if (receiverType is not null)
             parameterCount++;
 
-        Span<LLVMValueRef> parameters = stackalloc LLVMValueRef[parameterCount];
+        Span<LLVMValueRef> parameters = stackalloc LLVMValueRef[parameterCount * 2];
 
-        int offsetIndex;
+        int paramIndex;
         if (isIndirectReturn)
         {
             Debug.Assert(call.Destination is not null);
             var address = EmitTakeAddress(call.Destination.Value, context);
             parameters[0] = address.Pointer;
-            offsetIndex = 1;
+            paramIndex = 1;
         }
         else
         {
-            offsetIndex = 0;
+            paramIndex = 0;
         }
 
         if (receiverType is not null)
         {
-            parameters[offsetIndex] = SetParameterValue(
+            parameters[paramIndex++] = SetParameterValue(
                 call.Receiver.RequireNonNull(),
                 "this",
                 receiverType,
-                abi.Receiver.RequireNonNull(),
-                context
+                abi.Receiver.RequireNonNull()
             );
-
-            offsetIndex++;
         }
 
         foreach (var (i, argument) in abi.Parameters.AsValueEnumerable().Index())
         {
-            parameters[i + offsetIndex] = SetParameterValue(
+            parameters[paramIndex++] = SetParameterValue(
                 call.Arguments[i],
                 argument.Parameter.Name,
                 argument.Parameter.Type,
-                argument.Classification,
-                context
+                argument.Classification
             );
         }
 
         LLVMValueRef result;
         if (call.UnwindBlock is null)
         {
-            result = _builder.BuildCall2(callee.FunctionType, callee, parameters, "");
+            result = _builder.BuildCall2(callee.FunctionType, callee, parameters[..paramIndex], "");
             _builder.BuildBr(context.LookupBlock(call.NextBlock));
         }
         else
@@ -1401,27 +1426,45 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         {
             context.BindLocal(local, result);
         }
-    }
 
-    private LLVMValueRef SetParameterValue(
-        Operand value,
-        string name,
-        TypeSymbol receiverType,
-        AbiValueClassification classification,
-        FunctionEmissionContext context
-    )
-    {
-        if (classification != AbiValueClassification.Indirect)
-            return EmitOperandAsValue(value, context);
-        var layout = receiverType.GetLayout();
-        var llvmType = GetOrCreateType(layout);
-        var destination = CreateEntryAlloca(llvmType, name, context);
-        destination.SetAlignment((uint)layout.Alignment);
+        return;
 
-        var destinationAddress = new LoweredAddress(destination);
-        EmitOperandTo(in destinationAddress, value, context);
+        LLVMValueRef SetParameterValue(
+            Operand value,
+            string name,
+            TypeSymbol type,
+            AbiValueClassification classification
+        )
+        {
+            switch (classification)
+            {
+                case AbiValueClassification.Indirect:
+                {
+                    return AllocateDestination(type, name, value);
+                }
+                case AbiValueClassification.CoerceToSingleRegister:
+                {
+                    // We essentially store and unload the value to convert our aggregate to the correct type
+                    var temp = AllocateDestination(type, "temp", value);
+                    var coercedType = GetCoercedIntegerType(type);
+                    return _builder.BuildLoad2(coercedType, temp);
+                }
+                default:
+                    return EmitOperandAsValue(value, context);
+            }
+        }
 
-        return destination;
+        LLVMValueRef AllocateDestination(TypeSymbol type, string name, Operand value)
+        {
+            var layout = type.GetLayout();
+            var llvmType = GetOrCreateType(layout);
+            var destination = CreateEntryAlloca(llvmType, name, context);
+            destination.SetAlignment((uint)layout.Alignment);
+
+            var destinationAddress = new LoweredAddress(destination);
+            EmitOperandTo(in destinationAddress, value, context);
+            return destination;
+        }
     }
 
     private LLVMValueRef GetNullValue(TypeSymbol type)

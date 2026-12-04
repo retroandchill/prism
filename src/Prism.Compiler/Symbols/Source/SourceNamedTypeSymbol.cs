@@ -171,7 +171,11 @@ internal sealed class SourceNamedTypeSymbol
         ImmutableArray<FunctionSymbol>.Builder? builder = null;
         var declaredMethods = GetDeclaredMembers().Methods;
 
-        if (!declaredMethods.Any(x => x.Name == CommonNames.Ctor))
+        if (
+            Kind == NamedTypeKind.Class
+            && SpecialType == SpecialType.None
+            && !declaredMethods.Any(x => x.Name == CommonNames.Ctor)
+        )
         {
             TryAddDefaultConstructor();
         }

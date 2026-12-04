@@ -9,5 +9,7 @@ public enum AbiValueClassification
 {
     Ignore,
     Direct,
+    CoerceToSingleRegister,
+    CoerceToTwoRegisters,
     Indirect,
 }

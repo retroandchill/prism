@@ -10,5 +10,5 @@ namespace Prism.Abi;
 
 internal interface IAbiClassifier
 {
-    FunctionAbi Classify(FunctionSymbol function, TargetInfo targetInfo);
+    FunctionAbi Classify(FunctionSymbol function);
 }
