@@ -50,6 +50,8 @@ public sealed class FunctionSymbol : Symbol
 
     public bool IsConcrete => Data.IsConcrete;
 
+    public int Arity => Data is IGenericSymbolData data ? data.Arity : 0;
+
     public ImmutableArray<GenericParameterSymbol> GenericParameters =>
         Data is IGenericSymbolData data ? data.GenericParameters : [];
 

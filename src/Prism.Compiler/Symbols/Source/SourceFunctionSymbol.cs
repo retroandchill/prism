@@ -80,6 +80,8 @@ internal sealed class SourceFunctionSymbol(
         return CreateParametersFromSource(source, context);
     }
 
+    public override int Arity => Syntax.GenericParameters?.Parameters.Count ?? 0;
+
     protected override ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(BindingContext context)
     {
         if (Syntax.GenericParameters is not { Parameters: { Count: > 0 } parameters })

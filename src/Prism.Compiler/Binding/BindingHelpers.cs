@@ -57,9 +57,9 @@ internal static class BindingHelpers
     {
         switch (result.Kind)
         {
-            case LookupResultKind.Viable or LookupResultKind.Error:
+            case LookupResultKind.Viable:
                 break;
-            case LookupResultKind.NotFound:
+            case LookupResultKind.Empty:
                 context.ReportDiagnostic(Diagnostic.UnresolvedSymbol(syntax.Location, expectedName(syntax)));
                 break;
             case LookupResultKind.Ambiguous:

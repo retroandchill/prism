@@ -32,7 +32,7 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
         return _implicitReceiver;
     }
 
-    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
+    protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
     {
         ImmutableArray<Symbol>.Builder? builder = null;
         foreach (var genericParam in symbol.GenericParameters)
@@ -75,5 +75,5 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
         }
     }
 
-    public override LabelSymbol? LookupLoopLabel(string name, BindingContext context) => null;
+    public override LabelSymbol? LookupLoopLabel(string name) => null;
 }

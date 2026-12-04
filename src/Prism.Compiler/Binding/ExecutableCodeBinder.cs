@@ -15,12 +15,12 @@ internal sealed class ExecutableCodeBinder(Binder next, SyntaxNode syntax) : Bin
         return BinderMappings.TryGetValue(node, out var binder) ? binder : base.GetBinder(node);
     }
 
-    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
+    protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
     {
         return LookupResult.NotFound();
     }
 
-    public override LabelSymbol? LookupLoopLabel(string name, BindingContext context) => null;
+    public override LabelSymbol? LookupLoopLabel(string name) => null;
 
     private FrozenDictionary<SyntaxNode, Binder> BinderMappings
     {

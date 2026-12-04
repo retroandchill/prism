@@ -14,7 +14,7 @@ internal sealed class MemberContainerBinder(Binder next, MemberContainerSymbol s
     protected override Symbol ContainingSymbol => symbol;
     private ImmutableArray<NamespaceSymbol> _usingNamespaces;
 
-    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
+    protected override void LookupLocal(LookupResult result1, string name, LookupOptions options)
     {
         for (Symbol? s = symbol; s is not null; s = s.ContainingSymbol)
         {
@@ -50,5 +50,5 @@ internal sealed class MemberContainerBinder(Binder next, MemberContainerSymbol s
         };
     }
 
-    public override LabelSymbol? LookupLoopLabel(string name, BindingContext context) => null;
+    public override LabelSymbol? LookupLoopLabel(string name) => null;
 }

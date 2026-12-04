@@ -95,7 +95,7 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
         ).PublicSymbol;
     }
 
-    protected sealed override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
+    protected sealed override void LookupLocal(LookupResult result, string name, LookupOptions options)
     {
         if (!options.HasFlag(LookupOptions.Value))
             return LookupResult.NotFound();
@@ -104,9 +104,9 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
         return MakeLookupResult(ImmutableArray<Symbol>.CastUp(found), LookupOptions.Value);
     }
 
-    public override LabelSymbol? LookupLoopLabel(string name, BindingContext context)
+    public override LabelSymbol? LookupLoopLabel(string name)
     {
         Debug.Assert(Next is not null);
-        return Next.LookupLoopLabel(name, context);
+        return Next.LookupLoopLabel(name);
     }
 }

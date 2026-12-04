@@ -36,7 +36,7 @@ internal sealed class ConstructorSignatureBinder(
         return _implicitReceiver;
     }
 
-    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
+    protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
     {
         if (!options.HasFlag(LookupOptions.Value))
             return LookupResult.NotFound();
@@ -45,5 +45,5 @@ internal sealed class ConstructorSignatureBinder(
         return MakeLookupResult(ImmutableArray<Symbol>.CastUp(validParameters), LookupOptions.Value);
     }
 
-    public override LabelSymbol? LookupLoopLabel(string name, BindingContext context) => null;
+    public override LabelSymbol? LookupLoopLabel(string name) => null;
 }

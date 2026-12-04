@@ -14,7 +14,7 @@ internal sealed class CompilationUnitBinder(Binder next, CompilationUnitSyntax s
     protected override SyntaxNode ScopeDesignator => syntax;
     protected override Symbol ContainingSymbol => Compilation.GlobalNamespace;
 
-    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
+    protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
     {
         var found = GetUsingNamespaces()
             .AsValueEnumerable()
@@ -39,5 +39,5 @@ internal sealed class CompilationUnitBinder(Binder next, CompilationUnitSyntax s
         return _usingNamespaces;
     }
 
-    public override LabelSymbol? LookupLoopLabel(string name, BindingContext context) => null;
+    public override LabelSymbol? LookupLoopLabel(string name) => null;
 }

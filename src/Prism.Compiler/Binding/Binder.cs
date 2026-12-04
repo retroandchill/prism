@@ -125,7 +125,7 @@ internal abstract class Binder : IOverloadResolutionHost
     public TypeSymbol ResolveType(NamedTypeSyntax syntax, BindingContext context)
     {
         return RequireType(
-            LookupFromSyntax(syntax.Identifier, LookupOptions.Type, context),
+            LookupFromSyntax(TODO, syntax.Identifier, LookupOptions.Type, context),
             syntax.Identifier,
             context
         );
@@ -169,14 +169,17 @@ internal abstract class Binder : IOverloadResolutionHost
         return CreateErrorTypeSymbol(ContainingSymbol, Compilation, CollectionsMarshal.AsSpan(names));
     }
 
-    private LookupResult LookupFromSyntax(NameSyntax syntax, LookupOptions options, BindingContext context)
+    private void LookupFromSyntax(LookupResult result, NameSyntax syntax, LookupOptions options, BindingContext context)
     {
-        return syntax switch
+        switch (syntax)
         {
-            SimpleNameSyntax simple => LookupFromSimpleName(simple, options, context),
-            QualifiedNameSyntax qualified => LookupFromQualifiedName(qualified, options, context),
-            _ => throw new ArgumentOutOfRangeException(nameof(syntax)),
-        };
+            case SimpleNameSyntax simple:
+                LookupFromSimpleName(simple, options, context);
+                break;
+            case QualifiedNameSyntax qualified:
+                LookupFromQualifiedName(qualified, options, context);
+                break;
+        }
     }
 
     private LookupResult LookupUnqualifiedName(string name, LookupOptions options, BindingContext context)
@@ -186,7 +189,7 @@ internal abstract class Binder : IOverloadResolutionHost
             var symbols = new List<Symbol>();
             for (var binder = this; binder is not null; binder = binder.Next)
             {
-                if (binder.LookupLocal(name, options, context) is not { Found: true } localResult)
+                if (binder.LookupLocal(TODO, name, options) is not { Found: true } localResult)
                     continue;
 
                 if (!localResult.IsViable || !localResult.Symbols.All(s => s is FunctionSymbol))
@@ -200,7 +203,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
         for (var binder = this; binder is not null; binder = binder.Next)
         {
-            if (binder.LookupLocal(name, options, context) is { Found: true } localResult)
+            if (binder.LookupLocal(TODO, name, options) is { Found: true } localResult)
                 return localResult;
         }
 
@@ -267,7 +270,7 @@ internal abstract class Binder : IOverloadResolutionHost
         BindingContext context
     )
     {
-        var lookupResult = LookupFromSyntax(syntax.Left, LookupOptions.NamespaceOrType, context);
+        var lookupResult = LookupFromSyntax(TODO, syntax.Left, LookupOptions.NamespaceOrType, context);
         if (!lookupResult.IsViable)
             return lookupResult;
 
@@ -282,9 +285,9 @@ internal abstract class Binder : IOverloadResolutionHost
         Next.EnsureLocals();
     }
 
-    protected abstract LookupResult LookupLocal(string name, LookupOptions options, BindingContext context);
+    protected abstract void LookupLocal(LookupResult result, string name, LookupOptions options);
 
-    public abstract LabelSymbol? LookupLoopLabel(string name, BindingContext context);
+    public abstract LabelSymbol? LookupLoopLabel(string name);
 
     protected static LookupResult MakeLookupResult(ImmutableArray<Symbol> symbols, LookupOptions options)
     {
@@ -754,7 +757,7 @@ internal abstract class Binder : IOverloadResolutionHost
             cancellationToken
         );
         var loopBody = binder.BindBlock(syntax.Block, returnType, context, cancellationToken);
-        var label = binder.LookupLoopLabel("", context);
+        var label = binder.LookupLoopLabel("");
         Debug.Assert(label is not null);
         return new BoundWhileStatement(Compilation, syntax, condition, loopBody, label);
     }
@@ -768,7 +771,7 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         var binder = GetRequiredBinder(syntax);
         var loopBody = binder.BindBlock(syntax.Block, returnType, context, cancellationToken);
-        var label = binder.LookupLoopLabel("", context);
+        var label = binder.LookupLoopLabel("");
         Debug.Assert(label is not null);
         return new BoundLoopStatement(Compilation, syntax, loopBody, label);
     }
@@ -807,7 +810,7 @@ internal abstract class Binder : IOverloadResolutionHost
             .ToImmutableArray();
 
         var loopBody = binder.BindBlock(syntax.Block, returnType, context, cancellationToken);
-        var label = binder.LookupLoopLabel("", context);
+        var label = binder.LookupLoopLabel("");
         Debug.Assert(label is not null);
         return new BoundForStatement(
             Compilation,
@@ -824,7 +827,7 @@ internal abstract class Binder : IOverloadResolutionHost
     private BoundBreakStatement BindBreakStatement(BreakStatementSyntax syntax, BindingContext context)
     {
         var labelName = syntax.Label?.IdentifierName ?? "";
-        var label = LookupLoopLabel(labelName, context);
+        var label = LookupLoopLabel(labelName);
         if (label is not null)
             return new BoundBreakStatement(Compilation, syntax, label);
 
@@ -838,7 +841,7 @@ internal abstract class Binder : IOverloadResolutionHost
     private BoundContinueStatement BindContinueStatement(ContinueStatementSyntax syntax, BindingContext context)
     {
         var labelName = syntax.Label?.IdentifierName ?? "";
-        var label = LookupLoopLabel(labelName, context);
+        var label = LookupLoopLabel(labelName);
         if (label is not null)
             return new BoundContinueStatement(Compilation, syntax, label);
 
@@ -1063,7 +1066,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private BoundExpression BindIdentifierExpression(IdentifierExpressionSyntax syntax, BindingContext context)
     {
-        var result = LookupFromSyntax(syntax.Value, LookupOptions.Value, context);
+        var result = LookupFromSyntax(TODO, syntax.Value, LookupOptions.Value, context);
         if (result.IsViable)
         {
             return result.Symbol switch
@@ -1416,6 +1419,7 @@ internal abstract class Binder : IOverloadResolutionHost
             case IdentifierExpressionSyntax nameSyntax:
             {
                 var overloads = LookupFromSyntax(
+                    TODO,
                     nameSyntax.Value,
                     LookupOptions.Callable | LookupOptions.Type,
                     context

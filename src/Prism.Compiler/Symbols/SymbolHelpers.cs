@@ -9,6 +9,15 @@ namespace Prism.Compiler.Symbols;
 
 internal static class SymbolHelpers
 {
+    public static int GetArity(this Symbol? symbol)
+    {
+        return symbol switch
+        {
+            FunctionSymbol function => function.Arity,
+            _ => 0,
+        };
+    }
+
     public static void CacheSymbol(this Compilation compilation, SyntaxNode node, Symbol symbol)
     {
         var semanticModel = compilation.GetSemanticModel(node.SyntaxTree);

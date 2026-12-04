@@ -24,10 +24,7 @@ internal sealed class TerminalBinder(Compilation compilation) : Binder(compilati
         // Do nothing
     }
 
-    protected override LookupResult LookupLocal(string name, LookupOptions options, BindingContext context)
-    {
-        return LookupResult.NotFound();
-    }
+    protected override void LookupLocal(LookupResult result, string name, LookupOptions options) { }
 
-    public override LabelSymbol? LookupLoopLabel(string name, BindingContext context) => null;
+    public override LabelSymbol? LookupLoopLabel(string name) => null;
 }
