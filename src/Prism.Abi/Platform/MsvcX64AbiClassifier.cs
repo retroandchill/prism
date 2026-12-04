@@ -3,7 +3,9 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Prism.Semantic.Layout;
 using Prism.Semantic.Symbols;
 using ZLinq;
 
@@ -41,23 +43,42 @@ internal sealed class MsvcX64AbiClassifier : IAbiClassifier
 
     private static AbiValueClassification ClassifyType(TypeSymbol type)
     {
-        if (type is ArrayTypeSymbol)
-            return AbiValueClassification.Indirect;
-
         var layout = type.GetLayout();
-        if (layout.Size == 0)
+        return ClassifyType(type, layout);
+    }
+
+    private static AbiValueClassification ClassifyType(TypeSymbol type, TypeLayout layout)
+    {
+        return layout switch
         {
-            // The C-standard does not allow zero-sized types, but we need to handle them anyway.
-            return AbiValueClassification.Ignore;
+            EmptyLayout => AbiValueClassification.Ignore,
+            ScalarLayout scalarLayout => ClassifyType(type, scalarLayout),
+            StructLayout structLayout => ClassifyType(structLayout),
+            ArrayLayout => AbiValueClassification.Indirect,
+            TaggedNullableLayout tagged => ClassifyType(tagged.StructRepresentation),
+            OptimizedNullableLayout optimized => ClassifyType(type, optimized.UnderlyingLayout),
+        };
+    }
+
+    private static AbiValueClassification ClassifyType(TypeSymbol type, ScalarLayout layout)
+    {
+        if (!IsWin64DirectAggregateSize(layout.Size))
+        {
+            return AbiValueClassification.Indirect;
         }
 
-        if (!IsWin64DirectAggregateSize(layout.Size))
-            return AbiValueClassification.Indirect;
+        return type is NamedTypeSymbol { Kind: NamedTypeKind.Class, SpecialType: SpecialType.None }
+            ? AbiValueClassification.CoerceToSingleRegister
+            : AbiValueClassification.Direct;
+    }
 
-        if (type.SpecialType.IsNumeric || type.SpecialType.IsCharacter)
-            return AbiValueClassification.Direct;
+    private static AbiValueClassification ClassifyType(StructLayout layout)
+    {
+        Debug.Assert(layout.Fields.Length >= 2);
 
-        return AbiValueClassification.CoerceToSingleRegister;
+        return IsWin64DirectAggregateSize(layout.Size)
+            ? AbiValueClassification.CoerceToSingleRegister
+            : AbiValueClassification.Indirect;
     }
 
     private static bool IsWin64DirectAggregateSize(ulong size)
