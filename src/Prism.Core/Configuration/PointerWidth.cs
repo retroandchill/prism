@@ -14,5 +14,7 @@ public static partial class PointerWidthExtensions
     extension(PointerWidth width)
     {
         public ushort BitWidth => width.AsUnderlyingType();
+
+        public ushort Size => (ushort)(width.BitWidth / 8);
     }
 }

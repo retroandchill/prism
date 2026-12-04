@@ -446,7 +446,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             {
                 var isDirectReturn = local.Id == LocalId.ReturnSlot && !abi.Return.IsIndirect;
                 var rawParam = context.LlvmFunction.GetParam(paramIndex);
-                if (classification.StorageKind == LocalStorageKind.StackSlot)
+                if (classification.StorageKind is LocalStorageKind.StackSlot)
                 {
                     var layout = local.Type.GetLayout();
                     var alloca = _builder.BuildAlloca(GetOrCreateType(layout));

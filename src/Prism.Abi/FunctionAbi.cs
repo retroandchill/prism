@@ -26,10 +26,10 @@ public sealed record FunctionAbi(
     ReturnAbi Return
 )
 {
-    public bool IsParameterIndirect(ParameterSymbol parameter)
+    public AbiValueClassification GetParameterClassification(ParameterSymbol parameter)
     {
         Debug.Assert(parameter.ContainingFunction == Function);
         var parameterAbi = Parameters.First(p => p.Parameter == parameter);
-        return parameterAbi.IsIndirect;
+        return parameterAbi.Classification;
     }
 }

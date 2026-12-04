@@ -115,9 +115,9 @@ internal sealed class CompilationCache(Compilation compilation)
         );
     }
 
-    public FunctionAbi GetFunctionAbi(IAbiClassifier classifier, FunctionSymbol functionSymbol)
+    public FunctionAbi GetFunctionAbi(FunctionSymbol functionSymbol)
     {
-        return _functionAbis.GetOrAdd(functionSymbol, static (f, c) => c.Classify(f), classifier);
+        return _functionAbis.GetOrAdd(functionSymbol, static (f, c) => c.ClassifyFunctionAbi(f), compilation);
     }
 
     public ImmutableArray<VariableSymbol> GetGlobalVariables()

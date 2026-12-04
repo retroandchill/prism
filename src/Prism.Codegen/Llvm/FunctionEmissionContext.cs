@@ -5,6 +5,7 @@
 
 using System.Collections.Frozen;
 using LLVMSharp.Interop;
+using NonBoxingUnions;
 using Prism.Mir;
 using Prism.Mir.Analysis;
 

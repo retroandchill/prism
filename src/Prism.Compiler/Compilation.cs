@@ -268,8 +268,13 @@ public class Compilation : IAbiLookup, ISemanticContext
 
     public FunctionAbi GetFunctionAbi(FunctionSymbol function)
     {
+        return Cache.GetFunctionAbi(function);
+    }
+
+    internal FunctionAbi ClassifyFunctionAbi(FunctionSymbol function)
+    {
         var classifier = AbiClassifierFactory.Get(function.AbiKind);
-        return Cache.GetFunctionAbi(classifier, function);
+        return classifier.Classify(function, TargetInfo);
     }
 
     internal ImmutableArray<VariableSymbol> GetGlobalVariables()

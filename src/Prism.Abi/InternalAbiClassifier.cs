@@ -3,7 +3,10 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Prism.Configuration;
+using Prism.Semantic.Layout;
 using Prism.Semantic.Symbols;
 using ZLinq;
 
@@ -15,22 +18,23 @@ internal sealed class InternalAbiClassifier : IAbiClassifier
 
     public static InternalAbiClassifier Instance { get; } = new();
 
-    private const ulong MaxDirectSize = 16;
-
-    public FunctionAbi Classify(FunctionSymbol function)
+    public FunctionAbi Classify(FunctionSymbol function, TargetInfo targetInfo)
     {
         var returnTypeClassification = function.ReturnsVoid
             ? AbiValueClassification.Ignore
-            : ClassifyType(function.ReturnType);
+            : ClassifyType(function.ReturnType, targetInfo.PointerWidth);
 
         AbiValueClassification? receiver = function.ReceiverType is not null
-            ? ClassifyType(function.ReceiverType)
+            ? ClassifyType(function.ReceiverType, targetInfo.PointerWidth)
             : null;
 
         var parameterClassifications = new ParameterAbi[function.Parameters.Length];
         foreach (var (i, parameter) in function.Parameters.AsValueEnumerable().Index())
         {
-            parameterClassifications[i] = new ParameterAbi(parameter, ClassifyType(parameter.Type));
+            parameterClassifications[i] = new ParameterAbi(
+                parameter,
+                ClassifyType(parameter.Type, targetInfo.PointerWidth)
+            );
         }
 
         return new FunctionAbi(
@@ -41,18 +45,42 @@ internal sealed class InternalAbiClassifier : IAbiClassifier
         );
     }
 
-    private static AbiValueClassification ClassifyType(TypeSymbol type)
+    private static AbiValueClassification ClassifyType(TypeSymbol type, PointerWidth pointerWidth)
     {
-        // Arrays must always be indirect
-        if (type is ArrayTypeSymbol)
-            return AbiValueClassification.Indirect;
-
         var layout = type.GetLayout();
-        return layout.Size switch
+        return ClassifyType(layout, pointerWidth);
+    }
+
+    private static AbiValueClassification ClassifyType(TypeLayout layout, PointerWidth pointerWidth)
+    {
+        return layout switch
         {
-            0 => AbiValueClassification.Ignore,
-            <= MaxDirectSize => AbiValueClassification.Direct,
-            > MaxDirectSize => AbiValueClassification.Indirect,
+            EmptyLayout => AbiValueClassification.Ignore,
+            ScalarLayout => AbiValueClassification.Direct,
+            StructLayout structLayout => ClassifyType(structLayout, pointerWidth),
+            ArrayLayout => AbiValueClassification.Indirect,
+            TaggedNullableLayout tagged => ClassifyType(tagged.StructRepresentation, pointerWidth),
+            OptimizedNullableLayout optimized => ClassifyType(optimized.UnderlyingLayout, pointerWidth),
         };
+    }
+
+    private static AbiValueClassification ClassifyType(StructLayout layout, PointerWidth pointerWidth)
+    {
+        Debug.Assert(layout.Fields.Length >= 2);
+
+        if (layout.Fields.Length > 2 || layout.Size > (ushort)(2 * pointerWidth.Size))
+        {
+            return AbiValueClassification.Indirect;
+        }
+
+        var classification1 = ClassifyType(layout.Fields[0].Type, pointerWidth);
+        var classification2 = ClassifyType(layout.Fields[1].Type, pointerWidth);
+
+        if (classification1 == AbiValueClassification.Direct && classification2 == AbiValueClassification.Direct)
+        {
+            return AbiValueClassification.Direct;
+        }
+
+        return AbiValueClassification.Indirect;
     }
 }

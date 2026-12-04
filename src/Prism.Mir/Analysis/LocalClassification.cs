@@ -5,6 +5,7 @@
 
 using System.Collections.Frozen;
 using Prism.Abi;
+using Prism.Configuration;
 using Prism.Semantic.Symbols;
 using Singulink.Enums;
 
@@ -19,8 +20,6 @@ public enum LocalStorageKind : byte
 
 public readonly record struct LocalClassification
 {
-    private const int MaxRegisterSlotSize = 16;
-
     public LocalStorageKind StorageKind { get; private init; }
 
     public bool IsStoredInMemory => StorageKind is LocalStorageKind.StackSlot or LocalStorageKind.IndirectParameter;
@@ -34,18 +33,45 @@ public readonly record struct LocalClassification
     {
         var localFlow = FunctionAnalyzer.AnalyzeLocalFlow(mirFunction, compilation, cancellationToken);
 
+        var abi = compilation.GetFunctionAbi(mirFunction.Symbol);
+        var pointerWidth = compilation.PointerWidth;
         return localFlow.ToFrozenDictionary(
             pair => pair.Key,
-            pair => ClassifyLocal(pair.Key, pair.Value, cancellationToken)
+            pair => ClassifyLocal(pair.Key, pair.Value, abi, pointerWidth, cancellationToken)
         );
     }
 
     private static LocalClassification ClassifyLocal(
         Local local,
         LocalUsageInfo info,
+        FunctionAbi abi,
+        PointerWidth pointerWidth,
         CancellationToken cancellationToken
     )
     {
+        if (
+            local.Id == LocalId.ReturnSlot && abi.Return.IsIndirect
+            || local.Id == LocalId.ThisSlot && abi.Receiver is AbiValueClassification.Indirect
+        )
+        {
+            return new LocalClassification { StorageKind = LocalStorageKind.IndirectParameter };
+        }
+
+        if (local.AssociatedSymbol is ParameterSymbol p)
+        {
+            switch (abi.GetParameterClassification(p))
+            {
+                case AbiValueClassification.Ignore:
+                case AbiValueClassification.Direct:
+                    // Fall-through to the next option
+                    break;
+                case AbiValueClassification.Indirect:
+                    return new LocalClassification { StorageKind = LocalStorageKind.IndirectParameter };
+                default:
+                    throw new InvalidOperationException("Unknown classification");
+            }
+        }
+
         if (local.Type is ArrayTypeSymbol)
         {
             return new LocalClassification { StorageKind = LocalStorageKind.StackSlot };
@@ -53,7 +79,7 @@ public readonly record struct LocalClassification
 
         var layout = local.Type.GetLayout(cancellationToken);
         if (
-            layout.Size > MaxRegisterSlotSize
+            layout.Size > 2 * (uint)pointerWidth.Size
             || info.IsAddressed
             || info.WriteCount > 1
             || info.Projection.HasAnyFlag(ProjectionUsage.ReadWrite)
