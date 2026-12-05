@@ -2219,7 +2219,10 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenName ParseName(NameOptions options = NameOptions.None)
     {
-        GreenName name = ParseSimpleName(options);
+        GreenName name =
+            CurrentToken.Kind == SyntaxKind.DoubleColonToken
+                ? new GreenGloballyQualifiedName(ConsumeToken(), ParseSimpleName(options))
+                : ParseSimpleName(options);
 
         while (!AtEnd)
         {
@@ -2711,11 +2714,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         static bool IsPossibleAmbiguousName(GreenName name)
         {
-            return name switch
-            {
-                GreenSimpleName simpleName => simpleName.GenericArguments is null,
-                GreenQualifiedName qualifiedName => qualifiedName.Right.GenericArguments is null,
-            };
+            return name.GenericArguments is not null;
         }
     }
 

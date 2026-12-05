@@ -138,7 +138,7 @@ internal abstract class Binder : IOverloadResolutionHost
     public TypeSymbol ResolveType(NamedTypeSyntax syntax, BindingContext context)
     {
         using var result = LookupResult.Get();
-        LookupFromSyntax(result, syntax.Identifier, LookupOptions.Type, context);
+        LookupFromSyntax(result, syntax.Identifier, LookupOptions.Type);
         return RequireType(result, syntax.Identifier, context);
     }
 
@@ -180,7 +180,7 @@ internal abstract class Binder : IOverloadResolutionHost
         return CreateErrorTypeSymbol(ContainingSymbol, Compilation, CollectionsMarshal.AsSpan(names));
     }
 
-    private void LookupFromSyntax(LookupResult result, NameSyntax syntax, LookupOptions options, BindingContext context)
+    private void LookupFromSyntax(LookupResult result, NameSyntax syntax, LookupOptions options)
     {
         switch (syntax)
         {
@@ -188,7 +188,10 @@ internal abstract class Binder : IOverloadResolutionHost
                 LookupFromSimpleName(result, simple, options);
                 break;
             case QualifiedNameSyntax qualified:
-                LookupFromQualifiedName(result, qualified, options, context);
+                LookupFromQualifiedName(result, qualified, options);
+                break;
+            case GloballyQualifiedNameSyntax qualified:
+                LookupFromQualifiedName(result, qualified, options);
                 break;
         }
     }
@@ -320,14 +323,9 @@ internal abstract class Binder : IOverloadResolutionHost
         LookupUnqualifiedName(result, syntax.UnqualifiedName, options);
     }
 
-    private void LookupFromQualifiedName(
-        LookupResult result,
-        QualifiedNameSyntax syntax,
-        LookupOptions options,
-        BindingContext context
-    )
+    private void LookupFromQualifiedName(LookupResult result, QualifiedNameSyntax syntax, LookupOptions options)
     {
-        LookupFromSyntax(result, syntax.Left, LookupOptions.NamespaceOrType, context);
+        LookupFromSyntax(result, syntax.Left, LookupOptions.NamespaceOrType);
         if (!result.IsSingleViable)
             return;
 
@@ -338,6 +336,11 @@ internal abstract class Binder : IOverloadResolutionHost
         }
 
         LookupQualifiedName(result, syntax.UnqualifiedName, memberContainer, options);
+    }
+
+    private void LookupFromQualifiedName(LookupResult result, GloballyQualifiedNameSyntax syntax, LookupOptions options)
+    {
+        LookupQualifiedName(result, syntax.UnqualifiedName, Compilation.GlobalNamespace, options);
     }
 
     protected virtual void EnsureLocals()
@@ -1118,7 +1121,7 @@ internal abstract class Binder : IOverloadResolutionHost
     private BoundExpression BindIdentifierExpression(IdentifierExpressionSyntax syntax, BindingContext context)
     {
         using var result = LookupResult.Get();
-        LookupFromSyntax(result, syntax.Value, LookupOptions.Value, context);
+        LookupFromSyntax(result, syntax.Value, LookupOptions.Value);
         if (result.IsSingleViable)
         {
             return result.SingleSymbol switch
@@ -1471,7 +1474,7 @@ internal abstract class Binder : IOverloadResolutionHost
             case IdentifierExpressionSyntax nameSyntax:
             {
                 using var overloads = LookupResult.Get();
-                LookupFromSyntax(overloads, nameSyntax.Value, LookupOptions.Callable | LookupOptions.Type, context);
+                LookupFromSyntax(overloads, nameSyntax.Value, LookupOptions.Callable | LookupOptions.Type);
                 if (overloads.IsMultiViable)
                 {
                     if (overloads.Symbols is not [NamedTypeSymbol named])
@@ -1688,7 +1691,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 .Select(s => BindExpression(s, elementType, context, cancellationToken))
                 .ToImmutableArray();
 
-            return ConstructCollectionExpression(syntax, targetType, context, elementType, expressions);
+            return ConstructCollectionExpression(syntax, targetType, context, expressions);
         }
     }
 
@@ -1696,7 +1699,6 @@ internal abstract class Binder : IOverloadResolutionHost
         IBoundSource syntax,
         TypeSymbol? targetType,
         BindingContext context,
-        TypeSymbol? elementType,
         ImmutableArray<BoundExpression> expressions
     )
     {
@@ -2300,7 +2302,7 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         var elementType = targetType is ArrayTypeSymbol { ElementType: var e } ? e : null;
         var arguments = MaterializedArguments(collection.Expressions, elementType, context);
-        return ConstructCollectionExpression(collection.Syntax, targetType, context, elementType, arguments);
+        return ConstructCollectionExpression(collection.Syntax, targetType, context, arguments);
     }
 
     private BoundDefaultExpression ApplySpeculativeDefaultExpression(

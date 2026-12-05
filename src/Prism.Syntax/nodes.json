@@ -692,7 +692,14 @@
       "nodes": [
         {
           "name": "Name",
-          "properties": []
+          "properties": [
+            {
+              "$type": "item",
+              "name": "generic_arguments",
+              "type": "GenericArgumentList",
+              "shape": "optional"
+            }
+          ]
         },
         {
           "name": "SimpleName",
@@ -728,6 +735,27 @@
             {
               "$type": "item",
               "name": "separator",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "DoubleColonToken"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "right",
+              "type": "SimpleName",
+              "shape": "single"
+            }
+          ]
+        },
+        {
+          "name": "GloballyQualifiedName",
+          "base": "Name",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "specifier",
               "type": "Token",
               "shape": "single",
               "kinds": [

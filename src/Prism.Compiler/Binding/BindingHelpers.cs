@@ -115,7 +115,9 @@ internal static class BindingHelpers
                 {
                     QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax.Right.UnqualifiedName,
                     SimpleNameSyntax simpleNameSyntax => simpleNameSyntax.UnqualifiedName,
-                    _ => throw new ArgumentOutOfRangeException(nameof(syntax)),
+                    GloballyQualifiedNameSyntax globallyQualifiedNameSyntax => globallyQualifiedNameSyntax
+                        .Right
+                        .UnqualifiedName,
                 };
             }
         }
