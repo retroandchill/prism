@@ -16,6 +16,9 @@ internal readonly partial record struct VariableAttributes
     private const int VisibilityShift = 2;
     private const uint VisibilityMask = 0x7 << VisibilityShift;
 
+    private const int FileLocalShift = VisibilityShift + 3;
+    private const uint FileLocalBit = 0x1 << FileLocalShift;
+
     [ArchiveInclude]
     private readonly uint _value;
 
@@ -41,5 +44,12 @@ internal readonly partial record struct VariableAttributes
     {
         get => (DeclaredVisibility)((_value & VisibilityMask) >> VisibilityShift);
         init => _value = (_value & ~VisibilityMask) | (uint)value << VisibilityShift;
+    }
+
+    [ArchiveIgnore]
+    public bool IsFileLocal
+    {
+        get => (_value & FileLocalBit) != 0;
+        init => _value = (_value & ~FileLocalBit) | (value ? FileLocalBit : 0);
     }
 }

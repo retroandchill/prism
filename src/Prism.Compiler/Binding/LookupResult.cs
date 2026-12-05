@@ -52,12 +52,12 @@ internal sealed class LookupResult : IDisposable
         return new SingleLookupResult(LookupResultKind.Viable, symbol);
     }
 
-    internal static SingleLookupResult WrongArity(Symbol symbol, DiagnosticInfo error)
+    public static SingleLookupResult WrongArity(Symbol symbol, DiagnosticInfo error)
     {
         return new SingleLookupResult(LookupResultKind.WrongArity, symbol, error);
     }
 
-    internal static SingleLookupResult WrongKind(Symbol symbol, LookupOptions expected)
+    public static SingleLookupResult WrongKind(Symbol symbol, LookupOptions expected)
     {
         return new SingleLookupResult(
             LookupResultKind.WrongArity,
@@ -66,12 +66,24 @@ internal sealed class LookupResult : IDisposable
         );
     }
 
-    internal static SingleLookupResult Empty()
+    public static SingleLookupResult NotTypeOrNamespace(Symbol symbol, bool diagnose)
+    {
+        var diagnosticInfo = diagnose ? DiagnosticInfo.InvalidSymbol(symbol.Name, "type or namespace") : null;
+        return new SingleLookupResult(LookupResultKind.NotATypeOrNamespace, symbol, diagnosticInfo);
+    }
+
+    public static SingleLookupResult NotInvocable(Symbol symbol, bool diagnose)
+    {
+        var diagnosticInfo = diagnose ? DiagnosticInfo.NoCallOperatorDefined(symbol.Name) : null;
+        return new SingleLookupResult(LookupResultKind.NotInvocable, symbol, diagnosticInfo);
+    }
+
+    public static SingleLookupResult Empty()
     {
         return new SingleLookupResult(LookupResultKind.Empty, null);
     }
 
-    internal static SingleLookupResult Inaccessible(Symbol symbol, DiagnosticInfo error)
+    public static SingleLookupResult Inaccessible(Symbol symbol, DiagnosticInfo error)
     {
         return new SingleLookupResult(LookupResultKind.Inaccessible, symbol, error);
     }

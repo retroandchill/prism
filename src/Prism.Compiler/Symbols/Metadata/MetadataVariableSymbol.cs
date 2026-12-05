@@ -17,7 +17,8 @@ namespace Prism.Compiler.Symbols.Metadata;
 internal sealed class MetadataVariableSymbol
     : IBoundVariableSymbolData,
         ILocatableSymbolData,
-        IAttributeHolderSymbolData
+        IAttributeHolderSymbolData,
+        IVisibilityGuardedSymbolData
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly VariableDefinition _definition;
@@ -91,4 +92,7 @@ internal sealed class MetadataVariableSymbol
         ImmutableInterlocked.InterlockedInitialize(ref _attributes, _containingAssembly.GetAttributes(_definition));
         return _attributes;
     }
+
+    public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public bool IsFileLocal => _definition.IsFileLocal;
 }

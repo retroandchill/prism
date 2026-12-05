@@ -8,4 +8,6 @@ namespace Prism.Semantic.Symbols.Data;
 internal interface IVisibilityGuardedSymbolData : ISymbolData
 {
     DeclaredVisibility DeclaredVisibility { get; }
+
+    bool IsFileLocal { get; }
 }

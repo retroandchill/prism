@@ -57,6 +57,12 @@ public sealed class VariableDefinitionBuilder : IAttributeHolderDefinitionBuilde
         set => Attributes = Attributes with { Visibility = value };
     }
 
+    public bool IsFileLocal
+    {
+        get => Attributes.IsFileLocal;
+        set => Attributes = Attributes with { IsFileLocal = value };
+    }
+
     public string Name { get; }
 
     public MemberContainerDefinitionBuilder Parent { get; }

@@ -87,6 +87,8 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
 
     public DeclaredVisibility Visibility => Attributes.Visibility;
 
+    public bool IsFileLocal => Attributes.IsFileLocal;
+
     public int Ordinal { get; }
 
     public MemberContainerDefHandle ParentHandle { get; private set; }

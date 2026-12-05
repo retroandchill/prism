@@ -7,7 +7,11 @@ using TypeAlias = Prism.Metadata.Symbols.TypeAlias;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
-internal sealed class MetadataTypeAliasSymbol : ITypeAliasSymbolData, IMemberContainerSymbolData, ILocatableSymbolData
+internal sealed class MetadataTypeAliasSymbol
+    : ITypeAliasSymbolData,
+        IMemberContainerSymbolData,
+        ILocatableSymbolData,
+        IVisibilityGuardedSymbolData
 {
     private readonly TypeAlias _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
@@ -84,4 +88,7 @@ internal sealed class MetadataTypeAliasSymbol : ITypeAliasSymbolData, IMemberCon
     {
         return AliasedType.GetMembers<TSymbol>(name);
     }
+
+    public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public bool IsFileLocal { get; }
 }

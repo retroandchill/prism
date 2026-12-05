@@ -348,6 +348,8 @@ internal sealed class MetadataEmitter
 
         var container = GetContainerDef(typeAlias);
         var typeAliasBuilder = container.AddTypeAlias(typeAlias.Name);
+        typeAliasBuilder.Visibility = typeAlias.DeclaredVisibility;
+        typeAliasBuilder.IsFileLocal = typeAlias.IsFileLocal;
         _typeAliases.Add(typeAlias, typeAliasBuilder);
         return typeAliasBuilder;
     }
@@ -402,7 +404,7 @@ internal sealed class MetadataEmitter
 
     private MemberContainerReference GetContainerRef(Symbol symbol)
     {
-        if (symbol.ContainingType is NamedTypeSymbol containingType)
+        if (symbol.ContainingType is { } containingType)
         {
             return GetOrAddTypeReference(containingType);
         }
@@ -426,6 +428,8 @@ internal sealed class MetadataEmitter
         var container = GetContainerDef(variableSymbol);
         var variable = container.AddVariable(variableSymbol.Name, type);
         variable.ConstantValue = variableSymbol.ConstantValue;
+        variable.Visibility = variableSymbol.DeclaredVisibility;
+        variable.IsFileLocal = variableSymbol.IsFileLocal;
         _variables.Add(variableSymbol, variable);
         AddCustomAttributes(variableSymbol, variable);
     }
@@ -456,7 +460,7 @@ internal sealed class MetadataEmitter
         function.ReceiverType = GetOrAddType(functionSymbol.ReceiverType);
         function.Visibility = functionSymbol.DeclaredVisibility;
         function.IsExtern = function.IsExtern;
-        function.AbiKind = functionSymbol.AbiKind;
+        function.IsFileLocal = functionSymbol.IsFileLocal;
         function.Kind = functionSymbol.Kind;
         function.IsDefaultDefined = functionSymbol.IsDefaultDefined;
         _functions.Add(functionSymbol, function);

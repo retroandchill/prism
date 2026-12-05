@@ -693,6 +693,21 @@
               "type": "String"
             }
           ]
+        },
+        {
+          "name": "GenericArgumentsNotAllowed",
+          "severity": "Error",
+          "format": "Symbol of {Kind} {Name} cannot have generic parameters",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            },
+            {
+              "name": "Kind",
+              "type": "String"
+            }
+          ]
         }
       ]
     },

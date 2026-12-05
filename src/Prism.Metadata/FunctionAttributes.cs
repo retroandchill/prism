@@ -14,15 +14,13 @@ internal readonly partial record struct FunctionAttributes
 
     private const uint ExternBit = 0x8;
 
-    // Right now we only have two ABI options, but let's reserve some bits for future expansion.
-    private const int AbiShift = 4;
-    private const uint AbiMask = 0xF << AbiShift;
-
     // Reserve 64 bits for special function kinds
-    private const int KindShift = 4 + AbiShift;
+    private const int KindShift = 4;
     private const uint KindMask = 0x3F << KindShift;
 
     private const uint DefaultDefinedBit = 0x1 << (KindShift + 1);
+
+    private const uint FileLocalBit = 0x1 << (KindShift + 2);
 
     [ArchiveInclude]
     private readonly uint _value;
@@ -47,13 +45,6 @@ internal readonly partial record struct FunctionAttributes
     }
 
     [ArchiveIgnore]
-    public AbiKind AbiKind
-    {
-        get => (AbiKind)((_value & AbiMask) >> AbiShift);
-        init => _value = (_value & ~AbiMask) | ((uint)value << AbiShift);
-    }
-
-    [ArchiveIgnore]
     public FunctionKind Kind
     {
         get => (FunctionKind)((_value & KindMask) >> KindShift);
@@ -65,5 +56,12 @@ internal readonly partial record struct FunctionAttributes
     {
         get => (_value & DefaultDefinedBit) != 0;
         init => _value = (_value & ~DefaultDefinedBit) & (value ? DefaultDefinedBit : 0);
+    }
+
+    [ArchiveIgnore]
+    public bool IsFileLocal
+    {
+        get => (_value & FileLocalBit) != 0;
+        init => _value = (_value & ~FileLocalBit) | (value ? FileLocalBit : 0);
     }
 }

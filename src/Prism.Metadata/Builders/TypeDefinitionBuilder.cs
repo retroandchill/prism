@@ -46,6 +46,12 @@ public sealed class TypeDefinitionBuilder(
         set => Attributes = Attributes with { Visibility = value };
     }
 
+    public bool IsFileLocal
+    {
+        get => Attributes.IsFileLocal;
+        set => Attributes = Attributes with { IsFileLocal = value };
+    }
+
     public SpecialType SpecialType
     {
         get => Attributes.SpecialType;

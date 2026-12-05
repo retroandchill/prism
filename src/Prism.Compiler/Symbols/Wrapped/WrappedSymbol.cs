@@ -71,6 +71,7 @@ internal abstract class WrappedSymbol(Symbol underlyingSymbol)
     public virtual ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
 
     public virtual DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public virtual bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
     public virtual bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
 
     public virtual bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)

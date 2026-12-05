@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.Options;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols.Intermediate;
 using Prism.Compiler.Binding.OverloadResolution;
@@ -356,6 +357,111 @@ internal abstract class Binder : IOverloadResolutionHost
         LookupQualifiedName(result, syntax.UnqualifiedName, Compilation.GetSpecialType(type), options);
     }
 
+    public SingleLookupResult CheckViability(
+        Symbol symbol,
+        int arity,
+        LookupOptions options,
+        TypeSymbol? accessThroughType,
+        bool diagnose
+    )
+    {
+        bool inaccessibleViaQualifier;
+        DiagnosticInfo? diagnosticInfo;
+
+        if (options.HasFlag(LookupOptions.MustNotBeParameter))
+        {
+            return LookupResult.Empty();
+        }
+
+        if (!IsInScopeOfAssociatedSyntaxTree(symbol))
+        {
+            return LookupResult.Empty();
+        }
+
+        const LookupOptions notValidForInstance = LookupOptions.MustNotBeInstance;
+
+        if ((options & notValidForInstance) == notValidForInstance && symbol is not TypeSymbol && IsInstance(symbol))
+        {
+            return LookupResult.Empty();
+        }
+
+        if (WrongArity(symbol, arity, diagnose, options, out diagnosticInfo))
+        {
+            return LookupResult.WrongArity(symbol, diagnosticInfo);
+        }
+
+        if (options.HasFlag(LookupOptions.NamespacesOrTypesOnly) && symbol is not MemberContainerSymbol)
+        {
+            return LookupResult.NotTypeOrNamespace(symbol, diagnose);
+        }
+
+        if (options.HasFlag(LookupOptions.MustBeInvocableIfMember) && IsNonInvocableMember(symbol))
+        {
+            return LookupResult.NotInvocable(symbol, diagnose);
+        }
+    }
+
+    private static bool IsInstance(Symbol symbol)
+    {
+        return symbol switch
+        {
+            VariableSymbol v => v.IsInstance,
+            FunctionSymbol f => f.ReceiverType is not null,
+            EnumOrdinalSymbol => true,
+            _ => false,
+        };
+    }
+
+    private bool WrongArity(
+        Symbol symbol,
+        int arity,
+        bool diagnose,
+        LookupOptions options,
+        out DiagnosticInfo? diagnosticInfo
+    )
+    {
+        switch (symbol)
+        {
+            case FunctionSymbol function:
+                break;
+            default:
+                if (arity != 0)
+                {
+                    diagnosticInfo = diagnose
+                        ? DiagnosticInfo.GenericArgumentsNotAllowed(symbol.ToDisplayString(), "[FILL ME IN]")
+                        : null;
+                    return true;
+                }
+
+                break;
+        }
+
+        diagnosticInfo = null;
+        return false;
+    }
+
+    private bool IsNonInvocableMember(Symbol symbol) { }
+
+    private bool IsInScopeOfAssociatedSyntaxTree(Symbol? symbol)
+    {
+        while (symbol is not null and not { ContainingSymbol: NamespaceSymbol })
+        {
+            symbol = symbol.ContainingSymbol;
+        }
+
+        if (symbol is null)
+        {
+            return true;
+        }
+
+        if (!ReferenceEquals(symbol.DeclaringCompilation, Compilation))
+            return false;
+
+        var designator = ScopeDesignator;
+        return designator is not null
+            && symbol.DeclaringSyntaxReferences.All(r => ReferenceEquals(r.SyntaxTree, designator.SyntaxTree));
+    }
+
     protected virtual void EnsureLocals()
     {
         Debug.Assert(Next is not null);
@@ -435,12 +541,6 @@ internal abstract class Binder : IOverloadResolutionHost
                 return IsProtectedMemberVisible(symbol) && IsInternalMemberVisible(symbol);
             case DeclaredVisibility.Private:
                 return IsPrivateMemberVisible(symbol);
-            case DeclaredVisibility.File:
-            {
-                var designator = ScopeDesignator;
-                return designator is not null
-                    && symbol.DeclaringSyntaxReferences.All(r => ReferenceEquals(r.SyntaxTree, designator.SyntaxTree));
-            }
             default:
                 throw new ArgumentException("Unexpected declared visibility", nameof(symbol));
         }

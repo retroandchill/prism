@@ -76,7 +76,7 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
 
     public bool IsExtern => Attributes.IsExtern;
 
-    public AbiKind AbiKind => Attributes.AbiKind;
+    public bool IsFileLocal => Attributes.IsFileLocal;
 
     public FunctionKind Kind => Attributes.Kind;
 

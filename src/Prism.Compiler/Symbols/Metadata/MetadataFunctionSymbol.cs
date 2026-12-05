@@ -18,7 +18,8 @@ internal sealed class MetadataFunctionSymbol
     : IFunctionSymbolData,
         ILocatableSymbolData,
         IGenericSymbolData<FunctionSymbol>,
-        IAttributeHolderSymbolData<FunctionWellKnownAttributeData>
+        IAttributeHolderSymbolData<FunctionWellKnownAttributeData>,
+        IVisibilityGuardedSymbolData
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly FunctionDefinition _definition;
@@ -138,7 +139,7 @@ internal sealed class MetadataFunctionSymbol
     }
 
     public FunctionKind Kind => _definition.Kind;
-    public AbiKind AbiKind => _definition.AbiKind;
+    public AbiKind AbiKind => WellKnownAttributeData.Abi;
     public bool IsExtern => _definition.IsExtern;
 
     public ImmutableArray<AttributeData> GetAttributes()
@@ -156,4 +157,7 @@ internal sealed class MetadataFunctionSymbol
             PublicSymbol,
             WellKnownAttributeDataBuilder.BuildFunctionWellKnownAttributeData
         );
+
+    public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public bool IsFileLocal => _definition.IsFileLocal;
 }

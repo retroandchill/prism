@@ -124,6 +124,8 @@ internal sealed class SourceNamedTypeSymbol
     public DeclaredVisibility DeclaredVisibility =>
         DeclaredVisibility.FromDeclarationModifiers(_mergedDeclaration.Modifiers);
 
+    public bool IsFileLocal => _mergedDeclaration.Modifiers.HasFlag(DeclarationModifiers.File);
+
     public ImmutableArray<NamedTypeSymbol> NestedTypes
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeNestedTypes()); }

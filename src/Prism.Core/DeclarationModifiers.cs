@@ -22,7 +22,7 @@ internal enum DeclarationModifiers : uint
     Static = 1 << 8,
     Mutable = 1 << 9,
 
-    AccessibilityMask = Public | Internal | Protected | ProtectedInternal | Private | PrivateProtected | File,
+    AccessibilityMask = Public | Internal | Protected | ProtectedInternal | Private | PrivateProtected,
 }
 
 internal static class DeclarationModifiersExtensions
@@ -39,7 +39,6 @@ internal static class DeclarationModifiersExtensions
                 DeclarationModifiers.ProtectedInternal => DeclaredVisibility.ProtectedOrInternal,
                 DeclarationModifiers.PrivateProtected => DeclaredVisibility.ProtectedAndInternal,
                 DeclarationModifiers.Private => DeclaredVisibility.Private,
-                DeclarationModifiers.File => DeclaredVisibility.File,
                 // Public is a fallback for when a malformed modifier combination is encountered (ex. public private)
                 _ => DeclaredVisibility.Public,
             };

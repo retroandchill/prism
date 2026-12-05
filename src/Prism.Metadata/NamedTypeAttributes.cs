@@ -19,6 +19,9 @@ internal readonly partial record struct NamedTypeAttributes
     private const int SpecialTypeShift = VisibilityShift + 3;
     private const uint SpecialTypeMask = 0x3F << SpecialTypeShift;
 
+    private const int IsFileLocalShift = SpecialTypeShift + 6;
+    private const uint FileLocalBit = 0x1 << IsFileLocalShift;
+
     [ArchiveInclude]
     private readonly uint _value;
 
@@ -53,5 +56,12 @@ internal readonly partial record struct NamedTypeAttributes
     {
         get => (SpecialType)((_value & SpecialTypeMask) >> SpecialTypeShift);
         init => _value = (_value & ~SpecialTypeMask) | (uint)value << SpecialTypeShift;
+    }
+
+    [ArchiveIgnore]
+    public bool IsFileLocal
+    {
+        get => (_value & FileLocalBit) != 0;
+        init => _value = (_value & ~FileLocalBit) | (value ? FileLocalBit : 0);
     }
 }

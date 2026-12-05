@@ -91,9 +91,7 @@ internal abstract class SourceSymbol(Compilation declaringCompilation)
 
     protected string ProduceMetadataName(SyntaxTree syntaxTree)
     {
-        return this is not IVisibilityGuardedSymbolData { DeclaredVisibility: DeclaredVisibility.File }
-            ? Name
-            : $"{Name}_{syntaxTree.Md5Hash}";
+        return this is not IVisibilityGuardedSymbolData { IsFileLocal: true } ? Name : $"{Name}_{syntaxTree.Md5Hash}";
     }
 
     protected void AddDeclarationDiagnostics(BindingContext diagnostics)

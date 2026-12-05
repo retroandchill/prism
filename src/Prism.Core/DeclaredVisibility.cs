@@ -9,5 +9,4 @@ public enum DeclaredVisibility
     ProtectedOrInternal,
     ProtectedAndInternal,
     Private,
-    File,
 }

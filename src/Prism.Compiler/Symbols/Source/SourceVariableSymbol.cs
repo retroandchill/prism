@@ -280,6 +280,7 @@ internal sealed class SourceGlobalVariableSymbol(
     }
 
     public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 
     protected override BindingContext CreateBindingContext()
     {
@@ -339,6 +340,7 @@ internal sealed class SourceFieldSymbol(
     }
 
     public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public bool IsFileLocal => false;
 
     protected override BindingContext CreateBindingContext()
     {

@@ -49,6 +49,8 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
 
     public DeclaredVisibility Visibility => Attributes.Visibility;
 
+    public bool IsFileLocal => Attributes.IsFileLocal;
+
     public SpecialType SpecialType => Attributes.SpecialType;
 
     public MemberContainerDefHandle ParentHandle { get; private set; }

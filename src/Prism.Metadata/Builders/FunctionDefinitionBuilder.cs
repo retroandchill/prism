@@ -63,10 +63,10 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
         set => Attributes = Attributes with { IsExtern = value };
     }
 
-    public AbiKind AbiKind
+    public bool IsFileLocal
     {
-        get => Attributes.AbiKind;
-        set => Attributes = Attributes with { AbiKind = value };
+        get => Attributes.IsFileLocal;
+        set => Attributes = Attributes with { IsFileLocal = value };
     }
 
     public FunctionKind Kind

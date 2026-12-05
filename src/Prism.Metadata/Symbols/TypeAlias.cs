@@ -45,7 +45,11 @@ public sealed partial class TypeAlias
 
     public MemberContainerDefHandle ParentHandle { get; private set; }
 
-    public Symbols.MemberContainerDefinition Parent
+    public DeclaredVisibility Visibility => Attributes.Visibility;
+
+    public bool IsFileLocal => Attributes.IsFileLocal;
+
+    public MemberContainerDefinition Parent
     {
         get
         {

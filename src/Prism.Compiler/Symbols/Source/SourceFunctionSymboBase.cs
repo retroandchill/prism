@@ -62,6 +62,7 @@ internal closed class SourceFunctionSymbolBase
     protected new DeclarationSyntax Syntax => Unsafe.As<DeclarationSyntax>(base.Syntax);
 
     public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 
     public abstract bool IsDefaultDefined { get; }
 

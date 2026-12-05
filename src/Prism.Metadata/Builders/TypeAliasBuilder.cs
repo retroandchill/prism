@@ -22,6 +22,12 @@ public sealed class TypeAliasBuilder(TypeAliasHandle handle, string name, Member
         set => Attributes = Attributes with { Visibility = value };
     }
 
+    public bool IsFileLocal
+    {
+        get => Attributes.IsFileLocal;
+        set => Attributes = Attributes with { IsFileLocal = value };
+    }
+
     public MemberContainerDefinitionBuilder Container { get; } = container;
 
     public TypeDescriptorBuilder AliasedType { get; set; }

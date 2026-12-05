@@ -11,6 +11,7 @@ namespace Prism.Metadata;
 internal readonly partial record struct TypeAliasAttributes
 {
     private const uint VisibilityMask = 0x7;
+    private const uint FileLocalBit = 0x8;
 
     [ArchiveInclude]
     private readonly uint _value;
@@ -28,7 +29,14 @@ internal readonly partial record struct TypeAliasAttributes
     [ArchiveIgnore]
     public DeclaredVisibility Visibility
     {
-        get => (DeclaredVisibility)((_value & VisibilityMask));
-        init => _value = (_value & ~VisibilityMask);
+        get => (DeclaredVisibility)(_value & VisibilityMask);
+        init => _value = (uint)value & ~VisibilityMask;
+    }
+
+    [ArchiveIgnore]
+    public bool IsFileLocal
+    {
+        get => (_value & FileLocalBit) != 0;
+        init => _value = (_value & ~FileLocalBit) | (value ? FileLocalBit : 0);
     }
 }

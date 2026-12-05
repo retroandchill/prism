@@ -45,6 +45,7 @@ internal sealed class MetadataNamedTypeSymbol
 
     public string Name => _definition.Name;
     public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public bool IsFileLocal => _definition.IsFileLocal;
     public NamedTypeKind Kind => _definition.Kind;
 
     public SpecialType SpecialType => _definition.SpecialType;
