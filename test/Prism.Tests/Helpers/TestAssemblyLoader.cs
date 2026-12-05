@@ -1,7 +1,9 @@
 ﻿using Prism.Compiler.Symbols;
 using Prism.Configuration;
+using Prism.Constants;
 using Prism.Metadata;
 using Prism.Metadata.Builders;
+using Prism.Semantic;
 
 namespace Prism.Tests.Helpers;
 
@@ -24,12 +26,16 @@ public sealed class TestAssemblyLoader : IAssemblyLoader
             if (type == SpecialType.None)
                 continue;
 
-            AddSpecialType(stdNamespace, type);
+            AddSpecialType(stdNamespace, type, builder.TargetInfo.PointerWidth);
         }
         return builder.Build();
     }
 
-    private static void AddSpecialType(NamespaceDefinitionBuilder stdNamespace, SpecialType specialType)
+    private static void AddSpecialType(
+        NamespaceDefinitionBuilder stdNamespace,
+        SpecialType specialType,
+        PointerWidth pointerWidth
+    )
     {
         var type = stdNamespace.AddType(specialType.BuiltInTypeName);
         type.SpecialType = specialType;
@@ -42,29 +48,25 @@ public sealed class TestAssemblyLoader : IAssemblyLoader
             case SpecialType.Bool:
                 break;
             case SpecialType.I8:
-                break;
             case SpecialType.I16:
-                break;
             case SpecialType.I32:
-                break;
             case SpecialType.I64:
-                break;
             case SpecialType.I128:
-                break;
             case SpecialType.ISize:
-                break;
             case SpecialType.U8:
-                break;
             case SpecialType.U16:
-                break;
             case SpecialType.U32:
-                break;
             case SpecialType.U64:
-                break;
             case SpecialType.U128:
-                break;
             case SpecialType.USize:
+            {
+                var integerKind = specialType.ToIntegerKind(pointerWidth);
+                var min = type.AddVariable("MIN_VALUE", type);
+                min.ConstantValue = IntegerConstant.Min(integerKind);
+                var max = type.AddVariable("MAX_VALUE", type);
+                max.ConstantValue = IntegerConstant.Max(integerKind);
                 break;
+            }
             case SpecialType.F32:
                 break;
             case SpecialType.F64:

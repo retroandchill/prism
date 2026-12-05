@@ -119,6 +119,30 @@ public readonly partial record struct IntegerConstant : IUnion
 
     public static IntegerConstant One(IntegerKind kind) => Create(kind, 1);
 
+    public static IntegerConstant Min(IntegerKind kind)
+    {
+        var raw = kind.Sign switch
+        {
+            IntegerSign.Unsigned => 0U,
+            IntegerSign.Signed => GetSignedMinRaw(kind.Width),
+            _ => throw new InvalidOperationException("Bad sign"),
+        };
+
+        return new IntegerConstant(kind, raw);
+    }
+
+    public static IntegerConstant Max(IntegerKind kind)
+    {
+        var raw = kind.Sign switch
+        {
+            IntegerSign.Unsigned => GetBitMask(kind.Width),
+            IntegerSign.Signed => GetSignedMinRaw(kind.Width) - 1,
+            _ => throw new InvalidOperationException("Bad sign"),
+        };
+
+        return new IntegerConstant(kind, raw);
+    }
+
     public IntegerConstant(sbyte value)
     {
         Kind = IntegerKind.Create(IntegerWidth.W8, IntegerSign.Signed);
@@ -578,6 +602,24 @@ public readonly partial record struct IntegerConstant : IUnion
             IntegerWidth.W128 => 128,
             _ => throw new ArgumentOutOfRangeException(nameof(width), width, null),
         };
+    }
+
+    private static UInt128 GetBitMask(IntegerWidth width)
+    {
+        return width switch
+        {
+            IntegerWidth.W8 => byte.MaxValue,
+            IntegerWidth.W16 => ushort.MaxValue,
+            IntegerWidth.W32 => uint.MaxValue,
+            IntegerWidth.W64 => ulong.MaxValue,
+            IntegerWidth.W128 => UInt128.MaxValue,
+            _ => throw new ArgumentOutOfRangeException(nameof(width), width, null),
+        };
+    }
+
+    private static UInt128 GetSignedMinRaw(IntegerWidth width)
+    {
+        return (UInt128)1 << (GetBitWidth(width) - 1);
     }
 
     public bool? TryEqual(IntegerConstant other)

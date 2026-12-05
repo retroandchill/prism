@@ -764,6 +764,55 @@
             },
             {
               "$type": "item",
+              "name": "name",
+              "type": "SimpleName",
+              "shape": "single"
+            }
+          ]
+        },
+        {
+          "name": "PrimitiveQualifiedName",
+          "base": "Name",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "left",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "VoidKeyword",
+                "BoolKeyword",
+                "I8Keyword",
+                "I16Keyword",
+                "I32Keyword",
+                "I64Keyword",
+                "I128Keyword",
+                "IsizeKeyword",
+                "U8Keyword",
+                "U16Keyword",
+                "U32Keyword",
+                "U64Keyword",
+                "U128Keyword",
+                "UsizeKeyword",
+                "F32Keyword",
+                "F64Keyword",
+                "CharKeyword",
+                "Char16Keyword",
+                "RuneKeyword",
+                "StrKeyword"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "specifier",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "DoubleColonToken"
+              ]
+            },
+            {
+              "$type": "item",
               "name": "right",
               "type": "SimpleName",
               "shape": "single"

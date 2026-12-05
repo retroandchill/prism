@@ -12,5 +12,10 @@ public partial class QualifiedNameSyntax
 
 public partial class GloballyQualifiedNameSyntax
 {
+    public override GenericArgumentListSyntax? GenericArguments => Name.GenericArguments;
+}
+
+public partial class PrimitiveQualifiedNameSyntax
+{
     public override GenericArgumentListSyntax? GenericArguments => Right.GenericArguments;
 }

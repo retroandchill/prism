@@ -113,11 +113,10 @@ internal static class BindingHelpers
             {
                 return syntax switch
                 {
-                    QualifiedNameSyntax qualifiedNameSyntax => qualifiedNameSyntax.Right.UnqualifiedName,
-                    SimpleNameSyntax simpleNameSyntax => simpleNameSyntax.UnqualifiedName,
-                    GloballyQualifiedNameSyntax globallyQualifiedNameSyntax => globallyQualifiedNameSyntax
-                        .Right
-                        .UnqualifiedName,
+                    QualifiedNameSyntax q => q.Right.UnqualifiedName,
+                    SimpleNameSyntax s => s.UnqualifiedName,
+                    GloballyQualifiedNameSyntax g => g.Name.UnqualifiedName,
+                    PrimitiveQualifiedNameSyntax p => p.Right.UnqualifiedName,
                 };
             }
         }

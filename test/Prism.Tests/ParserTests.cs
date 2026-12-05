@@ -266,4 +266,15 @@ public sealed class ParserTests
             Assert.That(node.ContainsDiagnostics, Is.False);
         }
     }
+
+    [Test]
+    public void PrimitiveQualifiedName()
+    {
+        var parser = new LanguageParser("i32::MIN_VALUE");
+        var expression = parser.ParseExpression();
+
+        Assert.That(expression, Is.InstanceOf<GreenIdentifierExpression>());
+        var name = ((GreenIdentifierExpression)expression).Value;
+        Assert.That(name, Is.InstanceOf<GreenPrimitiveQualifiedName>());
+    }
 }

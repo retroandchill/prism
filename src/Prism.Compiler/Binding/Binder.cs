@@ -193,6 +193,9 @@ internal abstract class Binder : IOverloadResolutionHost
             case GloballyQualifiedNameSyntax qualified:
                 LookupFromQualifiedName(result, qualified, options);
                 break;
+            case PrimitiveQualifiedNameSyntax qualified:
+                LookupFromQualifiedName(result, qualified, options);
+                break;
         }
     }
 
@@ -341,6 +344,16 @@ internal abstract class Binder : IOverloadResolutionHost
     private void LookupFromQualifiedName(LookupResult result, GloballyQualifiedNameSyntax syntax, LookupOptions options)
     {
         LookupQualifiedName(result, syntax.UnqualifiedName, Compilation.GlobalNamespace, options);
+    }
+
+    private void LookupFromQualifiedName(
+        LookupResult result,
+        PrimitiveQualifiedNameSyntax syntax,
+        LookupOptions options
+    )
+    {
+        var type = syntax.Left.Kind.ToSpecialType();
+        LookupQualifiedName(result, syntax.UnqualifiedName, Compilation.GetSpecialType(type), options);
     }
 
     protected virtual void EnsureLocals()

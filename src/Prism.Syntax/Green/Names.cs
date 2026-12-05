@@ -11,18 +11,26 @@ internal partial class GreenQualifiedName
 
     public override GreenQualifiedName WithGenericArguments(GreenGenericArgumentList? value)
     {
-        var right = Right.WithGenericArguments(value);
-        return ReferenceEquals(Right, right) ? this : new GreenQualifiedName(Left, Separator, right);
+        return WithRight(Right.WithGenericArguments(value));
     }
 }
 
 internal partial class GreenGloballyQualifiedName
 {
-    public override GreenGenericArgumentList? GenericArguments => Right.GenericArguments;
+    public override GreenGenericArgumentList? GenericArguments => Name.GenericArguments;
 
     public override GreenGloballyQualifiedName WithGenericArguments(GreenGenericArgumentList? value)
     {
-        var right = Right.WithGenericArguments(value);
-        return ReferenceEquals(Right, right) ? this : new GreenGloballyQualifiedName(Specifier, right);
+        return WithName(Name.WithGenericArguments(value));
+    }
+}
+
+internal partial class GreenPrimitiveQualifiedName
+{
+    public override GreenGenericArgumentList? GenericArguments => Right.GenericArguments;
+
+    public override GreenPrimitiveQualifiedName WithGenericArguments(GreenGenericArgumentList? value)
+    {
+        return WithRight(Right.WithGenericArguments(value));
     }
 }

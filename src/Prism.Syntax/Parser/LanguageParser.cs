@@ -2219,10 +2219,20 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenName ParseName(NameOptions options = NameOptions.None)
     {
-        GreenName name =
-            CurrentToken.Kind == SyntaxKind.DoubleColonToken
-                ? new GreenGloballyQualifiedName(ConsumeToken(), ParseSimpleName(options))
-                : ParseSimpleName(options);
+        GreenName name = CurrentToken.Kind switch
+        {
+            SyntaxKind.DoubleColonToken => new GreenGloballyQualifiedName(
+                ExpectToken(SyntaxKind.DoubleColonToken),
+                ParseSimpleName(options)
+            ),
+            { IsBuiltInType: true } when PeekToken(1).Kind is SyntaxKind.DoubleColonToken =>
+                new GreenPrimitiveQualifiedName(
+                    ConsumeToken(),
+                    ExpectToken(SyntaxKind.DoubleColonToken),
+                    ParseSimpleName(options)
+                ),
+            _ => ParseSimpleName(options),
+        };
 
         while (!AtEnd)
         {
