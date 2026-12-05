@@ -198,4 +198,39 @@ public class OverloadResolutionTest
         Assert.That(body.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(body.Diagnostics[0].Id, Is.EqualTo("NoOverloadMatchingArgCount"));
     }
+
+    [Test]
+    public void OverloadsInDifferentScopes()
+    {
+        var tree = SyntaxTree.Parse(
+            """
+            func foo(x: i32, y: i32) { }
+
+            namespace nested {
+                func foo(x: i32, y: i32, z: i32) { }
+
+                func bar(x: i32) {
+                    foo(x, 5);
+                    foo(x, y: 5, 4);
+                }
+            }
+            """
+        );
+
+        const string assemblyName = "test";
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
+
+        var nested = compilation.Assembly.GlobalNamespace.GetNestedNamespace("nested");
+        Assert.That(nested, Is.Not.Null);
+
+        var members = nested.GetMembers("bar");
+        Assert.That(members, Has.Length.EqualTo(1));
+        Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
+
+        var bar = (FunctionSymbol)members[0];
+
+        var body = compilation.GetBoundBody(bar);
+        Assert.That(body.Diagnostics, Has.Length.EqualTo(1));
+        Assert.That(body.Diagnostics[0].Id, Is.EqualTo("NoOverloadMatchingArgCount"));
+    }
 }

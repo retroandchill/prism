@@ -88,6 +88,19 @@ internal abstract class Binder : IOverloadResolutionHost
         }
     }
 
+    private bool IsLastWithinMember
+    {
+        get
+        {
+            var container = ContainingSymbol;
+            return container switch
+            {
+                null or MemberContainerSymbol => true,
+                _ => container.ContainingSymbol is MemberContainerSymbol && Next?.ContainingSymbol != container,
+            };
+        }
+    }
+
     protected virtual bool IsGenericContext
     {
         get
@@ -182,25 +195,63 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private void LookupUnqualifiedName(LookupResult result, string name, LookupOptions options)
     {
-        if (options.HasFlag(LookupOptions.Callable))
-        {
-            for (var binder = this; binder is not null; binder = binder.Next)
-            {
-                binder.LookupLocal(result, name, options);
-                if (!result.IsMultiViable)
-                    continue;
+        Debug.Assert(result.IsClear);
+        Debug.Assert(options.AreValid);
 
-                if (result.Symbols.Any(x => x is not FunctionSymbol))
-                    return;
+        Binder? binder = null;
+        for (var scope = this; scope is not null && !result.IsMultiViable; scope = scope.Next)
+        {
+            if (binder is not null)
+            {
+                using var temp = LookupResult.Get();
+                scope.LookupLocal(temp, name, options);
+                result.MergeEqual(temp);
+            }
+            else
+            {
+                scope.LookupLocal(result, name, options);
+                if (!result.IsClear)
+                {
+                    binder = scope;
+                }
+
+                if (options.HasFlag(LookupOptions.LabelsOnly) && scope.IsLastWithinMember)
+                {
+                    break;
+                }
             }
         }
+    }
 
-        for (var binder = this; binder is not null; binder = binder.Next)
+    private void MergeHidingLookupResults(LookupResult resultHiding, LookupResult resultHidden)
+    {
+        if (resultHiding.IsMultiViable && resultHidden.IsMultiViable)
         {
-            binder.LookupLocal(result, name, options);
-            if (result.IsMultiViable)
-                return;
+            outer:
+            foreach (var sym in resultHidden.Symbols)
+            {
+                var hiddenContainer = sym.ContainingMemberContainer;
+
+                foreach (var hidingSym in resultHiding.Symbols)
+                {
+                    var hidingContainer = hidingSym.ContainingMemberContainer;
+
+                    if (!IsOverloadable(hidingSym) || !IsOverloadable(sym))
+                        break outer;
+                }
+
+                resultHiding.Symbols.Add(sym);
+            }
         }
+        else
+        {
+            resultHiding.MergePrioritized(resultHidden);
+        }
+    }
+
+    private static bool IsOverloadable(Symbol symbol)
+    {
+        return symbol is FunctionSymbol;
     }
 
     protected void LookupQualifiedName(

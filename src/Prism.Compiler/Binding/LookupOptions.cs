@@ -16,6 +16,7 @@ internal enum LookupOptions : uint
     Type = 1 << 1,
     Value = 1 << 2,
     Callable = 1 << 3,
+    LabelsOnly = 1 << 4,
 
     All = Namespace | Type | Value | Callable,
     NamespaceOrType = Namespace | Type,
@@ -24,39 +25,44 @@ internal enum LookupOptions : uint
 
 internal static class LookupOptionsExtensions
 {
-    public static string ToDisplayString(this LookupOptions options)
+    extension(LookupOptions options)
     {
-        var result = new List<string>();
-        if (options.HasFlag(LookupOptions.Namespace))
-            result.Add("namespace");
-        if (options.HasFlag(LookupOptions.Type))
-            result.Add("type");
-        if (options.HasFlag(LookupOptions.Value))
-            result.Add("value");
-        if (options.HasFlag(LookupOptions.Callable))
-            result.Add("callable");
-
-        switch (result.Count)
+        public string ToDisplayString()
         {
-            case 0:
-                return "none";
-            case 1:
-                return result[0];
-            case 2:
-                return $"{result[0]} or {result[2]}";
-        }
+            var result = new List<string>();
+            if (options.HasFlag(LookupOptions.Namespace))
+                result.Add("namespace");
+            if (options.HasFlag(LookupOptions.Type))
+                result.Add("type");
+            if (options.HasFlag(LookupOptions.Value))
+                result.Add("value");
+            if (options.HasFlag(LookupOptions.Callable))
+                result.Add("callable");
 
-        using var builder = ZString.CreateStringBuilder();
-        foreach (var (i, str) in result.AsValueEnumerable().Index())
-        {
-            if (i > 0)
+            switch (result.Count)
             {
-                builder.Append(i == result.Count - 1 ? ", or " : ", ");
+                case 0:
+                    return "none";
+                case 1:
+                    return result[0];
+                case 2:
+                    return $"{result[0]} or {result[2]}";
             }
 
-            builder.Append(str);
+            using var builder = ZString.CreateStringBuilder();
+            foreach (var (i, str) in result.AsValueEnumerable().Index())
+            {
+                if (i > 0)
+                {
+                    builder.Append(i == result.Count - 1 ? ", or " : ", ");
+                }
+
+                builder.Append(str);
+            }
+
+            return builder.ToString();
         }
 
-        return builder.ToString();
+        public bool AreValid => (options & LookupOptions.LabelsOnly) != LookupOptions.LabelsOnly;
     }
 }
