@@ -87,22 +87,10 @@ internal sealed class FunctionCompiler
         if (body.Body is null || body.HasErrors)
             return;
 
-        if (functionSymbol.Data is SynthesizedGlobalConstructor globalCtor)
-        {
-            using var globals = _compilation
-                .GetGlobalVariables()
-                .AsValueEnumerable()
-                .Select(v => _compilation.GetBoundInitializer(v, _cancellationToken))
-                .ToArrayPool();
-            if (_emitter is null || !globalCtor.ShouldEmit(globals.Span))
-                return;
+        if (_emitter is null || !functionSymbol.ShouldEmit(_cancellationToken))
+            return;
 
-            _emitter.EmitFunctionBody(body, _cancellationToken);
-        }
-        else
-        {
-            _emitter?.EmitFunctionBody(body, _cancellationToken);
-        }
+        _emitter.EmitFunctionBody(body, _cancellationToken);
     }
 
     private void AddEntryPoint()

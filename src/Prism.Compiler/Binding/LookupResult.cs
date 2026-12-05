@@ -68,7 +68,7 @@ internal sealed class LookupResult : IDisposable
 
     internal static SingleLookupResult Empty()
     {
-        return new SingleLookupResult(LookupResultKind.Empty, null, null);
+        return new SingleLookupResult(LookupResultKind.Empty, null);
     }
 
     internal static SingleLookupResult Inaccessible(Symbol symbol, DiagnosticInfo error)

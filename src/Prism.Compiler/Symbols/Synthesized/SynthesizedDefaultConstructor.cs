@@ -6,20 +6,18 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.Semantic.Symbols;
+using Prism.Utils;
 
 namespace Prism.Compiler.Symbols.Synthesized;
 
-internal sealed class SynthesizedDefaultConstructor : SynthesizedFunction
+internal sealed class SynthesizedDefaultConstructor(Compilation compilation, NamedTypeSymbol containingType)
+    : SynthesizedFunction(compilation)
 {
-    public SynthesizedDefaultConstructor(Compilation compilation, NamedTypeSymbol containingType)
-        : base(compilation)
-    {
-        ContainingType = containingType;
-    }
+    private ThreeState _shouldEmit;
 
     public override string Name => CommonNames.Ctor;
     public override Symbol ContainingSymbol => ContainingType;
-    public override TypeSymbol ContainingType { get; }
+    public override TypeSymbol ContainingType => containingType;
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
     public override bool IsDefaultDefined => true;
     public override TypeSymbol ReturnType => DeclaringCompilation.GetSpecialType(SpecialType.Void);

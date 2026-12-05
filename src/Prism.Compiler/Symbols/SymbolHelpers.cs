@@ -106,8 +106,8 @@ internal static class SymbolHelpers
             NamedTypeKind.Class => data.SpecialType switch
             {
                 SpecialType.None => data
-                    .Methods.Where(x => x.Kind == FunctionKind.Constructor)
-                    .Any(f => f.Parameters.Length == 0),
+                    .Fields.Where(x => x.IsInstance)
+                    .All(x => x.HasInitializer || x.Type.IsDefaultConstructible),
                 { IsNumeric: true } => true,
                 { IsCharacter: true } => true,
                 _ => false,

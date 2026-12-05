@@ -179,22 +179,11 @@ internal sealed class SourceNamedTypeSymbol
             && !declaredMethods.Any(x => x.Name == CommonNames.Ctor)
         )
         {
-            TryAddDefaultConstructor();
-        }
-
-        return builder?.DrainToImmutable() ?? declaredMethods;
-
-        void TryAddDefaultConstructor()
-        {
-            foreach (var field in Fields.AsValueEnumerable().Where(v => v.IsInstance))
-            {
-                if (field is { HasInitializer: false, Type.IsDefaultConstructible: false })
-                    return;
-            }
-
             builder ??= declaredMethods.ToBuilder();
             builder.Add(new SynthesizedDefaultConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol);
         }
+
+        return builder?.DrainToImmutable() ?? declaredMethods;
     }
 
     public ImmutableArray<EnumOrdinalSymbol> EnumOrdinals

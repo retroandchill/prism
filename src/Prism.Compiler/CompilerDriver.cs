@@ -226,6 +226,9 @@ internal static class CompilerDriver
             hasErrors |= initializer.HasErrors;
 
             var reference = new BoundVariableAccess(compilation, declaringSyntax, dereferencedThis, member);
+            if (initializer.Initializer is null && !member.Type.IsDefaultConstructible)
+                continue;
+
             var initialValue = initializer.Initializer ?? GetDefaultValue(compilation, declaringSyntax, member.Type);
             var assignment = new BoundAssignmentOperation(
                 compilation,
