@@ -188,6 +188,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         var totalParameters = functionSymbol.Parameters.Length + extraParams;
         // Allocate double the size since we may split stuff across two registers
         Span<LLVMTypeRef> parameters = stackalloc LLVMTypeRef[totalParameters * 2];
+        Span<(bool IsIndirect, LLVMTypeRef Type)> parameterTypes = stackalloc (bool, LLVMTypeRef)[totalParameters];
 
         LLVMTypeRef returnType;
         int paramIndex;
@@ -205,12 +206,12 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         if (abi.Receiver is { } receiver)
         {
-            AddParameter(functionSymbol.ReceiverType.RequireNonNull(), receiver, parameters);
+            AddParameter(functionSymbol.ReceiverType.RequireNonNull(), receiver, parameters, parameterTypes);
         }
 
         foreach (var parameterAbi in abi.Parameters)
         {
-            AddParameter(parameterAbi.Parameter.Type, parameterAbi.Classification, parameters);
+            AddParameter(parameterAbi.Parameter.Type, parameterAbi.Classification, parameters, parameterTypes);
         }
 
         var name = functionSymbol.Mangle(_compilation);
@@ -223,33 +224,30 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             func.AddAttributeAtIndex((LLVMAttributeIndex)1, byValAttr);
         }
 
-        if (abi.Receiver is AbiValueClassification.Indirect)
+        foreach (var (i, (isIndirect, type)) in parameterTypes[..paramIndex].AsValueEnumerable().Index())
         {
-            var byValAttr = _context.CreateTypeAttribute(
-                ByValAttr,
-                GetOrCreateType(functionSymbol.ReceiverType.RequireNonNull())
-            );
-            func.AddAttributeAtIndex((LLVMAttributeIndex)(1 + (indirectReturn ? 1 : 0)), byValAttr);
-        }
-
-        foreach (var (i, parameterAbi) in abi.Parameters.AsValueEnumerable().Index())
-        {
-            if (!parameterAbi.IsIndirect)
+            if (!isIndirect)
                 continue;
-            var byValAttr = _context.CreateTypeAttribute(ByValAttr, GetOrCreateType(parameterAbi.Parameter.Type));
-            func.AddAttributeAtIndex((LLVMAttributeIndex)(i + unchecked((uint)paramIndex) + 1), byValAttr);
+            var byValAttr = _context.CreateTypeAttribute(ByValAttr, type);
+            func.AddAttributeAtIndex((LLVMAttributeIndex)(1 + i), byValAttr);
         }
 
         _symbolToValue[functionSymbol] = func;
         return func;
 
-        void AddParameter(TypeSymbol type, AbiValueClassification classification, scoped Span<LLVMTypeRef> parameters)
+        void AddParameter(
+            TypeSymbol type,
+            AbiValueClassification classification,
+            scoped Span<LLVMTypeRef> parameters,
+            scoped Span<(bool IsIndirect, LLVMTypeRef Type)> parameterTypes
+        )
         {
             switch (classification)
             {
                 case AbiValueClassification.Indirect:
                     parameters[paramIndex++] = _context.CreatePointerType(0);
-                    break;
+                    parameterTypes[paramIndex - 1] = (true, GetOrCreateType(type));
+                    return;
                 case AbiValueClassification.CoerceToSingleRegister:
                 {
                     parameters[paramIndex++] = GetCoercedIntegerType(type);
@@ -259,6 +257,8 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                     parameters[paramIndex++] = GetOrCreateType(type);
                     break;
             }
+
+            parameterTypes[paramIndex - 1] = (false, default);
         }
     }
 
@@ -1210,12 +1210,14 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         var elementType = ((ArrayTypeSymbol)destination.Type).ElementType;
         var layout = elementType.GetLayout();
         var elementSize = layout.Size;
+        var i64Type = _context.Int64Type;
+        var zeroIndex = LLVMValueRef.CreateConstInt(i64Type, 0);
         foreach (var (i, operand) in elements.AsValueEnumerable().Index())
         {
             var elementPointer = _builder.BuildGEP2(
                 arrayType,
                 baseAddress.Pointer,
-                [LLVMValueRef.CreateConstInt(_context.Int64Type, (ulong)i)],
+                [zeroIndex, LLVMValueRef.CreateConstInt(i64Type, (ulong)i)],
                 []
             );
 
@@ -1560,6 +1562,18 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 byteRange = null;
             }
 
+            // We probably have a fat pointer here
+            bool needsGepOffset;
+            if (address.TypeOf.Kind == LLVMTypeKind.LLVMStructTypeKind)
+            {
+                address = _builder.BuildExtractValue(address, 0);
+                needsGepOffset = false;
+            }
+            else
+            {
+                needsGepOffset = true;
+            }
+
             if (currentType.IsDynamicallySized)
             {
                 var elementType = GetUnderlyingType();
@@ -1571,7 +1585,16 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
                 );
             }
 
-            return _builder.BuildGEP2(GetOrCreateType(currentType), address, [EmitOperandAsValue(index, context)], []);
+            Span<LLVMValueRef> indices = stackalloc LLVMValueRef[needsGepOffset ? 2 : 1];
+            if (needsGepOffset)
+            {
+                var i64Type = _context.Int64Type;
+                indices[0] = LLVMValueRef.CreateConstInt(i64Type, 0);
+            }
+
+            indices[^1] = EmitOperandAsValue(index, context);
+
+            return _builder.BuildGEP2(GetOrCreateType(currentType), address, indices, []);
         }
 
         TypeSymbol GetUnderlyingType()
