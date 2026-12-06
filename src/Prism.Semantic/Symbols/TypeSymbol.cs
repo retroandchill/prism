@@ -32,7 +32,7 @@ public closed class TypeSymbol : MemberContainerSymbol
 
     public bool IsDefaultConstructible => Data.IsDefaultConstructible;
 
-    public virtual bool IsOrContainsTypeParameter => false;
+    public virtual bool IsOrContainsGenericParameters => false;
 
     public new TypeSymbol OriginalDefinition => Data.OriginalDefinition;
 

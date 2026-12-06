@@ -1,0 +1,57 @@
+﻿// @file GenericBindingTest.cs
+//
+// @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+using Prism.Compiler;
+using Prism.Semantic.Symbols;
+using Prism.Syntax;
+using Prism.Tests.Helpers;
+
+namespace Prism.Tests;
+
+public class GenericBindingTest
+{
+    private CompilationContext _context;
+
+    [SetUp]
+    public void CreateContext()
+    {
+        _context = CompilationContext.CreateTestContext();
+    }
+
+    [TearDown]
+    public void DisposeContext()
+    {
+        _context.Dispose();
+    }
+
+    [Test]
+    public void SimpleGenericInference()
+    {
+        var tree = SyntaxTree.Parse(
+            """
+            public func identity<T>(x: T): T
+            {
+                return x;
+            }
+
+            public func foo(): i32 {
+                return identity(42);
+            }
+            """
+        );
+
+        const string assemblyName = "test";
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
+
+        var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
+        Assert.That(members, Has.Length.EqualTo(1));
+        Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
+
+        var function = (FunctionSymbol)members[0];
+        var bodyAnalysis = compilation.GetBoundBody(function);
+
+        Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
+    }
+}

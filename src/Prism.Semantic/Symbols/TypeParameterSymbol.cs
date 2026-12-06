@@ -17,7 +17,7 @@ public sealed class TypeParameterSymbol : TypeSymbol
 
     public int Ordinal => Data.Ordinal;
 
-    public override bool IsOrContainsTypeParameter => true;
+    public override bool IsOrContainsGenericParameters => true;
 
     public new TypeParameterSymbol OriginalDefinition => Data.OriginalDefinition;
 

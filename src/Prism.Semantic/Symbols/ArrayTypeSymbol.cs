@@ -28,6 +28,9 @@ public sealed class ArrayTypeSymbol : TypeSymbol
 
     public ArraySize Size => Data.Size;
 
+    public override bool IsOrContainsGenericParameters =>
+        ElementType.IsOrContainsGenericParameters || Size.ContainsGenericParameters;
+
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {
         if (Size is not ulong size)

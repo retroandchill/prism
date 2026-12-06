@@ -44,7 +44,7 @@ public readonly union GenericArgument(TypeSymbol, ConstantValue, IUnevaluatedExp
         {
             return this switch
             {
-                TypeSymbol t => t.IsOrContainsTypeParameter,
+                TypeSymbol t => t.IsOrContainsGenericParameters,
                 ConstantValue => true,
                 IUnevaluatedExpression e => e.ContainsGenericParameters,
             };

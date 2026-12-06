@@ -52,7 +52,7 @@ internal sealed record BoundVariableDeclaration : BoundStatement
         init
         {
             field = value;
-            if (value.Type.IsOrContainsTypeParameter)
+            if (value.Type.IsOrContainsGenericParameters)
                 ContainsGenericParameters = true;
         }
     }

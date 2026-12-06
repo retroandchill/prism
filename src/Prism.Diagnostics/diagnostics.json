@@ -809,6 +809,21 @@
               "type": "String"
             }
           ]
+        },
+        {
+          "name": "CannotSubstitute",
+          "severity": "Error",
+          "format": "Cannot substitute {ActualKind} for {ExpectedKind}",
+          "args": [
+            {
+              "name": "ActualKind",
+              "type": "String"
+            },
+            {
+              "name": "ExpectedKind",
+              "type": "String"
+            }
+          ]
         }
       ]
     },

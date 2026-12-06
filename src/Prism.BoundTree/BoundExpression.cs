@@ -36,7 +36,7 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
         init
         {
             field = value;
-            if (value.IsOrContainsTypeParameter)
+            if (value.IsOrContainsGenericParameters)
             {
                 ContainsGenericParameters = true;
             }
@@ -128,7 +128,7 @@ internal closed record BoundSpeculativeExpression : BoundExpression
         private init
         {
             field = value;
-            if (value.IsOrContainsTypeParameter)
+            if (value.IsOrContainsGenericParameters)
             {
                 ContainsGenericParameters = true;
             }
@@ -214,7 +214,7 @@ internal sealed record BoundTypeSize : BoundExpression
         init
         {
             field = value;
-            if (value.IsOrContainsTypeParameter)
+            if (value.IsOrContainsGenericParameters)
                 ContainsGenericParameters = true;
         }
     }

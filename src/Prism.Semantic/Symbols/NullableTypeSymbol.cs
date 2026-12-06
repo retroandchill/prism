@@ -27,6 +27,8 @@ public sealed class NullableTypeSymbol : TypeSymbol
 
     public TypeSymbol ElementType => Data.ElementType;
 
+    public override bool IsOrContainsGenericParameters => ElementType.IsOrContainsGenericParameters;
+
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         ElementType.WriteDisplayString(ref builder);

@@ -63,6 +63,8 @@ public readonly struct ArraySize : IUnion, IEquatable<ArraySize>, IEqualityOpera
 
     public bool HasValue => _kind != Kind.None;
 
+    public bool ContainsGenericParameters => _unresolvedSize?.ContainsGenericParameters ?? false;
+
     public bool TryGetValue(out ulong value)
     {
         if (_kind == Kind.Resolved)

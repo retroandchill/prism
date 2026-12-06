@@ -1751,8 +1751,7 @@ internal abstract class Binder : IOverloadResolutionHost
             result[i] = arg switch
             {
                 TypeArgumentSyntax type => ResolveType(type.Type, context),
-                ExpressionArgumentSyntax expr => BindExpression(expr.Expression, true, context, cancellationToken)
-                    .ToConstantExpression(),
+                ExpressionArgumentSyntax expr => BindExpression(expr.Expression, true, context, cancellationToken),
                 IdentifierGenericArgumentSyntax identifier => ResolveAmbiguousIdentifier(identifier.Name),
             };
         }

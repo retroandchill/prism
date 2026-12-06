@@ -30,6 +30,8 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
 
     internal PointerWidth PointerWidth => Data.PointerWidth;
 
+    public override bool IsOrContainsGenericParameters => ReferencedType.IsOrContainsGenericParameters;
+
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         ReferencedType.WriteDisplayString(ref builder);
