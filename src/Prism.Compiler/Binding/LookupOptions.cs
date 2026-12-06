@@ -21,7 +21,7 @@ internal enum LookupOptions : uint
     AllFunctionsOfLesserArity = 1 << 5,
     AttributeTypesOnly = (1 << 6) | NamespacesOrTypesOnly,
     LabelsOnly = 1 << 7,
-    AllTypesOfLesserArity = 1 << 8,
+    UseBaseReferenceAccessibility = 1 << 8,
     MustNotBeParameter = 1 << 9,
 }
 

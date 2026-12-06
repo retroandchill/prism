@@ -18,6 +18,17 @@ internal static class SymbolHelpers
         };
     }
 
+    extension(Symbol symbol)
+    {
+        public bool RequiresInstanceReceiver =>
+            symbol switch
+            {
+                FunctionSymbol function => function.ReceiverType is not null,
+                VariableSymbol variable => variable.IsInstance,
+                _ => false,
+            };
+    }
+
     public static void CacheSymbol(this Compilation compilation, SyntaxNode node, Symbol symbol)
     {
         var semanticModel = compilation.GetSemanticModel(node.SyntaxTree);

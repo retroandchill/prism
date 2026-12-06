@@ -27,4 +27,14 @@ internal sealed class TerminalBinder(Compilation compilation) : Binder(compilati
     protected override void LookupLocal(LookupResult result, string name, LookupOptions options) { }
 
     public override LabelSymbol? LookupLoopLabel(string name) => null;
+
+    protected override bool CheckAccessibility(
+        Symbol symbol,
+        TypeSymbol? accessThroughType,
+        out bool failedThroughTypeCheck
+    )
+    {
+        failedThroughTypeCheck = false;
+        return AccessCheck.IsSymbolAccessible(symbol, Compilation.Assembly);
+    }
 }

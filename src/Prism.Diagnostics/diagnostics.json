@@ -635,6 +635,17 @@
           "format": "Cannot access 'this' in a static context"
         },
         {
+          "name": "CannotAccessInstance",
+          "severity": "Error",
+          "format": "Cannot access member {Member} in a static context",
+          "args": [
+            {
+              "name": "Member",
+              "type": "String"
+            }
+          ]
+        },
+        {
           "name": "BaseTypeMismatch",
           "severity": "Error",
           "format": "Type {Type} does not have the same base type between declarations",
@@ -705,6 +716,63 @@
             },
             {
               "name": "Kind",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "DoesNotHaveGenericParams",
+          "severity": "Error",
+          "format": "Non-generic {Kind} {Name} cannot have type args",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            },
+            {
+              "name": "Kind",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "WrongNumberOfGenericArgs",
+          "severity": "Error",
+          "format": "Using generic {Kind} {Name} with {Actual} generic arguments, but {Expected} were expected",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            },
+            {
+              "name": "Kind",
+              "type": "String"
+            },
+            {
+              "name": "Actual",
+              "type": "Int32"
+            },
+            {
+              "name": "Expected",
+              "type": "Int32"
+            }
+          ]
+        },
+        {
+          "name": "BadProtectedAccess",
+          "severity": "Error",
+          "format": "Cannot access protected member '{Member}' via a qualifier of type '{Type}'; the qualifier must be of type '{Required}'",
+          "args": [
+            {
+              "name": "Member",
+              "type": "String"
+            },
+            {
+              "name": "Type",
+              "type": "String"
+            },
+            {
+              "name": "Required",
               "type": "String"
             }
           ]

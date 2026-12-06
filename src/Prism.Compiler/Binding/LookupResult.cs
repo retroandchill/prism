@@ -47,12 +47,12 @@ internal sealed class LookupResult : IDisposable
     [MemberNotNullWhen(true, nameof(SingleSymbol))]
     public bool IsSingleViable => Kind == LookupResultKind.Viable && Symbols.Count == 1;
 
-    public static SingleLookupResult Viable(Symbol symbol)
+    public static SingleLookupResult Good(Symbol symbol)
     {
         return new SingleLookupResult(LookupResultKind.Viable, symbol);
     }
 
-    public static SingleLookupResult WrongArity(Symbol symbol, DiagnosticInfo error)
+    public static SingleLookupResult WrongArity(Symbol symbol, DiagnosticInfo? error)
     {
         return new SingleLookupResult(LookupResultKind.WrongArity, symbol, error);
     }
@@ -64,6 +64,11 @@ internal sealed class LookupResult : IDisposable
             symbol,
             DiagnosticInfo.InvalidSymbol(symbol.Name, expected.ToDisplayString())
         );
+    }
+
+    public static SingleLookupResult NotTypeOrNamespace(Symbol symbol, DiagnosticInfo? error)
+    {
+        return new SingleLookupResult(LookupResultKind.NotATypeOrNamespace, symbol, error);
     }
 
     public static SingleLookupResult NotTypeOrNamespace(Symbol symbol, bool diagnose)
@@ -83,7 +88,12 @@ internal sealed class LookupResult : IDisposable
         return new SingleLookupResult(LookupResultKind.Empty, null);
     }
 
-    public static SingleLookupResult Inaccessible(Symbol symbol, DiagnosticInfo error)
+    public static SingleLookupResult Inaccessible(Symbol symbol, DiagnosticInfo? error)
+    {
+        return new SingleLookupResult(LookupResultKind.Inaccessible, symbol, error);
+    }
+
+    public static SingleLookupResult StaticInstanceMismatch(Symbol symbol, DiagnosticInfo? error)
     {
         return new SingleLookupResult(LookupResultKind.Inaccessible, symbol, error);
     }

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Options;
@@ -86,6 +87,19 @@ internal abstract class Binder : IOverloadResolutionHost
         {
             Debug.Assert(Next is not null);
             return Next.ContainingSymbol;
+        }
+    }
+
+    protected TypeSymbol? ContainingType
+    {
+        get
+        {
+            return ContainingSymbol switch
+            {
+                null => null,
+                TypeSymbol t => t,
+                var s => s.ContainingType,
+            };
         }
     }
 
@@ -272,7 +286,7 @@ internal abstract class Binder : IOverloadResolutionHost
         {
             result.MergeEqual(
                 VisibleFrom(symbol)
-                    ? LookupResult.Viable(symbol)
+                    ? LookupResult.Good(symbol)
                     : LookupResult.Inaccessible(symbol, DiagnosticInfo.SymbolInaccessible(symbol.ToDisplayString()))
             );
         }
@@ -329,7 +343,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private void LookupFromQualifiedName(LookupResult result, QualifiedNameSyntax syntax, LookupOptions options)
     {
-        LookupFromSyntax(result, syntax.Left, LookupOptions.NamespaceOrType);
+        LookupFromSyntax(result, syntax.Left, LookupOptions.NamespacesOrTypesOnly);
         if (!result.IsSingleViable)
             return;
 
@@ -365,15 +379,7 @@ internal abstract class Binder : IOverloadResolutionHost
         bool diagnose
     )
     {
-        bool inaccessibleViaQualifier;
-        DiagnosticInfo? diagnosticInfo;
-
-        if (options.HasFlag(LookupOptions.MustNotBeParameter))
-        {
-            return LookupResult.Empty();
-        }
-
-        if (!IsInScopeOfAssociatedSyntaxTree(symbol))
+        if (options.HasFlag(LookupOptions.MustNotBeParameter) || !IsInScopeOfAssociatedSyntaxTree(symbol))
         {
             return LookupResult.Empty();
         }
@@ -385,7 +391,7 @@ internal abstract class Binder : IOverloadResolutionHost
             return LookupResult.Empty();
         }
 
-        if (WrongArity(symbol, arity, diagnose, options, out diagnosticInfo))
+        if (WrongArity(symbol, arity, diagnose, options, out var diagnosticInfo))
         {
             return LookupResult.WrongArity(symbol, diagnosticInfo);
         }
@@ -399,6 +405,65 @@ internal abstract class Binder : IOverloadResolutionHost
         {
             return LookupResult.NotInvocable(symbol, diagnose);
         }
+
+        if (
+            !IsAccessible(symbol, RefineAccessThroughType(options, accessThroughType), out var inaccessibleViaQualifier)
+        )
+        {
+            if (!diagnose)
+            {
+                diagnosticInfo = null;
+            }
+            else if (inaccessibleViaQualifier)
+            {
+                var containingType = ContainingType;
+                Debug.Assert(accessThroughType is not null);
+                Debug.Assert(containingType is not null);
+                diagnosticInfo = DiagnosticInfo.BadProtectedAccess(
+                    symbol.ToDisplayString(),
+                    accessThroughType.ToDisplayString(),
+                    containingType.ToDisplayString()
+                );
+            }
+            else
+            {
+                diagnosticInfo = DiagnosticInfo.SymbolInaccessible(symbol.ToDisplayString());
+            }
+
+            return LookupResult.Inaccessible(symbol, diagnosticInfo);
+        }
+
+        if (options.HasFlag(LookupOptions.MustBeInstance) && !IsInstance(symbol))
+        {
+            diagnosticInfo = diagnose ? DiagnosticInfo.CannotAccessInstance(symbol.ToDisplayString()) : null;
+            return LookupResult.StaticInstanceMismatch(symbol, diagnosticInfo);
+        }
+
+        if (options.HasFlag(LookupOptions.MustNotBeInstance) && IsInstance(symbol))
+        {
+            Debug.Assert(accessThroughType is not null);
+            diagnosticInfo = diagnose
+                ? DiagnosticInfo.StaticAccessThroughInstance(
+                    symbol.ToDisplayString(),
+                    accessThroughType.ToDisplayString()
+                )
+                : null;
+            return LookupResult.StaticInstanceMismatch(symbol, diagnosticInfo);
+        }
+
+        if (options.HasFlag(LookupOptions.MustNotBeNamespace) && symbol is NamespaceSymbol)
+        {
+            diagnosticInfo = diagnose ? DiagnosticInfo.InvalidSymbol(symbol.ToDisplayString(), "namespace") : null;
+            return LookupResult.NotTypeOrNamespace(symbol, diagnosticInfo);
+        }
+
+        if (options.HasFlag(LookupOptions.LabelsOnly) && symbol is not LabelSymbol)
+        {
+            diagnosticInfo = diagnose ? DiagnosticInfo.InvalidSymbol(symbol.ToDisplayString(), "label") : null;
+            return LookupResult.NotTypeOrNamespace(symbol, diagnosticInfo);
+        }
+
+        return LookupResult.Good(symbol);
     }
 
     private static bool IsInstance(Symbol symbol)
@@ -412,7 +477,7 @@ internal abstract class Binder : IOverloadResolutionHost
         };
     }
 
-    private bool WrongArity(
+    private static bool WrongArity(
         Symbol symbol,
         int arity,
         bool diagnose,
@@ -423,7 +488,29 @@ internal abstract class Binder : IOverloadResolutionHost
         switch (symbol)
         {
             case FunctionSymbol function:
+            {
+                var functionArity = function.Arity;
+                if (functionArity != arity)
+                {
+                    if (functionArity == 0)
+                    {
+                        diagnosticInfo = DiagnosticInfo.DoesNotHaveGenericParams(function.Name, "function");
+                        return true;
+                    }
+
+                    if (functionArity < arity || !options.HasFlag(LookupOptions.AllFunctionsOfLesserArity))
+                    {
+                        diagnosticInfo = DiagnosticInfo.WrongNumberOfGenericArgs(
+                            function.Name,
+                            "function",
+                            arity,
+                            functionArity
+                        );
+                        return true;
+                    }
+                }
                 break;
+            }
             default:
                 if (arity != 0)
                 {
@@ -440,7 +527,30 @@ internal abstract class Binder : IOverloadResolutionHost
         return false;
     }
 
-    private bool IsNonInvocableMember(Symbol symbol) { }
+    private static bool IsNonInvocableMember(Symbol symbol)
+    {
+        return symbol is not FunctionSymbol or TypeSymbol;
+    }
+
+    private static TypeSymbol? RefineAccessThroughType(LookupOptions options, TypeSymbol? accessThroughType)
+    {
+        return options.HasFlag(LookupOptions.UseBaseReferenceAccessibility) ? null : accessThroughType;
+    }
+
+    private bool IsAccessible(Symbol symbol, TypeSymbol? accessThroughType, out bool failedThroughTypeCheck)
+    {
+        return CheckAccessibility(symbol, accessThroughType, out failedThroughTypeCheck);
+    }
+
+    protected virtual bool CheckAccessibility(
+        Symbol symbol,
+        TypeSymbol? accessThroughType,
+        out bool failedThroughTypeCheck
+    )
+    {
+        Debug.Assert(Next is not null);
+        return Next.CheckAccessibility(symbol, accessThroughType, out failedThroughTypeCheck);
+    }
 
     private bool IsInScopeOfAssociatedSyntaxTree(Symbol? symbol)
     {
@@ -1587,7 +1697,7 @@ internal abstract class Binder : IOverloadResolutionHost
             case IdentifierExpressionSyntax nameSyntax:
             {
                 using var overloads = LookupResult.Get();
-                LookupFromSyntax(overloads, nameSyntax.Value, LookupOptions.Callable | LookupOptions.Type);
+                LookupFromSyntax(overloads, nameSyntax.Value, LookupOptions.MustBeInvocableIfMember);
                 if (overloads.IsMultiViable)
                 {
                     if (overloads.Symbols is not [NamedTypeSymbol named])
@@ -1596,7 +1706,7 @@ internal abstract class Binder : IOverloadResolutionHost
                     }
 
                     using var ctors = LookupResult.Get();
-                    LookupQualifiedName(ctors, CommonNames.Ctor, named, LookupOptions.Callable);
+                    LookupQualifiedName(ctors, CommonNames.Ctor, named, LookupOptions.MustBeInvocableIfMember);
 
                     var arguments = GetCallArguments(syntax.Arguments, context, cancellationToken);
                     var (overload, realArgs) = ResolveOverload(ctors, null, arguments, syntax, context);
@@ -1612,7 +1722,12 @@ internal abstract class Binder : IOverloadResolutionHost
                     BindExpression(access.Expression, context, cancellationToken)
                 );
                 using var overloads = LookupResult.Get();
-                LookupQualifiedName(overloads, access.Name.UnqualifiedName, receiver.Type, LookupOptions.Callable);
+                LookupQualifiedName(
+                    overloads,
+                    access.Name.UnqualifiedName,
+                    receiver.Type,
+                    LookupOptions.MustBeInvocableIfMember
+                );
                 if (overloads.IsMultiViable)
                 {
                     return BindOverloadSet(syntax, receiver, overloads, context, cancellationToken);

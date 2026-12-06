@@ -102,7 +102,7 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
 
         foreach (var local in LocalVariables.AsValueEnumerable().Where(s => s.Name == name))
         {
-            result.MergeEqual(LookupResult.Viable(local));
+            result.MergeEqual(LookupResult.Good(local));
         }
     }
 

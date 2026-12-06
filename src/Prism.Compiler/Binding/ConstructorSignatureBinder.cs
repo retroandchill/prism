@@ -44,7 +44,7 @@ internal sealed class ConstructorSignatureBinder(
         var validParameters = symbol.Parameters.AsValueEnumerable().Where(p => p.Name == name).ToImmutableArray();
         foreach (var param in validParameters)
         {
-            result.MergeEqual(LookupResult.Viable(param));
+            result.MergeEqual(LookupResult.Good(param));
         }
     }
 

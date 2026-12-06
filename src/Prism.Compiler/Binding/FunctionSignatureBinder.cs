@@ -69,7 +69,7 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
             if (sym.Name != name)
                 return;
 
-            result.MergeEqual(LookupResult.Viable(sym));
+            result.MergeEqual(LookupResult.Good(sym));
         }
     }
 
