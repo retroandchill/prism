@@ -38,7 +38,6 @@ internal enum LookupConstraints : ushort
     UseBaseReferenceAccessibility = 1 << 5,
     AttributeTypeOnly = 1 << 6,
     MustBeConstructibleIfType = 1 << 7,
-    MustBeUsableAtRuntime = 1 << 8,
 }
 
 internal readonly struct LookupOptions
@@ -120,11 +119,6 @@ internal readonly struct LookupOptions
                 nameof(acceptedKinds)
             );
         }
-
-        if (constraints.HasAllFlags(LookupConstraints.AttributeTypeOnly | LookupConstraints.MustBeUsableAtRuntime))
-        {
-            throw new ArgumentException("Attribute types are not usable at runtime.", nameof(acceptedKinds));
-        }
     }
 
     public static LookupOptions NamespacesOrTypesOnly(LookupConstraints constraints = LookupConstraints.None)
@@ -162,6 +156,11 @@ internal readonly struct LookupOptions
             LookupCandidateKinds.ValueOrCallable | LookupCandidateKinds.Type,
             constraints | LookupConstraints.MustBeInvocableIfMember | LookupConstraints.MustBeConstructibleIfType
         );
+    }
+
+    public static LookupOptions TypeOrValue(LookupConstraints constraints = LookupConstraints.None)
+    {
+        return new LookupOptions(LookupCandidateKinds.Type | LookupCandidateKinds.Value, constraints);
     }
 
     public static LookupOptions LabelsOnly(LookupConstraints constraints = LookupConstraints.None)

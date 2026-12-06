@@ -38,12 +38,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
     public Compilation Compilation { get; }
 
-    protected Binder? Next { get; }
-
-    public Binder GetNextChecked()
-    {
-        return Next ?? throw new InvalidOperationException("No next binder");
-    }
+    private Binder? Next { get; }
 
     private ConversionClassifier ConversionClassifier
     {
@@ -88,7 +83,7 @@ internal abstract class Binder : IOverloadResolutionHost
         }
     }
 
-    protected TypeSymbol? ContainingType
+    private TypeSymbol? ContainingType
     {
         get
         {
@@ -148,10 +143,10 @@ internal abstract class Binder : IOverloadResolutionHost
         };
     }
 
-    public TypeSymbol ResolveType(
+    private TypeSymbol ResolveType(
         NamedTypeSyntax syntax,
         BindingContext context,
-        LookupConstraints constraints = LookupConstraints.MustBeUsableAtRuntime
+        LookupConstraints constraints = LookupConstraints.None
     )
     {
         using var result = LookupResult.Get();
@@ -248,37 +243,6 @@ internal abstract class Binder : IOverloadResolutionHost
                 }
             }
         }
-    }
-
-    private void MergeHidingLookupResults(LookupResult resultHiding, LookupResult resultHidden)
-    {
-        if (resultHiding.IsMultiViable && resultHidden.IsMultiViable)
-        {
-            outer:
-            foreach (var sym in resultHidden.Symbols)
-            {
-                var hiddenContainer = sym.ContainingMemberContainer;
-
-                foreach (var hidingSym in resultHiding.Symbols)
-                {
-                    var hidingContainer = hidingSym.ContainingMemberContainer;
-
-                    if (!IsOverloadable(hidingSym) || !IsOverloadable(sym))
-                        break outer;
-                }
-
-                resultHiding.Symbols.Add(sym);
-            }
-        }
-        else
-        {
-            resultHiding.MergePrioritized(resultHidden);
-        }
-    }
-
-    private static bool IsOverloadable(Symbol symbol)
-    {
-        return symbol is FunctionSymbol;
     }
 
     private void LookupQualifiedName(
@@ -436,7 +400,7 @@ internal abstract class Binder : IOverloadResolutionHost
             return LookupResult.NotAttributeType(symbol, diagnose);
         }
 
-        if (options.HasConstraints(LookupConstraints.MustBeUsableAtRuntime) && !IsUsableAtRuntime(symbol))
+        if (!options.HasConstraints(LookupConstraints.AttributeTypeOnly) && symbol is TypeSymbol { IsAttribute: true })
         {
             return LookupResult.NotUsableAtRuntime(symbol, diagnose);
         }
@@ -584,11 +548,6 @@ internal abstract class Binder : IOverloadResolutionHost
         return !symbol.IsAttribute;
     }
 
-    private static bool IsUsableAtRuntime(Symbol symbol)
-    {
-        return symbol is not TypeSymbol { IsAttribute: true };
-    }
-
     private static TypeSymbol? RefineAccessThroughType(LookupOptions options, TypeSymbol? accessThroughType)
     {
         return options.HasConstraints(LookupConstraints.UseBaseReferenceAccessibility) ? null : accessThroughType;
@@ -644,7 +603,7 @@ internal abstract class Binder : IOverloadResolutionHost
         bool diagnose = true
     ) { }
 
-    public LabelSymbol? LookupLoopLabel(string name)
+    private LabelSymbol? LookupLoopLabel(string name)
     {
         using var result = LookupResult.Get();
         LookupUnqualifiedName(result, name, 0, LookupOptions.LabelsOnly());
@@ -1357,32 +1316,28 @@ internal abstract class Binder : IOverloadResolutionHost
         LookupFromSyntax(result, syntax.Value, LookupOptions.ValuesOnly());
         if (result.IsSingleViable)
         {
-            return result.SingleSymbol switch
-            {
-                VariableSymbol v => BindVariableAccess(syntax, v, context),
-                ParameterSymbol p => new BoundParameterAccess(Compilation, syntax, p),
-                EnumOrdinalSymbol o => new BoundLiteral(
-                    Compilation,
-                    syntax,
-                    o.ContainingType.RequireNonNull(),
-                    o.Value
-                ),
-                ConstantParameterSymbol c => new BoundGenericConstant(Compilation, syntax, c),
-                _ => throw new InvalidOperationException(
-                    "We must have added a symbol type that can hold a value that we haven't accounted for yet."
-                ),
-            };
+            return CreateBoundIdentifierExpression(syntax, result.SingleSymbol, context);
         }
 
         result.AddErrorIfExists(syntax.Value, context);
         return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
     }
 
-    private BoundVariableAccess BindVariableAccess(
-        IdentifierExpressionSyntax syntax,
-        VariableSymbol symbol,
-        BindingContext context
-    )
+    private BoundExpression CreateBoundIdentifierExpression(SyntaxNode syntax, Symbol symbol, BindingContext context)
+    {
+        return symbol switch
+        {
+            VariableSymbol v => BindVariableAccess(syntax, v, context),
+            ParameterSymbol p => new BoundParameterAccess(Compilation, syntax, p),
+            EnumOrdinalSymbol o => new BoundLiteral(Compilation, syntax, o.ContainingType.RequireNonNull(), o.Value),
+            ConstantParameterSymbol c => new BoundGenericConstant(Compilation, syntax, c),
+            _ => throw new InvalidOperationException(
+                "We must have added a symbol type that can hold a value that we haven't accounted for yet."
+            ),
+        };
+    }
+
+    private BoundVariableAccess BindVariableAccess(SyntaxNode syntax, VariableSymbol symbol, BindingContext context)
     {
         if (!symbol.IsInstance)
             return new BoundVariableAccess(Compilation, syntax, symbol);
@@ -1712,11 +1667,12 @@ internal abstract class Binder : IOverloadResolutionHost
                     nameSyntax.Value,
                     LookupOptions.CallableOrConstructible(LookupConstraints.IncludeLesserArityFunctions)
                 );
+                var genericArgs = BindExplicitGenericArguments(nameSyntax.Value, context, cancellationToken);
                 if (overloads.IsMultiViable)
                 {
                     if (overloads.Symbols is not [NamedTypeSymbol named])
                     {
-                        return BindOverloadSet(syntax, overloads, context, cancellationToken);
+                        return BindOverloadSet(syntax, overloads, genericArgs, context, cancellationToken);
                     }
 
                     using var ctors = LookupResult.Get();
@@ -1729,7 +1685,7 @@ internal abstract class Binder : IOverloadResolutionHost
                     );
 
                     var arguments = GetCallArguments(syntax.Arguments, context, cancellationToken);
-                    var (overload, realArgs) = ResolveOverload(ctors, null, arguments, syntax, context);
+                    var (overload, realArgs) = ResolveOverload(ctors, null, [], arguments, syntax, context);
 
                     return new BoundNewExpression(Compilation, syntax, named, overload, realArgs);
                 }
@@ -1748,9 +1704,10 @@ internal abstract class Binder : IOverloadResolutionHost
                     receiver.Type,
                     LookupOptions.CallablesOnly(LookupConstraints.MustBeInstance)
                 );
+                var genericArgs = BindExplicitGenericArguments(access.Name, context, cancellationToken);
                 if (overloads.IsMultiViable)
                 {
-                    return BindOverloadSet(syntax, receiver, overloads, context, cancellationToken);
+                    return BindOverloadSet(syntax, receiver, genericArgs, overloads, context, cancellationToken);
                 }
 
                 break;
@@ -1779,19 +1736,61 @@ internal abstract class Binder : IOverloadResolutionHost
         );
     }
 
-    private BoundExpression BindOverloadSet(
-        InvocationExpressionSyntax syntax,
-        LookupResult overloads,
+    private ImmutableArray<GenericArgument> BindExplicitGenericArguments(
+        NameSyntax syntax,
         BindingContext context,
         CancellationToken cancellationToken
     )
     {
-        return BindOverloadSet(syntax, null, overloads, context, cancellationToken);
+        if (syntax.GenericArguments is not { Arguments: var args })
+            return [];
+
+        var result = new GenericArgument[args.Count];
+        foreach (var (i, arg) in args.AsValueEnumerable().Index())
+        {
+            result[i] = arg switch
+            {
+                TypeArgumentSyntax type => ResolveType(type.Type, context),
+                ExpressionArgumentSyntax expr => BindExpression(expr.Expression, true, context, cancellationToken)
+                    .ToConstantExpression(),
+                IdentifierGenericArgumentSyntax identifier => ResolveAmbiguousIdentifier(identifier.Name),
+            };
+        }
+
+        return ImmutableCollectionsMarshal.AsImmutableArray(result);
+
+        GenericArgument ResolveAmbiguousIdentifier(NameSyntax name)
+        {
+            using var lookupResult = LookupResult.Get();
+            LookupFromSyntax(lookupResult, name, LookupOptions.TypeOrValue());
+            if (!lookupResult.IsSingleViable)
+            {
+                return RequireType(lookupResult, name, context);
+            }
+
+            return lookupResult.SingleSymbol switch
+            {
+                TypeSymbol t => t,
+                var s => CreateBoundIdentifierExpression(name, s, context),
+            };
+        }
+    }
+
+    private BoundExpression BindOverloadSet(
+        InvocationExpressionSyntax syntax,
+        LookupResult overloads,
+        ImmutableArray<GenericArgument> explicitGenericArgs,
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        return BindOverloadSet(syntax, null, explicitGenericArgs, overloads, context, cancellationToken);
     }
 
     private BoundExpression BindOverloadSet(
         InvocationExpressionSyntax syntax,
         BoundExpression? receiver,
+        ImmutableArray<GenericArgument> explicitGenericArgs,
         LookupResult overloads,
         BindingContext context,
         CancellationToken cancellationToken
@@ -1799,7 +1798,7 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         var arguments = GetCallArguments(syntax.Arguments, context, cancellationToken);
 
-        var (overload, realArgs) = ResolveOverload(overloads, receiver, arguments, syntax.Callee, context);
+        var (overload, realArgs) = ResolveOverload(overloads, receiver, [], arguments, syntax.Callee, context);
         var realReceiver = overload.ReceiverType switch
         {
             null => null,
@@ -1995,7 +1994,7 @@ internal abstract class Binder : IOverloadResolutionHost
         }
 
         var arguments = GetCallArguments(syntax.Arguments, context, cancellationToken);
-        var (overload, realArgs) = ResolveOverload(ctors, null, arguments, syntax, context);
+        var (overload, realArgs) = ResolveOverload(ctors, null, [], arguments, syntax, context);
 
         if (syntax.Initializer.Items.Count == 0)
             return new BoundNewExpression(Compilation, syntax, constructedType, overload, realArgs);
@@ -2406,13 +2405,21 @@ internal abstract class Binder : IOverloadResolutionHost
     private ResolvedOverload ResolveOverload(
         LookupResult result,
         BoundExpression? receiver,
+        ImmutableArray<GenericArgument> explicitGenericArgs,
         ImmutableArray<CallArgument> arguments,
         SyntaxNode overloadSyntax,
         BindingContext context
     )
     {
         var functions = result.Symbols.AsValueEnumerable().Cast<FunctionSymbol>().ToImmutableArray();
-        return OverloadResolver.ResolveInvocation(functions, receiver, arguments, overloadSyntax, context);
+        return OverloadResolver.ResolveInvocation(
+            functions,
+            receiver,
+            explicitGenericArgs,
+            arguments,
+            overloadSyntax,
+            context
+        );
     }
 
     private static string GetTypeNames(ImmutableArray<BoundExpression> arguments)

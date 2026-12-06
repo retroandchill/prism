@@ -1,10 +1,10 @@
 ﻿using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
-using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Compiler.Binding.Semantics.OverloadResolution;
@@ -16,6 +16,44 @@ internal readonly record struct ResolvedOverload(FunctionSymbol Function, Immuta
 internal sealed class OverloadResolver(IOverloadResolutionHost host)
 {
     private readonly record struct OverloadResolutionResult(ResolvedOverload Match, bool IsExact);
+
+    private enum CandidateState
+    {
+        Unchecked,
+        Rejected,
+        Applicable,
+    }
+
+    private sealed class CandidateAnalysis
+    {
+        public required FunctionSymbol Function { get; init; }
+
+        public required SyntaxNode CallSyntax { get; init; }
+
+        public Location Location => CallSyntax.Location;
+
+        public CandidateState State { get; set; } = CandidateState.Unchecked;
+        public int? ReceiverRank { get; set; }
+
+        public ImmutableArray<BoundExpression> MappedArguments { get; set; }
+
+        public bool IsExact { get; set; }
+
+        public ImmutableArray<Diagnostic> Diagnostics { get; set; }
+
+        public bool IsStructurallyCallable => ReceiverRank is not null && !MappedArguments.IsDefault;
+
+        public bool IsApplicable => State == CandidateState.Applicable;
+
+        public ResolvedOverload ResolvedOverload
+        {
+            get
+            {
+                Debug.Assert(IsApplicable);
+                return new ResolvedOverload(Function, MappedArguments);
+            }
+        }
+    }
 
     private enum ReceiverForm
     {
@@ -34,13 +72,14 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
     public ResolvedOverload ResolveInvocation(
         ImmutableArray<FunctionSymbol> candidates,
         BoundExpression? receiver,
+        ImmutableArray<GenericArgument> explicitGenericArgs,
         ImmutableArray<CallArgument> arguments,
         SyntaxNode overloadSyntax,
         BindingContext context
     )
     {
         var hadStructurallyCallableCandidate = false;
-        var matches = new SortedDictionary<int, (List<ResolvedOverload>, List<ResolvedOverload>)>();
+        var candidateAnalyses = new List<CandidateAnalysis>();
 
         var hasExplicitReceiver = receiver is not null;
         receiver ??= host.TryGetImplicitReceiver();
@@ -48,66 +87,38 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
         foreach (var overload in candidates)
         {
-            var qualifier = GetReceiverQualifier(overload);
-            int candidateRank;
-            if (qualifier is not null)
-            {
-                if (receiverForm is null)
-                    continue;
-
-                if (GetReceiverRank(receiverForm.Value, qualifier.Value) is { } r)
-                    candidateRank = r;
-                else
-                    continue;
-            }
-            else if (hasExplicitReceiver)
-                continue;
-            else
-            {
-                candidateRank = 0;
-            }
-
-            if (overload.Parameters.Length < arguments.Length)
-                continue;
-
-            var mappedArguments = ArgumentMapper.TryMapArgumentsToParameters(
-                host.Compilation,
-                overload.Parameters,
+            var analysis = AnalyzeCandidate(
+                overload,
+                hasExplicitReceiver,
+                receiverForm,
+                explicitGenericArgs,
                 arguments,
                 overloadSyntax
             );
-            if (mappedArguments is null)
-                continue;
-
-            hadStructurallyCallableCandidate = true;
-
-            var mappedImmutable = ImmutableCollectionsMarshal.AsImmutableArray(mappedArguments);
-            if (TryMatchOverload(overload, mappedImmutable, context) is not var (resolved, isExact))
-            {
-                continue;
-            }
-
-            var (exactMatches, convertibleMatches) = matches.GetOrAdd(candidateRank, () => ([], []));
-
-            if (isExact)
-            {
-                exactMatches.Add(resolved);
-            }
-            else
-            {
-                convertibleMatches.Add(resolved);
-            }
+            hadStructurallyCallableCandidate = analysis.IsStructurallyCallable;
+            candidateAnalyses.Add(analysis);
         }
 
-        foreach (var (exactMatches, convertibleMatches) in matches.Values)
+        var validAnalyses = 0;
+        CandidateAnalysis? firstValidCandidate = null;
+        foreach (
+            var group in candidateAnalyses.Where(a => a.IsApplicable).GroupBy(a => a.ReceiverRank).OrderBy(g => g.Key)
+        )
         {
-            switch (exactMatches.Count)
+            var exactMatches = group.Where(a => a.IsExact).ToImmutableArray();
+            validAnalyses += exactMatches.Length;
+            firstValidCandidate ??= exactMatches.FirstOrDefault();
+            switch (exactMatches.Length)
             {
                 case 1:
-                    return exactMatches[0];
+                {
+                    var candidate = exactMatches[0];
+                    context.ReportDiagnostics(candidate.Diagnostics);
+                    return candidate.ResolvedOverload;
+                }
                 case > 1:
                 {
-                    var match = exactMatches[0];
+                    var match = exactMatches[0].ResolvedOverload;
                     context.ReportDiagnostic(
                         Diagnostic.AmbiguousOverloadDefined(overloadSyntax.Location, GetTypeNames(match.Arguments))
                     );
@@ -115,17 +126,33 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                 }
             }
 
-            switch (convertibleMatches.Count)
+            var convertibleMatches = group.Where(a => !a.IsExact).ToImmutableArray();
+            validAnalyses += convertibleMatches.Length;
+            firstValidCandidate ??= convertibleMatches.FirstOrDefault();
+            switch (convertibleMatches.Length)
             {
                 case 1:
-                    return convertibleMatches[0];
+                {
+                    var candidate = convertibleMatches[0];
+                    context.ReportDiagnostics(candidate.Diagnostics);
+                    return candidate.ResolvedOverload;
+                }
                 case > 1:
+                {
                     var realized = RealizeSpeculativeBindingForDiagnostics(arguments, context);
                     context.ReportDiagnostic(
                         Diagnostic.AmbiguousOverloadDefined(overloadSyntax.Location, GetTypeNames(realized))
                     );
-                    return convertibleMatches[0];
+                    return convertibleMatches[0].ResolvedOverload;
+                }
             }
+        }
+
+        if (validAnalyses > 0)
+        {
+            Debug.Assert(firstValidCandidate is not null);
+            context.ReportDiagnostics(firstValidCandidate.Diagnostics);
+            return firstValidCandidate.ResolvedOverload;
         }
 
         var diagnosticArguments = RealizeSpeculativeBindingForDiagnostics(arguments, context);
@@ -136,6 +163,95 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         );
 
         return new ResolvedOverload(candidates[0], diagnosticArguments);
+    }
+
+    private CandidateAnalysis AnalyzeCandidate(
+        FunctionSymbol candidate,
+        bool hasExplicitReceiver,
+        ReceiverForm? receiverForm,
+        ImmutableArray<GenericArgument> explicitGenericArgs,
+        ImmutableArray<CallArgument> arguments,
+        SyntaxNode overloadSyntax
+    )
+    {
+        using var bindingContext = BindingContext.Create();
+        var analysis = new CandidateAnalysis { Function = candidate, CallSyntax = overloadSyntax };
+
+        AnalyzeReceiver(analysis, hasExplicitReceiver, receiverForm, bindingContext);
+        AnalyzeParameters(analysis, arguments, bindingContext);
+
+        analysis.Diagnostics = bindingContext.CollectDiagnostics();
+        if (analysis.State == CandidateState.Unchecked)
+        {
+            analysis.State = CandidateState.Applicable;
+        }
+        return analysis;
+    }
+
+    private static void AnalyzeReceiver(
+        CandidateAnalysis analysis,
+        bool hasExplicitReceiver,
+        ReceiverForm? receiverForm,
+        BindingContext context
+    )
+    {
+        var qualifier = GetReceiverQualifier(analysis.Function);
+        if (qualifier is not null)
+        {
+            Debug.Assert(
+                receiverForm is not null,
+                "We should have already filtered out instance calls in a static context"
+            );
+            if (GetReceiverRank(receiverForm.Value, qualifier.Value) is not { } rank)
+            {
+                analysis.State = CandidateState.Rejected;
+                context.ReportDiagnostic(
+                    Diagnostic.InvalidReferenceQualification(analysis.Location, analysis.Function.Name)
+                );
+                return;
+            }
+
+            analysis.ReceiverRank = rank;
+            return;
+        }
+
+        Debug.Assert(!hasExplicitReceiver, "Candidate does not accept an explicit receiver.");
+        analysis.ReceiverRank = 0;
+    }
+
+    private void AnalyzeParameters(
+        CandidateAnalysis analysis,
+        ImmutableArray<CallArgument> arguments,
+        BindingContext context
+    )
+    {
+        if (analysis.Function.Parameters.Length < arguments.Length)
+        {
+            analysis.State = CandidateState.Rejected;
+            return;
+        }
+
+        var mappedArguments = ArgumentMapper.TryMapArgumentsToParameters(
+            host.Compilation,
+            analysis.Function.Parameters,
+            arguments,
+            analysis.CallSyntax
+        );
+        if (mappedArguments is null)
+        {
+            analysis.State = CandidateState.Rejected;
+            return;
+        }
+
+        var mappedImmutable = ImmutableCollectionsMarshal.AsImmutableArray(mappedArguments);
+        if (TryMatchOverload(analysis.Function, mappedImmutable, context) is not var (resolved, isExact))
+        {
+            analysis.State = CandidateState.Rejected;
+            return;
+        }
+
+        analysis.MappedArguments = resolved.Arguments;
+        analysis.IsExact = isExact;
     }
 
     private static ReceiverForm? GetReceiverForm(BoundExpression? expression)

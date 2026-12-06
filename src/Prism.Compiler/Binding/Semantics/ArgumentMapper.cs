@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Reflection.Metadata;
 using Prism.BoundTree;
 using Prism.Compiler.Binding.Semantics.OverloadResolution;
 using Prism.Semantic.Symbols;
@@ -62,7 +63,7 @@ internal static class ArgumentMapper
         return -1;
     }
 
-    private static BoundExpression? GetDefaultValue(
+    private static BoundLiteral? GetDefaultValue(
         Compilation compilation,
         ParameterSymbol parameter,
         SyntaxNode fallbackSyntax

@@ -798,6 +798,17 @@
               "type": "String"
             }
           ]
+        },
+        {
+          "name": "InvalidReferenceQualification",
+          "severity": "Error",
+          "format": "Cannot call method {Name} on receiver",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            }
+          ]
         }
       ]
     },
