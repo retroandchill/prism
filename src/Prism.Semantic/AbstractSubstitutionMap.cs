@@ -96,7 +96,7 @@ internal abstract class AbstractSubstitutionMap
             : new ReferenceTypeSymbol(referencedType, typeSymbol.IsMutable, typeSymbol.PointerWidth);
     }
 
-    private ArraySize SubstituteArraySize(ArraySize arraySize, ISpecializationContext context)
+    public ArraySize SubstituteArraySize(ArraySize arraySize, ISpecializationContext context)
     {
         return arraySize switch
         {

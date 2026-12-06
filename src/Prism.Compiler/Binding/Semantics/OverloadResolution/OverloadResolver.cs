@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
-using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
@@ -510,9 +509,10 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         InferenceSubstitutionMap substitutionMap
     )
     {
+        var originalParameterType = parameterType;
         parameterType = substitutionMap.SubstituteType(parameterType, PassthroughSpecializationContext.Instance);
         if (!parameterType.IsOrContainsGenericParameters)
-            return false;
+            return !ReferenceEquals(parameterType, originalParameterType);
 
         while (true)
         {
@@ -549,18 +549,60 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                     parameterType = nullableType.ElementType;
                     break;
                 case ArrayTypeSymbol arrayType:
+                {
                     if (argumentType is not ArrayTypeSymbol arrayArg)
                     {
                         return false;
                     }
 
-                    parameterType = arrayType.ElementType;
-                    argumentType = arrayArg.ElementType;
-                    break;
+                    var elementResult = TryInferGenericArguments(
+                        overload,
+                        explicitCount,
+                        arrayType.ElementType,
+                        arrayArg.ElementType,
+                        substitutionMap
+                    );
+                    var sizeResult = TryInferGenericArguments(
+                        overload,
+                        explicitCount,
+                        arrayType.Size,
+                        arrayArg.Size,
+                        substitutionMap
+                    );
+                    return elementResult || sizeResult;
+                }
                 default:
                     return false;
             }
         }
+    }
+
+    private bool TryInferGenericArguments(
+        FunctionSymbol overload,
+        int explicitCount,
+        ArraySize parameterSize,
+        ArraySize argumentSize,
+        InferenceSubstitutionMap substitutionMap
+    )
+    {
+        var originalSize = parameterSize;
+        parameterSize = substitutionMap.SubstituteArraySize(parameterSize, PassthroughSpecializationContext.Instance);
+        if (!parameterSize.ContainsGenericParameters)
+            return originalSize != parameterSize;
+
+        if (parameterSize is not ConstantParameterSymbol constParam)
+            return false;
+
+        if (constParam.Ordinal < explicitCount || constParam.ContainingFunction != overload.OriginalDefinition)
+        {
+            return false;
+        }
+
+        substitutionMap.ConstantMapping.Add(
+            constParam,
+            argumentSize.ToConstantExpression(host.Compilation.PointerWidth)
+        );
+        return true;
     }
 
     private ImmutableArray<BoundExpression> RealizeSpeculativeBindingForDiagnostics(

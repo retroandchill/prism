@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
+using Prism.Configuration;
 using Prism.Constants;
 
 namespace Prism.Semantic.Symbols;
@@ -97,6 +98,22 @@ public readonly struct ArraySize : IUnion, IEquatable<ArraySize>, IEqualityOpera
             ConstantValue v => (ArraySize)v,
             IUnevaluatedExpression e => e,
         };
+    }
+
+    public ConstantExpression ToConstantExpression(PointerWidth pointerWidth)
+    {
+        return this switch
+        {
+            null => throw new InvalidOperationException("Cannot represent null as an array size"),
+            ulong u => ToConstantValue(u, pointerWidth),
+            IUnevaluatedExpression e => e,
+        };
+
+        static ConstantValue ToConstantValue(ulong value, PointerWidth pointerWidth)
+        {
+            var integerKind = SpecialType.USize.ToIntegerKind(pointerWidth);
+            return IntegerConstant.Create(integerKind, value);
+        }
     }
 
     public static explicit operator ArraySize(ConstantValue value)
