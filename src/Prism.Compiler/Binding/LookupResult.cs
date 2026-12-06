@@ -57,15 +57,6 @@ internal sealed class LookupResult : IDisposable
         return new SingleLookupResult(LookupResultKind.WrongArity, symbol, error);
     }
 
-    public static SingleLookupResult WrongKind(Symbol symbol, LookupOptions expected)
-    {
-        return new SingleLookupResult(
-            LookupResultKind.WrongArity,
-            symbol,
-            DiagnosticInfo.InvalidSymbol(symbol.Name, expected.ToDisplayString())
-        );
-    }
-
     public static SingleLookupResult NotTypeOrNamespace(Symbol symbol, DiagnosticInfo? error)
     {
         return new SingleLookupResult(LookupResultKind.NotATypeOrNamespace, symbol, error);

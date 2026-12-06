@@ -3,9 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using Cysharp.Text;
 using Singulink.Enums;
-using ZLinq;
 
 namespace Prism.Compiler.Binding;
 
@@ -29,42 +27,6 @@ internal static class LookupOptionsExtensions
 {
     extension(LookupOptions options)
     {
-        public string ToDisplayString()
-        {
-            var result = new List<string>();
-            if (options.HasFlag(LookupOptions.Namespace))
-                result.Add("namespace");
-            if (options.HasFlag(LookupOptions.Type))
-                result.Add("type");
-            if (options.HasFlag(LookupOptions.Value))
-                result.Add("value");
-            if (options.HasFlag(LookupOptions.Callable))
-                result.Add("callable");
-
-            switch (result.Count)
-            {
-                case 0:
-                    return "none";
-                case 1:
-                    return result[0];
-                case 2:
-                    return $"{result[0]} or {result[2]}";
-            }
-
-            using var builder = ZString.CreateStringBuilder();
-            foreach (var (i, str) in result.AsValueEnumerable().Index())
-            {
-                if (i > 0)
-                {
-                    builder.Append(i == result.Count - 1 ? ", or " : ", ");
-                }
-
-                builder.Append(str);
-            }
-
-            return builder.ToString();
-        }
-
         public bool AreValid
         {
             get
