@@ -48,9 +48,9 @@ public closed class MemberContainerDefinitionBuilder(string name, AssemblyDefini
         return variable;
     }
 
-    public FunctionDefinitionBuilder AddFunction(string name, TypeDescriptorBuilder returnType)
+    public FunctionDefinitionBuilder AddFunction(string name)
     {
-        var function = Assembly.AddFunction(name, returnType, this);
+        var function = Assembly.AddFunction(name, this);
         _functions.Add(function);
         return function;
     }

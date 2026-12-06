@@ -454,17 +454,17 @@ internal sealed class MetadataEmitter
 
     private void AddFunction(FunctionSymbol functionSymbol)
     {
-        var returnType = GetOrAddType(functionSymbol.ReturnType).Value;
         var container = GetContainerDef(functionSymbol);
-        var function = container.AddFunction(functionSymbol.Name, returnType);
+        var function = container.AddFunction(functionSymbol.Name);
+        _functions.Add(functionSymbol, function);
+        AddGenericParameters(functionSymbol.GenericParameters, function);
+        function.ReturnType = GetOrAddType(functionSymbol.ReturnType).Value;
         function.ReceiverType = GetOrAddType(functionSymbol.ReceiverType);
         function.Visibility = functionSymbol.DeclaredVisibility;
         function.IsExtern = function.IsExtern;
         function.IsFileLocal = functionSymbol.IsFileLocal;
         function.Kind = functionSymbol.Kind;
         function.IsDefaultDefined = functionSymbol.IsDefaultDefined;
-        _functions.Add(functionSymbol, function);
-        AddGenericParameters(functionSymbol.GenericParameters, function);
         AddCustomAttributes(functionSymbol, function);
     }
 

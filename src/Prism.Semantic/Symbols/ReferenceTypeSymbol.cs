@@ -35,7 +35,7 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
         ReferencedType.WriteDisplayString(ref builder);
-        builder.Append(IsMutable ? " mutable&" : "&");
+        builder.Append(IsMutable ? " mut&" : "&");
     }
 
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
@@ -96,7 +96,7 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
     private sealed record DataInternal(TypeSymbol ReferencedType, bool IsMutable, PointerWidth PointerWidth)
         : ITypeSymbolData
     {
-        public string Name => $"{ReferencedType.Name}{(IsMutable ? " mutable" : "")}&";
+        public string Name => $"{ReferencedType.Name}{(IsMutable ? " mut" : "")}&";
         Symbol ISymbolData.PublicSymbol => PublicSymbol;
         public TypeSymbol PublicSymbol { get; set; } = null!;
         public Symbol? ContainingSymbol => null;

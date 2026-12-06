@@ -463,11 +463,6 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             }
 
             var conversion = host.ClassifyConversion(newExpression.Type, parameterType);
-            if (!conversion.IsImplicit)
-            {
-                return null;
-            }
-
             if (!isSpeculative)
             {
                 isExactMatch &= conversion.IsIdentity;

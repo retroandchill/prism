@@ -216,16 +216,11 @@ public sealed class AssemblyDefinitionBuilder
         return variable;
     }
 
-    internal FunctionDefinitionBuilder AddFunction(
-        string name,
-        TypeDescriptorBuilder returnType,
-        MemberContainerDefinitionBuilder parent
-    )
+    internal FunctionDefinitionBuilder AddFunction(string name, MemberContainerDefinitionBuilder parent)
     {
         var function = new FunctionDefinitionBuilder(
             FunctionHandle.FromRowId(_functions.Count + 1),
             name,
-            returnType,
             parent,
             this
         );

@@ -89,7 +89,7 @@ public sealed record ConversionRValue(Operand Operand, Conversion Conversion, Ty
 
 public sealed record ReferenceRValue(Place Place, bool IsMutable) : RValue
 {
-    public override string ToString() => $"Ref({(IsMutable ? "mutable" : "")}{Place})";
+    public override string ToString() => $"Ref({(IsMutable ? "mut" : "")}{Place})";
 
     public ReferenceRValue WithPlace(Place place)
     {

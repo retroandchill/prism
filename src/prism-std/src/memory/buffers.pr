@@ -2,3 +2,12 @@
 
 [Intrinsic]
 public func get_data(buffer: str&): char&;
+
+[Intrinsic]
+public func get_data(buffer: str mut&): char mut&;
+
+[Intrinsic]
+public func get_data<T>(buffer: T[]&): T&;
+
+[Intrinsic]
+public func get_data<T>(buffer: T[] mut&): T mut&;

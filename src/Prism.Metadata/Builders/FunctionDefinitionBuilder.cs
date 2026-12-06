@@ -35,14 +35,12 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
     internal FunctionDefinitionBuilder(
         FunctionHandle handle,
         string name,
-        TypeDescriptorBuilder returnType,
         MemberContainerDefinitionBuilder parent,
         AssemblyDefinitionBuilder assembly
     )
     {
         Handle = handle;
         Name = name;
-        ReturnType = returnType;
         Parent = parent;
         _assembly = assembly;
     }
@@ -85,7 +83,7 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
 
     public MemberContainerDefinitionBuilder Parent { get; }
 
-    public TypeDescriptorBuilder ReturnType { get; }
+    public TypeDescriptorBuilder ReturnType { get; set; }
 
     public TypeDescriptorBuilder? ReceiverType { get; set; }
 

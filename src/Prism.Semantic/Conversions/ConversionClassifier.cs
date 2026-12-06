@@ -21,6 +21,11 @@ internal sealed class ConversionClassifier(ISemanticContext context)
             return Conversion.Identity;
         }
 
+        if (source.IsNullType && target is NullableTypeSymbol)
+        {
+            return Conversion.NullToNullable;
+        }
+
         if (source is ReferenceTypeSymbol refSource && target is ReferenceTypeSymbol refTarget)
         {
             return ClassifyReferenceConversion(refSource, refTarget);
@@ -44,11 +49,6 @@ internal sealed class ConversionClassifier(ISemanticContext context)
         if (IsCharacterType(source) && IsCharacterType(target))
         {
             return ClassifyCharacterConversion(source.SpecialType, target.SpecialType);
-        }
-
-        if (source.IsNullType && target is NullableTypeSymbol)
-        {
-            return Conversion.NullToNullable;
         }
 
         return Conversion.None;
@@ -563,12 +563,21 @@ internal sealed class ConversionClassifier(ISemanticContext context)
         if (target is NullableTypeSymbol nullableTarget)
         {
             var innerConversion = ClassifyConversion(source.ElementType, nullableTarget.ElementType);
+            if (!innerConversion.Exists)
+            {
+                return Conversion.None;
+            }
+
             return innerConversion.IsIdentity
                 ? Conversion.ImplicitNullable()
                 : Conversion.ImplicitNullable(innerConversion);
         }
 
         var sourceToTargetElement = ClassifyConversion(source.ElementType, target);
+        if (!sourceToTargetElement.Exists)
+        {
+            return Conversion.None;
+        }
         return sourceToTargetElement.IsIdentity
             ? Conversion.UnwrapNullable()
             : Conversion.UnwrapNullable(sourceToTargetElement);

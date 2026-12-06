@@ -89,7 +89,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         /// <summary>
         /// Definitely a type name: either via a predefined type name (i32, str, etc.) or an unsized array type
-        /// (ending with []), or a reference type (ending with mutable & or 3 or more &amp;s);
+        /// (ending with []), or a reference type (ending with mut& or 3 or more &amp;s);
         /// </summary>
         MustBeType,
 
