@@ -40,6 +40,9 @@ internal sealed class MetadataEnumOrdinalSymbol
     public int Ordinal => _definition.Ordinal;
 
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
+    public TypeSymbol Type => ContainingType;
+    public bool IsMutable => false;
 
     public string Name => _definition.Name;
     public ImmutableArray<Location> Locations => ContainingAssembly.Locations;

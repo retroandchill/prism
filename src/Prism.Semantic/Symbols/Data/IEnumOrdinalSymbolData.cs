@@ -7,7 +7,7 @@ using Prism.Constants;
 
 namespace Prism.Semantic.Symbols.Data;
 
-internal interface IEnumOrdinalSymbolData : ISymbolData
+internal interface IEnumOrdinalSymbolData : IValueSymbolData
 {
     new EnumOrdinalSymbol PublicSymbol { get; }
     public ConstantValue Value { get; }

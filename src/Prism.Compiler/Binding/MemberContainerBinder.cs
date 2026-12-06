@@ -14,21 +14,27 @@ internal sealed class MemberContainerBinder(Binder next, MemberContainerSymbol s
     protected override Symbol ContainingSymbol => symbol;
     private ImmutableArray<NamespaceSymbol> _usingNamespaces;
 
-    protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
+    protected override void LookupLocal(
+        LookupResult result,
+        string name,
+        int arity,
+        LookupOptions options,
+        bool diagnose = true
+    )
     {
         for (Symbol? s = symbol; s is not null; s = s.ContainingSymbol)
         {
             if (s is not MemberContainerSymbol memberContainer)
                 continue;
 
-            LookupQualifiedName(result, name, memberContainer, options);
+            LookupQualifiedName(result, name, arity, memberContainer, options, diagnose);
             if (result.IsMultiViable)
                 return;
         }
 
         foreach (var s in GetUsingNamespaces())
         {
-            LookupQualifiedName(result, name, s, options);
+            LookupQualifiedName(result, name, arity, s, options, diagnose);
         }
     }
 

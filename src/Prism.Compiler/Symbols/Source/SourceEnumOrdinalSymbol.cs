@@ -48,6 +48,9 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
         get => Unsafe.As<EnumOrdinalSymbol>(base.PublicSymbol);
         private init => base.PublicSymbol = value;
     }
+    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
+    public TypeSymbol Type => ContainingType;
+    public bool IsMutable => false;
 
     public override string Name => _syntax.Identifier.IdentifierName;
     public override Symbol ContainingSymbol => ContainingType;

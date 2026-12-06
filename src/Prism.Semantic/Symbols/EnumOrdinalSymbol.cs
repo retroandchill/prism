@@ -10,7 +10,7 @@ using Prism.Semantic.Symbols.Data;
 
 namespace Prism.Semantic.Symbols;
 
-public sealed class EnumOrdinalSymbol : Symbol
+public sealed class EnumOrdinalSymbol : ValueSymbol
 {
     internal EnumOrdinalSymbol(IEnumOrdinalSymbolData data)
         : base(data) { }

@@ -36,15 +36,18 @@ internal sealed class ConstructorSignatureBinder(
         return _implicitReceiver;
     }
 
-    protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
+    protected override void LookupLocal(
+        LookupResult result,
+        string name,
+        int arity,
+        LookupOptions options,
+        bool diagnose = true
+    )
     {
-        if (!options.HasFlag(LookupOptions.Value))
-            return;
-
-        var validParameters = symbol.Parameters.AsValueEnumerable().Where(p => p.Name == name).ToImmutableArray();
-        foreach (var param in validParameters)
+        foreach (var param in symbol.Parameters.AsValueEnumerable().Where(p => p.Name == name))
         {
-            result.MergeEqual(LookupResult.Good(param));
+            var singleResult = CheckViability(param, arity, options, null, diagnose);
+            result.MergeEqual(singleResult);
         }
     }
 

@@ -74,6 +74,12 @@ internal sealed class LookupResult : IDisposable
         return new SingleLookupResult(LookupResultKind.NotInvocable, symbol, diagnosticInfo);
     }
 
+    public static SingleLookupResult NotValue(Symbol symbol, bool diagnose)
+    {
+        var diagnosticInfo = diagnose ? DiagnosticInfo.NotAValue(symbol.Name) : null;
+        return new SingleLookupResult(LookupResultKind.NotInvocable, symbol, diagnosticInfo);
+    }
+
     public static SingleLookupResult Empty()
     {
         return new SingleLookupResult(LookupResultKind.Empty, null);

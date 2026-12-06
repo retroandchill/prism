@@ -32,34 +32,23 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
         return _implicitReceiver;
     }
 
-    protected override void LookupLocal(LookupResult result, string name, LookupOptions options)
+    protected override void LookupLocal(
+        LookupResult result,
+        string name,
+        int arity,
+        LookupOptions options,
+        bool diagnose = true
+    )
     {
         foreach (var genericParam in symbol.GenericParameters)
         {
-            switch (genericParam)
-            {
-                case ConstantParameterSymbol constParam:
-                    if (options.HasFlag(LookupOptions.Value))
-                    {
-                        AddIfValid(constParam);
-                    }
-                    break;
-                case TypeParameterSymbol typeParam:
-                    if (options.HasFlag(LookupOptions.Type))
-                    {
-                        AddIfValid(typeParam);
-                    }
-                    break;
-            }
+            AddIfValid(genericParam);
         }
 
         // ReSharper disable once InvertIf
-        if (options.HasFlag(LookupOptions.Value))
+        foreach (var param in symbol.Parameters)
         {
-            foreach (var param in symbol.Parameters)
-            {
-                AddIfValid(param);
-            }
+            AddIfValid(param);
         }
 
         return;
@@ -69,7 +58,8 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
             if (sym.Name != name)
                 return;
 
-            result.MergeEqual(LookupResult.Good(sym));
+            var memberResult = CheckViability(sym, arity, options, null, diagnose);
+            result.MergeEqual(memberResult);
         }
     }
 

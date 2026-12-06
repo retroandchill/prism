@@ -259,7 +259,18 @@
         {
           "name": "NoCallOperatorDefined",
           "severity": "Error",
-          "format": "Type {Type} is not callable",
+          "format": "Member {Type} is not callable",
+          "args": [
+            {
+              "name": "Type",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "NotAValue",
+          "severity": "Error",
+          "format": "Member {Type} is not a value",
           "args": [
             {
               "name": "Type",

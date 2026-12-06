@@ -13,14 +13,15 @@ internal enum LookupOptions : uint
     Default = 0,
     NamespacesOrTypesOnly = 1 << 0,
     MustBeInvocableIfMember = 1 << 1,
-    MustBeInstance = 1 << 2,
-    MustNotBeInstance = 1 << 3,
-    MustNotBeNamespace = 1 << 4,
-    AllFunctionsOfLesserArity = 1 << 5,
-    AttributeTypesOnly = (1 << 6) | NamespacesOrTypesOnly,
-    LabelsOnly = 1 << 7,
-    UseBaseReferenceAccessibility = 1 << 8,
-    MustNotBeParameter = 1 << 9,
+    MustBeValue = 1 << 2,
+    MustBeInstance = 1 << 3,
+    MustNotBeInstance = 1 << 4,
+    MustNotBeNamespace = 1 << 5,
+    AllFunctionsOfLesserArity = 1 << 6,
+    AttributeTypesOnly = (1 << 7) | NamespacesOrTypesOnly,
+    LabelsOnly = 1 << 8,
+    UseBaseReferenceAccessibility = 1 << 9,
+    MustNotBeParameter = 1 << 10,
 }
 
 internal static class LookupOptionsExtensions

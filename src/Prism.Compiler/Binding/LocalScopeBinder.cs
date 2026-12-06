@@ -1,8 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Compiler.Symbols;
 using Prism.Compiler.Symbols.Source;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using ZLinq;
@@ -95,14 +93,18 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
         ).PublicSymbol;
     }
 
-    protected sealed override void LookupLocal(LookupResult result, string name, LookupOptions options)
+    protected sealed override void LookupLocal(
+        LookupResult result,
+        string name,
+        int arity,
+        LookupOptions options,
+        bool diagnose = true
+    )
     {
-        if (!options.HasFlag(LookupOptions.Value))
-            return;
-
         foreach (var local in LocalVariables.AsValueEnumerable().Where(s => s.Name == name))
         {
-            result.MergeEqual(LookupResult.Good(local));
+            var localResult = CheckViability(local, arity, options, null, diagnose);
+            result.MergeEqual(localResult);
         }
     }
 
