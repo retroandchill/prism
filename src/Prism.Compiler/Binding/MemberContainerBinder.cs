@@ -21,6 +21,7 @@ internal sealed class MemberContainerBinder(Binder next, MemberContainerSymbol c
         string name,
         int arity,
         LookupOptions options,
+        Binder originalBinder,
         bool diagnose = true
     )
     {

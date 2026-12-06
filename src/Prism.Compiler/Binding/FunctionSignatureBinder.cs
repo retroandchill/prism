@@ -37,6 +37,7 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
         string name,
         int arity,
         LookupOptions options,
+        Binder originalBinder,
         bool diagnose = true
     )
     {
@@ -58,7 +59,7 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
             if (sym.Name != name)
                 return;
 
-            var memberResult = CheckViability(sym, arity, options, null, diagnose);
+            var memberResult = originalBinder.CheckViability(sym, arity, options, null, diagnose);
             result.MergeEqual(memberResult);
         }
     }

@@ -12,10 +12,11 @@ internal abstract class LoopBinder(Binder next, LabelSymbol loopLabel) : LocalSc
         string name,
         int arity,
         LookupOptions options,
+        Binder originalBinder,
         bool diagnose = true
     )
     {
-        base.LookupLocal(result, name, arity, options, diagnose);
+        base.LookupLocal(result, name, arity, options, originalBinder, diagnose);
 
         if (
             !options.Considers(LookupCandidateKinds.Label)
@@ -25,7 +26,7 @@ internal abstract class LoopBinder(Binder next, LabelSymbol loopLabel) : LocalSc
             return;
         }
 
-        var localResult = CheckViability(loopLabel, 0, options, null, diagnose);
+        var localResult = originalBinder.CheckViability(loopLabel, 0, options, null, diagnose);
         result.MergeEqual(localResult);
     }
 }

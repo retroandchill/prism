@@ -19,6 +19,7 @@ internal sealed class CompilationUnitBinder(Binder next, CompilationUnitSyntax s
         string name,
         int arity,
         LookupOptions options,
+        Binder originalBinder,
         bool diagnose = true
     )
     {

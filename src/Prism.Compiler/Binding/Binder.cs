@@ -222,12 +222,12 @@ internal abstract class Binder : IOverloadResolutionHost
             if (binder is not null)
             {
                 using var temp = LookupResult.Get();
-                scope.LookupLocal(temp, name, arity, options);
+                scope.LookupLocal(temp, name, arity, options, this);
                 result.MergeEqual(temp);
             }
             else
             {
-                scope.LookupLocal(result, name, arity, options);
+                scope.LookupLocal(result, name, arity, options, this);
                 if (!result.IsClear)
                 {
                     binder = scope;
@@ -272,7 +272,7 @@ internal abstract class Binder : IOverloadResolutionHost
         return symbol is FunctionSymbol;
     }
 
-    protected void LookupQualifiedName(
+    private void LookupQualifiedName(
         LookupResult result,
         SimpleNameSyntax name,
         MemberContainerSymbol container,
@@ -299,10 +299,23 @@ internal abstract class Binder : IOverloadResolutionHost
         bool diagnose = true
     )
     {
+        LookupQualifiedName(result, name, arity, container, options, this, diagnose);
+    }
+
+    private static void LookupQualifiedName(
+        LookupResult result,
+        string name,
+        int arity,
+        MemberContainerSymbol container,
+        LookupOptions options,
+        Binder originalBinder,
+        bool diagnose = true
+    )
+    {
         // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
         foreach (var member in GetCandidateMembers(container, name, options))
         {
-            var resultOrMember = CheckViability(member, arity, options, null, diagnose);
+            var resultOrMember = originalBinder.CheckViability(member, arity, options, null, diagnose);
             result.MergeEqual(resultOrMember);
         }
     }
@@ -593,6 +606,7 @@ internal abstract class Binder : IOverloadResolutionHost
         string name,
         int arity,
         LookupOptions options,
+        Binder originalBinder,
         bool diagnose = true
     ) { }
 

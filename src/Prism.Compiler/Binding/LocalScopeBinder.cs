@@ -98,12 +98,13 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
         string name,
         int arity,
         LookupOptions options,
+        Binder originalBinder,
         bool diagnose = true
     )
     {
         foreach (var local in LocalVariables.AsValueEnumerable().Where(s => s.Name == name))
         {
-            var localResult = CheckViability(local, arity, options, null, diagnose);
+            var localResult = originalBinder.CheckViability(local, arity, options, null, diagnose);
             result.MergeEqual(localResult);
         }
     }

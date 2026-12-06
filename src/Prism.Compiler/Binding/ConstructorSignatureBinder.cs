@@ -41,6 +41,7 @@ internal sealed class ConstructorSignatureBinder(
         string name,
         int arity,
         LookupOptions options,
+        Binder originalBinder,
         bool diagnose = true
     )
     {
