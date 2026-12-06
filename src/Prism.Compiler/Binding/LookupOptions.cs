@@ -37,6 +37,8 @@ internal enum LookupConstraints : ushort
     IncludeLesserArityFunctions = 1 << 4,
     UseBaseReferenceAccessibility = 1 << 5,
     AttributeTypeOnly = 1 << 6,
+    MustBeConstructibleIfType = 1 << 7,
+    MustBeUsableAtRuntime = 1 << 8,
 }
 
 internal readonly struct LookupOptions
@@ -118,6 +120,11 @@ internal readonly struct LookupOptions
                 nameof(acceptedKinds)
             );
         }
+
+        if (constraints.HasAllFlags(LookupConstraints.AttributeTypeOnly | LookupConstraints.MustBeUsableAtRuntime))
+        {
+            throw new ArgumentException("Attribute types are not usable at runtime.", nameof(acceptedKinds));
+        }
     }
 
     public static LookupOptions NamespacesOrTypesOnly(LookupConstraints constraints = LookupConstraints.None)
@@ -153,7 +160,7 @@ internal readonly struct LookupOptions
     {
         return new LookupOptions(
             LookupCandidateKinds.ValueOrCallable | LookupCandidateKinds.Type,
-            constraints | LookupConstraints.MustBeInvocableIfMember
+            constraints | LookupConstraints.MustBeInvocableIfMember | LookupConstraints.MustBeConstructibleIfType
         );
     }
 

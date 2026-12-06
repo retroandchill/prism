@@ -268,9 +268,9 @@
           ]
         },
         {
-          "name": "NotAValue",
+          "name": "NotCreatable",
           "severity": "Error",
-          "format": "Member {Type} is not a value",
+          "format": "Type {Type} is not directly constructible",
           "args": [
             {
               "name": "Type",
@@ -562,6 +562,17 @@
           "name": "TypeIsNotAttribute",
           "severity": "Error",
           "format": "Type '{Type}' is not an attribute",
+          "args": [
+            {
+              "name": "Type",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "TypeIsNotUsableAtRuntime",
+          "severity": "Error",
+          "format": "Type '{Type}' is not usable at runtime",
           "args": [
             {
               "name": "Type",

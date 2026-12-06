@@ -68,10 +68,22 @@ internal sealed class LookupResult : IDisposable
         return new SingleLookupResult(LookupResultKind.NotInvocable, symbol, diagnosticInfo);
     }
 
-    public static SingleLookupResult NotValue(Symbol symbol, bool diagnose)
+    public static SingleLookupResult NotConstructible(Symbol symbol, bool diagnose)
     {
-        var diagnosticInfo = diagnose ? DiagnosticInfo.NotAValue(symbol.Name) : null;
-        return new SingleLookupResult(LookupResultKind.NotInvocable, symbol, diagnosticInfo);
+        var diagnosticInfo = diagnose ? DiagnosticInfo.NotCreatable(symbol.Name) : null;
+        return new SingleLookupResult(LookupResultKind.NotCreatable, symbol, diagnosticInfo);
+    }
+
+    public static SingleLookupResult NotAttributeType(Symbol symbol, bool diagnose)
+    {
+        var diagnosticInfo = diagnose ? DiagnosticInfo.TypeIsNotAttribute(symbol.Name) : null;
+        return new SingleLookupResult(LookupResultKind.NotCreatable, symbol, diagnosticInfo);
+    }
+
+    public static SingleLookupResult NotUsableAtRuntime(Symbol symbol, bool diagnose)
+    {
+        var diagnosticInfo = diagnose ? DiagnosticInfo.TypeIsNotUsableAtRuntime(symbol.Name) : null;
+        return new SingleLookupResult(LookupResultKind.NotCreatable, symbol, diagnosticInfo);
     }
 
     public static SingleLookupResult Empty()

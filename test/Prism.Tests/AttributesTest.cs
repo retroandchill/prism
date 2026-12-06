@@ -136,4 +136,34 @@ public class AttributesTest
             Assert.Fail("Expected parameter value to be a StringConstant");
         }
     }
+
+    [Test]
+    public void NotAttributeTypeAreInvalid()
+    {
+        var tree = SyntaxTree.Parse(
+            """
+            public class Foo;
+
+            [Foo]
+            public func Bar() { }
+            """
+        );
+
+        const string assemblyName = "test";
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
+
+        var bars = compilation.Assembly.GlobalNamespace.GetMembers("Bar");
+        Assert.That(bars, Has.Length.EqualTo(1));
+
+        var bar = bars[0];
+        Assert.That(bar, Is.InstanceOf<FunctionSymbol>());
+
+        var barFunction = (FunctionSymbol)bar;
+        var attributes = barFunction.GetAttributes();
+        Assert.That(attributes, Is.Empty);
+
+        var diagnostics = compilation.GetDeclarationDiagnostics();
+        Assert.That(diagnostics, Has.Length.EqualTo(1));
+        Assert.That(diagnostics[0].Id, Is.EqualTo("TypeIsNotAttribute"));
+    }
 }

@@ -22,6 +22,8 @@ public closed class TypeSymbol : MemberContainerSymbol
 
     public bool IsErrorType => Data.IsErrorType;
 
+    public virtual bool IsAttribute => false;
+
     public bool IsNullType => Data.IsNullType;
 
     public bool IsVoid => SpecialType == SpecialType.Void;

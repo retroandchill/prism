@@ -148,10 +148,14 @@ internal abstract class Binder : IOverloadResolutionHost
         };
     }
 
-    public TypeSymbol ResolveType(NamedTypeSyntax syntax, BindingContext context)
+    public TypeSymbol ResolveType(
+        NamedTypeSyntax syntax,
+        BindingContext context,
+        LookupConstraints constraints = LookupConstraints.MustBeUsableAtRuntime
+    )
     {
         using var result = LookupResult.Get();
-        LookupFromSyntax(result, syntax.Identifier, LookupOptions.TypesOnly());
+        LookupFromSyntax(result, syntax.Identifier, LookupOptions.TypesOnly(constraints));
         return RequireType(result, syntax.Identifier, context);
     }
 
@@ -183,8 +187,13 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private TypeSymbol RequireType(LookupResult result, NameSyntax syntax, BindingContext context)
     {
-        if (result is { IsSingleViable: true, SingleSymbol: TypeSymbol typeSymbol })
+        if (result.SingleSymbol is TypeSymbol typeSymbol)
         {
+            if (!result.IsSingleViable)
+            {
+                result.AddErrorIfExists(syntax, context);
+            }
+
             return typeSymbol;
         }
 
@@ -407,7 +416,8 @@ internal abstract class Binder : IOverloadResolutionHost
     )
     {
         if (
-            !IsInScopeOfAssociatedSyntaxTree(symbol)
+            options.HasConstraints(LookupConstraints.MustNotBeParameter)
+            || !IsInScopeOfAssociatedSyntaxTree(symbol)
             || options.HasConstraints(LookupConstraints.MustNotBeInstance)
                 && symbol is not TypeSymbol
                 && IsInstance(symbol)
@@ -419,6 +429,25 @@ internal abstract class Binder : IOverloadResolutionHost
         if (WrongArity(symbol, arity, diagnose, options, out var diagnosticInfo))
         {
             return LookupResult.WrongArity(symbol, diagnosticInfo);
+        }
+
+        if (options.HasConstraints(LookupConstraints.AttributeTypeOnly) && symbol is TypeSymbol { IsAttribute: false })
+        {
+            return LookupResult.NotAttributeType(symbol, diagnose);
+        }
+
+        if (options.HasConstraints(LookupConstraints.MustBeUsableAtRuntime) && !IsUsableAtRuntime(symbol))
+        {
+            return LookupResult.NotUsableAtRuntime(symbol, diagnose);
+        }
+
+        if (
+            options.HasConstraints(LookupConstraints.MustBeConstructibleIfType)
+            && symbol is TypeSymbol type
+            && IsConstructible(type)
+        )
+        {
+            return LookupResult.NotConstructible(symbol, diagnose);
         }
 
         if (options.HasConstraints(LookupConstraints.MustBeInvocableIfMember) && IsNonInvocableMember(symbol))
@@ -550,9 +579,14 @@ internal abstract class Binder : IOverloadResolutionHost
         return symbol is not FunctionSymbol or TypeSymbol;
     }
 
-    private static bool IsNotValue(Symbol symbol)
+    private static bool IsConstructible(TypeSymbol symbol)
     {
-        return symbol is not ValueSymbol;
+        return !symbol.IsAttribute;
+    }
+
+    private static bool IsUsableAtRuntime(Symbol symbol)
+    {
+        return symbol is not TypeSymbol { IsAttribute: true };
     }
 
     private static TypeSymbol? RefineAccessThroughType(LookupOptions options, TypeSymbol? accessThroughType)
@@ -705,16 +739,13 @@ internal abstract class Binder : IOverloadResolutionHost
         foreach (var attribute in attributes.AsValueEnumerable().SelectMany(l => l.Attributes.AsValueEnumerable()))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var resolvedType = ResolveType(attribute.Type, context);
-            var unaliased = resolvedType.UnwrapTypeAlias();
-            if (unaliased is not NamedTypeSymbol { Kind: NamedTypeKind.Attribute } attributeType)
+            var resolvedType = ResolveType(attribute.Type, context, LookupConstraints.AttributeTypeOnly);
+            if (!resolvedType.IsAttribute)
             {
-                context.ReportDiagnostic(
-                    Diagnostic.TypeIsNotAttribute(attribute.Type.Location, resolvedType.ToDisplayString())
-                );
                 continue;
             }
 
+            var attributeType = (NamedTypeSymbol)resolvedType.UnwrapTypeAlias();
             var parameters = attributeType.AttributeParameters;
             var callArguments = GetCallArguments(attribute.Arguments, context, cancellationToken);
             var mappedParameters = ArgumentMapper.TryMapArgumentsToParameters(
@@ -1676,7 +1707,11 @@ internal abstract class Binder : IOverloadResolutionHost
             case IdentifierExpressionSyntax nameSyntax:
             {
                 using var overloads = LookupResult.Get();
-                LookupFromSyntax(overloads, nameSyntax.Value, LookupOptions.CallableOrConstructible());
+                LookupFromSyntax(
+                    overloads,
+                    nameSyntax.Value,
+                    LookupOptions.CallableOrConstructible(LookupConstraints.IncludeLesserArityFunctions)
+                );
                 if (overloads.IsMultiViable)
                 {
                     if (overloads.Symbols is not [NamedTypeSymbol named])

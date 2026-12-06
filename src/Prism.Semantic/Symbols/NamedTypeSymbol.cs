@@ -32,7 +32,7 @@ public sealed class NamedTypeSymbol : TypeSymbol
     [MemberNotNullWhen(true, nameof(EnumUnderlyingType))]
     public bool IsEnum => Kind == NamedTypeKind.Enum;
 
-    public bool IsAttribute => Kind == NamedTypeKind.Attribute;
+    public override bool IsAttribute => Kind == NamedTypeKind.Attribute;
 
     public TypeSymbol? EnumUnderlyingType => Data.EnumUnderlyingType;
 
