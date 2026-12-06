@@ -170,4 +170,30 @@ public class GenericBindingTest
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
+
+    [Test]
+    public void ArrayReferenceTest()
+    {
+        var tree = SyntaxTree.Parse(
+            """
+            public func get_data<T>(x: T[]&): T&;
+
+            public func foo(): i32 {
+                return  *get_data(&[1, 2, 3]);
+            }
+            """
+        );
+
+        const string assemblyName = "test";
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
+
+        var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
+        Assert.That(members, Has.Length.EqualTo(1));
+        Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
+
+        var function = (FunctionSymbol)members[0];
+        var bodyAnalysis = compilation.GetBoundBody(function);
+
+        Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
+    }
 }
