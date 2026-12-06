@@ -110,14 +110,25 @@ internal static class AccessCheck
                         throughType = null;
                     }
 
-                    return IsMemberAccessible(
-                        symbol.ContainingType,
+                    if (symbol.ContainingType is not null)
+                    {
+                        return IsMemberAccessible(
+                            symbol.ContainingType,
+                            symbol.DeclaredVisibility,
+                            within,
+                            throughType,
+                            out failedThroughTypeCheck,
+                            compilation
+                        );
+                    }
+
+                    failedThroughTypeCheck = false;
+                    return IsNonNestedSymbolAccessible(
+                        symbol.ContainingAssembly.RequireNonNull(),
                         symbol.DeclaredVisibility,
-                        within,
-                        throughType,
-                        out failedThroughTypeCheck,
-                        compilation
+                        within
                     );
+
                 default:
                     failedThroughTypeCheck = false;
                     return true;
@@ -133,11 +144,11 @@ internal static class AccessCheck
 
         var containingType = type.ContainingType;
         return containingType is null
-            ? IsNonNestedTypeAccessible(type.ContainingAssembly.RequireNonNull(), type.DeclaredVisibility, within)
+            ? IsNonNestedSymbolAccessible(type.ContainingAssembly.RequireNonNull(), type.DeclaredVisibility, within)
             : IsMemberAccessible(containingType, type.DeclaredVisibility, within, null, out _, compilation);
     }
 
-    private static bool IsNonNestedTypeAccessible(
+    private static bool IsNonNestedSymbolAccessible(
         AssemblySymbol assembly,
         DeclaredVisibility declaredVisibility,
         Symbol within

@@ -2724,7 +2724,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         static bool IsPossibleAmbiguousName(GreenName name)
         {
-            return name.GenericArguments is not null;
+            return name.GenericArguments is null;
         }
     }
 

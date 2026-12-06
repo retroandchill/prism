@@ -141,6 +141,9 @@ internal sealed class CompilationCache(Compilation compilation)
         {
             switch (member)
             {
+                // Ignore type aliases as those don't truly add symbols to the global namespace
+                case TypeAliasSymbol:
+                    continue;
                 case VariableSymbol { IsStaticStorage: true } variable:
                     variables.Add(variable);
                     break;

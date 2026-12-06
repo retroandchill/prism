@@ -49,14 +49,6 @@ internal static class LookupOptionsExtensions
                     return false;
                 }
 
-                if (
-                    options.HasAnyFlag(LookupOptions.MustNotBeNamespace)
-                    && options.HasAnyFlag(LookupOptions.NamespacesOrTypesOnly)
-                )
-                {
-                    return false;
-                }
-
                 var onlyOptions =
                     options & (LookupOptions.NamespacesOrTypesOnly | LookupOptions.AllFunctionsOfLesserArity);
                 return onlyOptions.OnlyOneBitSet;

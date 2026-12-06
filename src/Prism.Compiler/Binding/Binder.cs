@@ -304,6 +304,7 @@ internal abstract class Binder : IOverloadResolutionHost
         bool diagnose = true
     )
     {
+        // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
         foreach (var member in GetCandidateMembers(container, name, options))
         {
             var resultOrMember = CheckViability(member, arity, options, null, diagnose);
@@ -525,7 +526,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private static bool IsNotValue(Symbol symbol)
     {
-        return symbol is ValueSymbol;
+        return symbol is not ValueSymbol;
     }
 
     private static TypeSymbol? RefineAccessThroughType(LookupOptions options, TypeSymbol? accessThroughType)
@@ -550,7 +551,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private bool IsInScopeOfAssociatedSyntaxTree(Symbol? symbol)
     {
-        while (symbol is not null and not { ContainingSymbol: NamespaceSymbol })
+        while (symbol is not null and not { ContainingSymbol: NamespaceSymbol, IsFileLocal: true })
         {
             symbol = symbol.ContainingSymbol;
         }
@@ -634,62 +635,6 @@ internal abstract class Binder : IOverloadResolutionHost
         }
 
         return current;
-    }
-
-    private bool VisibleFrom(Symbol symbol)
-    {
-        switch (symbol.DeclaredVisibility)
-        {
-            case DeclaredVisibility.NotApplicable:
-            case DeclaredVisibility.Public:
-                return true;
-            case DeclaredVisibility.Internal:
-                return IsInternalMemberVisible(symbol);
-            case DeclaredVisibility.Protected:
-                return IsProtectedMemberVisible(symbol);
-            case DeclaredVisibility.ProtectedOrInternal:
-                return IsProtectedMemberVisible(symbol) || IsInternalMemberVisible(symbol);
-            case DeclaredVisibility.ProtectedAndInternal:
-                return IsProtectedMemberVisible(symbol) && IsInternalMemberVisible(symbol);
-            case DeclaredVisibility.Private:
-                return IsPrivateMemberVisible(symbol);
-            default:
-                throw new ArgumentException("Unexpected declared visibility", nameof(symbol));
-        }
-    }
-
-    private bool IsInternalMemberVisible(Symbol symbol)
-    {
-        return symbol.ContainingAssembly == Compilation.Assembly;
-    }
-
-    private static bool IsProtectedMemberVisible(Symbol symbol)
-    {
-        // TODO: There is more to this, but it's not able to be implemented until inheritance is supported.
-        var containingType = symbol.ContainingType;
-        while (containingType is not null)
-        {
-            if (containingType == symbol.ContainingType)
-                return true;
-
-            containingType = containingType.ContainingType;
-        }
-
-        return false;
-    }
-
-    private static bool IsPrivateMemberVisible(Symbol symbol)
-    {
-        var containingType = symbol.ContainingType;
-        while (containingType is not null)
-        {
-            if (containingType == symbol.ContainingType)
-                return true;
-
-            containingType = containingType.ContainingType;
-        }
-
-        return false;
     }
 
     public BoundExpression BindInitializer(
@@ -1346,7 +1291,7 @@ internal abstract class Binder : IOverloadResolutionHost
     private BoundExpression BindIdentifierExpression(IdentifierExpressionSyntax syntax, BindingContext context)
     {
         using var result = LookupResult.Get();
-        LookupFromSyntax(result, syntax.Value, LookupOptions.Default);
+        LookupFromSyntax(result, syntax.Value, LookupOptions.MustBeValue);
         if (result.IsSingleViable)
         {
             return result.SingleSymbol switch
@@ -1833,18 +1778,18 @@ internal abstract class Binder : IOverloadResolutionHost
         var owner = AutoDereferenceIfNecessary(BindExpression(syntax.Expression, context, cancellationToken));
         var member = syntax.Name;
         using var result = LookupResult.Get();
-        LookupQualifiedName(result, member, owner.Type, LookupOptions.MustBeInstance);
-        if (!result.IsSingleViable)
+        LookupQualifiedName(result, member, owner.Type, LookupOptions.MustBeInstance | LookupOptions.MustBeValue);
+        if (result.IsSingleViable)
         {
-            result.AddErrorIfExists(syntax.Name, context);
-            return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
+            return result.SingleSymbol switch
+            {
+                VariableSymbol variableSymbol => new BoundVariableAccess(Compilation, syntax, owner, variableSymbol),
+                _ => new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol),
+            };
         }
 
-        return result.SingleSymbol switch
-        {
-            VariableSymbol variableSymbol => new BoundVariableAccess(Compilation, syntax, owner, variableSymbol),
-            _ => new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol),
-        };
+        result.AddErrorIfExists(syntax.Name, context);
+        return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
     }
 
     private BoundIndex BindIndexExpression(
