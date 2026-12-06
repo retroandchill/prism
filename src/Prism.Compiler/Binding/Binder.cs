@@ -333,11 +333,13 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private void LookupFromQualifiedName(LookupResult result, QualifiedNameSyntax syntax, LookupOptions options)
     {
-        LookupFromSyntax(result, syntax.Left, LookupOptions.NamespacesOrTypesOnly);
-        if (!result.IsSingleViable)
+        Debug.Assert(result.IsClear);
+        using var temp = LookupResult.Get();
+        LookupFromSyntax(temp, syntax.Left, LookupOptions.NamespacesOrTypesOnly);
+        if (!temp.IsSingleViable)
             return;
 
-        var memberContainer = result.SingleSymbol as MemberContainerSymbol;
+        var memberContainer = temp.SingleSymbol as MemberContainerSymbol;
         Debug.Assert(memberContainer is not null);
 
         LookupQualifiedName(result, syntax.Right, memberContainer, options);
