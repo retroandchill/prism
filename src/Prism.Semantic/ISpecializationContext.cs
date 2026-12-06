@@ -16,3 +16,16 @@ public static class SpecializationContextExtensions
         return context.GetRemappedSymbol(originalSymbol) ?? originalSymbol;
     }
 }
+
+public sealed class PassthroughSpecializationContext : ISpecializationContext
+{
+    public static readonly PassthroughSpecializationContext Instance = new();
+
+    private PassthroughSpecializationContext() { }
+
+    public TSymbol? GetRemappedSymbol<TSymbol>(TSymbol originalSymbol)
+        where TSymbol : Symbol
+    {
+        return null;
+    }
+}

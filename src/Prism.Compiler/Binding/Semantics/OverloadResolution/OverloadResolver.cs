@@ -2,9 +2,12 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
+using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
+using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Compiler.Binding.Semantics.OverloadResolution;
@@ -51,14 +54,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
         public bool IsApplicable => State == CandidateState.Applicable;
 
-        public ResolvedOverload ResolvedOverload
-        {
-            get
-            {
-                Debug.Assert(IsApplicable);
-                return new ResolvedOverload(ConstructedFunction, MappedArguments);
-            }
-        }
+        public ResolvedOverload ResolvedOverload => new(ConstructedFunction, MappedArguments.NullToEmpty());
     }
 
     private enum ReceiverForm
@@ -152,6 +148,13 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                     return convertibleMatches[0].ResolvedOverload;
                 }
             }
+        }
+
+        if (candidateAnalyses.Count == 1)
+        {
+            firstValidCandidate = candidateAnalyses[0];
+            context.ReportDiagnostics(firstValidCandidate.Diagnostics);
+            return firstValidCandidate.ResolvedOverload;
         }
 
         if (validAnalyses > 0)
@@ -412,12 +415,14 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         BoundExpression[]? remappedArgs = null;
         var isExactMatch = true;
         var explicitCount = overload.Arity - genericParametersToInfer;
-        GenericArgument[]? genericArguments = null;
-        TypeSymbol[]? parameterTypes = null;
+        InferenceSubstitutionMap? substitutionMap = null;
         foreach (var (i, argument) in arguments.AsValueEnumerable().Index())
         {
             var parameter = overload.Parameters[i];
-            var parameterType = parameterTypes?[i] ?? parameter.Type;
+            var parameterType = substitutionMap?.SubstituteType(
+                parameter.Type,
+                PassthroughSpecializationContext.Instance
+            ) ?? parameter.Type;
 
             if (argument.Type == parameterType)
                 continue;
@@ -443,26 +448,17 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
             if (mayNeedAdditionalTypeSubstitution)
             {
-                genericArguments ??= [.. overload.GenericArguments];
+                substitutionMap ??= new InferenceSubstitutionMap();
                 if (
                     TryInferGenericArguments(
                         overload,
                         explicitCount,
                         parameterType,
                         newExpression.Type,
-                        genericArguments
+                        substitutionMap
                     )
                 )
                 {
-                    parameterTypes ??= [.. overload.ParameterTypes];
-                    foreach (ref var param in parameterTypes.AsSpan())
-                    {
-                        if (param == parameterType)
-                        {
-                            param = newExpression.Type;
-                        }
-                    }
-
                     parameterType = newExpression.Type;
                 }
             }
@@ -489,11 +485,13 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             remappedArgs[i] = newExpression;
         }
 
-        if (genericArguments is not null)
+        if (substitutionMap is not null)
         {
-            overload = overload.OriginalDefinition.Construct(
-                ImmutableCollectionsMarshal.AsImmutableArray(genericArguments)
-            );
+            overload = overload.OriginalDefinition.Construct([
+                .. overload.GenericArguments.Select(x =>
+                    substitutionMap.SubstituteGenericArgument(x, PassthroughSpecializationContext.Instance)
+                ),
+            ]);
         }
 
         return remappedArgs is not null
@@ -509,29 +507,60 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         int explicitCount,
         TypeSymbol parameterType,
         TypeSymbol argumentType,
-        GenericArgument[] genericArguments
+        InferenceSubstitutionMap substitutionMap
     )
     {
-        switch (parameterType)
-        {
-            case TypeParameterSymbol typeParam:
-            {
-                if (typeParam.Ordinal < explicitCount || typeParam.ContainingFunction != overload.OriginalDefinition)
-                {
-                    return false;
-                }
+        parameterType = substitutionMap.SubstituteType(parameterType, PassthroughSpecializationContext.Instance);
+        if (!parameterType.IsOrContainsGenericParameters)
+            return false;
 
-                if (genericArguments[typeParam.Ordinal] == typeParam)
+        while (true)
+        {
+            switch (parameterType)
+            {
+                case TypeParameterSymbol typeParam:
                 {
-                    genericArguments[typeParam.Ordinal] = argumentType;
+                    if (
+                        typeParam.Ordinal < explicitCount
+                        || typeParam.ContainingFunction != overload.OriginalDefinition
+                    )
+                    {
+                        return false;
+                    }
+
+                    substitutionMap.TypeMapping.Add(typeParam, argumentType);
                     return true;
                 }
+                case ReferenceTypeSymbol referenceType:
+                    if (argumentType is not ReferenceTypeSymbol referenceArg)
+                    {
+                        return false;
+                    }
 
-                break;
+                    parameterType = referenceType.ReferencedType;
+                    argumentType = referenceArg.ReferencedType;
+                    break;
+                case NullableTypeSymbol nullableType:
+                    if (argumentType is NullableTypeSymbol nullableArg)
+                    {
+                        argumentType = nullableArg.ElementType;
+                    }
+
+                    parameterType = nullableType.ElementType;
+                    break;
+                case ArrayTypeSymbol arrayType:
+                    if (argumentType is not ArrayTypeSymbol arrayArg)
+                    {
+                        return false;
+                    }
+
+                    parameterType = arrayType.ElementType;
+                    argumentType = arrayArg.ElementType;
+                    break;
+                default:
+                    return false;
             }
         }
-
-        return false;
     }
 
     private ImmutableArray<BoundExpression> RealizeSpeculativeBindingForDiagnostics(

@@ -539,12 +539,20 @@ internal sealed class ConversionClassifier(ISemanticContext context)
         if (source is NullableTypeSymbol nullableSource)
         {
             var innerConversion = ClassifyConversion(nullableSource.ElementType, target.ElementType);
+            if (!innerConversion.Exists)
+            {
+                return Conversion.None;
+            }
             return innerConversion.IsIdentity
                 ? Conversion.ImplicitNullable()
                 : Conversion.ImplicitNullable(innerConversion);
         }
 
         var sourceToTargetElement = ClassifyConversion(source, target.ElementType);
+        if (!sourceToTargetElement.Exists)
+        {
+            return Conversion.None;
+        }
         return sourceToTargetElement.IsIdentity
             ? Conversion.ImplicitNullable()
             : Conversion.ImplicitNullable(sourceToTargetElement);
