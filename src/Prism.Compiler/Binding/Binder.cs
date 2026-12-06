@@ -4,8 +4,8 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols.Intermediate;
-using Prism.Compiler.Binding.OverloadResolution;
-using Prism.Compiler.Binding.Utils;
+using Prism.Compiler.Binding.Semantics;
+using Prism.Compiler.Binding.Semantics.OverloadResolution;
 using Prism.Compiler.Mappers;
 using Prism.Compiler.Symbols;
 using Prism.Compiler.Symbols.Error;
@@ -151,11 +151,7 @@ internal abstract class Binder : IOverloadResolutionHost
     public TypeSymbol ResolveType(NamedTypeSyntax syntax, BindingContext context)
     {
         using var result = LookupResult.Get();
-        LookupFromSyntax(
-            result,
-            syntax.Identifier,
-            LookupOptions.NamespacesOrTypesOnly | LookupOptions.MustNotBeNamespace
-        );
+        LookupFromSyntax(result, syntax.Identifier, LookupOptions.TypesOnly());
         return RequireType(result, syntax.Identifier, context);
     }
 
@@ -219,7 +215,6 @@ internal abstract class Binder : IOverloadResolutionHost
     private void LookupUnqualifiedName(LookupResult result, string name, int arity, LookupOptions options)
     {
         Debug.Assert(result.IsClear);
-        Debug.Assert(options.AreValid);
 
         Binder? binder = null;
         for (var scope = this; scope is not null && !result.IsMultiViable; scope = scope.Next)
@@ -238,7 +233,7 @@ internal abstract class Binder : IOverloadResolutionHost
                     binder = scope;
                 }
 
-                if (options.HasFlag(LookupOptions.LabelsOnly) && scope.IsLastWithinMember)
+                if (options.OnlyConsiders(LookupCandidateKinds.Label) && scope.IsLastWithinMember)
                 {
                     break;
                 }
@@ -312,18 +307,48 @@ internal abstract class Binder : IOverloadResolutionHost
         }
     }
 
-    private static ImmutableArray<Symbol> GetCandidateMembers(
+    private static IEnumerable<Symbol> GetCandidateMembers(
         MemberContainerSymbol container,
         string name,
         LookupOptions options
     )
     {
-        if (options.HasFlag(LookupOptions.NamespacesOrTypesOnly) && container is TypeSymbol)
+        if (options.Considers(LookupCandidateKinds.Namespace))
         {
-            return ImmutableArray<Symbol>.CastUp(container.GetMembers<TypeSymbol>());
+            foreach (var ns in container.GetMembers<NamespaceSymbol>(name))
+            {
+                yield return ns;
+            }
         }
 
-        return options.HasFlag(LookupOptions.LabelsOnly) ? [] : container.GetMembers(name);
+        if (options.Considers(LookupCandidateKinds.Type))
+        {
+            foreach (var type in container.GetMembers<TypeSymbol>(name))
+            {
+                yield return type;
+            }
+        }
+
+        if (options.Considers(LookupCandidateKinds.Value))
+        {
+            foreach (var variable in container.GetMembers<VariableSymbol>(name))
+            {
+                yield return variable;
+            }
+
+            foreach (var ordinal in container.GetMembers<EnumOrdinalSymbol>(name))
+            {
+                yield return ordinal;
+            }
+        }
+
+        if (!options.Considers(LookupCandidateKinds.Callable))
+            yield break;
+
+        foreach (var callable in container.GetMembers<FunctionSymbol>(name))
+        {
+            yield return callable;
+        }
     }
 
     private void LookupFromSimpleName(LookupResult result, SimpleNameSyntax syntax, LookupOptions options)
@@ -335,7 +360,7 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         Debug.Assert(result.IsClear);
         using var temp = LookupResult.Get();
-        LookupFromSyntax(temp, syntax.Left, LookupOptions.NamespacesOrTypesOnly);
+        LookupFromSyntax(temp, syntax.Left, LookupOptions.NamespacesOrTypesOnly());
         if (!temp.IsSingleViable)
             return;
 
@@ -368,14 +393,12 @@ internal abstract class Binder : IOverloadResolutionHost
         bool diagnose
     )
     {
-        if (options.HasFlag(LookupOptions.MustNotBeParameter) || !IsInScopeOfAssociatedSyntaxTree(symbol))
-        {
-            return LookupResult.Empty();
-        }
-
-        const LookupOptions notValidForInstance = LookupOptions.MustNotBeInstance;
-
-        if ((options & notValidForInstance) == notValidForInstance && symbol is not TypeSymbol && IsInstance(symbol))
+        if (
+            !IsInScopeOfAssociatedSyntaxTree(symbol)
+            || options.HasConstraints(LookupConstraints.MustNotBeInstance)
+                && symbol is not TypeSymbol
+                && IsInstance(symbol)
+        )
         {
             return LookupResult.Empty();
         }
@@ -385,19 +408,9 @@ internal abstract class Binder : IOverloadResolutionHost
             return LookupResult.WrongArity(symbol, diagnosticInfo);
         }
 
-        if (options.HasFlag(LookupOptions.NamespacesOrTypesOnly) && symbol is not MemberContainerSymbol)
-        {
-            return LookupResult.NotTypeOrNamespace(symbol, diagnose);
-        }
-
-        if (options.HasFlag(LookupOptions.MustBeInvocableIfMember) && IsNonInvocableMember(symbol))
+        if (options.HasConstraints(LookupConstraints.MustBeInvocableIfMember) && IsNonInvocableMember(symbol))
         {
             return LookupResult.NotInvocable(symbol, diagnose);
-        }
-
-        if (options.HasFlag(LookupOptions.MustBeValue) && IsNotValue(symbol))
-        {
-            return LookupResult.NotValue(symbol, diagnose);
         }
 
         if (
@@ -427,13 +440,13 @@ internal abstract class Binder : IOverloadResolutionHost
             return LookupResult.Inaccessible(symbol, diagnosticInfo);
         }
 
-        if (options.HasFlag(LookupOptions.MustBeInstance) && !IsInstance(symbol))
+        if (options.HasConstraints(LookupConstraints.MustBeInstance) && !IsInstance(symbol))
         {
             diagnosticInfo = diagnose ? DiagnosticInfo.CannotAccessInstance(symbol.ToDisplayString()) : null;
             return LookupResult.StaticInstanceMismatch(symbol, diagnosticInfo);
         }
 
-        if (options.HasFlag(LookupOptions.MustNotBeInstance) && IsInstance(symbol))
+        if (options.HasConstraints(LookupConstraints.MustNotBeInstance) && IsInstance(symbol))
         {
             Debug.Assert(accessThroughType is not null);
             diagnosticInfo = diagnose
@@ -445,19 +458,17 @@ internal abstract class Binder : IOverloadResolutionHost
             return LookupResult.StaticInstanceMismatch(symbol, diagnosticInfo);
         }
 
-        if (options.HasFlag(LookupOptions.MustNotBeNamespace) && symbol is NamespaceSymbol)
+        var candidateKind = symbol.CandidateKinds;
+        Debug.Assert(candidateKind != LookupCandidateKinds.None);
+        if (options.Accepts(candidateKind))
         {
-            diagnosticInfo = diagnose ? DiagnosticInfo.InvalidSymbol(symbol.ToDisplayString(), "namespace") : null;
-            return LookupResult.NotTypeOrNamespace(symbol, diagnosticInfo);
+            return LookupResult.Good(symbol);
         }
 
-        if (options.HasFlag(LookupOptions.LabelsOnly) && symbol is not LabelSymbol)
-        {
-            diagnosticInfo = diagnose ? DiagnosticInfo.InvalidSymbol(symbol.ToDisplayString(), "label") : null;
-            return LookupResult.NotTypeOrNamespace(symbol, diagnosticInfo);
-        }
-
-        return LookupResult.Good(symbol);
+        diagnosticInfo = diagnose
+            ? DiagnosticInfo.InvalidSymbol(symbol.ToDisplayString(), candidateKind.ToDisplayString())
+            : null;
+        return LookupResult.WrongKind(symbol, diagnosticInfo);
     }
 
     private static bool IsInstance(Symbol symbol)
@@ -492,7 +503,7 @@ internal abstract class Binder : IOverloadResolutionHost
                         return true;
                     }
 
-                    if (functionArity < arity || !options.HasFlag(LookupOptions.AllFunctionsOfLesserArity))
+                    if (functionArity < arity || !options.HasConstraints(LookupConstraints.IncludeLesserArityFunctions))
                     {
                         diagnosticInfo = DiagnosticInfo.WrongNumberOfGenericArgs(
                             function.Name,
@@ -533,7 +544,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private static TypeSymbol? RefineAccessThroughType(LookupOptions options, TypeSymbol? accessThroughType)
     {
-        return options.HasFlag(LookupOptions.UseBaseReferenceAccessibility) ? null : accessThroughType;
+        return options.HasConstraints(LookupConstraints.UseBaseReferenceAccessibility) ? null : accessThroughType;
     }
 
     private bool IsAccessible(Symbol symbol, TypeSymbol? accessThroughType, out bool failedThroughTypeCheck)
@@ -577,15 +588,20 @@ internal abstract class Binder : IOverloadResolutionHost
         Next.EnsureLocals();
     }
 
-    protected abstract void LookupLocal(
+    protected virtual void LookupLocal(
         LookupResult result,
         string name,
         int arity,
         LookupOptions options,
         bool diagnose = true
-    );
+    ) { }
 
-    public abstract LabelSymbol? LookupLoopLabel(string name);
+    public LabelSymbol? LookupLoopLabel(string name)
+    {
+        using var result = LookupResult.Get();
+        LookupUnqualifiedName(result, name, 0, LookupOptions.LabelsOnly());
+        return result.SingleSymbol as LabelSymbol;
+    }
 
     protected ImmutableArray<NamespaceSymbol> BuildUsingNamespaces(SyntaxList<UsingDirectiveSyntax> usings)
     {
@@ -616,7 +632,7 @@ internal abstract class Binder : IOverloadResolutionHost
         {
             var name = simple.UnqualifiedName;
             using var result = LookupResult.Get();
-            LookupQualifiedName(result, name, 0, current, LookupOptions.NamespacesOrTypesOnly);
+            LookupQualifiedName(result, name, 0, current, LookupOptions.NamespacesOnly());
             if (result.IsSingleViable)
             {
                 current = (NamespaceSymbol)result.SingleSymbol;
@@ -1293,7 +1309,7 @@ internal abstract class Binder : IOverloadResolutionHost
     private BoundExpression BindIdentifierExpression(IdentifierExpressionSyntax syntax, BindingContext context)
     {
         using var result = LookupResult.Get();
-        LookupFromSyntax(result, syntax.Value, LookupOptions.MustBeValue);
+        LookupFromSyntax(result, syntax.Value, LookupOptions.ValuesOnly());
         if (result.IsSingleViable)
         {
             return result.SingleSymbol switch
@@ -1646,7 +1662,7 @@ internal abstract class Binder : IOverloadResolutionHost
             case IdentifierExpressionSyntax nameSyntax:
             {
                 using var overloads = LookupResult.Get();
-                LookupFromSyntax(overloads, nameSyntax.Value, LookupOptions.MustBeInvocableIfMember);
+                LookupFromSyntax(overloads, nameSyntax.Value, LookupOptions.CallableOrConstructible());
                 if (overloads.IsMultiViable)
                 {
                     if (overloads.Symbols is not [NamedTypeSymbol named])
@@ -1655,7 +1671,13 @@ internal abstract class Binder : IOverloadResolutionHost
                     }
 
                     using var ctors = LookupResult.Get();
-                    LookupQualifiedName(ctors, CommonNames.Ctor, 0, named, LookupOptions.MustBeInvocableIfMember);
+                    LookupQualifiedName(
+                        ctors,
+                        CommonNames.Ctor,
+                        0,
+                        named,
+                        LookupOptions.CallablesOnly(LookupConstraints.MustBeInstance)
+                    );
 
                     var arguments = GetCallArguments(syntax.Arguments, context, cancellationToken);
                     var (overload, realArgs) = ResolveOverload(ctors, null, arguments, syntax, context);
@@ -1671,7 +1693,12 @@ internal abstract class Binder : IOverloadResolutionHost
                     BindExpression(access.Expression, context, cancellationToken)
                 );
                 using var overloads = LookupResult.Get();
-                LookupQualifiedName(overloads, access.Name, receiver.Type, LookupOptions.MustBeInvocableIfMember);
+                LookupQualifiedName(
+                    overloads,
+                    access.Name,
+                    receiver.Type,
+                    LookupOptions.CallablesOnly(LookupConstraints.MustBeInstance)
+                );
                 if (overloads.IsMultiViable)
                 {
                     return BindOverloadSet(syntax, receiver, overloads, context, cancellationToken);
@@ -1780,7 +1807,7 @@ internal abstract class Binder : IOverloadResolutionHost
         var owner = AutoDereferenceIfNecessary(BindExpression(syntax.Expression, context, cancellationToken));
         var member = syntax.Name;
         using var result = LookupResult.Get();
-        LookupQualifiedName(result, member, owner.Type, LookupOptions.MustBeInstance | LookupOptions.MustBeValue);
+        LookupQualifiedName(result, member, owner.Type, LookupOptions.ValuesOnly(LookupConstraints.MustBeInstance));
         if (result.IsSingleViable)
         {
             return result.SingleSymbol switch
@@ -1911,7 +1938,7 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         var constructedType = ResolveType(syntax.Type, context);
         using var ctors = LookupResult.Get();
-        LookupQualifiedName(ctors, CommonNames.Ctor, 0, constructedType, LookupOptions.MustBeInvocableIfMember);
+        LookupQualifiedName(ctors, CommonNames.Ctor, 0, constructedType, LookupOptions.CallablesOnly());
         if (!ctors.IsMultiViable)
         {
             ctors.AddErrorIfExists(syntax.Type, context);
@@ -1928,7 +1955,13 @@ internal abstract class Binder : IOverloadResolutionHost
         foreach (var (i, item) in syntax.Initializer.Items.AsValueEnumerable().Index())
         {
             using var result = LookupResult.Get();
-            LookupQualifiedName(result, item.Name.IdentifierName, 0, constructedType, LookupOptions.MustBeInstance);
+            LookupQualifiedName(
+                result,
+                item.Name.IdentifierName,
+                0,
+                constructedType,
+                LookupOptions.ValuesOnly(LookupConstraints.MustBeInstance)
+            );
             VariableSymbol field;
             TypeSymbol? fieldType;
             if (!result.IsSingleViable)

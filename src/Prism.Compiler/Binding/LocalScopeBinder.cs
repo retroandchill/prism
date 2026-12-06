@@ -93,7 +93,7 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
         ).PublicSymbol;
     }
 
-    protected sealed override void LookupLocal(
+    protected override void LookupLocal(
         LookupResult result,
         string name,
         int arity,
@@ -106,11 +106,5 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
             var localResult = CheckViability(local, arity, options, null, diagnose);
             result.MergeEqual(localResult);
         }
-    }
-
-    public override LabelSymbol? LookupLoopLabel(string name)
-    {
-        Debug.Assert(Next is not null);
-        return Next.LookupLoopLabel(name);
     }
 }

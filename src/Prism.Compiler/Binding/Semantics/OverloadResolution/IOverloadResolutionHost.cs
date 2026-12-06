@@ -1,11 +1,8 @@
 ﻿using Prism.BoundTree;
-using Prism.Compiler.Semantic;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
 using Prism.Semantic.Conversions;
 using Prism.Semantic.Symbols;
 
-namespace Prism.Compiler.Binding.OverloadResolution;
+namespace Prism.Compiler.Binding.Semantics.OverloadResolution;
 
 internal interface IOverloadResolutionHost
 {

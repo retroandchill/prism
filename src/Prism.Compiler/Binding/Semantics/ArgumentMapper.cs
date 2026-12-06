@@ -1,14 +1,12 @@
 ﻿using System.Collections.Immutable;
 using Prism.BoundTree;
-using Prism.Compiler.Binding.OverloadResolution;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
+using Prism.Compiler.Binding.Semantics.OverloadResolution;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using ZLinq;
 
-namespace Prism.Compiler.Binding.Utils;
+namespace Prism.Compiler.Binding.Semantics;
 
 internal static class ArgumentMapper
 {

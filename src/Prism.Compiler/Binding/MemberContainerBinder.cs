@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
+using Prism.Compiler.Binding.Semantics;
 using Prism.Compiler.Symbols;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
@@ -56,8 +57,6 @@ internal sealed class MemberContainerBinder(Binder next, MemberContainerSymbol c
             _ => [],
         };
     }
-
-    public override LabelSymbol? LookupLoopLabel(string name) => null;
 
     protected override bool CheckAccessibility(
         Symbol symbol,

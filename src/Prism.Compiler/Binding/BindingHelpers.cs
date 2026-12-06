@@ -36,6 +36,25 @@ internal enum IntegerTargetKind
 
 internal static class BindingHelpers
 {
+    extension(Symbol symbol)
+    {
+        public LookupCandidateKinds CandidateKinds
+        {
+            get
+            {
+                return symbol switch
+                {
+                    NamespaceSymbol => LookupCandidateKinds.Namespace,
+                    TypeSymbol => LookupCandidateKinds.Type,
+                    FunctionSymbol => LookupCandidateKinds.Callable,
+                    ValueSymbol => LookupCandidateKinds.Value,
+                    LabelSymbol => LookupCandidateKinds.Label,
+                    _ => LookupCandidateKinds.None,
+                };
+            }
+        }
+    }
+
     public static void AddErrorIfExists<T>(this LookupResult result, T syntax, BindingContext context)
         where T : ISyntaxItem
     {

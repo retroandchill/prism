@@ -3,16 +3,13 @@
 internal enum LookupResultKind : byte
 {
     Empty,
-    NotATypeOrNamespace,
+    WrongKind,
     NotAnAttributeType,
     WrongArity,
     NotCreatable,
     Inaccessible,
     NotReferencable,
-    NotAValue,
-    NotAVariable,
     NotInvocable,
-    NotLabel,
     StaticInstanceMismatch,
     OverloadResolutionFailure,
     MemberGroup,

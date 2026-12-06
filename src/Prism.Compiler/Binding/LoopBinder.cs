@@ -7,11 +7,25 @@ namespace Prism.Compiler.Binding;
 
 internal abstract class LoopBinder(Binder next, LabelSymbol loopLabel) : LocalScopeBinder(next)
 {
-    public override LabelSymbol? LookupLoopLabel(string name)
+    protected override void LookupLocal(
+        LookupResult result,
+        string name,
+        int arity,
+        LookupOptions options,
+        bool diagnose = true
+    )
     {
-        Debug.Assert(Next is not null);
-        return string.IsNullOrEmpty(name) || name.Equals(loopLabel.Name, StringComparison.Ordinal)
-            ? loopLabel
-            : Next.LookupLoopLabel(name);
+        base.LookupLocal(result, name, arity, options, diagnose);
+
+        if (
+            !options.Considers(LookupCandidateKinds.Label)
+            || (!string.IsNullOrEmpty(name) && !name.Equals(loopLabel.Name, StringComparison.Ordinal))
+        )
+        {
+            return;
+        }
+
+        var localResult = CheckViability(loopLabel, 0, options, null, diagnose);
+        result.MergeEqual(localResult);
     }
 }

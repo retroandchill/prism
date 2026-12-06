@@ -1,4 +1,5 @@
 ﻿using Prism.BoundTree;
+using Prism.Compiler.Binding.Semantics;
 using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
 using Prism.Semantic;
@@ -23,16 +24,6 @@ internal sealed class TerminalBinder(Compilation compilation) : Binder(compilati
     {
         // Do nothing
     }
-
-    protected override void LookupLocal(
-        LookupResult result,
-        string name,
-        int arity,
-        LookupOptions options,
-        bool diagnose = true
-    ) { }
-
-    public override LabelSymbol? LookupLoopLabel(string name) => null;
 
     protected override bool CheckAccessibility(
         Symbol symbol,

@@ -45,6 +45,4 @@ internal sealed class CompilationUnitBinder(Binder next, CompilationUnitSyntax s
         );
         return _usingNamespaces;
     }
-
-    public override LabelSymbol? LookupLoopLabel(string name) => null;
 }

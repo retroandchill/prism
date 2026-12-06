@@ -15,16 +15,6 @@ internal sealed class ExecutableCodeBinder(Binder next, SyntaxNode syntax) : Bin
         return BinderMappings.TryGetValue(node, out var binder) ? binder : base.GetBinder(node);
     }
 
-    protected override void LookupLocal(
-        LookupResult result,
-        string name,
-        int arity,
-        LookupOptions options,
-        bool diagnose = true
-    ) { }
-
-    public override LabelSymbol? LookupLoopLabel(string name) => null;
-
     private FrozenDictionary<SyntaxNode, Binder> BinderMappings
     {
         get

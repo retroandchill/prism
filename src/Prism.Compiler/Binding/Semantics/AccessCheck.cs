@@ -3,7 +3,7 @@ using Prism.Compiler.Symbols;
 using Prism.Semantic.Symbols;
 using Prism.Utils;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Compiler.Binding.Semantics;
 
 internal static class AccessCheck
 {

@@ -62,6 +62,4 @@ internal sealed class FunctionSignatureBinder(Binder next, FunctionSymbol symbol
             result.MergeEqual(memberResult);
         }
     }
-
-    public override LabelSymbol? LookupLoopLabel(string name) => null;
 }
