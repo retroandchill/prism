@@ -26,6 +26,12 @@ internal abstract class SyntaxParser(string text)
         return _stream.Consume();
     }
 
+    protected GreenToken ConsumeTokenWithDiagnostic(DiagnosticInfo diagnostic)
+    {
+        var token = ConsumeToken();
+        return token.WithDiagnostics(token.Diagnostics.Add(new SyntaxDiagnosticInfo(diagnostic)));
+    }
+
     protected GreenToken? MatchToken(SyntaxKind kind)
     {
         var token = CurrentToken;

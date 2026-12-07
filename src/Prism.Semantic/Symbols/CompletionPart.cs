@@ -42,6 +42,7 @@ internal enum CompletionPart : uint
     VariableAll = Attributes | Type | ConstantValue,
     FunctionAll = Attributes | GenericParameters | Parameters | Type | StartChecks | FinishChecks,
     ParameterAll = Attributes | Type | ConstantValue,
+    PropertyAll = Attributes | Type | Members | StartChecks | FinishChecks | MembersCompleted,
     TypeParameterAll = Attributes,
     ConstantParameterAll = Attributes | Type,
     TypeAliasAll = Type,

@@ -61,13 +61,9 @@ internal sealed class SourceFunctionSymbol(
         var compilation = DeclaringCompilation;
         Debug.Assert(compilation is not null);
 
-        if (Syntax.RefQualifier is null)
+        return Syntax.RefQualifier?.Kind switch
         {
-            return compilation.CreateReferenceTypeSymbol(containerType);
-        }
-
-        return Syntax.RefQualifier.Value.Kind switch
-        {
+            null or SyntaxKind.RefKeyword => compilation.CreateReferenceTypeSymbol(containerType),
             SyntaxKind.MutKeyword => compilation.CreateReferenceTypeSymbol(containerType, true),
             SyntaxKind.ValueKeyword => containerType,
             _ => throw new InvalidOperationException("Invalid ref qualifier"),

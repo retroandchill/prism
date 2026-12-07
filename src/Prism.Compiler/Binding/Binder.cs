@@ -1208,6 +1208,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 isSpeculative,
                 context
             ),
+            FieldExpressionSyntax fieldExpression => throw new NotImplementedException(),
         };
     }
 

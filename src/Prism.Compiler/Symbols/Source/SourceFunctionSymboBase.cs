@@ -24,7 +24,6 @@ internal closed class SourceFunctionSymbolBase
         IGenericSymbolData<FunctionSymbol>
 {
     private SymbolCompletionState _completionState;
-    private readonly Lock _functionChecksLock = new();
     private readonly DeclarationModifiers _modifiers;
     private ImmutableArray<AttributeData> _attributes;
 
@@ -287,7 +286,6 @@ internal closed class SourceFunctionSymbolBase
         if (_completionState.IsComplete(CompletionPart.FinishChecks))
             return;
 
-        using var scope = _functionChecksLock.EnterScope();
         if (!_completionState.MarkPartComplete(CompletionPart.StartChecks))
             return;
 

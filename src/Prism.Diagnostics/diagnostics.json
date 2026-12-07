@@ -56,6 +56,11 @@
           "name": "UsingAfterElements",
           "severity": "Error",
           "format": "Using directives must be the first member in a namespace"
+        },
+        {
+          "name": "GetSetTakeExpected",
+          "severity": "Error",
+          "format": "Unexpected accessor declarator, expected get/set/take"
         }
       ]
     },

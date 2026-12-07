@@ -6,6 +6,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using Prism.Compiler.Binding;
+using Prism.Utils;
 
 namespace Prism.Compiler.Symbols;
 
@@ -46,5 +47,28 @@ internal static class LazySymbols
 
         onComplete(context, bindingContext);
         return value;
+    }
+
+    public static T LazyCompute<T, TContext>(
+        ref PublicationOnlyValue<T> value,
+        TContext context,
+        Func<TContext, BindingContext, T> computation,
+        Action<TContext, BindingContext> onComplete
+    )
+    {
+        return value.GetOrInitialize(
+            (context, computation, onComplete),
+            _ => BindingContext.Create(),
+            static (c, bindingContext) =>
+            {
+                var (context, computation, _) = c;
+                return computation(context, bindingContext);
+            },
+            static (c, bindingContext) =>
+            {
+                var (context, _, onComplete) = c;
+                onComplete(context, bindingContext);
+            }
+        );
     }
 }

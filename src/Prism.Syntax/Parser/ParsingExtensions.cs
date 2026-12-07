@@ -129,5 +129,8 @@ internal static class ParsingExtensions
                 };
             }
         }
+
+        public bool IsAccessorDeclarator =>
+            kind is SyntaxKind.GetKeyword or SyntaxKind.SetKeyword or SyntaxKind.TakeKeyword;
     }
 }

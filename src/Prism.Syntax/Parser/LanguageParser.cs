@@ -121,6 +121,22 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private readonly record struct ScanGenericListResult(ScanGenericKind Kind, bool DefinitelyTypeArgumentList);
 
+    [Flags]
+    private enum SpecialContext
+    {
+        None = 0,
+        PropertyAccessor = 1 << 0,
+    }
+
+    private SpecialContext _specialContext;
+
+    private bool IsParsingPropertyAccessor => _specialContext.HasFlag(SpecialContext.PropertyAccessor);
+
+    private ContextualScope EnterContextualScope(SpecialContext context)
+    {
+        return new ContextualScope(this, context);
+    }
+
     private PostSkipAction SkipBadSeparatedListTokensWithExpectedKind<T, TNode>(
         ref T startToken,
         GreenSeparatedList<TNode>.Builder list,
@@ -199,6 +215,81 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         }
 
         return (action, null);
+    }
+
+    private PostSkipAction SkipBadListTokensWithDiagnostic<T, TNode>(
+        ref T startToken,
+        GreenSyntaxList<TNode>.Builder list,
+        Func<LanguageParser, bool> isNotExpectedFunction,
+        Func<LanguageParser, bool> abortFunction,
+        Func<DiagnosticInfo> diagnostic
+    )
+        where T : GreenNode
+        where TNode : GreenNode
+    {
+        var (action, trailingTrivia) = SkipBadTokensWithDiagnosticHelper(
+            list,
+            isNotExpectedFunction,
+            abortFunction,
+            diagnostic
+        );
+        if (trailingTrivia is not null)
+        {
+            startToken = AddTrailingSkippedSyntax(startToken, trailingTrivia);
+        }
+
+        return action;
+    }
+
+    private (PostSkipAction, GreenNode?) SkipBadTokensWithDiagnosticHelper<TNode>(
+        GreenSyntaxList<TNode>.Builder list,
+        Func<LanguageParser, bool> isNotExpectedFunction,
+        Func<LanguageParser, bool> abortFunction,
+        Func<DiagnosticInfo> diagnostic
+    )
+        where TNode : GreenNode
+    {
+        if (list.Count == 0)
+        {
+            return SkipBadTokensWithDiagnostic(isNotExpectedFunction, abortFunction, diagnostic);
+        }
+
+        var (action, lastItemTrailingTrivia) = SkipBadTokensWithDiagnostic(
+            isNotExpectedFunction,
+            abortFunction,
+            diagnostic
+        );
+        if (lastItemTrailingTrivia is not null)
+        {
+            AddTrailingSkippedSyntax(list, lastItemTrailingTrivia);
+        }
+        return (action, null);
+    }
+
+    private (PostSkipAction, GreenNode?) SkipBadTokensWithDiagnostic(
+        Func<LanguageParser, bool> isNotExpectedFunction,
+        Func<LanguageParser, bool> abortFunction,
+        Func<DiagnosticInfo> diagnostic
+    )
+    {
+        var nodes = new GreenListNode.Builder();
+        var first = true;
+        var action = PostSkipAction.Continue;
+        while (isNotExpectedFunction(this))
+        {
+            if (abortFunction(this))
+            {
+                action = PostSkipAction.Abort;
+                break;
+            }
+
+            var token =
+                first && !CurrentToken.ContainsDiagnostics ? ConsumeTokenWithDiagnostic(diagnostic()) : ConsumeToken();
+            first = false;
+            nodes.Add(token);
+        }
+
+        return (action, nodes.BuildAndClear());
     }
 
     public T ConsumeUnexpectedTokens<T>(T node)
@@ -643,15 +734,192 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return ParseConstructorDeclaration(attributes, modifiers, constructor);
         }
 
-        return new GreenFieldDeclaration(
-            attributes,
-            modifiers,
-            null,
-            ExpectToken(SyntaxKind.IdentifierToken),
-            ParseRequiredTypeSpecifier(),
-            ParseInitializer(),
-            ExpectToken(SyntaxKind.SemicolonToken)
+        var identifier = ExpectToken(SyntaxKind.IdentifierToken);
+        var type = ParseRequiredTypeSpecifier();
+
+        switch (CurrentToken.Kind)
+        {
+            case SyntaxKind.ArrowToken:
+            {
+                using var scope = EnterContextualScope(SpecialContext.PropertyAccessor);
+                return new GreenPropertyDeclaration(
+                    attributes,
+                    modifiers,
+                    identifier,
+                    type,
+                    null,
+                    ParseExpressionBody(),
+                    null,
+                    ExpectToken(SyntaxKind.SemicolonToken)
+                );
+            }
+            case SyntaxKind.OpenBraceToken:
+            {
+                var accessors = ParseAccessorList();
+                var initializer = ParseInitializer();
+                return new GreenPropertyDeclaration(
+                    attributes,
+                    modifiers,
+                    identifier,
+                    type,
+                    accessors,
+                    null,
+                    initializer,
+                    initializer is not null ? ExpectToken(SyntaxKind.SemicolonToken) : null
+                );
+            }
+            default:
+                return new GreenFieldDeclaration(
+                    attributes,
+                    modifiers,
+                    null,
+                    identifier,
+                    type,
+                    ParseInitializer(),
+                    ExpectToken(SyntaxKind.SemicolonToken)
+                );
+        }
+    }
+
+    private GreenAccessorList ParseAccessorList()
+    {
+        var openBrace = ExpectToken(SyntaxKind.OpenBraceToken);
+
+        if (openBrace.IsMissing && IsTerminator())
+            return new GreenAccessorList(openBrace, [], ExpectToken(SyntaxKind.CloseBraceToken));
+        var builder = GreenSyntaxList.CreateBuilder<GreenAccessorDeclaration>();
+
+        while (true)
+        {
+            if (CurrentToken.Kind == SyntaxKind.CloseBraceToken)
+            {
+                break;
+            }
+
+            if (IsPossibleAccessor())
+            {
+                builder.Add(ParseAccessorDeclaration());
+            }
+            else if (
+                SkipBadAccessorListTokens(ref openBrace, builder, DiagnosticInfo.GetSetTakeExpected)
+                == PostSkipAction.Abort
+            )
+            {
+                break;
+            }
+        }
+
+        return new GreenAccessorList(openBrace, builder.BuildAndClear(), ExpectToken(SyntaxKind.CloseBraceToken));
+    }
+
+    private bool IsPossibleAccessor()
+    {
+        return CurrentToken.Kind == SyntaxKind.IdentifierToken
+            || IsPossibleAttribute()
+            || CurrentToken.ContextualKind.IsAccessorDeclarator
+            || CurrentToken.Kind == SyntaxKind.OpenBraceToken // for accessor blocks w/ missing keyword
+            || CurrentToken.Kind == SyntaxKind.SemicolonToken // for empty body accessors w/ missing keyword
+            || IsPossibleAccessorModifier();
+    }
+
+    private PostSkipAction SkipBadAccessorListTokens(
+        ref GreenToken openBrace,
+        GreenSyntaxList<GreenAccessorDeclaration>.Builder list,
+        Func<DiagnosticInfo> error
+    )
+    {
+        return this.SkipBadListTokensWithDiagnostic(
+            ref openBrace,
+            list,
+            static p => p.CurrentToken.Kind != SyntaxKind.CloseBraceToken && !p.IsPossibleAccessor(),
+            static p => p.IsTerminator(),
+            error
         );
+    }
+
+    private bool IsPossibleAccessorModifier()
+    {
+        if (GetModifier(CurrentToken) == DeclarationModifiers.None)
+        {
+            return false;
+        }
+
+        var peekIndex = 1;
+        while (GetModifier(PeekToken(peekIndex)) != DeclarationModifiers.None)
+        {
+            peekIndex++;
+        }
+
+        var token = PeekToken(peekIndex);
+        if (token.Kind is SyntaxKind.CloseBraceToken or SyntaxKind.EofToken)
+        {
+            // If we see "{ get { } public }
+            // then we will think that "public" likely starts an accessor.
+            return true;
+        }
+
+        return token.ContextualKind.IsAccessorDeclarator;
+    }
+
+    private GreenAccessorDeclaration ParseAccessorDeclaration()
+    {
+        using var scope = EnterContextualScope(SpecialContext.PropertyAccessor);
+
+        var attributes = ParseAttributes();
+        var modifiers = ParseModifiers();
+
+        var accessorName = ExpectToken(SyntaxKind.IdentifierToken);
+        if (accessorName.ContextualKind.IsAccessorDeclarator)
+        {
+            accessorName = ConvertToKeyword(accessorName);
+        }
+        else
+        {
+            accessorName = accessorName.WithDiagnostics([
+                new SyntaxDiagnosticInfo(DiagnosticInfo.GetSetTakeExpected()),
+            ]);
+        }
+
+        GreenToken? refQualifier;
+        if (accessorName.Kind == SyntaxKind.GetKeyword)
+        {
+            refQualifier = MatchToken(SyntaxKind.RefKeyword) ?? MatchToken(SyntaxKind.MutKeyword);
+        }
+        else
+        {
+            refQualifier = null;
+        }
+
+        return CurrentToken.Kind switch
+        {
+            SyntaxKind.OpenBraceToken => new GreenAccessorDeclaration(
+                attributes,
+                modifiers,
+                accessorName,
+                refQualifier,
+                ParseBlock(),
+                null,
+                null
+            ),
+            SyntaxKind.ArrowToken => new GreenAccessorDeclaration(
+                attributes,
+                modifiers,
+                accessorName,
+                refQualifier,
+                null,
+                ParseExpressionBody(),
+                ExpectToken(SyntaxKind.SemicolonToken)
+            ),
+            _ => new GreenAccessorDeclaration(
+                attributes,
+                modifiers,
+                accessorName,
+                refQualifier,
+                null,
+                null,
+                ExpectToken(SyntaxKind.SemicolonToken)
+            ),
+        };
     }
 
     private GreenFunctionDeclaration ParseFunctionDeclaration(
@@ -1538,6 +1806,11 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenExpression ParseIdentifierWithInitializer()
     {
+        if (IsParsingPropertyAccessor && CurrentToken.ContextualKind == SyntaxKind.FieldKeyword)
+        {
+            return new GreenFieldExpression(ConvertToKeyword(ConsumeToken()));
+        }
+
         var name = ParseName(NameOptions.InExpression);
 
         var arguments = CurrentToken.Kind == SyntaxKind.OpenParenToken ? ParseArgumentList() : null;
@@ -2806,7 +3079,9 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenToken? ParseRefQualifier()
     {
-        return MatchToken(SyntaxKind.MutKeyword) ?? MatchToken(SyntaxKind.ValueKeyword);
+        return MatchToken(SyntaxKind.RefKeyword)
+            ?? MatchToken(SyntaxKind.MutKeyword)
+            ?? MatchToken(SyntaxKind.ValueKeyword);
     }
 
     private GreenExpressionBody ParseExpressionBody()
@@ -2882,16 +3157,36 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     {
         private readonly int _position = parser.Position;
         private readonly TerminatorState _terminatorState = parser._terminatorState;
+        private readonly SpecialContext _previousContext = parser._specialContext;
 
         public void Reset()
         {
             parser.Reset(_position);
             parser._terminatorState = _terminatorState;
+            parser._specialContext = _previousContext;
         }
 
         public void Dispose()
         {
             Reset();
+        }
+    }
+
+    private readonly ref struct ContextualScope : IDisposable
+    {
+        private readonly LanguageParser _parser;
+        private readonly SpecialContext _previousContext;
+
+        public ContextualScope(LanguageParser parser, SpecialContext context)
+        {
+            _parser = parser;
+            _previousContext = parser._specialContext;
+            parser._specialContext |= context;
+        }
+
+        public void Dispose()
+        {
+            _parser._specialContext = _previousContext;
         }
     }
 }
