@@ -495,6 +495,28 @@ internal sealed class MirEmitter : IMirEmitter
         }
     }
 
+    private Operand EmitExpressionAsReceiver(
+        TypeSymbol receiverType,
+        BoundExpression expression,
+        ExpressionLifetime lifetime,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        Debug.Assert(expression.Type is not ReferenceTypeSymbol);
+        if (receiverType is not ReferenceTypeSymbol { IsMutable: var isMutable })
+        {
+            return EmitExpression(expression, lifetime, context, cancellationToken);
+        }
+
+        // We should have auto-dereferenced the receiver
+        Debug.Assert(expression.Type is not ReferenceTypeSymbol);
+        var place = EmitPlace(expression, lifetime, context, cancellationToken);
+        var (_, dest) = context.CreateTemporary(expression.Type, lifetime);
+        context.CurrentBlock.AddAssignment(dest, new ReferenceRValue(place, isMutable));
+        return new CopyOperand(dest);
+    }
+
     private MoveOperand EmitExpressionIntoNewTemporary(
         BoundExpression expression,
         ExpressionLifetime lifetime,
@@ -544,6 +566,9 @@ internal sealed class MirEmitter : IMirEmitter
                 break;
             case BoundParameterAccess access:
                 context.CurrentBlock.AddAssignment(destination, new UseRValue(EmitAccess(access, context)));
+                break;
+            case BoundPropertyAccess access:
+                EmitAccess(destination, access, lifetime, context, cancellationToken);
                 break;
             case BoundThisExpression:
                 context.CurrentBlock.AddAssignment(destination, new UseRValue(EmitThis(context)));
@@ -611,6 +636,35 @@ internal sealed class MirEmitter : IMirEmitter
     private static CopyOperand EmitAccess(BoundParameterAccess access, EmissionContext context)
     {
         return new CopyOperand(EmitPlace(access, context));
+    }
+
+    private void EmitAccess(
+        Place destination,
+        BoundPropertyAccess access,
+        ExpressionLifetime lifetime,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        Debug.Assert(access.SelectedGetter is not null);
+        if (access.SelectedGetter.Kind is FunctionKind.PropertyGetRef or FunctionKind.PropertyGetMut)
+        {
+            var place = EmitPlace(access, lifetime, context, cancellationToken);
+            context.CurrentBlock.AddAssignment(destination, new UseRValue(new CopyOperand(place)));
+        }
+        else
+        {
+            var receiver = access.Owner is not null
+                ? EmitExpressionAsReceiver(
+                    access.SelectedGetter.ReceiverType.RequireNonNull(),
+                    access.Owner,
+                    lifetime,
+                    context,
+                    cancellationToken
+                )
+                : null;
+            CreateCallInstruction(destination, access.SelectedGetter, receiver, [], context);
+        }
     }
 
     private static CopyOperand EmitThis(EmissionContext context)
@@ -934,6 +988,24 @@ internal sealed class MirEmitter : IMirEmitter
         CancellationToken cancellationToken
     )
     {
+        if (operation.Left is BoundPropertyAccess { SelectedSetter: { } setter, Owner: var receiver })
+        {
+            var owner = receiver is not null
+                ? EmitExpressionAsReceiver(
+                    setter.ReceiverType.RequireNonNull(),
+                    receiver,
+                    lifetime,
+                    context,
+                    cancellationToken
+                )
+                : null;
+            var operand = EmitExpression(operation.Right, lifetime, context, cancellationToken);
+            CreateCallInstruction(null, setter, owner, [operand], context);
+
+            // This is just a placeholder value as assignments do not return a value
+            return _nullVoid;
+        }
+
         var place = EmitPlace(operation.Left, lifetime, context, cancellationToken);
         if (operation.Operation == AssignmentOperation.Simple)
         {
@@ -1046,7 +1118,13 @@ internal sealed class MirEmitter : IMirEmitter
     {
         var returnPlace = !call.Function.ReturnsVoid ? destination : (Place?)null;
         var receiver = call.Receiver is not null
-            ? EmitExpression(call.Receiver, lifetime, context, cancellationToken)
+            ? EmitExpressionAsReceiver(
+                call.Function.ReceiverType.RequireNonNull(),
+                call.Receiver,
+                lifetime,
+                context,
+                cancellationToken
+            )
             : null;
         var arguments = EmitExpressionList(call.Arguments, lifetime, context, cancellationToken);
         CreateCallInstruction(returnPlace, call.Function, receiver, arguments, context);
@@ -1313,6 +1391,9 @@ internal sealed class MirEmitter : IMirEmitter
             case BoundParameterAccess access:
                 EmitPlace(ref builder, access, context);
                 break;
+            case BoundPropertyAccess access:
+                EmitPlace(ref builder, access, lifetime, context, cancellationToken);
+                break;
             case BoundDereference dereference:
                 EmitPlace(ref builder, dereference, lifetime, context, cancellationToken);
                 break;
@@ -1389,6 +1470,70 @@ internal sealed class MirEmitter : IMirEmitter
     private static void EmitPlace(ref PlaceBuilder builder, BoundParameterAccess access, EmissionContext context)
     {
         builder.Base = context.GetLocal(access.Symbol).Place;
+    }
+
+    private Place EmitPlace(
+        BoundPropertyAccess access,
+        ExpressionLifetime lifetime,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var getter = access.SelectedGetter;
+        Debug.Assert(getter is not null);
+        if (getter.Kind is FunctionKind.PropertyGetRef or FunctionKind.PropertyGetMut)
+        {
+            var (_, address) = context.CreateTemporary(getter.ReturnType, lifetime);
+            var receiver = access.Owner is not null
+                ? EmitExpressionAsReceiver(
+                    getter.ReceiverType.RequireNonNull(),
+                    access.Owner,
+                    lifetime,
+                    context,
+                    cancellationToken
+                )
+                : null;
+            CreateCallInstruction(address, getter, receiver, [], context);
+            return new Place(address, [new DereferenceProjection(getter.ReturnType)]);
+        }
+        else
+        {
+            var builder = new PlaceBuilder();
+            MaterializeTemporary(ref builder, access, lifetime, context, cancellationToken);
+            return builder.Build();
+        }
+    }
+
+    private void EmitPlace(
+        ref PlaceBuilder builder,
+        BoundPropertyAccess access,
+        ExpressionLifetime lifetime,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var getter = access.SelectedGetter;
+        Debug.Assert(getter is not null);
+        if (getter.Kind is FunctionKind.PropertyGetRef or FunctionKind.PropertyGetMut)
+        {
+            var (_, address) = context.CreateTemporary(getter.ReturnType, lifetime);
+            var receiver = access.Owner is not null
+                ? EmitExpressionAsReceiver(
+                    getter.ReceiverType.RequireNonNull(),
+                    access.Owner,
+                    lifetime,
+                    context,
+                    cancellationToken
+                )
+                : null;
+            CreateCallInstruction(address, getter, receiver, [], context);
+            builder.Base = address;
+            builder.AddProjection(new DereferenceProjection(getter.ReturnType));
+        }
+        else
+        {
+            MaterializeTemporary(ref builder, access, lifetime, context, cancellationToken);
+        }
     }
 
     private void EmitPlace(

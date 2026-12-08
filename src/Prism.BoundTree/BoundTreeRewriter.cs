@@ -249,6 +249,7 @@ internal sealed class BoundSubstitutionRewriter
             BoundTypeSize x => VisitTypeSize(x),
             BoundVariableAccess x => VisitVariableAccess(x),
             BoundParameterAccess x => VisitParameterAccess(x),
+            BoundPropertyAccess x => VisitPropertyAccess(x),
             BoundUnaryOperation x => VisitUnaryOperation(x),
             BoundBinaryOperation x => VisitBinaryOperation(x),
             BoundAssignmentOperation x => VisitAssignment(x),
@@ -280,6 +281,24 @@ internal sealed class BoundSubstitutionRewriter
         return access with
         {
             Symbol = parameter,
+        };
+    }
+
+    private BoundPropertyAccess VisitPropertyAccess(BoundPropertyAccess access)
+    {
+        var property = _specializationContext.GetRemappedSymbolOrSelf(access.Symbol);
+        if (ReferenceEquals(access.Symbol, property))
+            return access;
+
+        return access with
+        {
+            Symbol = property,
+            SelectedGetter = access.SelectedGetter is not null
+                ? _specializationContext.GetRemappedSymbolOrSelf(access.SelectedGetter)
+                : null,
+            SelectedSetter = access.SelectedSetter is not null
+                ? _specializationContext.GetRemappedSymbolOrSelf(access.SelectedSetter)
+                : null,
         };
     }
 

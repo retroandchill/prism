@@ -370,13 +370,27 @@ internal sealed record BoundPropertyAccess : BoundExpression
         }
     }
 
-    public FunctionSymbol? SelectedGetter { get; }
-    public FunctionSymbol? SelectedSetter { get; }
+    public FunctionSymbol? SelectedGetter { get; init; }
+    public FunctionSymbol? SelectedSetter { get; init; }
 
-    public override bool IsAddressable => SelectedGetter?.ReturnType is ReferenceTypeSymbol;
+    public override bool IsAddressable =>
+        SelectedGetter?.Kind is FunctionKind.PropertyGetRef or FunctionKind.PropertyGetMut;
 
     /// <inheritdoc/>
     public override bool IsAssignable => SelectedSetter is not null;
+
+    public override ReceiverForm ReceiverForm
+    {
+        get
+        {
+            return SelectedGetter?.Kind switch
+            {
+                FunctionKind.PropertyGetRef => ReceiverForm.ImmutableReference,
+                FunctionKind.PropertyGetMut => ReceiverForm.MutableReference,
+                _ => ReceiverForm.RValue,
+            };
+        }
+    }
 
     public override bool IsTerminal => Owner is null;
 }

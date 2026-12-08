@@ -120,7 +120,11 @@ internal sealed class FunctionAnalysisBuilder
         {
             BoundBlock block => VisitBlock(block, state),
             BoundVariableDeclaration declaration => VisitLocal(declaration, state),
-            BoundExpressionStatement expressionStatement => VisitExpression(expressionStatement.Expression, state),
+            BoundExpressionStatement expressionStatement => VisitExpression(
+                expressionStatement.Expression,
+                state,
+                false
+            ),
             BoundReturnStatement returnStatement => VisitReturn(returnStatement, state),
             BoundIfStatement ifStatement => VisitIf(ifStatement, state),
             BoundWhileStatement whileStatement => VisitWhile(whileStatement, state),
@@ -173,20 +177,20 @@ internal sealed class FunctionAnalysisBuilder
             return state with { State = state.State.MarkVariableDeclared(declaration.Variable) };
 
         state = state with { State = state.State.MarkVariableInitialized(declaration.Variable) };
-        return VisitExpression(declaration.Initializer, state);
+        return VisitExpression(declaration.Initializer, state, true);
     }
 
     private FlowState VisitReturn(BoundReturnStatement statement, FlowState state)
     {
         _cancellationToken.ThrowIfCancellationRequested();
-        state = VisitExpression(statement.Expression, state);
+        state = VisitExpression(statement.Expression, state, true);
         return state.AsUnreachable();
     }
 
     private FlowState VisitIf(BoundIfStatement statement, FlowState state)
     {
         _cancellationToken.ThrowIfCancellationRequested();
-        state = VisitExpression(statement.Condition, state);
+        state = VisitExpression(statement.Condition, state, true);
 
         var conditionFlow = AnalyzeCondition(statement.Condition, state.State);
         var thenInputState = state with { State = conditionFlow.WhenTrue };
@@ -230,7 +234,7 @@ internal sealed class FunctionAnalysisBuilder
         _cancellationToken.ThrowIfCancellationRequested();
         _loopStack.Add(new LoopContext(statement.Label));
 
-        state = VisitExpression(statement.Condition, state);
+        state = VisitExpression(statement.Condition, state, true);
 
         var conditionAnalysis = AnalyzeCondition(statement.Condition, state.State);
         var enterLoopState = state with { State = conditionAnalysis.WhenTrue };
@@ -283,11 +287,11 @@ internal sealed class FunctionAnalysisBuilder
         if (statement.Variable is not null)
         {
             state = state with { State = state.State.MarkVariableInitialized(statement.Variable.Variable) };
-            state = VisitExpression(statement.Variable.Initializer, state);
+            state = VisitExpression(statement.Variable.Initializer, state, true);
         }
 
         state = statement.Initializers.Aggregate(state, (current, initializer) =>
-            VisitExpression(initializer, current)
+            VisitExpression(initializer, current, true)
         );
 
         _loopStack.Add(new LoopContext(statement.Label));
@@ -298,7 +302,7 @@ internal sealed class FunctionAnalysisBuilder
             var enterLoopState = state with { State = conditionAnalysis.WhenTrue };
             var skipLoopState = state with { State = conditionAnalysis.WhenFalse };
 
-            state = VisitExpression(statement.Condition, state);
+            state = VisitExpression(statement.Condition, state, true);
 
             if (statement.Condition.ConstantValue is bool constant)
             {
@@ -309,7 +313,7 @@ internal sealed class FunctionAnalysisBuilder
                     if (state.IsReachable)
                     {
                         state = statement.Incrementors.Aggregate(state, (current, incrementor) =>
-                            VisitExpression(incrementor, current)
+                            VisitExpression(incrementor, current, false)
                         );
                     }
 
@@ -330,7 +334,7 @@ internal sealed class FunctionAnalysisBuilder
                 if (bodyState.IsReachable)
                 {
                     var incrementorState = statement.Incrementors.Aggregate(bodyState, (current, incrementor) =>
-                        VisitExpression(incrementor, current)
+                        VisitExpression(incrementor, current, false)
                     );
 
                     bodyState = bodyState.Merge(incrementorState);
@@ -346,7 +350,7 @@ internal sealed class FunctionAnalysisBuilder
             if (state.IsReachable)
             {
                 state = statement.Incrementors.Aggregate(state, (current, incrementor) =>
-                    VisitExpression(incrementor, current)
+                    VisitExpression(incrementor, current, false)
                 );
             }
 
@@ -387,7 +391,7 @@ internal sealed class FunctionAnalysisBuilder
         throw new InvalidOperationException("Loop label not found");
     }
 
-    private FlowState VisitExpression(BoundExpression? expression, FlowState state)
+    private FlowState VisitExpression(BoundExpression? expression, FlowState state, bool usingValue)
     {
         while (true)
         {
@@ -420,9 +424,10 @@ internal sealed class FunctionAnalysisBuilder
                     }
 
                     expression = addressOf.Operand;
+                    usingValue = true;
                     continue;
 
-                case BoundVariableAccess { Symbol: var variable, Location: var location }:
+                case BoundVariableAccess { Symbol: var variable, Location: var location, Owner: var owner }:
                     switch (state.State.GetVariableInitialization(variable))
                     {
                         case InitializationState.DefinitelyInitialized:
@@ -439,7 +444,31 @@ internal sealed class FunctionAnalysisBuilder
                             throw new ArgumentException("Invalid variable state");
                     }
 
-                    return state;
+                    if (owner is null)
+                        return state;
+
+                    expression = owner;
+                    usingValue = true;
+                    continue;
+
+                case BoundPropertyAccess
+                {
+                    Symbol: var property,
+                    Location: var location,
+                    SelectedGetter: var getter,
+                    Owner: var owner
+                }:
+                    if (usingValue && getter is null)
+                    {
+                        _bindingContext.ReportDiagnostic(Diagnostic.CannotUseSetOnlyProperty(location, property.Name));
+                    }
+
+                    if (owner is null)
+                        return state;
+
+                    expression = owner;
+                    usingValue = true;
+                    continue;
 
                 case BoundUnaryOperation unary:
                     if (unary.Operation.IsAssigning)
@@ -447,30 +476,32 @@ internal sealed class FunctionAnalysisBuilder
                         state = HandleAssignmentOperand(unary.Operand, unary.Location, state);
                     }
                     expression = unary.Operand;
+                    usingValue = true;
                     continue;
 
                 case BoundBinaryOperation binary:
-                    state = VisitExpression(binary.Left, state);
+                    state = VisitExpression(binary.Left, state, true);
                     expression = binary.Right;
                     continue;
 
                 case BoundAssignmentOperation assignment:
                     state = HandleAssignmentOperand(assignment.Left, assignment.Location, state);
                     state = HandleNullableAssignment(assignment.Left, assignment.Right, state);
-                    state = VisitExpression(assignment.Left, state);
+                    state = VisitExpression(assignment.Left, state, true);
                     expression = assignment.Right;
+                    usingValue = true;
                     continue;
 
                 case BoundConditional conditional:
                 {
-                    state = VisitExpression(conditional.Condition, state);
+                    state = VisitExpression(conditional.Condition, state, true);
 
                     var conditionAnalysis = AnalyzeCondition(conditional.Condition, state.State);
                     var trueState = state with { State = conditionAnalysis.WhenTrue };
                     var falseState = state with { State = conditionAnalysis.WhenFalse };
 
-                    trueState = VisitExpression(conditional.WhenTrue, trueState);
-                    falseState = VisitExpression(conditional.WhenFalse, falseState);
+                    trueState = VisitExpression(conditional.WhenTrue, trueState, true);
+                    falseState = VisitExpression(conditional.WhenFalse, falseState, true);
                     state = trueState.Merge(falseState);
                     break;
                 }
@@ -479,7 +510,7 @@ internal sealed class FunctionAnalysisBuilder
                 {
                     using var scope = new FlagScope(this, Flags.ConstructingArguments);
                     state = invocation.Arguments.Aggregate(state, (current, argument) =>
-                        VisitExpression(argument, current)
+                        VisitExpression(argument, current, true)
                     );
 
                     return state;
@@ -491,15 +522,18 @@ internal sealed class FunctionAnalysisBuilder
                         HandleNullableUnwrapping(conversion.Operand, state);
                     }
                     expression = conversion.Operand;
+                    usingValue = true;
                     continue;
 
                 case BoundDereference dereference:
                     expression = dereference.Operand;
+                    usingValue = true;
                     continue;
 
                 case BoundIndex index:
-                    state = VisitExpression(index.Operand, state);
+                    state = VisitExpression(index.Operand, state, true);
                     expression = index.Index;
+                    usingValue = true;
                     continue;
             }
 

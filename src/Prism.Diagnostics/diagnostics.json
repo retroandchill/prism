@@ -834,6 +834,17 @@
               "type": "String"
             }
           ]
+        },
+        {
+          "name": "CannotUseSetOnlyProperty",
+          "severity": "Error",
+          "format": "Cannot get value from set-only property {Name}",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            }
+          ]
         }
       ]
     },

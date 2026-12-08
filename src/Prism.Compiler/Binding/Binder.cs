@@ -1845,19 +1845,7 @@ internal abstract class Binder : IOverloadResolutionHost
             syntax.Callee,
             context
         );
-        var realReceiver = overload.ReceiverType switch
-        {
-            null => null,
-            ReferenceTypeSymbol { IsMutable: var mutable } type => new BoundAddressOf(
-                Compilation,
-                receiver.RequireNonNull().Syntax,
-                receiver,
-                type,
-                mutable
-            ),
-            _ => receiver,
-        };
-        return new BoundInvocation(Compilation, syntax, overload, realReceiver, realArgs);
+        return new BoundInvocation(Compilation, syntax, overload, receiver, realArgs);
     }
 
     private ImmutableArray<CallArgument> GetCallArguments(
@@ -1918,7 +1906,7 @@ internal abstract class Binder : IOverloadResolutionHost
         BoundPropertyAccess CreatePropertyAccess(PropertySymbol propertySymbol)
         {
             var (getter, setter) = OverloadResolver.ResolvePropertyAccess(propertySymbol, owner);
-            return new BoundPropertyAccess(Compilation, syntax, propertySymbol, getter, setter);
+            return new BoundPropertyAccess(Compilation, syntax, owner, propertySymbol, getter, setter);
         }
     }
 
