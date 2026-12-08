@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using Prism.Metadata.BoundTree.Builders;
+using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
 
 namespace Prism.Metadata.BoundTree.Builders;
@@ -10,84 +11,54 @@ public closed class MetadataStatementBuilder : MetadataNodeBuilder
         : base(location) { }
 }
 
-public sealed class MetadataBlockBuilder : MetadataStatementBuilder
+public sealed class MetadataBlockBuilder(SourceLocation location, ImmutableArray<MetadataStatementBuilder> statements)
+    : MetadataStatementBuilder(location)
 {
-    internal MetadataBlockBuilder(SourceLocation location, ImmutableArray<MetadataStatementBuilder> statements)
-        : base(location)
-    {
-        Statements = statements;
-    }
-
-    public ImmutableArray<MetadataStatementBuilder> Statements { get; }
+    public ImmutableArray<MetadataStatementBuilder> Statements { get; } = statements;
 }
 
-public sealed class MetadataVariableDeclarationBuilder : MetadataStatementBuilder
+public sealed class MetadataVariableDeclarationBuilder(
+    SourceLocation location,
+    LocalVariableDefinitionBuilder variable,
+    MetadataExpressionBuilder? initializer
+) : MetadataStatementBuilder(location)
 {
-    internal MetadataVariableDeclarationBuilder(
-        SourceLocation location,
-        LocalVariableDefinition variable,
-        MetadataExpression? initializer
-    )
-        : base(location)
-    {
-        Variable = variable;
-        Initializer = initializer;
-    }
+    public LocalVariableDefinitionBuilder Variable { get; } = variable;
 
-    public LocalVariableDefinition Variable { get; }
-
-    public MetadataExpression? Initializer { get; }
+    public MetadataExpressionBuilder? Initializer { get; } = initializer;
 }
 
-public sealed class MetadataExpressionStatementBuilder : MetadataStatementBuilder
+public sealed class MetadataExpressionStatementBuilder(SourceLocation location, MetadataExpressionBuilder expression)
+    : MetadataStatementBuilder(location)
 {
-    internal MetadataExpressionStatementBuilder(SourceLocation location, MetadataExpression expression)
-        : base(location)
-    {
-        Expression = expression;
-    }
-
-    public MetadataExpression Expression { get; }
+    public MetadataExpressionBuilder Expression { get; } = expression;
 }
 
-public sealed class MetadataReturnStatementBuilder : MetadataStatementBuilder
+public sealed class MetadataReturnStatementBuilder(SourceLocation location, MetadataExpressionBuilder? expression)
+    : MetadataStatementBuilder(location)
 {
-    internal MetadataReturnStatementBuilder(SourceLocation location, MetadataExpression? expression)
-        : base(location)
-    {
-        Expression = expression;
-    }
-
-    public MetadataExpression? Expression { get; }
+    public MetadataExpressionBuilder? Expression { get; } = expression;
 }
 
-public sealed class MetadataIfStatementBuilder : MetadataStatementBuilder
+public sealed class MetadataIfStatementBuilder(
+    SourceLocation location,
+    MetadataExpressionBuilder condition,
+    MetadataStatementBuilder thenStatement,
+    MetadataStatementBuilder? elseStatement
+) : MetadataStatementBuilder(location)
 {
-    internal MetadataIfStatementBuilder(
-        SourceLocation location,
-        MetadataExpression condition,
-        MetadataStatementBuilder thenStatement,
-        MetadataStatementBuilder? elseStatement
-    )
-        : base(location)
-    {
-        Condition = condition;
-        ThenStatement = thenStatement;
-        ElseStatement = elseStatement;
-    }
+    public MetadataExpressionBuilder Condition { get; } = condition;
 
-    public MetadataExpression Condition { get; }
+    public MetadataStatementBuilder ThenStatement { get; } = thenStatement;
 
-    public MetadataStatementBuilder ThenStatement { get; }
-
-    public MetadataStatementBuilder? ElseStatement { get; }
+    public MetadataStatementBuilder? ElseStatement { get; } = elseStatement;
 }
 
 public closed class MetadataLoopStatementBuilderBase : MetadataStatementBuilder
 {
     private protected MetadataLoopStatementBuilderBase(
         SourceLocation location,
-        LabelDefinition label,
+        LabelDefinitionBuilder label,
         MetadataStatementBuilder body
     )
         : base(location)
@@ -96,79 +67,54 @@ public closed class MetadataLoopStatementBuilderBase : MetadataStatementBuilder
         Body = body;
     }
 
-    public LabelDefinition Label { get; }
+    public LabelDefinitionBuilder Label { get; }
 
     public MetadataStatementBuilder Body { get; }
 }
 
-public sealed class MetadataWhileStatementBuilder : MetadataLoopStatementBuilderBase
+public sealed class MetadataWhileStatementBuilder(
+    SourceLocation location,
+    LabelDefinitionBuilder label,
+    MetadataExpressionBuilder condition,
+    MetadataStatementBuilder body
+) : MetadataLoopStatementBuilderBase(location, label, body)
 {
-    internal MetadataWhileStatementBuilder(
-        SourceLocation location,
-        LabelDefinition label,
-        MetadataExpression condition,
-        MetadataStatementBuilder body
-    )
-        : base(location, label, body)
-    {
-        Condition = condition;
-    }
-
-    public MetadataExpression Condition { get; }
+    public MetadataExpressionBuilder Condition { get; } = condition;
 }
 
-public sealed class MetadataLoopStatementBuilder : MetadataLoopStatementBuilderBase
+public sealed class MetadataLoopStatementBuilder(
+    SourceLocation location,
+    LabelDefinitionBuilder label,
+    MetadataStatementBuilder body
+) : MetadataLoopStatementBuilderBase(location, label, body);
+
+public sealed class MetadataForStatementBuilder(
+    SourceLocation location,
+    LabelDefinitionBuilder label,
+    MetadataVariableDeclarationBuilder? variable,
+    ImmutableArray<MetadataExpressionBuilder> initializers,
+    MetadataExpressionBuilder? condition,
+    ImmutableArray<MetadataExpressionBuilder> incrementors,
+    MetadataStatementBuilder body
+) : MetadataLoopStatementBuilderBase(location, label, body)
 {
-    internal MetadataLoopStatementBuilder(SourceLocation location, LabelDefinition label, MetadataStatementBuilder body)
-        : base(location, label, body) { }
+    public MetadataVariableDeclarationBuilder? Variable { get; } = variable;
+
+    public ImmutableArray<MetadataExpressionBuilder> Initializers { get; } = initializers;
+
+    public MetadataExpressionBuilder? Condition { get; } = condition;
+
+    public ImmutableArray<MetadataExpressionBuilder> Incrementors { get; } = incrementors;
 }
 
-public sealed class MetadataForStatementBuilder : MetadataLoopStatementBuilderBase
+public sealed class MetadataBreakStatementBuilder(SourceLocation location, LabelDefinitionBuilder label)
+    : MetadataStatementBuilder(location)
 {
-    internal MetadataForStatementBuilder(
-        SourceLocation location,
-        LabelDefinition label,
-        MetadataVariableDeclaration? variable,
-        ImmutableArray<MetadataExpression> initializers,
-        MetadataExpression? condition,
-        ImmutableArray<MetadataExpression> incrementors,
-        MetadataStatementBuilder body
-    )
-        : base(location, label, body)
-    {
-        Variable = variable;
-        Initializers = initializers;
-        Condition = condition;
-        Incrementors = incrementors;
-    }
-
-    public MetadataVariableDeclaration? Variable { get; }
-
-    public ImmutableArray<MetadataExpression> Initializers { get; }
-
-    public MetadataExpression? Condition { get; }
-
-    public ImmutableArray<MetadataExpression> Incrementors { get; }
+    public LabelDefinitionBuilder Label { get; } = label;
 }
 
-public sealed class MetadataBreakStatementBuilder : MetadataStatementBuilder
+public sealed class MetadataContinueStatementBuilder(SourceLocation location, LabelDefinitionBuilder label)
+    : MetadataStatementBuilder(location)
 {
-    internal MetadataBreakStatementBuilder(SourceLocation location, LabelDefinition label)
-        : base(location)
-    {
-        Label = label;
-    }
-
-    public LabelDefinition Label { get; }
-}
-
-public sealed class MetadataContinueStatementBuilder : MetadataStatementBuilder
-{
-    internal MetadataContinueStatementBuilder(SourceLocation location, LabelDefinition label)
-        : base(location)
-    {
-        Label = label;
-    }
-
-    public LabelDefinition Label { get; }
+    public LabelDefinitionBuilder Label { get; } = label;
 }

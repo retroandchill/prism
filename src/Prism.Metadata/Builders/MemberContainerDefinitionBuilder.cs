@@ -13,6 +13,7 @@ public closed class MemberContainerDefinitionBuilder(string name, AssemblyDefini
     private readonly List<TypeAliasBuilder> _typeAliases = [];
     private readonly List<VariableDefinitionBuilder> _variables = [];
     private readonly List<FunctionDefinitionBuilder> _functions = [];
+    private readonly List<PropertyDefinitionBuilder> _properties = [];
 
     protected AssemblyDefinitionBuilder Assembly { get; } = assembly;
 
@@ -26,6 +27,7 @@ public closed class MemberContainerDefinitionBuilder(string name, AssemblyDefini
     public ReadOnlyCollection<TypeAliasBuilder> TypeAliases => _typeAliases.AsReadOnly();
     public ReadOnlyCollection<VariableDefinitionBuilder> Variables => _variables.AsReadOnly();
     public ReadOnlyCollection<FunctionDefinitionBuilder> Functions => _functions.AsReadOnly();
+    public ReadOnlyCollection<PropertyDefinitionBuilder> Properties => _properties.AsReadOnly();
 
     public TypeDefinitionBuilder AddType(string name)
     {
@@ -53,5 +55,12 @@ public closed class MemberContainerDefinitionBuilder(string name, AssemblyDefini
         var function = Assembly.AddFunction(name, this);
         _functions.Add(function);
         return function;
+    }
+
+    public PropertyDefinitionBuilder AddProperty(string name, TypeDescriptorBuilder type)
+    {
+        var property = Assembly.AddProperty(name, type, this);
+        _properties.Add(property);
+        return property;
     }
 }

@@ -226,13 +226,24 @@ internal readonly partial record struct ParameterRow(
     ParameterAttributes Attributes,
     StringHandle Name,
     TypeHandle Type,
-    FunctionOrAttributeHandle FunctionOrAttribute,
+    ParameterOwnerHandle Container,
     int Ordinal,
     ParameterDefaultHandle DefaultValue
-) : INestedContainerRow<FunctionOrAttributeHandle>, IOrderedRow
-{
-    FunctionOrAttributeHandle INestedContainerRow<FunctionOrAttributeHandle>.Container => FunctionOrAttribute;
-}
+) : INestedContainerRow<ParameterOwnerHandle>, IOrderedRow;
+
+[Archivable]
+internal readonly partial record struct PropertyRow(
+    PropertyAttributes Attributes,
+    StringHandle Name,
+    TypeHandle Type,
+    MemberContainerDefHandle Container
+) : INestedContainerRow<MemberContainerDefHandle>;
+
+[Archivable]
+internal readonly partial record struct PropertyAssociationRow(
+    PropertyHandle Property,
+    AssociatedSymbolHandle AssociatedSymbol
+);
 
 [Archivable]
 internal readonly partial record struct CustomAttributeRow(

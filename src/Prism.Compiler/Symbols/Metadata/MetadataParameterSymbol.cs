@@ -39,11 +39,7 @@ internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatable
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(
-                ref field,
-                _containingAssembly.GetOrAddFunctionOrAttribute(_definition.Parent),
-                null
-            );
+            Interlocked.CompareExchange(ref field, _containingAssembly.GetParameterOwner(_definition.Parent), null);
             return field;
         }
     }

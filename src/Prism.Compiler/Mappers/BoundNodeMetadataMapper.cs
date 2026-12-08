@@ -17,6 +17,18 @@ namespace Prism.Compiler.Mappers;
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 internal sealed partial class BoundNodeMetadataMapper(MetadataEmitter emitter)
 {
+    [MapDerivedType<BoundBlock, MetadataBlockBuilder>]
+    [MapDerivedType<BoundVariableDeclaration, MetadataVariableDeclarationBuilder>]
+    [MapDerivedType<BoundExpressionStatement, MetadataExpressionStatementBuilder>]
+    [MapDerivedType<BoundReturnStatement, MetadataReturnStatementBuilder>]
+    [MapDerivedType<BoundIfStatement, MetadataIfStatementBuilder>]
+    [MapDerivedType<BoundWhileStatement, MetadataWhileStatementBuilder>]
+    [MapDerivedType<BoundLoopStatement, MetadataLoopStatementBuilder>]
+    [MapDerivedType<BoundForStatement, MetadataForStatementBuilder>]
+    [MapDerivedType<BoundBreakStatement, MetadataBreakStatementBuilder>]
+    [MapDerivedType<BoundContinueStatement, MetadataContinueStatementBuilder>]
+    public partial MetadataStatementBuilder Map(BoundStatement statement);
+
     [UserMapping(Default = true)]
     public MetadataExpressionBuilder Map(BoundExpression expression)
     {
@@ -63,6 +75,16 @@ internal sealed partial class BoundNodeMetadataMapper(MetadataEmitter emitter)
     private ParameterDefinitionBuilder MapParameter(ParameterSymbol parameter)
     {
         return emitter.GetParameter(parameter);
+    }
+
+    private LabelDefinitionBuilder MapLabel(LabelSymbol label)
+    {
+        return emitter.GetOrAddLabel(label);
+    }
+
+    private LocalVariableDefinitionBuilder MapLocalVariable(VariableSymbol variable)
+    {
+        return emitter.GetOrAddLocalVariable(variable);
     }
 
     private static ConversionInfo MapConversion(Conversion conversion)

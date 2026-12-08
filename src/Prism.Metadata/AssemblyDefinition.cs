@@ -252,6 +252,23 @@ public sealed partial class AssemblyDefinition
         private set;
     }
 
+    internal ImmutableArray<PropertyDefinition> Properties
+    {
+        get
+        {
+            if (!field.IsDefault)
+                return field;
+
+            Debug.Assert(_metadataReader is not null);
+            ImmutableInterlocked.InterlockedInitialize(
+                ref field,
+                ReadAll(_metadataReader.ParameterCount, static (r, i) => r.GetProperty(PropertyHandle.FromRowId(i)))
+            );
+            return field;
+        }
+        private set;
+    }
+
     internal ImmutableArray<EnumOrdinalDefinition> EnumOrdinals
     {
         get
@@ -409,6 +426,7 @@ public sealed partial class AssemblyDefinition
     [UseStaticMapper(typeof(MetadataBuilderMapper))]
     [UseStaticMapper(typeof(LabelDefinition.Mapper))]
     [UseStaticMapper(typeof(LocalVariableDefinition.Mapper))]
+    [UseStaticMapper(typeof(PropertyDefinition.Mapper))]
     internal static partial class Mapper
     {
         public static partial AssemblyDefinition ToDefinition(AssemblyDefinitionBuilder builder);

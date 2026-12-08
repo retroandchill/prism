@@ -10,12 +10,15 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text;
 using Cysharp.Text;
+using LLVMSharp;
 using LLVMSharp.Interop;
 using Prism.Abi;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Codegen;
+using Prism.Compiler.Semantic;
+using Prism.Compiler.Symbols;
 using Prism.Configuration;
 using Prism.Constants;
 using Prism.Diagnostics;
@@ -28,7 +31,14 @@ using Prism.Semantic.Symbols;
 using Prism.Utils;
 using Utf8StringInterpolation;
 using ZLinq;
+using BasicBlock = Prism.Mir.BasicBlock;
+using BinaryOperator = Prism.Mir.BinaryOperator;
 using FloatKind = Prism.Semantic.Layout.FloatKind;
+using Function = Prism.Mir.Function;
+using Instruction = Prism.Mir.Instruction;
+using Module = Prism.Mir.Module;
+using StructLayout = Prism.Semantic.Layout.StructLayout;
+using UnaryOperator = Prism.Mir.UnaryOperator;
 
 namespace Prism.Codegen.Llvm;
 
@@ -80,7 +90,6 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         if (context.HasErrors)
         {
             return new EmitResult(false, context.CollectDiagnostics());
-            ;
         }
 
         foreach (var globalVariable in mirModule.GlobalVariables)
@@ -130,6 +139,22 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
     {
         cancellationToken.ThrowIfCancellationRequested();
         var llvmFunction = GetOrCreateFunction(function.Symbol);
+
+        if (function.Symbol.InliningMode is { } inliningMode)
+        {
+            // TODO: We need to validate if this is the linkage we actually want
+            llvmFunction.Linkage = LLVMLinkage.LLVMWeakODRLinkage;
+            var attribute = inliningMode switch
+            {
+                Inlining.Default => LLVMContext.GetEnumAttributeKindForName("inlinehint"),
+                Inlining.Aggressive => LLVMContext.GetEnumAttributeKindForName("alwaysinline"),
+                Inlining.Never => LLVMContext.GetEnumAttributeKindForName("noinline"),
+                _ => throw new InvalidOperationException("Bad inline mode"),
+            };
+
+            var attributeRef = _context.CreateEnumAttribute(attribute, 0);
+            llvmFunction.AddCallSiteAttribute(LLVMAttributeIndex.LLVMAttributeFunctionIndex, attributeRef);
+        }
 
         var classifiedLocals = LocalClassification.GetClassifications(_compilation, function, cancellationToken);
 

@@ -12,6 +12,13 @@ using Riok.Mapperly.Abstractions;
 
 namespace Prism.BoundTree;
 
+internal enum ReceiverForm
+{
+    RValue,
+    ImmutableReference,
+    MutableReference,
+}
+
 internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
 {
     private PublicationOnlyValue<ConstantValue?> _constantValue;
@@ -89,6 +96,8 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
     /// Indicates if the expression represents a value that can be assigned to.
     /// </summary>
     public virtual bool IsAssignable => false;
+
+    public virtual ReceiverForm ReceiverForm => ReceiverForm.RValue;
 
     public ConstantValue? ConstantValue
     {
@@ -279,6 +288,9 @@ internal sealed record BoundVariableAccess : BoundExpression
     protected override ConstantValue? ComputeConstantValue() => Symbol.ConstantValue;
 
     public override bool IsTerminal => Owner is null;
+
+    public override ReceiverForm ReceiverForm =>
+        Symbol.IsMutable ? ReceiverForm.MutableReference : ReceiverForm.ImmutableReference;
 }
 
 internal sealed record BoundParameterAccess : BoundExpression
@@ -306,6 +318,67 @@ internal sealed record BoundParameterAccess : BoundExpression
     public override bool IsAssignable => true;
 
     public override bool IsTerminal => true;
+
+    public override ReceiverForm ReceiverForm =>
+        Symbol.IsMutable ? ReceiverForm.MutableReference : ReceiverForm.ImmutableReference;
+}
+
+internal sealed record BoundPropertyAccess : BoundExpression
+{
+    private readonly PropertySymbol _symbol;
+
+    public BoundPropertyAccess(
+        ISemanticContext semanticContext,
+        IBoundSource syntax,
+        PropertySymbol symbol,
+        FunctionSymbol? selectedGetter,
+        FunctionSymbol? selectedSetter
+    )
+        : base(semanticContext, syntax, symbol.Type)
+    {
+        _symbol = symbol;
+        SelectedGetter = selectedGetter;
+        SelectedSetter = selectedSetter;
+    }
+
+    [MapperConstructor]
+    public BoundPropertyAccess(
+        ISemanticContext semanticContext,
+        IBoundSource syntax,
+        BoundExpression? owner,
+        PropertySymbol symbol,
+        FunctionSymbol? selectedGetter,
+        FunctionSymbol? selectedSetter
+    )
+        : base(semanticContext, syntax, symbol.Type)
+    {
+        Owner = owner;
+        _symbol = symbol;
+        SelectedGetter = selectedGetter;
+        SelectedSetter = selectedSetter;
+    }
+
+    public BoundExpression? Owner { get; init; }
+
+    public PropertySymbol Symbol
+    {
+        get => _symbol;
+        init
+        {
+            _symbol = value;
+            Type = value.Type;
+        }
+    }
+
+    public FunctionSymbol? SelectedGetter { get; }
+    public FunctionSymbol? SelectedSetter { get; }
+
+    public override bool IsAddressable => SelectedGetter?.ReturnType is ReferenceTypeSymbol;
+
+    /// <inheritdoc/>
+    public override bool IsAssignable => SelectedSetter is not null;
+
+    public override bool IsTerminal => Owner is null;
 }
 
 internal sealed record BoundUnaryOperation : BoundExpression
@@ -698,6 +771,9 @@ internal sealed record BoundDereference : BoundExpression
     public override bool IsAddressable => true;
 
     public override bool IsAssignable { get; }
+
+    public override ReceiverForm ReceiverForm =>
+        IsAssignable ? ReceiverForm.MutableReference : ReceiverForm.ImmutableReference;
 
     public override bool IsTerminal => false;
 }

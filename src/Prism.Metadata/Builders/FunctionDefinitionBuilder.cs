@@ -103,6 +103,8 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
         }
     }
 
+    public PropertyDefinitionBuilder? AssociatedSymbol { get; internal set; }
+
     public ParameterDefinitionBuilder AddParameter(string name, TypeDescriptorBuilder type)
     {
         var parameter = _assembly.AddParameter(name, type, _parameters.Count, this);

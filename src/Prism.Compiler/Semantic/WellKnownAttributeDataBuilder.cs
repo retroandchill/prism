@@ -19,9 +19,9 @@ internal static class WellKnownAttributeDataBuilder
 
         return type.Name switch
         {
-            "CLinkage" when ValidateCLinkage() => WellKnownAttribute.CLinkage,
-            "Intrinsic" when ValidateIntrinsic() => WellKnownAttribute.Intrinsic,
-            "Inline" when ValidateInline() => WellKnownAttribute.Inline,
+            CommonNames.CLinkage when ValidateCLinkage() => WellKnownAttribute.CLinkage,
+            CommonNames.Intrinsic when ValidateIntrinsic() => WellKnownAttribute.Intrinsic,
+            CommonNames.Inline when ValidateInline() => WellKnownAttribute.Inline,
             _ => WellKnownAttribute.None,
         };
 
@@ -29,7 +29,7 @@ internal static class WellKnownAttributeDataBuilder
         {
             return type.AttributeParameters
                     is [{ Type: ReferenceTypeSymbol { ReferencedType.SpecialType: SpecialType.Str, IsMutable: false } }]
-                && ValidateNamespaceChain(type, CommonNames.Std, "native");
+                && ValidateNamespaceChain(type, CommonNames.Std, CommonNames.Native);
         }
 
         bool ValidateIntrinsic()

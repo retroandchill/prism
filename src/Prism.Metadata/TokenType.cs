@@ -26,9 +26,13 @@ internal enum Section
     Functions = 31,
     Parameters = 32,
     EnumOrdinals = 33,
+    Properties = 34,
+
     CustomAttributes = 50,
     Labels = 51,
     LocalVariables = 52,
+    PropertyAssociations = 53,
+
     VariableRefs = 80,
     FunctionRefs = 81,
 
@@ -57,6 +61,7 @@ internal static partial class Sections
     public const uint Function = 25;
     public const uint Parameter = 26;
     public const uint EnumOrdinal = 27;
+    public const uint Property = 28;
 
     public const uint VariableRef = 40;
     public const uint FunctionRef = 41;
@@ -64,6 +69,7 @@ internal static partial class Sections
     public const uint CustomAttribute = 80;
     public const uint Labels = 81;
     public const uint LocalVariables = 82;
+    public const uint PropertyAssociations = 83;
 
     public const uint String = 120;
     public const uint Blob = 121;
@@ -109,6 +115,7 @@ public enum TokenType : uint
     Function = Sections.Function << Sections.RowIdBitCount,
     Parameter = Sections.Parameter << Sections.RowIdBitCount,
     EnumOrdinal = Sections.EnumOrdinal << Sections.RowIdBitCount,
+    Property = Sections.Property << Sections.RowIdBitCount,
 
     VariableRef = Sections.VariableRef << Sections.RowIdBitCount,
     FunctionRef = Sections.FunctionRef << Sections.RowIdBitCount,

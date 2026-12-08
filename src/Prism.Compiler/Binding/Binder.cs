@@ -694,7 +694,17 @@ internal abstract class Binder : IOverloadResolutionHost
             return [];
 
         var builder = ImmutableArray.CreateBuilder<AttributeData>();
+        BindAttributes(builder, attributes, context, cancellationToken);
+        return builder.DrainToImmutable();
+    }
 
+    public void BindAttributes(
+        IList<AttributeData> builder,
+        SyntaxList<AttributeListSyntax> attributes,
+        BindingContext context,
+        CancellationToken cancellationToken = default
+    )
+    {
         foreach (var attribute in attributes.AsValueEnumerable().SelectMany(l => l.Attributes.AsValueEnumerable()))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -752,11 +762,8 @@ internal abstract class Binder : IOverloadResolutionHost
                 attributeParams = ImmutableCollectionsMarshal.AsImmutableArray(arguments);
             }
 
-            // TODO: We need to actually parse the arguments
             builder.Add(new AttributeData(attributeType, attributeParams));
         }
-
-        return builder.DrainToImmutable();
     }
 
     public BoundStatement BindStatement(
@@ -1208,7 +1215,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 isSpeculative,
                 context
             ),
-            FieldExpressionSyntax fieldExpression => throw new NotImplementedException(),
+            FieldExpressionSyntax fieldExpression => BindFieldExpression(fieldExpression),
         };
     }
 
@@ -1329,6 +1336,7 @@ internal abstract class Binder : IOverloadResolutionHost
         return symbol switch
         {
             VariableSymbol v => BindVariableAccess(syntax, v, context),
+            PropertySymbol p => BindPropertyAccess(syntax, p, context),
             ParameterSymbol p => new BoundParameterAccess(Compilation, syntax, p),
             EnumOrdinalSymbol o => new BoundLiteral(Compilation, syntax, o.ContainingType.RequireNonNull(), o.Value),
             ConstantParameterSymbol c => new BoundGenericConstant(Compilation, syntax, c),
@@ -1351,6 +1359,37 @@ internal abstract class Binder : IOverloadResolutionHost
 
         context.ReportDiagnostic(Diagnostic.InvalidThisAccess(syntax.Location));
         return new BoundVariableAccess(Compilation, syntax, symbol);
+    }
+
+    private BoundPropertyAccess BindPropertyAccess(SyntaxNode syntax, PropertySymbol symbol, BindingContext context)
+    {
+        if (symbol.IsStatic)
+        {
+            return new BoundPropertyAccess(
+                Compilation,
+                syntax,
+                symbol,
+                symbol.GetMethods.FirstOrDefault(),
+                symbol.SetMethod
+            );
+        }
+
+        var receiver = TryGetImplicitReceiver();
+        if (receiver is not null)
+        {
+            var owner = AutoDereferenceIfNecessary(receiver);
+            var (getter, setter) = OverloadResolver.ResolvePropertyAccess(symbol, owner);
+            return new BoundPropertyAccess(Compilation, syntax, owner, symbol, getter, setter);
+        }
+
+        context.ReportDiagnostic(Diagnostic.InvalidThisAccess(syntax.Location));
+        return new BoundPropertyAccess(
+            Compilation,
+            syntax,
+            symbol,
+            symbol.GetMethods.FirstOrDefault(),
+            symbol.SetMethod
+        );
     }
 
     private BoundBinaryOperation BindBinaryExpression(
@@ -1787,7 +1826,7 @@ internal abstract class Binder : IOverloadResolutionHost
         return BindOverloadSet(syntax, null, explicitGenericArgs, overloads, context, cancellationToken);
     }
 
-    private BoundExpression BindOverloadSet(
+    private BoundInvocation BindOverloadSet(
         InvocationExpressionSyntax syntax,
         BoundExpression? receiver,
         ImmutableArray<GenericArgument> explicitGenericArgs,
@@ -1798,7 +1837,14 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         var arguments = GetCallArguments(syntax.Arguments, context, cancellationToken);
 
-        var (overload, realArgs) = ResolveOverload(overloads, receiver, [], arguments, syntax.Callee, context);
+        var (overload, realArgs) = ResolveOverload(
+            overloads,
+            receiver,
+            explicitGenericArgs,
+            arguments,
+            syntax.Callee,
+            context
+        );
         var realReceiver = overload.ReceiverType switch
         {
             null => null,
@@ -1861,12 +1907,19 @@ internal abstract class Binder : IOverloadResolutionHost
             return result.SingleSymbol switch
             {
                 VariableSymbol variableSymbol => new BoundVariableAccess(Compilation, syntax, owner, variableSymbol),
+                PropertySymbol propertySymbol => CreatePropertyAccess(propertySymbol),
                 _ => new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol),
             };
         }
 
         result.AddErrorIfExists(syntax.Name, context);
         return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
+
+        BoundPropertyAccess CreatePropertyAccess(PropertySymbol propertySymbol)
+        {
+            var (getter, setter) = OverloadResolver.ResolvePropertyAccess(propertySymbol, owner);
+            return new BoundPropertyAccess(Compilation, syntax, propertySymbol, getter, setter);
+        }
     }
 
     private BoundIndex BindIndexExpression(
@@ -2071,6 +2124,20 @@ internal abstract class Binder : IOverloadResolutionHost
         }
 
         return new BoundDefaultExpression(Compilation, syntax, type);
+    }
+
+    private BoundVariableAccess BindFieldExpression(FieldExpressionSyntax syntax)
+    {
+        // The field keyword only applies to the bodies of property, and the presence of it, definitionally,
+        // makes it so that a field is generated, hence the usage of asserts over softer checks.
+        var function = ContainingSymbol as FunctionSymbol;
+        Debug.Assert(function is not null);
+        var property = function.AssociatedSymbol as PropertySymbol;
+        Debug.Assert(property is not null);
+
+        var field = property.BackingField;
+        Debug.Assert(field is not null);
+        return new BoundVariableAccess(Compilation, syntax, TryGetImplicitReceiver(), field);
     }
 
     private BoundExpression AddConversionIfNecessary(

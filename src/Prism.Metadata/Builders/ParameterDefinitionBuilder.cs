@@ -9,7 +9,7 @@ using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Builders;
 
-public readonly union FunctionOrAttributeBuilder(FunctionDefinitionBuilder, TypeDefinitionBuilder)
+public readonly union ParameterOwnerBuilder(FunctionDefinitionBuilder, TypeDefinitionBuilder, PropertyDefinitionBuilder)
 {
     public ParameterDefinitionBuilder AddParameter(string name, TypeDescriptorBuilder type)
     {
@@ -17,6 +17,7 @@ public readonly union FunctionOrAttributeBuilder(FunctionDefinitionBuilder, Type
         {
             FunctionDefinitionBuilder function => function.AddParameter(name, type),
             TypeDefinitionBuilder typeDef => typeDef.AddAttributeParameter(name, type),
+            PropertyDefinitionBuilder property => property.AddParameter(name, type),
         };
     }
 }
@@ -30,7 +31,7 @@ public sealed class ParameterDefinitionBuilder : IAttributeHolderDefinitionBuild
         ParameterHandle handle,
         string name,
         TypeDescriptorBuilder type,
-        FunctionOrAttributeBuilder parent,
+        ParameterOwnerBuilder parent,
         int ordinal,
         AssemblyDefinitionBuilder assembly
     )
@@ -51,7 +52,7 @@ public sealed class ParameterDefinitionBuilder : IAttributeHolderDefinitionBuild
 
     public int Ordinal { get; }
 
-    public FunctionOrAttributeBuilder Parent { get; }
+    public ParameterOwnerBuilder Parent { get; }
 
     public TypeDescriptorBuilder Type { get; }
 

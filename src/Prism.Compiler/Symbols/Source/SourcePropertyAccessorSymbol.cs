@@ -5,7 +5,6 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Symbols.Synthesized;
@@ -79,8 +78,10 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
         {
             return _accessorKind switch
             {
-                AccessorKind.GetValue or AccessorKind.GetRef or AccessorKind.GetMut or AccessorKind.Take =>
-                    FunctionKind.PropertyGet,
+                AccessorKind.GetValue => FunctionKind.PropertyGet,
+                AccessorKind.GetRef => FunctionKind.PropertyGetRef,
+                AccessorKind.GetMut => FunctionKind.PropertyGetMut,
+                AccessorKind.Take => FunctionKind.PropertyTake,
                 AccessorKind.Set => FunctionKind.PropertySet,
                 _ => throw new InvalidOperationException("Unexpected accessor kind"),
             };
@@ -139,6 +140,24 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
         }
 
         return ImmutableCollectionsMarshal.AsImmutableArray(parameters);
+    }
+
+    protected override void SynthesizeAttribute(ImmutableArray<AttributeData>.Builder builder)
+    {
+        var hasInlineAttribute = false;
+        foreach (var attribute in builder)
+        {
+            var actualType = (NamedTypeSymbol)attribute.Attribute.UnwrapTypeAlias();
+            if (actualType.WellKnownAttribute == WellKnownAttribute.Inline)
+            {
+                hasInlineAttribute = true;
+            }
+        }
+
+        if (IsDefaultDefined && !hasInlineAttribute)
+        {
+            AddInlineAttribute(builder);
+        }
     }
 
     protected override void FunctionChecks(BindingContext context)

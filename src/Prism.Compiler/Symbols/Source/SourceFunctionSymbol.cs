@@ -114,6 +114,24 @@ internal sealed class SourceFunctionSymbol(
         return ImmutableCollectionsMarshal.AsImmutableArray(result);
     }
 
+    protected override void SynthesizeAttribute(ImmutableArray<AttributeData>.Builder builder)
+    {
+        var hasInlineAttribute = false;
+        foreach (var attribute in builder)
+        {
+            var actualType = (NamedTypeSymbol)attribute.Attribute.UnwrapTypeAlias();
+            if (actualType.WellKnownAttribute == WellKnownAttribute.Inline)
+            {
+                hasInlineAttribute = true;
+            }
+        }
+
+        if (IsGeneric && !hasInlineAttribute)
+        {
+            AddInlineAttribute(builder);
+        }
+    }
+
     protected override void FunctionChecks(BindingContext context)
     {
         var compilation = DeclaringCompilation;

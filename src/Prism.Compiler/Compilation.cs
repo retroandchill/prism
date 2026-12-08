@@ -1,9 +1,12 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using Cysharp.Text;
+using JetBrains.Annotations;
 using Prism.Abi;
 using Prism.BoundTree;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Binding.Semantics;
 using Prism.Compiler.Codegen;
 using Prism.Compiler.Declarations;
 using Prism.Compiler.References;
@@ -151,6 +154,17 @@ public class Compilation : IAbiLookup, ISemanticContext
     public NamedTypeSymbol GetSpecialType(SpecialType specialType)
     {
         return Assembly.GetSpecialType(specialType);
+    }
+
+    internal NamedTypeSymbol? GetWellKnownAttribute(WellKnownAttribute attribute)
+    {
+        var sourceSymbol = Assembly.GetStdLibWellKnownAttributeType(attribute);
+        return IsAttributeAccessible(sourceSymbol) ? sourceSymbol : null;
+
+        bool IsAttributeAccessible([NotNullWhen(true)] NamedTypeSymbol? type)
+        {
+            return type is not null && AccessCheck.IsSymbolAccessible(type, Assembly);
+        }
     }
 
     public ArrayTypeSymbol CreateArrayTypeSymbol(TypeSymbol elementType, ulong? size = null)

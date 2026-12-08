@@ -54,6 +54,8 @@ internal partial struct MetadataLayout
 
     public ImmutableArray<ParameterRow> Parameters { get; private set; }
 
+    public ImmutableArray<PropertyRow> Properties { get; private set; }
+
     public ImmutableArray<EnumOrdinalRow> EnumOrdinals { get; private set; }
 
     public ImmutableArray<CustomAttributeRow> CustomAttributes { get; private set; }
@@ -61,6 +63,8 @@ internal partial struct MetadataLayout
     public ImmutableArray<LabelRow> Labels { get; private set; }
 
     public ImmutableArray<LocalVariableRow> LocalVariables { get; private set; }
+
+    public ImmutableArray<PropertyAssociationRow> PropertyAssociations { get; private set; }
 
     public ImmutableArray<VariableReferenceRow> VariableReferences { get; private set; }
 
@@ -98,10 +102,12 @@ internal partial struct MetadataLayout
             Variables = mapper.Map(assembly.Variables),
             Functions = mapper.Map(assembly.Functions),
             Parameters = mapper.Map(assembly.Parameters),
+            Properties = mapper.Map(assembly.Properties),
             EnumOrdinals = mapper.Map(assembly.EnumOrdinals),
             CustomAttributes = mapper.Map(assembly.CustomAttributes),
             Labels = mapper.Map(assembly.Labels),
             LocalVariables = mapper.Map(assembly.LocalVariables),
+            PropertyAssociations = CreatePropertyAssociationRows(assembly),
             VariableReferences = mapper.Map(assembly.ReferencedVariables),
             FunctionReferences = mapper.Map(assembly.ReferencedFunctions),
             VariableInitializerLookup = CreateVariableInitializerRows(assembly, mapper, looseExpressions),
@@ -131,6 +137,30 @@ internal partial struct MetadataLayout
                     looseExpressions.Add(mapper.Map(x.Value))
                 )),
             ];
+        }
+
+        static ImmutableArray<PropertyAssociationRow> CreatePropertyAssociationRows(AssemblyDefinition definition)
+        {
+            var builder = ImmutableArray.CreateBuilder<PropertyAssociationRow>();
+            foreach (var property in definition.Properties)
+            {
+                foreach (var method in property.GetMethods)
+                {
+                    builder.Add(new PropertyAssociationRow(property.Handle, method.Handle));
+                }
+
+                if (property.SetMethod is not null)
+                {
+                    builder.Add(new PropertyAssociationRow(property.Handle, property.SetMethod.Handle));
+                }
+
+                if (property.BackingField is not null)
+                {
+                    builder.Add(new PropertyAssociationRow(property.Handle, property.BackingField.Handle));
+                }
+            }
+
+            return builder.DrainToImmutable();
         }
 
         static ImmutableArray<FunctionBodyRow> CreateFunctionBodyRows(
@@ -298,6 +328,14 @@ internal partial struct MetadataLayout
             );
             WriteRows(
                 ref tempWriter,
+                value.Properties,
+                sectionHeaders,
+                Section.Properties,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
                 value.CustomAttributes,
                 sectionHeaders,
                 Section.CustomAttributes,
@@ -317,6 +355,14 @@ internal partial struct MetadataLayout
                 value.LocalVariables,
                 sectionHeaders,
                 Section.LocalVariables,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
+                value.PropertyAssociations,
+                sectionHeaders,
+                Section.PropertyAssociations,
                 ref currentSection,
                 ref currentOffset
             );
@@ -495,6 +541,9 @@ internal partial struct MetadataLayout
             case Section.EnumOrdinals:
                 value.EnumOrdinals = ReadMetadataRows<EnumOrdinalRow>(ref reader, header.Count);
                 break;
+            case Section.Properties:
+                value.Properties = ReadMetadataRows<PropertyRow>(ref reader, header.Count);
+                break;
             case Section.CustomAttributes:
                 value.CustomAttributes = ReadMetadataRows<CustomAttributeRow>(ref reader, header.Count);
                 break;
@@ -503,6 +552,9 @@ internal partial struct MetadataLayout
                 break;
             case Section.LocalVariables:
                 value.LocalVariables = ReadMetadataRows<LocalVariableRow>(ref reader, header.Count);
+                break;
+            case Section.PropertyAssociations:
+                value.PropertyAssociations = ReadMetadataRows<PropertyAssociationRow>(ref reader, header.Count);
                 break;
             case Section.VariableRefs:
                 value.VariableReferences = ReadMetadataRows<VariableReferenceRow>(ref reader, header.Count);

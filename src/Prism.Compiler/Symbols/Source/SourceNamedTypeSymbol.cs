@@ -389,6 +389,11 @@ internal sealed class SourceNamedTypeSymbol
             builder.GetOrAdd(field.Name, ImmutableArray.CreateBuilder<Symbol>).Add(field);
         }
 
+        foreach (var property in Properties)
+        {
+            builder.GetOrAdd(property.Name, ImmutableArray.CreateBuilder<Symbol>).Add(property);
+        }
+
         foreach (var ordinal in EnumOrdinals)
         {
             builder.GetOrAdd(ordinal.Name, ImmutableArray.CreateBuilder<Symbol>).Add(ordinal);

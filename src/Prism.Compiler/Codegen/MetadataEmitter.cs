@@ -9,6 +9,7 @@ using System.Diagnostics.CodeAnalysis;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler.Mappers;
+using Prism.Compiler.Symbols;
 using Prism.Configuration;
 using Prism.Constants;
 using Prism.Metadata;
@@ -41,6 +42,11 @@ internal sealed class MetadataEmitter
 
     private readonly Dictionary<ParameterSymbol, ParameterDefinitionBuilder> _parameters = [];
 
+    private readonly Dictionary<PropertySymbol, PropertyDefinitionBuilder> _properties = [];
+
+    private readonly Dictionary<LabelSymbol, LabelDefinitionBuilder> _labels = [];
+    private readonly Dictionary<VariableSymbol, LocalVariableDefinitionBuilder> _localVariables = [];
+
     private readonly Dictionary<VariableSymbol, VariableReference> _variableRefs = [];
     private readonly Dictionary<FunctionSymbol, FunctionReferenceBuilder> _functionRefs = [];
 
@@ -51,6 +57,7 @@ internal sealed class MetadataEmitter
         public List<TypeAliasSymbol> TypeAliases { get; } = [];
         public List<VariableSymbol> Variables { get; } = [];
         public List<FunctionSymbol> Functions { get; } = [];
+        public List<PropertySymbol> Properties { get; } = [];
         public List<ParameterSymbol> Parameters { get; } = [];
         public List<EnumOrdinalSymbol> EnumOrdinals { get; } = [];
     }
@@ -137,6 +144,12 @@ internal sealed class MetadataEmitter
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        foreach (var property in trackedSymbols.Properties)
+        {
+            AddProperty(property);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
         foreach (var parameter in trackedSymbols.Parameters)
         {
             AddParameter(parameter);
@@ -189,6 +202,10 @@ internal sealed class MetadataEmitter
 
                 symbols.Functions.Add(function);
                 symbols.Parameters.AddRange(function.Parameters.AsSpan());
+                break;
+            case PropertySymbol property:
+                symbols.Properties.Add(property);
+                symbols.Parameters.AddRange(property.Parameters.AsSpan());
                 break;
             case ParameterSymbol parameterSymbol:
                 symbols.Parameters.Add(parameterSymbol);
@@ -488,10 +505,31 @@ internal sealed class MetadataEmitter
         );
     }
 
+    private void AddProperty(PropertySymbol propertySymbol)
+    {
+        var container = GetContainerDef(propertySymbol);
+        var type = GetOrAddType(propertySymbol.Type).Value;
+        var property = container.AddProperty(propertySymbol.Name, type);
+        _properties.Add(propertySymbol, property);
+        property.Visibility = propertySymbol.DeclaredVisibility;
+        property.IsFileLocal = propertySymbol.IsFileLocal;
+        property.IsIndexer = propertySymbol.IsIndexer;
+        property.IsStatic = propertySymbol.IsStatic;
+        foreach (var method in propertySymbol.GetMethods)
+        {
+            property.AddGetMethod(_functions[method]);
+        }
+        property.SetMethod = propertySymbol.SetMethod is not null ? _functions[propertySymbol.SetMethod] : null;
+        property.BackingField = propertySymbol.BackingField is not null
+            ? _variables[propertySymbol.BackingField]
+            : null;
+        AddCustomAttributes(propertySymbol, property);
+    }
+
     private void AddParameter(ParameterSymbol parameterSymbol)
     {
         var type = GetOrAddType(parameterSymbol.Type).Value;
-        FunctionOrAttributeBuilder owner;
+        ParameterOwnerBuilder owner;
         if (parameterSymbol.ContainingFunction is { } func)
         {
             owner = _functions[func];
@@ -512,6 +550,36 @@ internal sealed class MetadataEmitter
     public ParameterDefinitionBuilder GetParameter(ParameterSymbol parameterSymbol)
     {
         return _parameters[parameterSymbol];
+    }
+
+    public LabelDefinitionBuilder GetOrAddLabel(LabelSymbol label)
+    {
+        return _labels.GetOrAdd(
+            label,
+            static (label, @this) =>
+            {
+                var function = @this._functions[label.ContainingFunction];
+                return function.AddLabel(label.Name);
+            },
+            this
+        );
+    }
+
+    public LocalVariableDefinitionBuilder GetOrAddLocalVariable(VariableSymbol variable)
+    {
+        Debug.Assert(variable.IsLocal);
+        return _localVariables.GetOrAdd(
+            variable,
+            static (variable, @this) =>
+            {
+                var containingFunction = variable.ContainingFunction;
+                Debug.Assert(containingFunction is not null);
+                var function = @this._functions[containingFunction];
+
+                return function.AddLocalVariable(variable.Name, @this.GetOrAddType(variable.Type).Value);
+            },
+            this
+        );
     }
 
     private void AddEnumOrdinal(EnumOrdinalSymbol ordinalSymbol)
@@ -572,6 +640,21 @@ internal sealed class MetadataEmitter
 
             var variableBuilder = _variables[variable];
             variableBuilder.Initializer = mapped;
+        }
+
+        foreach (var function in symbols.Functions)
+        {
+            if (function.InliningMode is not null)
+                continue;
+
+            var boundBody = function.GetBoundBody(cancellationToken);
+            if (!boundBody.HasBody)
+                continue;
+
+            var mapped = mapper.Map(boundBody.Body);
+
+            var functionBuilder = _functions[function];
+            functionBuilder.Body = mapped;
         }
     }
 }

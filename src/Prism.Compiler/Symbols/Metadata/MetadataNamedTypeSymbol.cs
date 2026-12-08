@@ -133,7 +133,16 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
-    public ImmutableArray<PropertySymbol> Properties => throw new NotImplementedException();
+    public ImmutableArray<PropertySymbol> Properties
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return @this
+                    ._definition.Properties.AsValueEnumerable()
+                    .Select(x => @this._containingAssembly.GetOrAddProperty(x))
+                    .ToImmutableArray();
+            }); }
+    }
 
     public ImmutableArray<Symbol> GetMembers()
     {
@@ -311,6 +320,7 @@ internal sealed class MetadataNamedTypeSymbol
             .Concat(ImmutableArray<Symbol>.CastUp(TypeAliases).AsValueEnumerable())
             .Concat(ImmutableArray<Symbol>.CastUp(Fields).AsValueEnumerable())
             .Concat(ImmutableArray<Symbol>.CastUp(Methods).AsValueEnumerable())
+            .Concat(ImmutableArray<Symbol>.CastUp(Properties).AsValueEnumerable())
             .Concat(ImmutableArray<Symbol>.CastUp(EnumOrdinals).AsValueEnumerable())
             .Concat(ImmutableArray<Symbol>.CastUp(AttributeParameters).AsValueEnumerable())
             .ToImmutableArray();

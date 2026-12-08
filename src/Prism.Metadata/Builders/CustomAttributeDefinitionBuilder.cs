@@ -13,7 +13,8 @@ public readonly union AttributeHolderDefinitionBuilder(
     VariableDefinitionBuilder,
     FunctionDefinitionBuilder,
     ParameterDefinitionBuilder,
-    EnumOrdinalDefinitionBuilder
+    EnumOrdinalDefinitionBuilder,
+    PropertyDefinitionBuilder
 );
 
 public sealed class CustomAttributeDefinitionBuilder

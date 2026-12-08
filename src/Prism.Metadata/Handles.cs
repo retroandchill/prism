@@ -384,6 +384,26 @@ public readonly partial record struct EnumOrdinalHandle
 
 [Archivable]
 [Handle]
+public readonly partial record struct PropertyHandle
+{
+    [ArchiveInclude]
+    private readonly int _id;
+
+    private partial PropertyHandle([UsedImplicitly] int id);
+}
+
+[Archivable]
+[CompositeHandle(typeof(VariableHandle), typeof(FunctionHandle))]
+public readonly partial record struct AssociatedSymbolHandle
+{
+    [ArchiveInclude]
+    private readonly MetadataToken _token;
+
+    private partial AssociatedSymbolHandle([UsedImplicitly] MetadataToken token);
+}
+
+[Archivable]
+[Handle]
 public readonly partial record struct CustomAttributeHandle
 {
     [ArchiveInclude]
@@ -393,13 +413,13 @@ public readonly partial record struct CustomAttributeHandle
 }
 
 [Archivable]
-[CompositeHandle(typeof(FunctionHandle), typeof(TypeDefHandle))]
-public readonly partial record struct FunctionOrAttributeHandle
+[CompositeHandle(typeof(FunctionHandle), typeof(TypeDefHandle), typeof(PropertyHandle))]
+public readonly partial record struct ParameterOwnerHandle
 {
     [ArchiveInclude]
     private readonly MetadataToken _token;
 
-    private partial FunctionOrAttributeHandle([UsedImplicitly] MetadataToken token);
+    private partial ParameterOwnerHandle([UsedImplicitly] MetadataToken token);
 }
 
 [Archivable]
@@ -440,7 +460,8 @@ public readonly partial record struct ParameterDefaultHandle
     typeof(VariableHandle),
     typeof(FunctionHandle),
     typeof(ParameterHandle),
-    typeof(EnumOrdinalHandle)
+    typeof(EnumOrdinalHandle),
+    typeof(PropertyHandle)
 )]
 public readonly partial record struct AttributeHolderHandle
 {

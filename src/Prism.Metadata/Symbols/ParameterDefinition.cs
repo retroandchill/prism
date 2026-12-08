@@ -18,9 +18,9 @@ public closed record ParameterDefaultDefinition;
 
 public sealed record ConstantParameterDefaultDefinition(ConstantValue Value) : ParameterDefaultDefinition;
 
-public readonly union FunctionOrAttribute(TypeDefinition, FunctionDefinition)
+public readonly union ParameterOwner(TypeDefinition, FunctionDefinition, PropertyDefinition)
 {
-    public FunctionOrAttributeHandle Handle
+    public ParameterOwnerHandle Handle
     {
         get
         {
@@ -28,6 +28,7 @@ public readonly union FunctionOrAttribute(TypeDefinition, FunctionDefinition)
             {
                 TypeDefinition def => def.Handle,
                 FunctionDefinition def => def.Handle,
+                PropertyDefinition def => def.Handle,
             };
         }
     }
@@ -43,7 +44,7 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
         ParameterHandle handle,
         ParameterAttributes attributes,
         string name,
-        FunctionOrAttributeHandle parent,
+        ParameterOwnerHandle parent,
         TypeHandle type,
         int ordinal,
         ParameterDefaultHandle defaultValue,
@@ -84,9 +85,9 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
 
     public int Ordinal { get; }
 
-    public FunctionOrAttributeHandle ParentHandle { get; private set; }
+    public ParameterOwnerHandle ParentHandle { get; private set; }
 
-    public FunctionOrAttribute Parent
+    public ParameterOwner Parent
     {
         get { return LazyComputation.LazyComputeUnion(ref field, this, static @this =>
             {
@@ -162,8 +163,8 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
             [ReferenceHandler] IReferenceHandler handler
         );
 
-        private static FunctionOrAttribute ToDefinition(
-            FunctionOrAttributeBuilder builder,
+        private static ParameterOwner ToDefinition(
+            ParameterOwnerBuilder builder,
             [ReferenceHandler] IReferenceHandler handler
         )
         {
@@ -171,6 +172,7 @@ public sealed partial class ParameterDefinition : IAttributeHolderDefinition
             {
                 FunctionDefinitionBuilder b => b.ToDefinition(handler),
                 TypeDefinitionBuilder b => b.ToDefinition(handler),
+                PropertyDefinitionBuilder b => b.ToDefinition(handler),
             };
         }
     }

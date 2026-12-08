@@ -81,6 +81,8 @@ public sealed class VariableDefinitionBuilder : IAttributeHolderDefinitionBuilde
         }
     }
 
+    public PropertyDefinitionBuilder? AssociatedSymbol { get; internal set; }
+
     public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
     public CustomAttributeDefinitionBuilder AddCustomAttribute(TypeDescriptorBuilder type)

@@ -9,6 +9,7 @@ internal static class CommonNames
     public const string Value = "Value";
 
     public const string Std = "std";
+    public const string Native = "native";
 
     public const string Void = "Void";
     public const string Bool = "Boolean";
@@ -32,6 +33,10 @@ internal static class CommonNames
     public const string Str = "Str";
 
     public const string Ordering = "Ordering";
+
+    public const string CLinkage = "CLinkage";
+    public const string Intrinsic = "Intrinsic";
+    public const string Inline = "Inline";
 
     public const string Main = "main";
 

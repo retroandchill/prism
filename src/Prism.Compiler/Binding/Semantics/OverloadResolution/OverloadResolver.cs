@@ -15,6 +15,8 @@ internal readonly record struct CallArgument(string? Name, BoundExpression Expre
 
 internal readonly record struct ResolvedOverload(FunctionSymbol Function, ImmutableArray<BoundExpression> Arguments);
 
+internal readonly record struct ResolvedPropertyAccess(FunctionSymbol? Getter, FunctionSymbol? Setter);
+
 internal sealed class OverloadResolver(IOverloadResolutionHost host)
 {
     private readonly record struct OverloadResolutionResult(ResolvedOverload Match, bool IsExact);
@@ -56,13 +58,6 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         public ResolvedOverload ResolvedOverload => new(ConstructedFunction, MappedArguments.NullToEmpty());
     }
 
-    private enum ReceiverForm
-    {
-        RValue,
-        ImmutableReference,
-        MutableReference,
-    }
-
     private enum ReceiverQualifier
     {
         Value,
@@ -84,7 +79,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
         var hasExplicitReceiver = receiver is not null;
         receiver ??= host.TryGetImplicitReceiver();
-        var receiverForm = GetReceiverForm(receiver);
+        var receiverForm = receiver?.ReceiverForm;
 
         foreach (var overload in candidates)
         {
@@ -171,6 +166,47 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         );
 
         return new ResolvedOverload(candidates[0], diagnosticArguments);
+    }
+
+    public ResolvedPropertyAccess ResolvePropertyAccess(PropertySymbol property, BoundExpression receiver)
+    {
+        Debug.Assert(!property.IsStatic);
+
+        var receiverForm = receiver.ReceiverForm;
+        FunctionSymbol? selectedGetter = null;
+        var getters = property.GetMethods;
+        if (!getters.IsEmpty)
+        {
+            Span<(int Index, int Rank)> ranks = stackalloc (int, int)[getters.Length];
+            var nextIndex = 0;
+            foreach (var (i, getter) in getters.AsValueEnumerable().Index())
+            {
+                var qualifier = GetReceiverQualifier(getter).RequireNonNull();
+                if (GetReceiverRank(receiverForm, qualifier) is { } rank)
+                {
+                    ranks[nextIndex++] = (i, rank);
+                }
+            }
+
+            ranks = ranks[..nextIndex];
+            if (!ranks.IsEmpty)
+            {
+                ranks.Sort((a, b) => a.Rank.CompareTo(b.Rank));
+                selectedGetter = getters[ranks[0].Index];
+            }
+        }
+
+        // ReSharper disable once InvertIf
+        if (property.SetMethod is { } setter)
+        {
+            var qualifier = GetReceiverQualifier(setter).RequireNonNull();
+            if (GetReceiverRank(receiverForm, qualifier) is not null)
+            {
+                return new ResolvedPropertyAccess(selectedGetter, setter);
+            }
+        }
+
+        return new ResolvedPropertyAccess(selectedGetter, null);
     }
 
     private CandidateAnalysis AnalyzeCandidate(
@@ -347,17 +383,6 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         analysis.ConstructedFunction = resolved.Function;
         analysis.MappedArguments = resolved.Arguments;
         analysis.IsExact = isExact;
-    }
-
-    private static ReceiverForm? GetReceiverForm(BoundExpression? expression)
-    {
-        return expression switch
-        {
-            null => null,
-            { IsAddressable: false } => ReceiverForm.RValue,
-            { IsAddressable: true, IsAssignable: false } => ReceiverForm.ImmutableReference,
-            { IsAddressable: true, IsAssignable: true } => ReceiverForm.MutableReference,
-        };
     }
 
     private static ReceiverQualifier? GetReceiverQualifier(FunctionSymbol symbol)

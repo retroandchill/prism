@@ -33,6 +33,7 @@ public sealed class AssemblyDefinitionBuilder
     private readonly List<FunctionDefinitionBuilder> _functions = [];
     private readonly List<ParameterDefinitionBuilder> _parameters = [];
     private readonly List<EnumOrdinalDefinitionBuilder> _enumOrdinals = [];
+    private readonly List<PropertyDefinitionBuilder> _properties = [];
     private readonly List<CustomAttributeDefinitionBuilder> _customAttributes = [];
     private readonly List<LabelDefinitionBuilder> _labels = [];
     private readonly List<LocalVariableDefinitionBuilder> _localVariables = [];
@@ -85,6 +86,8 @@ public sealed class AssemblyDefinitionBuilder
     internal ReadOnlyCollection<ParameterDefinitionBuilder> Parameters => _parameters.AsReadOnly();
 
     internal ReadOnlyCollection<EnumOrdinalDefinitionBuilder> EnumOrdinals => _enumOrdinals.AsReadOnly();
+
+    internal ReadOnlyCollection<PropertyDefinitionBuilder> Properties => _properties.AsReadOnly();
 
     internal ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
@@ -232,7 +235,7 @@ public sealed class AssemblyDefinitionBuilder
         string name,
         TypeDescriptorBuilder type,
         int ordinal,
-        FunctionOrAttributeBuilder parent
+        ParameterOwnerBuilder parent
     )
     {
         var param = new ParameterDefinitionBuilder(
@@ -245,6 +248,23 @@ public sealed class AssemblyDefinitionBuilder
         );
         _parameters.Add(param);
         return param;
+    }
+
+    internal PropertyDefinitionBuilder AddProperty(
+        string name,
+        TypeDescriptorBuilder type,
+        MemberContainerDefinitionBuilder parent
+    )
+    {
+        var property = new PropertyDefinitionBuilder(
+            PropertyHandle.FromRowId(_properties.Count + 1),
+            name,
+            type,
+            parent,
+            this
+        );
+        _properties.Add(property);
+        return property;
     }
 
     internal EnumOrdinalDefinitionBuilder AddEnumOrdinal(string name, int order, ulong bits, TypeDefinitionBuilder type)

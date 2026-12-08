@@ -8,6 +8,7 @@ namespace Prism.Compiler.Symbols;
 internal sealed class DeclaredSymbolLocator(AssemblySymbol assembly)
 {
     private readonly ConcurrentDictionary<SpecialType, NamedTypeSymbol> _namedTypesBySpecialType = new();
+    private readonly ConcurrentDictionary<WellKnownAttribute, NamedTypeSymbol?> _wellKnownAttributes = new();
 
     public NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
     {
@@ -17,6 +18,22 @@ internal sealed class DeclaredSymbolLocator(AssemblySymbol assembly)
             {
                 var type = @this.GetTypeByMetadataName(specialType.MetadataName);
                 return type ?? new ErrorTypeSymbol(specialType.BuiltInTypeName).PublicSymbol;
+            },
+            this
+        );
+    }
+
+    public NamedTypeSymbol? GetWellKnownAttribute(WellKnownAttribute attribute)
+    {
+        return _wellKnownAttributes.GetOrAdd(
+            attribute,
+            static (attribute, @this) =>
+            {
+                var type = @this.GetTypeByMetadataName(attribute.MetadataName);
+                if (type is not { IsAttribute: true })
+                    return null;
+
+                return type.WellKnownAttribute == attribute ? type : null;
             },
             this
         );

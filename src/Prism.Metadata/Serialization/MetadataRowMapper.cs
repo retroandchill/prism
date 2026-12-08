@@ -135,10 +135,15 @@ internal sealed partial class MetadataRowMapper(
     [MapProperty(nameof(FunctionDefinition.ParentHandle), nameof(FunctionRow.Container))]
     private partial FunctionRow Map(FunctionDefinition function);
 
-    public partial ImmutableArray<ParameterRow> Map(ImmutableArray<ParameterDefinition> namespaces);
+    public partial ImmutableArray<ParameterRow> Map(ImmutableArray<ParameterDefinition> parameters);
 
-    [MapProperty(nameof(ParameterDefinition.ParentHandle), nameof(ParameterRow.FunctionOrAttribute))]
+    [MapProperty(nameof(ParameterDefinition.ParentHandle), nameof(ParameterRow.Container))]
     private partial ParameterRow Map(ParameterDefinition function);
+
+    public partial ImmutableArray<PropertyRow> Map(ImmutableArray<PropertyDefinition> properties);
+
+    [MapProperty(nameof(PropertyDefinition.ParentHandle), nameof(PropertyRow.Container))]
+    private partial PropertyRow Map(PropertyDefinition function);
 
     private ParameterDefaultHandle ParameterDefaultToHandle(ParameterDefaultDefinition? definition)
     {

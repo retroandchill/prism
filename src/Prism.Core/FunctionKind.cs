@@ -6,5 +6,8 @@ public enum FunctionKind
     Constructor,
     GlobalConstructor,
     PropertyGet,
+    PropertyGetRef,
+    PropertyGetMut,
+    PropertyTake,
     PropertySet,
 }

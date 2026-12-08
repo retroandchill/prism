@@ -224,7 +224,24 @@ internal closed class SourceFunctionSymbolBase
         Debug.Assert(compilation is not null);
         var semanticModel = compilation.GetSemanticModel(Syntax.SyntaxTree);
         var binder = semanticModel.GetBinder(Syntax);
-        return binder.BindAttributes(Syntax.Attributes, context);
+        var builder = ImmutableArray.CreateBuilder<AttributeData>();
+        binder.BindAttributes(builder, Syntax.Attributes, context);
+        SynthesizeAttribute(builder);
+        return builder.DrainToImmutable();
+    }
+
+    protected virtual void SynthesizeAttribute(ImmutableArray<AttributeData>.Builder builder) { }
+
+    protected void AddInlineAttribute(ImmutableArray<AttributeData>.Builder builder)
+    {
+        var attribute = DeclaringCompilation.GetWellKnownAttribute(WellKnownAttribute.Inline);
+        if (attribute is null)
+            return;
+
+        var parameter = attribute.AttributeParameters[0];
+        var defaultValue = (ConstantParameterDefault?)parameter.DefaultValue;
+        Debug.Assert(defaultValue is not null);
+        builder.Add(new AttributeData(attribute, [new AttributeArgument(parameter, defaultValue.Value)]));
     }
 
     public FunctionWellKnownAttributeData WellKnownAttributeData =>

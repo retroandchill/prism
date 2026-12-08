@@ -25,7 +25,8 @@ public readonly union AttributeHolderDefinition(
     VariableDefinition,
     FunctionDefinition,
     ParameterDefinition,
-    EnumOrdinalDefinition
+    EnumOrdinalDefinition,
+    PropertyDefinition
 )
 {
     public AttributeHolderHandle Handle
@@ -41,6 +42,7 @@ public readonly union AttributeHolderDefinition(
                 EnumOrdinalDefinition enumOrdinalDefinition => enumOrdinalDefinition.Handle,
                 TypeParameterDefinition genericParameterDefinition => genericParameterDefinition.Handle,
                 ConstantParameterDefinition genericParameterDefinition => genericParameterDefinition.Handle,
+                PropertyDefinition propertyDefinition => propertyDefinition.Handle,
             };
         }
     }
@@ -121,7 +123,7 @@ public sealed partial class CustomAttributeDefinition
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
     [UseStaticMapper(typeof(MemberContainerDefinition.Mapper))]
     [UseStaticMapper(typeof(TypeDefinition.Mapper))]
-    [UseStaticMapper(typeof(Builders.DescriptorMapper))]
+    [UseStaticMapper(typeof(DescriptorMapper))]
     [UseStaticMapper(typeof(FunctionDefinition.Mapper))]
     internal static partial class Mapper
     {
@@ -145,6 +147,7 @@ public sealed partial class CustomAttributeDefinition
                 FunctionDefinitionBuilder def => def.ToDefinition(handler),
                 ParameterDefinitionBuilder def => def.ToDefinition(handler),
                 EnumOrdinalDefinitionBuilder def => def.ToDefinition(handler),
+                PropertyDefinitionBuilder def => def.ToDefinition(handler),
             };
         }
     }

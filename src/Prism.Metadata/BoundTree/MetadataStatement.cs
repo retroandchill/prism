@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
 
 namespace Prism.Metadata.BoundTree;

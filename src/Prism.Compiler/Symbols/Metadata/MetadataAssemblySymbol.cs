@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.Compiler.Mappers;
 using Prism.Compiler.References;
+using Prism.Compiler.Semantic;
 using Prism.Configuration;
 using Prism.Metadata;
 using Prism.Metadata.BoundTree;
@@ -17,7 +18,7 @@ using ZLinq;
 
 namespace Prism.Compiler.Symbols.Metadata;
 
-internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSymbolData, ISemanticContext
+internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILocatableSymbolData, ISemanticContext
 {
     private readonly ConcurrentDictionary<AssemblyReference, AssemblySymbol> _referencedAssemblySymbols = new();
     private readonly ConcurrentDictionary<NamespaceDefinition, MetadataNamespaceSymbol> _ownedNamespaces = new();
@@ -38,6 +39,7 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
     private readonly ConcurrentDictionary<VariableDefinition, MetadataVariableSymbol> _ownedVariables = new();
     private readonly ConcurrentDictionary<FunctionDefinition, MetadataFunctionSymbol> _ownedFunctions = new();
     private readonly ConcurrentDictionary<ParameterDefinition, MetadataParameterSymbol> _ownedParameters = new();
+    private readonly ConcurrentDictionary<PropertyDefinition, MetadataPropertySymbol> _ownedProperties = new();
     private readonly ConcurrentDictionary<EnumOrdinalDefinition, MetadataEnumOrdinalSymbol> _ownedEnumOrdinals = new();
     private readonly ConcurrentDictionary<LocalVariableDefinition, MetadataLocalVariableSymbol> _localVariables = new();
     private readonly ConcurrentDictionary<LabelDefinition, MetadataLabelSymbol> _labels = new();
@@ -125,6 +127,11 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
     public NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
     {
         return _declaredSymbolLocator.GetDeclaredSpecialType(specialType);
+    }
+
+    public NamedTypeSymbol? GetDeclaredWellKnownAttributeType(WellKnownAttribute attribute)
+    {
+        return _declaredSymbolLocator.GetWellKnownAttribute(attribute);
     }
 
     internal NamespaceSymbol GetOrAddNamespace(NamespaceDefinition ns)
@@ -354,12 +361,13 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
         );
     }
 
-    internal Symbol GetOrAddFunctionOrAttribute(FunctionOrAttribute attribute)
+    internal Symbol GetParameterOwner(ParameterOwner attribute)
     {
         return attribute switch
         {
             FunctionDefinition function => GetOrAddFunction(function),
             TypeDefinition type => GetOrAddType(type),
+            PropertyDefinition property => GetOrAddProperty(property),
         };
     }
 
@@ -367,6 +375,13 @@ internal sealed class MetadataAssemblySymbol : IAssemblySymbolData, ILocatableSy
     {
         return _ownedParameters
             .GetOrAdd(parameter, static (d, @this) => new MetadataParameterSymbol(d, @this), this)
+            .PublicSymbol;
+    }
+
+    internal PropertySymbol GetOrAddProperty(PropertyDefinition property)
+    {
+        return _ownedProperties
+            .GetOrAdd(property, static (d, @this) => new MetadataPropertySymbol(d, @this), this)
             .PublicSymbol;
     }
 

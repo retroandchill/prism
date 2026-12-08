@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
+using Prism.Compiler.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -8,7 +9,7 @@ using TargetInfo = Prism.Configuration.TargetInfo;
 
 namespace Prism.Compiler.Symbols.Source;
 
-internal sealed class SourceAssemblySymbol : SourceSymbol, IAssemblySymbolData, ICompletableSymbolData
+internal sealed class SourceAssemblySymbol : SourceSymbol, IAttributeSearchAssemblyData, ICompletableSymbolData
 {
     private SymbolCompletionState _completionState;
     private readonly DeclaredSymbolLocator _declaredSymbolLocator;
@@ -104,6 +105,11 @@ internal sealed class SourceAssemblySymbol : SourceSymbol, IAssemblySymbolData, 
     public NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
     {
         return _declaredSymbolLocator.GetDeclaredSpecialType(specialType);
+    }
+
+    public NamedTypeSymbol? GetDeclaredWellKnownAttributeType(WellKnownAttribute attribute)
+    {
+        return _declaredSymbolLocator.GetWellKnownAttribute(attribute);
     }
 
     public override string Name => Identity.Name;

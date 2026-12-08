@@ -33,8 +33,10 @@ using LocalVariableReader = TableRowReader<LocalVariableRow, LocalVariableDefini
 using NamespaceDefReader = TableRowReader<NamespaceDefRow, NamespaceDefinition>;
 using NamespaceParentMap = FrozenDictionary<NamespaceDefHandle, ImmutableArray<NamespaceDefHandle>>;
 using NamespaceRefReader = TableRowReader<NamespaceRefRow, NamespaceReference>;
-using ParameterContainerMap = FrozenDictionary<FunctionOrAttributeHandle, ImmutableArray<ParameterHandle>>;
+using ParameterContainerMap = FrozenDictionary<ParameterOwnerHandle, ImmutableArray<ParameterHandle>>;
 using ParameterReader = TableRowReader<ParameterRow, ParameterDefinition>;
+using PropertyContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<PropertyHandle>>;
+using PropertyReader = TableRowReader<PropertyRow, PropertyDefinition>;
 using TypeAliasContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<TypeAliasHandle>>;
 using TypeAliasReader = TableRowReader<TypeAliasRow, TypeAlias>;
 using TypeContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<TypeDefHandle>>;
@@ -63,6 +65,7 @@ internal sealed class MetadataReader
     private readonly VariableReader _variables;
     private readonly FunctionReader _functions;
     private readonly ParameterReader _parameters;
+    private readonly PropertyReader _properties;
     private readonly EnumOrdinalReader _enumOrdinals;
     private readonly CustomAttributeReader _customAttributes;
     private readonly LabelReader _labels;
@@ -119,7 +122,12 @@ internal sealed class MetadataReader
         );
         _parameters = new ParameterReader(layout.Parameters, CreateParameter);
         _parametersByParent = _parameters.RegisterAdditionalWork(
-            CreateOrderedMemberMap<ParameterRow, FunctionOrAttributeHandle, ParameterHandle>
+            CreateOrderedMemberMap<ParameterRow, ParameterOwnerHandle, ParameterHandle>
+        );
+
+        _properties = new PropertyReader(layout.Properties, CreateProperty);
+        _propertiesByParent = _properties.RegisterAdditionalWork(
+            CreateMemberMap<PropertyRow, MemberContainerDefHandle, PropertyHandle>
         );
 
         _enumOrdinals = new EnumOrdinalReader(layout.EnumOrdinals, CreateEnumOrdinal);
@@ -134,6 +142,14 @@ internal sealed class MetadataReader
 
         _labels = new LabelReader(layout.Labels, CreateLabel);
         _localVariables = new LocalVariableReader(layout.LocalVariables, CreateLocalVariable);
+
+        PropertyAssociations = layout
+            .PropertyAssociations.GroupBy(x => x.Property)
+            .ToFrozenDictionary(x => x.Key, x => x.Select(y => y.AssociatedSymbol).ToImmutableArray());
+        ReversePropertyAssociations = layout.PropertyAssociations.ToFrozenDictionary(
+            x => x.AssociatedSymbol,
+            x => x.Property
+        );
 
         _variableRefs = new VariableRefReader(layout.VariableReferences, CreateVariableRef);
         _functionRefs = new FunctionRefReader(layout.FunctionReferences, CreateFunctionRef);
@@ -397,12 +413,13 @@ internal sealed class MetadataReader
         );
     }
 
-    public FunctionOrAttribute GetFunctionOrAttribute(FunctionOrAttributeHandle handle)
+    public ParameterOwner GetFunctionOrAttribute(ParameterOwnerHandle handle)
     {
         return handle switch
         {
             TypeDefHandle type => GetTypeDef(type),
             FunctionHandle function => GetFunction(function),
+            PropertyHandle property => GetProperty(property),
         };
     }
 
@@ -442,7 +459,7 @@ internal sealed class MetadataReader
             ParameterHandle.FromRowId(rowId),
             row.Attributes,
             GetString(row.Name),
-            row.FunctionOrAttribute,
+            row.Container,
             row.Type,
             row.Ordinal,
             row.DefaultValue,
@@ -452,6 +469,37 @@ internal sealed class MetadataReader
 
     private readonly RegisteredLazy<ParameterContainerMap> _parametersByParent;
     public ParameterContainerMap ParametersByParent => _parametersByParent.Value;
+
+    public int PropertyCount => _properties.Count;
+
+    public PropertyDefinition GetProperty(PropertyHandle handle)
+    {
+        return _properties.GetRow(handle.Id);
+    }
+
+    public AssociatedSymbol GetAssociatedSymbol(AssociatedSymbolHandle handle)
+    {
+        return handle switch
+        {
+            FunctionHandle functionHandle => GetFunction(functionHandle),
+            VariableHandle variableHandle => GetVariable(variableHandle),
+        };
+    }
+
+    private PropertyDefinition CreateProperty(int rowId, in PropertyRow row)
+    {
+        return new PropertyDefinition(
+            PropertyHandle.FromRowId(rowId),
+            row.Attributes,
+            GetString(row.Name),
+            row.Type,
+            row.Container,
+            this
+        );
+    }
+
+    private readonly RegisteredLazy<PropertyContainerMap> _propertiesByParent;
+    public PropertyContainerMap PropertiesByParent => _propertiesByParent.Value;
 
     public EnumOrdinalDefinition GetEnumOrdinal(EnumOrdinalHandle handle)
     {
@@ -483,6 +531,7 @@ internal sealed class MetadataReader
             FunctionHandle function => GetFunction(function),
             ParameterHandle param => GetParameter(param),
             EnumOrdinalHandle ordinal => GetEnumOrdinal(ordinal),
+            PropertyHandle property => GetProperty(property),
         };
     }
 
@@ -530,6 +579,10 @@ internal sealed class MetadataReader
             this
         );
     }
+
+    internal FrozenDictionary<PropertyHandle, ImmutableArray<AssociatedSymbolHandle>> PropertyAssociations { get; }
+
+    internal FrozenDictionary<AssociatedSymbolHandle, PropertyHandle> ReversePropertyAssociations { get; }
 
     public int VariableRefCount => _variableRefs.Count;
 

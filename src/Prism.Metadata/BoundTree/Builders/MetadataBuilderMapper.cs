@@ -3,7 +3,6 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using Prism.Metadata.BoundTree.Serialized;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
 using Riok.Mapperly.Abstractions;
@@ -15,6 +14,7 @@ namespace Prism.Metadata.BoundTree.Builders;
 [UseStaticMapper(typeof(DescriptorMapper))]
 [UseStaticMapper(typeof(ParameterDefinition.Mapper))]
 [UseStaticMapper(typeof(LabelDefinition.Mapper))]
+[UseStaticMapper(typeof(LocalVariableDefinition.Mapper))]
 internal static partial class MetadataBuilderMapper
 {
     [MapDerivedType<MetadataBlockBuilder, MetadataBlock>]

@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Serialization;
+using Prism.Utils;
 using Riok.Mapperly.Abstractions;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
 
@@ -65,7 +66,7 @@ public closed partial class MemberContainerDefinition
         internal set;
     }
 
-    public ImmutableArray<Symbols.FunctionDefinition> Functions
+    public ImmutableArray<FunctionDefinition> Functions
     {
         get
         {
@@ -80,11 +81,23 @@ public closed partial class MemberContainerDefinition
         internal set;
     }
 
+    public ImmutableArray<PropertyDefinition> Properties
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this.MetadataReader is not null);
+                var mappings = @this.MetadataReader.PropertiesByParent.GetValueOrDefault(@this.Handle, []);
+                return [.. mappings.Select(@this.MetadataReader.GetProperty)];
+            }); }
+        private set;
+    }
+
     protected abstract MemberContainerDefHandle GetHandle();
 
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
     [UseStaticMapper(typeof(NamespaceDefinition.Mapper))]
     [UseStaticMapper(typeof(TypeDefinition.Mapper))]
+    [UseStaticMapper(typeof(PropertyDefinition.Mapper))]
     internal static partial class Mapper
     {
         [MapDerivedType<NamespaceDefinitionBuilder, NamespaceDefinition>]

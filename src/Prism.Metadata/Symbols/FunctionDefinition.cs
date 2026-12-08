@@ -195,13 +195,16 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
         private set;
     }
 
+    public PropertyDefinition? AssociatedSymbol { get; private set; }
+
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
     [UseStaticMapper(typeof(MemberContainerDefinition.Mapper))]
     [UseStaticMapper(typeof(TypeDefinition.Mapper))]
     [UseStaticMapper(typeof(DescriptorMapper))]
     [UseStaticMapper(typeof(ParameterDefinition.Mapper))]
     [UseStaticMapper(typeof(GenericParameterDefinition.Mapper))]
-    [UseStaticMapper(typeof(Symbols.CustomAttributeDefinition.Mapper))]
+    [UseStaticMapper(typeof(CustomAttributeDefinition.Mapper))]
+    [UseStaticMapper(typeof(PropertyDefinition.Mapper))]
     internal static partial class Mapper
     {
         [MapperIgnoreTarget(nameof(ReceiverTypeHandle))]
