@@ -20,6 +20,8 @@ internal interface IFunctionSymbolData : ISymbolData
 
     bool IsConcrete { get; }
 
+    Symbol? AssociatedSymbol => null;
+
     TypeSymbol ReturnType { get; }
 
     TypeSymbol? ReceiverType { get; }

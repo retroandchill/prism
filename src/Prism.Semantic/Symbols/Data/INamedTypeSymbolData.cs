@@ -23,6 +23,8 @@ internal interface INamedTypeSymbolData : ITypeSymbolData
 
     ImmutableArray<FunctionSymbol> Methods { get; }
 
+    ImmutableArray<PropertySymbol> Properties { get; }
+
     ImmutableArray<EnumOrdinalSymbol> EnumOrdinals => [];
 
     ImmutableArray<ParameterSymbol> AttributeParameters => [];

@@ -1394,79 +1394,6 @@
           ]
         },
         {
-          "name": "AccessorDeclaration",
-          "properties": [
-            {
-              "$type": "item",
-              "name": "attributes",
-              "type": "AttributeList",
-              "shape": "list"
-            },
-            {
-              "$type": "item",
-              "name": "modifiers",
-              "type": "Token",
-              "shape": "list"
-            },
-            {
-              "$type": "item",
-              "name": "keyword",
-              "type": "Token",
-              "shape": "single",
-              "kinds": [
-                "GetKeyword",
-                "TakeKeyword",
-                "SetKeyword"
-              ]
-            },
-            {
-              "$type": "item",
-              "name": "ref_qualifier",
-              "type": "Token",
-              "shape": "optional",
-              "kinds": [
-                "RefKeyword",
-                "MutKeyword"
-              ]
-            },
-            {
-              "$type": "choice",
-              "choices": [
-                {
-                  "$type": "item",
-                  "name": "body",
-                  "type": "Block",
-                  "shape": "single"
-                },
-                {
-                  "$type": "sequence",
-                  "elements": [
-                    {
-                      "$type": "item",
-                      "name": "expression_body",
-                      "type": "ExpressionBody",
-                      "shape": "single"
-                    },
-                    {
-                      "$type": "item",
-                      "name": "semicolon",
-                      "type": "Token",
-                      "shape": "single",
-                      "kinds": [
-                        "SemicolonToken"
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "$type": "reference",
-                  "name": "semicolon"
-                }
-              ]
-            }
-          ]
-        },
-        {
           "name": "AccessorList",
           "properties": [
             {
@@ -1486,6 +1413,38 @@
               "name": "close_brace",
               "type": "Token",
               "shape": "single"
+            }
+          ]
+        },
+        {
+          "name": "BracketedParameterList",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "open_bracket",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "OpenBracketToken"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "parameters",
+              "type": "Parameter",
+              "shape": "separated_list",
+              "separators": [
+                "CommaToken"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "close_bracket",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "CloseBracketToken"
+              ]
             }
           ]
         }
@@ -3532,6 +3491,150 @@
                       ]
                     }
                   ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "IndexerDeclaration",
+          "base": "PropertyDeclarationBase",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "attributes",
+              "type": "AttributeList",
+              "shape": "list"
+            },
+            {
+              "$type": "item",
+              "name": "modifiers",
+              "type": "Token",
+              "shape": "list"
+            },
+            {
+              "$type": "item",
+              "name": "keyword",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "ThisKeyword"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "parameters",
+              "type": "BracketedParameterList",
+              "shape": "single"
+            },
+            {
+              "$type": "item",
+              "name": "type",
+              "type": "TypeSpecifier",
+              "shape": "single"
+            },
+            {
+              "$type": "choice",
+              "choices": [
+                {
+                  "$type": "item",
+                  "name": "accessor_list",
+                  "type": "AccessorList",
+                  "shape": "single"
+                },
+                {
+                  "$type": "sequence",
+                  "elements": [
+                    {
+                      "$type": "item",
+                      "name": "expression_body",
+                      "type": "ExpressionBody",
+                      "shape": "single"
+                    },
+                    {
+                      "$type": "item",
+                      "name": "semicolon",
+                      "type": "Token",
+                      "shape": "single",
+                      "kinds": [
+                        "SemicolonToken"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "AccessorDeclaration",
+          "base": "Declaration",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "attributes",
+              "type": "AttributeList",
+              "shape": "list"
+            },
+            {
+              "$type": "item",
+              "name": "modifiers",
+              "type": "Token",
+              "shape": "list"
+            },
+            {
+              "$type": "item",
+              "name": "keyword",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "GetKeyword",
+                "TakeKeyword",
+                "SetKeyword"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "ref_qualifier",
+              "type": "Token",
+              "shape": "optional",
+              "kinds": [
+                "RefKeyword",
+                "MutKeyword"
+              ]
+            },
+            {
+              "$type": "choice",
+              "choices": [
+                {
+                  "$type": "item",
+                  "name": "body",
+                  "type": "Block",
+                  "shape": "single"
+                },
+                {
+                  "$type": "sequence",
+                  "elements": [
+                    {
+                      "$type": "item",
+                      "name": "expression_body",
+                      "type": "ExpressionBody",
+                      "shape": "single"
+                    },
+                    {
+                      "$type": "item",
+                      "name": "semicolon",
+                      "type": "Token",
+                      "shape": "single",
+                      "kinds": [
+                        "SemicolonToken"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "$type": "reference",
+                  "name": "semicolon"
                 }
               ]
             }

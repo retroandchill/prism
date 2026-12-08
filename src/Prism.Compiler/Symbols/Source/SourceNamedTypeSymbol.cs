@@ -33,6 +33,8 @@ internal sealed class SourceNamedTypeSymbol
 
         public required ImmutableArray<FunctionSymbol> Methods { get; init; }
 
+        public required ImmutableArray<PropertySymbol> Properties { get; init; }
+
         public required ImmutableArray<TypeAliasSymbol> TypeAliases { get; init; }
     }
 
@@ -188,6 +190,16 @@ internal sealed class SourceNamedTypeSymbol
         return builder?.DrainToImmutable() ?? declaredMethods;
     }
 
+    public ImmutableArray<PropertySymbol> Properties
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeProperties()); }
+    }
+
+    private ImmutableArray<PropertySymbol> ComputeProperties()
+    {
+        return GetDeclaredMembers().Properties;
+    }
+
     public ImmutableArray<EnumOrdinalSymbol> EnumOrdinals
     {
         get
@@ -300,6 +312,7 @@ internal sealed class SourceNamedTypeSymbol
     {
         var fields = ImmutableArray.CreateBuilder<VariableSymbol>();
         var methods = ImmutableArray.CreateBuilder<FunctionSymbol>();
+        var properties = ImmutableArray.CreateBuilder<PropertySymbol>();
         var typeAliases = ImmutableArray.CreateBuilder<TypeAliasSymbol>();
         foreach (
             var syntax in _mergedDeclaration
@@ -318,6 +331,18 @@ internal sealed class SourceNamedTypeSymbol
                 case ConstructorDeclarationSyntax constructor:
                     methods.Add(BuildSymbol(constructor));
                     break;
+                case PropertyDeclarationSyntax property:
+                {
+                    var symbol = BuildSymbol(property);
+                    properties.Add(symbol);
+                    foreach (var getter in symbol.GetMethods)
+                    {
+                        methods.Add(getter);
+                    }
+                    methods.AddIfNotNull(symbol.SetMethod);
+                    fields.AddIfNotNull(symbol.BackingField);
+                    break;
+                }
                 case TypeAliasDeclarationSyntax typeAliasDeclaration:
                     typeAliases.Add(BuildSymbol(typeAliasDeclaration));
                     break;
@@ -328,6 +353,7 @@ internal sealed class SourceNamedTypeSymbol
         {
             Fields = fields.DrainToImmutable(),
             Methods = methods.DrainToImmutable(),
+            Properties = properties.DrainToImmutable(),
             TypeAliases = typeAliases.DrainToImmutable(),
         };
     }
@@ -412,6 +438,11 @@ internal sealed class SourceNamedTypeSymbol
     private FunctionSymbol BuildSymbol(ConstructorDeclarationSyntax constructorDeclaration)
     {
         return new SourceConstructorSymbol(DeclaringCompilation, PublicSymbol, constructorDeclaration).PublicSymbol;
+    }
+
+    private PropertySymbol BuildSymbol(PropertyDeclarationSyntax propertyDeclaration)
+    {
+        return new SourcePropertySymbol(DeclaringCompilation, PublicSymbol, propertyDeclaration).PublicSymbol;
     }
 
     private void LazyMemberChecks()

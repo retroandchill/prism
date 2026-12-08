@@ -133,6 +133,8 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
+    public ImmutableArray<PropertySymbol> Properties => throw new NotImplementedException();
+
     public ImmutableArray<Symbol> GetMembers()
     {
         if (!_members.IsDefault)

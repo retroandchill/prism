@@ -65,6 +65,7 @@ internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatable
     public bool IsMutable => false;
 
     public FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
+    public PropertySymbol? ContainingProperty => ContainingSymbol as PropertySymbol;
 
     public bool HasDefaultValue => _definition.DefaultValue is not null;
     public ParameterDefault? DefaultValue

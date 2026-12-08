@@ -32,14 +32,7 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolDa
     public ImmutableArray<TypeAliasSymbol> TypeAliases => [];
     public ImmutableArray<VariableSymbol> Fields => [];
     public ImmutableArray<FunctionSymbol> Methods => [];
-
-    public ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name) => [];
-
-    public ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name) => [];
-
-    public ImmutableArray<VariableSymbol> LookupFields(string name) => [];
-
-    public ImmutableArray<FunctionSymbol> LookupMethods(string name) => [];
+    public ImmutableArray<PropertySymbol> Properties => [];
 
     public static readonly ErrorTypeSymbol Unnamed = new();
 

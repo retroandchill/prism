@@ -58,6 +58,7 @@ internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbol
     public abstract ImmutableArray<TypeAliasSymbol> TypeAliases { get; }
     public abstract ImmutableArray<VariableSymbol> Fields { get; }
     public abstract ImmutableArray<FunctionSymbol> Methods { get; }
+    public abstract ImmutableArray<PropertySymbol> Properties { get; }
 
     public abstract ImmutableArray<EnumOrdinalSymbol> EnumOrdinals { get; }
 

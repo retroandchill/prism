@@ -38,4 +38,5 @@ internal abstract class WrappedParameterSymbol : WrappedSymbol, IParameterSymbol
     public virtual bool HasDefaultValue => UnderlyingSymbol.HasDefaultValue;
     public virtual ParameterDefault? DefaultValue => UnderlyingSymbol.DefaultValue;
     public virtual FunctionSymbol? ContainingFunction => UnderlyingSymbol.ContainingFunction;
+    public virtual PropertySymbol? ContainingProperty => UnderlyingSymbol.ContainingProperty;
 }

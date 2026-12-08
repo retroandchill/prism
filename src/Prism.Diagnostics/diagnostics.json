@@ -493,6 +493,11 @@
           ]
         },
         {
+          "name": "DuplicateAccessorDeclaration",
+          "severity": "Error",
+          "format": "Accessor with the same kind already declared"
+        },
+        {
           "name": "DefaultValueAfterNonDefaultValue",
           "severity": "Error",
           "format": "Parameter '{Name}' must specify a default value",

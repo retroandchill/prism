@@ -43,4 +43,14 @@ internal static class LazyComputation
         ImmutableInterlocked.InterlockedInitialize(ref value, computation(context));
         return value;
     }
+
+    public static bool LazyCompute<TContext>(ref ThreeState value, TContext context, Func<TContext, bool> computation)
+    {
+        if (value.HasValue)
+            return value.Value;
+
+        var result = computation(context);
+        Interlocked.CompareExchange(ref value, result.ToThreeState(), ThreeState.Unknown);
+        return result;
+    }
 }

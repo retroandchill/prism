@@ -6,6 +6,7 @@ internal static class CommonNames
     public const string GlobalCtor = "<GlobalCtor>";
     public const string Ctor = ".ctor";
     public const string UnderlyingType = "UnderlyingType";
+    public const string Value = "Value";
 
     public const string Std = "std";
 

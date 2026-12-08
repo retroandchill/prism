@@ -48,7 +48,8 @@ internal closed class SourceParameterSymbol
 
     public abstract bool IsMutable { get; }
 
-    public abstract FunctionSymbol? ContainingFunction { get; }
+    public virtual FunctionSymbol? ContainingFunction => null;
+    public virtual PropertySymbol? ContainingProperty => null;
 
     public sealed override ImmutableArray<Location> Locations
     {
@@ -232,8 +233,6 @@ internal sealed class SourceAttributeParameterSymbol(
     public override TypeSymbol ContainingType { get; } = containingSymbol;
 
     public override Symbol ContainingSymbol => ContainingType;
-
-    public override FunctionSymbol? ContainingFunction => null;
 
     public override bool IsMutable => false;
 }

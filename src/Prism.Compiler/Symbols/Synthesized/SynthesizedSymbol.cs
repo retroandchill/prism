@@ -25,7 +25,7 @@ internal abstract class SynthesizedSymbol(Compilation declaringCompilation) : IC
 
     public abstract Symbol? ContainingSymbol { get; }
 
-    public virtual AssemblySymbol? ContainingAssembly => DeclaringCompilation.Assembly;
+    public AssemblySymbol ContainingAssembly => DeclaringCompilation.Assembly;
 
     public virtual NamespaceSymbol? ContainingNamespace
     {

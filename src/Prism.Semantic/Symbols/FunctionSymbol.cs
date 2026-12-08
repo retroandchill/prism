@@ -24,6 +24,8 @@ public sealed class FunctionSymbol : Symbol
 
     public bool IsExtern => Data.IsExtern;
 
+    public Symbol? AssociatedSymbol => Data.AssociatedSymbol;
+
     public TypeSymbol ReturnType => Data.ReturnType;
 
     public TypeSymbol? ReceiverType => Data.ReceiverType;

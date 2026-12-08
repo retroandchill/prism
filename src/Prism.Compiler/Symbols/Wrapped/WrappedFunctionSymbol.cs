@@ -36,7 +36,7 @@ internal abstract class WrappedFunctionSymbol
 
     public FunctionSymbol Construct(params ImmutableArray<GenericArgument> genericArguments)
     {
-        throw new NotImplementedException();
+        return SymbolConstruction.Construct(PublicSymbol, genericArguments);
     }
 
     public new FunctionSymbol OriginalDefinition => UnderlyingSymbol.OriginalDefinition;

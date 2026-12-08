@@ -2,10 +2,13 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Symbols.Synthesized;
+using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
+using ZLinq;
 
 namespace Prism.Compiler.Symbols.Source;
 
@@ -13,15 +16,30 @@ internal abstract class SourcePropertySymbolBase
     : SourceSyntaxSymbol,
         IPropertySymbolData,
         IAttributeHolderSymbolData,
-        ICompletableSymbolData
+        ICompletableSymbolData,
+        IVisibilityGuardedSymbolData
 {
+    private sealed record AssociatedSymbols(
+        ImmutableArray<FunctionSymbol> Getters,
+        FunctionSymbol? Setter,
+        VariableSymbol? BackingField
+    );
+
+    private readonly DeclarationModifiers _modifiers;
     private ImmutableArray<AttributeData> _attributes;
     private SymbolCompletionState _completionState;
-    private PublicationOnlyValue<FunctionSymbol?> _setMethod;
+    private ThreeState _isReadOnly;
+    private ThreeState _isWriteOnly;
 
-    protected SourcePropertySymbolBase(Compilation declaringCompilation, PropertyDeclarationBaseSyntax syntax)
+    protected SourcePropertySymbolBase(
+        Compilation declaringCompilation,
+        MemberContainerSymbol containingSymbol,
+        PropertyDeclarationBaseSyntax syntax
+    )
         : base(declaringCompilation, syntax)
     {
+        _modifiers = DeclarationModifiers.MakeModifiers(containingSymbol, syntax.Modifiers);
+        ContainingMemberContainer = containingSymbol;
         PublicSymbol = new PropertySymbol(this);
     }
 
@@ -30,6 +48,16 @@ internal abstract class SourcePropertySymbolBase
         get => Unsafe.As<PropertySymbol>(base.PublicSymbol);
         private init => base.PublicSymbol = value;
     }
+
+    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+
+    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
+
+    public bool IsStatic =>
+        _modifiers.HasFlag(DeclarationModifiers.Static) || ContainingMemberContainer is NamespaceSymbol;
+
+    public sealed override Symbol ContainingSymbol => ContainingMemberContainer;
+    public sealed override MemberContainerSymbol ContainingMemberContainer { get; }
 
     public ImmutableArray<AttributeData> GetAttributes()
     {
@@ -83,48 +111,182 @@ internal abstract class SourcePropertySymbolBase
         return binder.ResolveType(Syntax.Type.Type, context);
     }
 
-    public bool IsMutable { get; }
+    public bool IsMutable => !IsReadOnly;
 
-    public bool IsReadOnly { get; }
-    public bool IsWriteOnly { get; }
+    public bool IsReadOnly
+    {
+        get { return LazyComputation.LazyCompute(ref _isReadOnly, this, static t => t.ComputeIsReadOnly()); }
+    }
 
-    public ImmutableArray<FunctionSymbol> GetMethods
+    private bool ComputeIsReadOnly()
+    {
+        if (Syntax.ExpressionBody is not null)
+            return true;
+
+        Debug.Assert(Syntax.AccessorList is not null);
+        return Syntax.AccessorList.Accessors.AsValueEnumerable().All(a => a.Keyword.Kind != SyntaxKind.SetKeyword);
+    }
+
+    public bool IsWriteOnly
+    {
+        get { return LazyComputation.LazyCompute(ref _isWriteOnly, this, static t => t.ComputeIsWriteOnly()); }
+    }
+
+    private bool ComputeIsWriteOnly()
+    {
+        if (Syntax.ExpressionBody is not null)
+            return false;
+
+        Debug.Assert(Syntax.AccessorList is not null);
+        return Syntax.AccessorList.Accessors.AsValueEnumerable().All(a => a.Keyword.Kind == SyntaxKind.SetKeyword);
+    }
+
+    public abstract bool IsIndexer { get; }
+    public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
+
+    private AssociatedSymbols AccessorsAndBackingField
     {
         get
         {
             return LazySymbols.LazyCompute(
                 ref field,
                 this,
-                static (@this, context) => @this.ComputeGetMethods(context),
+                static (@this, context) => @this.ComputeAccessorsAndBackingField(context),
                 static (@this, context) =>
                 {
                     @this.AddDeclarationDiagnostics(context);
+                    @this._completionState.MarkPartComplete(CompletionPart.Members);
                 }
             );
         }
     }
 
-    protected abstract ImmutableArray<FunctionSymbol> ComputeGetMethods(BindingContext context);
-
-    public FunctionSymbol? SetMethod
+    private AssociatedSymbols ComputeAccessorsAndBackingField(BindingContext context)
     {
-        get
+        ImmutableArray<FunctionSymbol> getters;
+        FunctionSymbol? setter;
+        if (Syntax.ExpressionBody is not null)
         {
-            return LazySymbols.LazyCompute(
-                ref _setMethod,
-                this,
-                static (@this, context) => @this.ComputeSetMethod(context),
-                static (@this, context) =>
+            getters =
+            [
+                new SourcePropertyAccessorSymbol(DeclaringCompilation, GetterName(), PublicSymbol, Syntax).PublicSymbol,
+            ];
+            setter = null;
+        }
+        else
+        {
+            Debug.Assert(Syntax.AccessorList is not null);
+            string? getterName = null;
+            string? setterName = null;
+            ImmutableArray<FunctionSymbol>.Builder? getterBuilder = null;
+            var createdAccessors = new HashSet<AccessorKind>();
+            setter = null;
+            foreach (var accessor in Syntax.AccessorList.Accessors)
+            {
+                var accessorKind = accessor.Keyword.Kind switch
                 {
-                    @this.AddDeclarationDiagnostics(context);
+                    SyntaxKind.GetKeyword => accessor.RefQualifier?.Kind switch
+                    {
+                        null => AccessorKind.GetValue,
+                        SyntaxKind.RefKeyword => AccessorKind.GetRef,
+                        SyntaxKind.MutKeyword => AccessorKind.GetMut,
+                        _ => throw new InvalidOperationException("Unexpected ref qualifier"),
+                    },
+                    SyntaxKind.TakeKeyword => AccessorKind.Take,
+                    SyntaxKind.SetKeyword => AccessorKind.Set,
+                    // Fallback for when erroneous code is encountered
+                    _ => AccessorKind.GetValue,
+                };
+
+                string name;
+                if (accessorKind == AccessorKind.Set)
+                {
+                    setterName ??= $"<set>_{Name}";
+                    name = setterName;
                 }
-            );
+                else
+                {
+                    getterName ??= GetterName();
+                    name = getterName;
+                }
+                if (!createdAccessors.Add(accessorKind))
+                {
+                    // If we see a duplicate accessor declaration, report a diagnostic and don't create the symbol.
+                    // This means any body diagnostics will not be reported for the extra declarations, but that
+                    // is fine, as it's erroneous anyways.
+                    context.ReportDiagnostic(Diagnostic.DuplicateAccessorDeclaration(accessor.Keyword.Location));
+                    continue;
+                }
+
+                var symbolData = new SourcePropertyAccessorSymbol(
+                    DeclaringCompilation,
+                    name,
+                    accessorKind,
+                    PublicSymbol,
+                    accessor
+                );
+                if (accessorKind == AccessorKind.Set)
+                {
+                    setter = symbolData.PublicSymbol;
+                }
+                else
+                {
+                    getterBuilder ??= ImmutableArray.CreateBuilder<FunctionSymbol>(Syntax.AccessorList.Accessors.Count);
+                    getterBuilder.Add(symbolData.PublicSymbol);
+                }
+            }
+
+            getters = getterBuilder?.DrainToImmutable() ?? [];
+        }
+
+        return new AssociatedSymbols(getters, setter, CreateBackingField());
+
+        string GetterName() => $"<get>_{Name}";
+    }
+
+    private VariableSymbol? CreateBackingField()
+    {
+        if (!GeneratesBackingField)
+            return null;
+
+        bool needsBackingField;
+        if (Syntax.ExpressionBody is not null)
+        {
+            needsBackingField = ScanForFieldExpression(Syntax.ExpressionBody.Expression);
+        }
+        else
+        {
+            Debug.Assert(Syntax.AccessorList is not null);
+            needsBackingField = Syntax.AccessorList.Accessors.AsValueEnumerable().Any(CheckAccessor);
+        }
+
+        return needsBackingField ? new SynthesizedBackingField(DeclaringCompilation, PublicSymbol).PublicSymbol : null;
+
+        static bool ScanForFieldExpression(SyntaxNode node)
+        {
+            return node.ChildNodesAndTokens().AsValueEnumerable().Any(x => x.Kind == SyntaxKind.FieldExpression);
+        }
+
+        static bool CheckAccessor(AccessorDeclarationSyntax accessor)
+        {
+            if (accessor.ExpressionBody is not null)
+            {
+                return ScanForFieldExpression(accessor.ExpressionBody.Expression);
+            }
+
+            // If there is no body defined, then it is an automatic property which requires a backing field
+            return accessor.Body is null || ScanForFieldExpression(accessor.Body);
         }
     }
 
-    public abstract VariableSymbol? BackingField { get; }
+    public ImmutableArray<FunctionSymbol> GetMethods => AccessorsAndBackingField.Getters;
 
-    protected abstract FunctionSymbol ComputeSetMethod(BindingContext context);
+    public FunctionSymbol? SetMethod => AccessorsAndBackingField.Setter;
+
+    protected abstract bool GeneratesBackingField { get; }
+
+    public VariableSymbol? BackingField => AccessorsAndBackingField.BackingField;
+    public abstract bool HasInitializer { get; }
 
     private void LazyPropertyChecks()
     {
@@ -166,13 +328,7 @@ internal abstract class SourcePropertySymbolBase
                     _ = Type;
                     break;
                 case CompletionPart.Members:
-                    if (!_completionState.IsComplete(CompletionPart.Members))
-                        continue;
-
-                    _ = GetMethods;
-                    _ = SetMethod;
-                    _ = BackingField;
-                    _completionState.MarkPartComplete(CompletionPart.Members);
+                    _ = AccessorsAndBackingField;
                     break;
                 case CompletionPart.StartChecks or CompletionPart.FinishChecks:
                     LazyPropertyChecks();

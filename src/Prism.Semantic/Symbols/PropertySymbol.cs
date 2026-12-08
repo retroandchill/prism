@@ -13,6 +13,8 @@ public sealed class PropertySymbol : ValueSymbol
 
     internal new IPropertySymbolData Data => Unsafe.As<IPropertySymbolData>(base.Data);
 
+    public bool IsStatic => Data.IsStatic;
+
     public bool IsReadOnly => Data.IsReadOnly;
 
     [MemberNotNullWhen(true, nameof(SetMethod))]
@@ -20,6 +22,12 @@ public sealed class PropertySymbol : ValueSymbol
 
     [MemberNotNullWhen(true, nameof(BackingField))]
     public bool HasBackingField => BackingField is not null;
+
+    public bool IsIndexer => Data.IsIndexer;
+
+    public bool HasInitializer => Data.HasInitializer;
+
+    public ImmutableArray<ParameterSymbol> Parameters => Data.Parameters;
 
     public ImmutableArray<FunctionSymbol> GetMethods => Data.GetMethods;
 

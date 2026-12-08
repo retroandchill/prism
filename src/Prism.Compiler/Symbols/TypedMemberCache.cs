@@ -100,11 +100,19 @@ internal sealed class NamedTypeMemberCache(NamedTypeSymbol symbol) : TypedMember
             if (typeof(TSymbol) == typeof(EnumOrdinalSymbol))
                 return static s => s.EnumOrdinals.CastArray<TSymbol>();
 
+            if (typeof(TSymbol) == typeof(PropertySymbol))
+                return static s => s.Properties.CastArray<TSymbol>();
+
             if (typeof(TSymbol) == typeof(ParameterSymbol))
                 return static s => s.AttributeParameters.CastArray<TSymbol>();
 
             if (typeof(TSymbol) == typeof(ValueSymbol))
-                return static s => s.Fields.CastArray<TSymbol>().AddRange(s.AttributeParameters.CastArray<TSymbol>());
+                return static s =>
+                    s.Fields.AsValueEnumerable()
+                        .Cast<TSymbol>()
+                        .Concat(s.Properties.CastArray<TSymbol>().AsValueEnumerable())
+                        .Concat(s.AttributeParameters.CastArray<TSymbol>().AsValueEnumerable())
+                        .ToImmutableArray();
 
             return static _ => [];
         }

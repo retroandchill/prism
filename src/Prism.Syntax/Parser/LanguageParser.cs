@@ -590,6 +590,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             SyntaxKind.ClassKeyword => ParseClassDeclaration(attributes, modifiers),
             SyntaxKind.EnumKeyword => ParseEnumDeclaration(attributes, modifiers),
             SyntaxKind.TypeKeyword => ParseTypeAliasDeclaration(attributes, modifiers),
+            SyntaxKind.ThisKeyword => ParseIndexerDeclaration(attributes, modifiers),
             _ => ParseIncompleteDeclaration(attributes, modifiers),
         };
     }
@@ -617,8 +618,11 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 or SyntaxKind.IdentifierToken
                 or SyntaxKind.ClassKeyword
                 or SyntaxKind.AttributeKeyword
+                or SyntaxKind.EnumKeyword
+                or SyntaxKind.TypeKeyword
                 or SyntaxKind.ConstKeyword
-                or SyntaxKind.OpenBracketToken;
+                or SyntaxKind.OpenBracketToken
+                or SyntaxKind.ThisKeyword;
     }
 
     private GreenNamespaceDeclaration ParseNamespaceDeclaration(
@@ -781,7 +785,48 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         }
     }
 
-    private GreenAccessorList ParseAccessorList()
+    private GreenIndexerDeclaration ParseIndexerDeclaration(
+        GreenSyntaxList<GreenAttributeList> attributes,
+        GreenSyntaxList<GreenToken> modifiers
+    )
+    {
+        var thisKeyword = ExpectToken(SyntaxKind.ThisKeyword);
+        var parameters = ParseBracketedParameterList();
+        var type = ParseRequiredTypeSpecifier();
+
+        if (CurrentToken.Kind == SyntaxKind.ArrowToken)
+        {
+            return new GreenIndexerDeclaration(
+                attributes,
+                modifiers,
+                thisKeyword,
+                parameters,
+                type,
+                null,
+                ParseExpressionBody(),
+                ExpectToken(SyntaxKind.SemicolonToken)
+            );
+        }
+
+        return new GreenIndexerDeclaration(
+            attributes,
+            modifiers,
+            thisKeyword,
+            parameters,
+            type,
+            ParseAccessorList(PropertyType.Indexer),
+            null,
+            null
+        );
+    }
+
+    private enum PropertyType
+    {
+        Normal,
+        Indexer,
+    }
+
+    private GreenAccessorList ParseAccessorList(PropertyType propertyType = PropertyType.Normal)
     {
         var openBrace = ExpectToken(SyntaxKind.OpenBraceToken);
 
@@ -798,7 +843,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
             if (IsPossibleAccessor())
             {
-                builder.Add(ParseAccessorDeclaration());
+                builder.Add(ParseAccessorDeclaration(propertyType));
             }
             else if (
                 SkipBadAccessorListTokens(ref openBrace, builder, DiagnosticInfo.GetSetTakeExpected)
@@ -861,9 +906,16 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         return token.ContextualKind.IsAccessorDeclarator;
     }
 
-    private GreenAccessorDeclaration ParseAccessorDeclaration()
+    private GreenAccessorDeclaration ParseAccessorDeclaration(PropertyType propertyType)
     {
-        using var scope = EnterContextualScope(SpecialContext.PropertyAccessor);
+        using var scope = EnterContextualScope(
+            propertyType switch
+            {
+                PropertyType.Normal => SpecialContext.PropertyAccessor,
+                PropertyType.Indexer => SpecialContext.None,
+                _ => throw new ArgumentOutOfRangeException(nameof(propertyType), propertyType, null),
+            }
+        );
 
         var attributes = ParseAttributes();
         var modifiers = ParseModifiers();
@@ -3054,6 +3106,47 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             is SyntaxKind.CloseParenToken
                 or SyntaxKind.CloseBracketToken
                 or SyntaxKind.SemicolonToken;
+    }
+
+    private GreenBracketedParameterList ParseBracketedParameterList()
+    {
+        var open = ExpectToken(SyntaxKind.OpenBracketToken);
+
+        GreenSeparatedList<GreenParameter> parameters;
+
+        using (EnterTerminatorStateScope(TerminatorState.IsEndOfParameterList))
+        {
+            parameters = ParseCommaSeparatedSyntaxList(
+                ref open,
+                SyntaxKind.CloseBracketToken,
+                static @this => @this.IsPossibleParameter(),
+                static @this => @this.ParseParameter(),
+                SkipBadParameterListTokens,
+                allowTrailingSeparator: false,
+                requireOneElement: false,
+                allowSemicolonAsSeparator: false
+            );
+        }
+
+        return new GreenBracketedParameterList(open, parameters, ExpectToken(SyntaxKind.CloseBracketToken));
+
+        static PostSkipAction SkipBadParameterListTokens(
+            LanguageParser @this,
+            ref GreenToken open,
+            GreenSeparatedList<GreenParameter>.Builder list,
+            SyntaxKind expectedKind,
+            ReadOnlySpan<SyntaxKind> closeKinds
+        )
+        {
+            return @this.SkipBadSeparatedListTokensWithExpectedKind(
+                ref open,
+                list,
+                static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleParameter(),
+                static (p, closeKinds) => closeKinds.Contains(p.CurrentToken.Kind),
+                expectedKind,
+                closeKinds
+            );
+        }
     }
 
     private bool IsPossibleParameter()

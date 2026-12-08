@@ -25,5 +25,7 @@ internal interface IParameterSymbolData : IValueSymbolData
 
     FunctionSymbol? ContainingFunction { get; }
 
+    PropertySymbol? ContainingProperty { get; }
+
     new ParameterSymbol OriginalDefinition => PublicSymbol;
 }

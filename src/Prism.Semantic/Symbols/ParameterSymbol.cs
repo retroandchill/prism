@@ -21,6 +21,8 @@ public sealed class ParameterSymbol : ValueSymbol
 
     public FunctionSymbol? ContainingFunction => Data.ContainingFunction;
 
+    public PropertySymbol? ContainingProperty => Data.ContainingProperty;
+
     [MemberNotNullWhen(true, nameof(DefaultValue))]
     public bool HasDefaultValue => Data.HasDefaultValue;
 

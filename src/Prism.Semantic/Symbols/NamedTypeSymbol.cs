@@ -44,6 +44,8 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public ImmutableArray<FunctionSymbol> Methods => Data.Methods;
 
+    public ImmutableArray<PropertySymbol> Properties => Data.Properties;
+
     public ImmutableArray<EnumOrdinalSymbol> EnumOrdinals => Data.EnumOrdinals;
 
     public ImmutableArray<ParameterSymbol> AttributeParameters => Data.AttributeParameters;
