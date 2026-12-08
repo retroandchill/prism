@@ -335,10 +335,7 @@ internal sealed class SourceNamedTypeSymbol
                 {
                     var symbol = BuildSymbol(property);
                     properties.Add(symbol);
-                    foreach (var getter in symbol.GetMethods)
-                    {
-                        methods.Add(getter);
-                    }
+                    methods.AddRange(symbol.GetMethods);
                     methods.AddIfNotNull(symbol.SetMethod);
                     fields.AddIfNotNull(symbol.BackingField);
                     break;
