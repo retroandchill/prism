@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
@@ -50,7 +51,7 @@ public class ConversionTests
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -76,7 +77,7 @@ public class ConversionTests
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }

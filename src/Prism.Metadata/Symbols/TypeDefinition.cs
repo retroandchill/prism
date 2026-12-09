@@ -145,11 +145,12 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
     protected override MemberContainerDefHandle GetHandle() => Handle;
 
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
-    [UseStaticMapper(typeof(Symbols.MemberContainerDefinition.Mapper))]
+    [UseStaticMapper(typeof(MemberContainerDefinition.Mapper))]
     [UseStaticMapper(typeof(DescriptorMapper))]
     [UseStaticMapper(typeof(Symbols.TypeAlias.Mapper))]
     [UseStaticMapper(typeof(VariableDefinition.Mapper))]
     [UseStaticMapper(typeof(Symbols.FunctionDefinition.Mapper))]
+    [UseStaticMapper(typeof(PropertyDefinition.Mapper))]
     [UseStaticMapper(typeof(Symbols.ParameterDefinition.Mapper))]
     [UseStaticMapper(typeof(Symbols.EnumOrdinalDefinition.Mapper))]
     [UseStaticMapper(typeof(Symbols.CustomAttributeDefinition.Mapper))]

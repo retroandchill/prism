@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
@@ -45,7 +46,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("AllPathsMustReturnValue"));
@@ -72,7 +73,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("AllPathsMustReturnValue"));
@@ -97,7 +98,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("StatementMustReturnValue"));
@@ -122,7 +123,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("CannotReturnValue"));
@@ -154,7 +155,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -185,7 +186,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -216,7 +217,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -242,7 +243,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("UnreachableCode"));
@@ -275,7 +276,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -307,7 +308,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("UnreachableCode"));
@@ -333,7 +334,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -362,7 +363,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("NotInitializedOnAllPaths"));
@@ -393,7 +394,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("CannotReassign"));
@@ -420,7 +421,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Analysis, Is.Not.Null);
         Assert.That(bodyAnalysis.Analysis.IsAddressTaken(function.Parameters[0]));
@@ -447,7 +448,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("CannotTakeMutableAddress"));
@@ -472,7 +473,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("CannotTakeAddress"));
@@ -499,7 +500,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -525,7 +526,7 @@ public class FunctionAnalysisTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("NoMutableTemporaryRefs"));

@@ -6,6 +6,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.BoundTree;
+using Prism.BoundTree.Symbols;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Prism.Utils;
@@ -60,7 +61,7 @@ internal sealed class SynthesizedGlobalConstructor(Compilation compilation, Name
         return DeclaringCompilation
             .GetGlobalVariables()
             .AsValueEnumerable()
-            .Select(v => DeclaringCompilation.GetBoundInitializer(v, cancellationToken))
+            .Select(v => v.GetBoundInitializer(cancellationToken))
             .Any(variable => variable.ConstantValue is null);
     }
 }

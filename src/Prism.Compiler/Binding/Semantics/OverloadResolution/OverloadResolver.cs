@@ -223,7 +223,13 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
         AnalyzeReceiver(analysis, hasExplicitReceiver, receiverForm, bindingContext);
         AnalyzeGenericParameters(analysis, explicitGenericArgs, bindingContext);
-        AnalyzeParameters(analysis, arguments, candidate.Arity - explicitGenericArgs.Length, bindingContext);
+        AnalyzeParameters(
+            analysis,
+            arguments,
+            candidate.Arity - explicitGenericArgs.Length,
+            overloadSyntax,
+            bindingContext
+        );
 
         analysis.Diagnostics = bindingContext.CollectDiagnostics();
         if (analysis.Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
@@ -347,6 +353,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         CandidateAnalysis analysis,
         ImmutableArray<CallArgument> arguments,
         int remainingGenericArguments,
+        SyntaxNode overloadSyntax,
         BindingContext context
     )
     {
@@ -354,6 +361,13 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         if (parameters.Length < arguments.Length)
         {
             analysis.State = CandidateState.Rejected;
+            context.ReportDiagnostic(
+                Diagnostic.IncorrectNumberOfArguments(
+                    overloadSyntax.Location,
+                    arguments.Length,
+                    analysis.Function.Parameters.Length
+                )
+            );
             return;
         }
 
@@ -366,6 +380,13 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         if (mappedArguments is null)
         {
             analysis.State = CandidateState.Rejected;
+            context.ReportDiagnostic(
+                Diagnostic.IncorrectNumberOfArguments(
+                    overloadSyntax.Location,
+                    arguments.Length,
+                    analysis.Function.Parameters.Length
+                )
+            );
             return;
         }
 

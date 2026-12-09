@@ -4,7 +4,6 @@ using System.Diagnostics.CodeAnalysis;
 using Cysharp.Text;
 using JetBrains.Annotations;
 using Prism.Abi;
-using Prism.BoundTree;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Binding.Semantics;
 using Prism.Compiler.Codegen;
@@ -295,19 +294,6 @@ public class Compilation : IAbiLookup, ISemanticContext
     internal ImmutableArray<VariableSymbol> GetGlobalVariables()
     {
         return Cache.GetGlobalVariables();
-    }
-
-    internal BoundVariableInitializer GetBoundInitializer(
-        VariableSymbol variable,
-        CancellationToken cancellationToken = default
-    )
-    {
-        return Cache.GetBoundInitializer(variable, cancellationToken);
-    }
-
-    internal BoundFunctionBody GetBoundBody(FunctionSymbol function, CancellationToken cancellationToken = default)
-    {
-        return Cache.GetBoundFunctionBody(function, cancellationToken);
     }
 
     internal EntryPoint GetEntryPointAndDiagnostics()

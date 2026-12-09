@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
+using Prism.BoundTree.Symbols;
 using Prism.Codegen.Mir;
 using Prism.Compiler;
 using Prism.Mir.Analysis;
@@ -54,7 +55,7 @@ public class LocalClassificationTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var boundBody = compilation.GetBoundBody(function);
+        var boundBody = function.GetBoundBody();
         var mirEmitter = new MirEmitter(compilation);
         mirEmitter.EmitFunctionBody(boundBody, CancellationToken.None);
 

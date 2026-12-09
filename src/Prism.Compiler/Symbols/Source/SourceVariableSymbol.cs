@@ -12,6 +12,7 @@ using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Text;
+using Prism.Utils;
 using ZLinq;
 using VariableSymbol = Prism.Semantic.Symbols.VariableSymbol;
 
@@ -30,6 +31,7 @@ internal closed class SourceVariableSymbol
     private bool _constantValueComputed;
     private TypeSymbol? _type;
     private ImmutableArray<AttributeData> _attributes;
+    private BoundVariableInitializer? _initializer;
 
     protected SourceVariableSymbol(Compilation compilation, VariableDeclarationSyntax syntax)
         : base(compilation, syntax)
@@ -110,7 +112,33 @@ internal closed class SourceVariableSymbol
 
     public BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
     {
-        return DeclaringCompilation.GetBoundInitializer(PublicSymbol, cancellationToken);
+        return LazyComputation.LazyCompute(ref _initializer, (this, cancellationToken), static t =>
+        {
+            var (@this, cancellationToken) = t;
+            return @this.ComputeBoundInitializer(cancellationToken);
+        });
+    }
+
+    private BoundVariableInitializer ComputeBoundInitializer(CancellationToken cancellationToken = default)
+    {
+        if (Syntax.Initializer is null)
+            return new BoundVariableInitializer(PublicSymbol, null, []);
+
+        var binderFactory = DeclaringCompilation.GetBinderFactory(Syntax.SyntaxTree);
+        var binder = binderFactory.GetBinder(Syntax);
+
+        using var context = BindingContext.Create();
+        var initializer = binder.BindInitializer(PublicSymbol, Syntax.Initializer, context, cancellationToken);
+        if (context.HasErrors)
+        {
+            initializer = initializer with
+            {
+                HasErrors = true,
+                ContainsGenericParameters = initializer.ContainsGenericParameters,
+            };
+        }
+
+        return new BoundVariableInitializer(PublicSymbol, initializer, context.CollectDiagnostics());
     }
 
     private (ConstantValue?, bool) TryComputeConstantValue(BindingContext context)

@@ -3,7 +3,6 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Abi;
-using Prism.BoundTree;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
@@ -30,13 +29,6 @@ internal sealed class CompilationCache(Compilation compilation)
     private readonly ConcurrentDictionary<SymbolLookupKey, NamedTypeSymbol> _errorTypes = new();
     private readonly ConcurrentDictionary<SymbolLookupKey, NamespaceSymbol> _errorNamespaces = new();
     private readonly ConcurrentDictionary<SymbolLookupKey, VariableSymbol> _errorVariables = new();
-
-    private readonly ConcurrentDictionary<VariableSymbol, BoundVariableInitializer> _variableInitializers = new(
-        ReferenceEqualityComparer.Instance
-    );
-    private readonly ConcurrentDictionary<FunctionSymbol, BoundFunctionBody> _functionBodies = new(
-        ReferenceEqualityComparer.Instance
-    );
 
     private readonly ConcurrentDictionary<FunctionSymbol, FunctionAbi> _functionAbis = new(
         ReferenceEqualityComparer.Instance
@@ -95,24 +87,6 @@ internal sealed class CompilationCache(Compilation compilation)
     public BinderFactory GetBinderFactory(SyntaxTree syntaxTree)
     {
         return _binderFactories.GetOrAdd(syntaxTree, static (t, c) => new BinderFactory(c, t), compilation);
-    }
-
-    public BoundVariableInitializer GetBoundInitializer(VariableSymbol variable, CancellationToken cancellationToken)
-    {
-        return _variableInitializers.GetOrAdd(
-            variable,
-            static (v, t) => CompilerDriver.BindVariableInitializer(t.compilation, v, t.cancellationToken),
-            (compilation, cancellationToken)
-        );
-    }
-
-    public BoundFunctionBody GetBoundFunctionBody(FunctionSymbol function, CancellationToken cancellationToken)
-    {
-        return _functionBodies.GetOrAdd(
-            function,
-            static (f, t) => CompilerDriver.BindFunctionBody(t.compilation, f, t.cancellationToken),
-            (compilation, cancellationToken)
-        );
     }
 
     public FunctionAbi GetFunctionAbi(FunctionSymbol functionSymbol)

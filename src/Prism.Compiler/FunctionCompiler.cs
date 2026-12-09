@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.BoundTree.Symbols;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Codegen;
 using Prism.Compiler.Symbols;
@@ -70,7 +71,7 @@ internal sealed class FunctionCompiler
     {
         _cancellationToken.ThrowIfCancellationRequested();
 
-        var initializer = _compilation.GetBoundInitializer(variableSymbol, _cancellationToken);
+        var initializer = variableSymbol.GetBoundInitializer(_cancellationToken);
         _context.ReportDiagnostics(initializer.Diagnostics);
         if (initializer.Initializer is null || initializer.HasErrors)
             return;
@@ -82,7 +83,7 @@ internal sealed class FunctionCompiler
     {
         _cancellationToken.ThrowIfCancellationRequested();
 
-        var body = _compilation.GetBoundBody(functionSymbol, _cancellationToken);
+        var body = functionSymbol.GetBoundBody(_cancellationToken);
         _context.ReportDiagnostics(body.Diagnostics);
         if (body.Body is null || body.HasErrors)
             return;

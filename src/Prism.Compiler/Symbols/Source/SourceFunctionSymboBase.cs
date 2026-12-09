@@ -26,6 +26,7 @@ internal closed class SourceFunctionSymbolBase
     private SymbolCompletionState _completionState;
     private readonly DeclarationModifiers _modifiers;
     private ImmutableArray<AttributeData> _attributes;
+    private BoundFunctionBody? _boundBody;
 
     internal SourceFunctionSymbolBase(
         Compilation compilation,
@@ -120,7 +121,11 @@ internal closed class SourceFunctionSymbolBase
 
     public BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
     {
-        return DeclaringCompilation.GetBoundBody(PublicSymbol, cancellationToken);
+        return LazyComputation.LazyCompute(ref _boundBody, (this, cancellationToken), static t =>
+        {
+            var (@this, cancellationToken) = t;
+            return CompilerDriver.BindFunctionBody(@this.DeclaringCompilation, @this.PublicSymbol, cancellationToken);
+        });
     }
 
     public AbiKind AbiKind => WellKnownAttributeData.Abi;

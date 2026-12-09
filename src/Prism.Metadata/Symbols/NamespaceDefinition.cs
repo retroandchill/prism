@@ -80,7 +80,8 @@ public sealed partial class NamespaceDefinition : MemberContainerDefinition
     [UseStaticMapper(typeof(TypeDefinition.Mapper))]
     [UseStaticMapper(typeof(TypeAlias.Mapper))]
     [UseStaticMapper(typeof(VariableDefinition.Mapper))]
-    [UseStaticMapper(typeof(Symbols.FunctionDefinition.Mapper))]
+    [UseStaticMapper(typeof(FunctionDefinition.Mapper))]
+    [UseStaticMapper(typeof(PropertyDefinition.Mapper))]
     internal static new partial class Mapper
     {
         [UserMapping(Default = true)]

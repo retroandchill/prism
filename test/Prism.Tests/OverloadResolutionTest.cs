@@ -4,6 +4,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using Prism.BoundTree;
+using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Compiler.Symbols;
 using Prism.Semantic;
@@ -80,7 +81,7 @@ public class OverloadResolutionTest
 
         var bar = (FunctionSymbol)members[0];
 
-        var body = compilation.GetBoundBody(bar);
+        var body = bar.GetBoundBody();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(body.Diagnostics, Is.Empty);
@@ -120,7 +121,7 @@ public class OverloadResolutionTest
 
         var bar = (FunctionSymbol)members[0];
 
-        var body = compilation.GetBoundBody(bar);
+        var body = bar.GetBoundBody();
         Assert.That(body.Diagnostics, Is.Not.Empty);
     }
 
@@ -152,7 +153,7 @@ public class OverloadResolutionTest
 
         var bar = (FunctionSymbol)members[0];
 
-        var body = compilation.GetBoundBody(bar);
+        var body = bar.GetBoundBody();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(body.Diagnostics, Is.Empty);
@@ -194,7 +195,7 @@ public class OverloadResolutionTest
 
         var bar = (FunctionSymbol)members[0];
 
-        var body = compilation.GetBoundBody(bar);
+        var body = bar.GetBoundBody();
         Assert.That(body.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(body.Diagnostics[0].Id, Is.EqualTo("NoOverloadMatchingArgCount"));
     }
@@ -229,9 +230,9 @@ public class OverloadResolutionTest
 
         var bar = (FunctionSymbol)members[0];
 
-        var body = compilation.GetBoundBody(bar);
+        var body = bar.GetBoundBody();
         Assert.That(body.Diagnostics, Has.Length.EqualTo(1));
-        Assert.That(body.Diagnostics[0].Id, Is.EqualTo("NoOverloadMatchingArgCount"));
+        Assert.That(body.Diagnostics[0].Id, Is.EqualTo("IncorrectNumberOfArguments"));
     }
 
     [Test]
@@ -264,7 +265,7 @@ public class OverloadResolutionTest
 
         var bar = (FunctionSymbol)members[0];
 
-        var body = compilation.GetBoundBody(bar);
+        var body = bar.GetBoundBody();
         Assert.That(body.Diagnostics, Is.Empty);
     }
 }

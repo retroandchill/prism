@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Prism.BoundTree;
+using Prism.BoundTree.Symbols;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Codegen;
 using Prism.Compiler.FlowAnalysis;
@@ -24,36 +25,9 @@ using ZLinq;
 
 namespace Prism.Compiler;
 
+// TODO: This class functionality should probably be extracted into the underlying classes
 internal static class CompilerDriver
 {
-    public static BoundVariableInitializer BindVariableInitializer(
-        Compilation compilation,
-        Prism.Semantic.Symbols.VariableSymbol variable,
-        CancellationToken cancellationToken
-    )
-    {
-        if (
-            variable.Data
-            is not SourceVariableSymbol { Syntax: { Initializer: not null } syntax, PublicSymbol.IsLocal: false }
-        )
-            return new BoundVariableInitializer(variable, []);
-        var binderFactory = compilation.GetBinderFactory(syntax.SyntaxTree);
-        var binder = binderFactory.GetBinder(syntax);
-
-        using var context = BindingContext.Create();
-        var initializer = binder.BindInitializer(variable, syntax.Initializer, context, cancellationToken);
-        if (context.HasErrors)
-        {
-            initializer = initializer with
-            {
-                HasErrors = true,
-                ContainsGenericParameters = initializer.ContainsGenericParameters,
-            };
-        }
-
-        return new BoundVariableInitializer(variable, initializer, context.CollectDiagnostics());
-    }
-
     public static BoundFunctionBody BindFunctionBody(
         Compilation compilation,
         FunctionSymbol function,
@@ -140,7 +114,7 @@ internal static class CompilerDriver
                 using var globals = compilation
                     .GetGlobalVariables()
                     .AsValueEnumerable()
-                    .Select(v => compilation.GetBoundInitializer(v, cancellationToken))
+                    .Select(v => v.GetBoundInitializer(cancellationToken))
                     .ToArrayPool();
 
                 // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
@@ -222,7 +196,7 @@ internal static class CompilerDriver
             cancellationToken.ThrowIfCancellationRequested();
             builder ??= ImmutableArray.CreateBuilder<BoundStatement>();
 
-            var initializer = compilation.GetBoundInitializer(member, cancellationToken);
+            var initializer = member.GetBoundInitializer(cancellationToken);
             hasErrors |= initializer.HasErrors;
 
             var reference = new BoundVariableAccess(compilation, declaringSyntax, dereferencedThis, member);

@@ -89,7 +89,7 @@ public closed partial class MemberContainerDefinition
                 var mappings = @this.MetadataReader.PropertiesByParent.GetValueOrDefault(@this.Handle, []);
                 return [.. mappings.Select(@this.MetadataReader.GetProperty)];
             }); }
-        private set;
+        internal set;
     }
 
     protected abstract MemberContainerDefHandle GetHandle();

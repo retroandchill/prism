@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Compiler.Symbols;
 using Prism.Semantic;
@@ -48,7 +49,7 @@ public class NullableTypeTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -72,7 +73,7 @@ public class NullableTypeTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Has.Length.EqualTo(1));
         Assert.That(bodyAnalysis.Diagnostics[0].Id, Is.EqualTo("MayBeNull"));
@@ -101,7 +102,7 @@ public class NullableTypeTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -129,7 +130,7 @@ public class NullableTypeTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -157,7 +158,7 @@ public class NullableTypeTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -185,7 +186,7 @@ public class NullableTypeTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
@@ -209,7 +210,7 @@ public class NullableTypeTest
         Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
 
         var function = (FunctionSymbol)members[0];
-        var bodyAnalysis = compilation.GetBoundBody(function);
+        var bodyAnalysis = function.GetBoundBody();
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }

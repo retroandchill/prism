@@ -229,6 +229,22 @@
           ]
         },
         {
+          "name": "IncorrectNumberOfArguments",
+          "severity": "Error",
+          "format": "Incorrect number of arguments {Actual}, expected {Expected}",
+          "args": [
+            {
+              "name": "Actual",
+              "type": "SizeT"
+            },
+
+            {
+              "name": "Expected",
+              "type": "SizeT"
+            }
+          ]
+        },
+        {
           "name": "NoOverloadMatchingArgCount",
           "severity": "Error",
           "format": "No overload that accepts {ArgCount} arguments",
