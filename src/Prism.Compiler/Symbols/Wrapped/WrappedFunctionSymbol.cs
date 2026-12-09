@@ -56,6 +56,8 @@ internal abstract class WrappedFunctionSymbol
     public virtual int Arity => UnderlyingSymbol.Arity;
     public abstract ImmutableArray<GenericParameterSymbol> GenericParameters { get; }
 
+    public virtual Symbol? AssociatedSymbol => UnderlyingSymbol.AssociatedSymbol;
+
     public ImmutableArray<GenericArgument> GenericArguments
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeGenericArguments()); }

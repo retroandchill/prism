@@ -77,6 +77,25 @@ internal sealed class MetadataVariableSymbol
 
     public ConstantValue? ConstantValue => _definition.ConstantValue;
 
+    public Symbol? AssociatedSymbol
+    {
+        get
+        {
+            if (field is not null)
+                return field;
+
+            if (_definition.AssociatedSymbol is null)
+                return null;
+
+            Interlocked.CompareExchange(
+                ref field,
+                _containingAssembly.GetOrAddProperty(_definition.AssociatedSymbol),
+                null
+            );
+            return field;
+        }
+    }
+
     public BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
     {
         return LazyComputation.LazyCompute(ref _boundInitializer, this, static @this =>

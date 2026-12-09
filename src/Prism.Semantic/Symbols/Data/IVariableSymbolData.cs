@@ -17,6 +17,8 @@ internal interface IVariableSymbolData : IValueSymbolData
 
     ConstantValue? ConstantValue { get; }
 
+    Symbol? AssociatedSymbol => null;
+
     new VariableSymbol OriginalDefinition => PublicSymbol;
 }
 

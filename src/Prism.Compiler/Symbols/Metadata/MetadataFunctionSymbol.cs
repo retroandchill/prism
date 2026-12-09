@@ -92,6 +92,25 @@ internal sealed class MetadataFunctionSymbol
         }
     }
 
+    public Symbol? AssociatedSymbol
+    {
+        get
+        {
+            if (field is not null)
+                return field;
+
+            if (_definition.AssociatedSymbol is null)
+                return null;
+
+            Interlocked.CompareExchange(
+                ref field,
+                _containingAssembly.GetOrAddProperty(_definition.AssociatedSymbol),
+                null
+            );
+            return field;
+        }
+    }
+
     public ImmutableArray<ParameterSymbol> Parameters
     {
         get

@@ -14,12 +14,9 @@ namespace Prism.Compiler.Symbols.Wrapped;
 
 internal abstract class WrappedVariableSymbol : WrappedSymbol, IBoundVariableSymbolData
 {
-    private readonly VariableSymbol _underlyingSymbol;
-
     protected WrappedVariableSymbol(VariableSymbol underlyingSymbol)
         : base(underlyingSymbol)
     {
-        _underlyingSymbol = underlyingSymbol;
         PublicSymbol = new VariableSymbol(this);
     }
 
@@ -29,9 +26,8 @@ internal abstract class WrappedVariableSymbol : WrappedSymbol, IBoundVariableSym
     public new VariableSymbol PublicSymbol
     {
         get => Unsafe.As<VariableSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = _underlyingSymbol;
+        private init => base.PublicSymbol = value;
     }
-
     ValueSymbol IValueSymbolData.OriginalDefinition => OriginalDefinition;
     public new VariableSymbol OriginalDefinition => GetOriginalDefinition();
 
@@ -43,6 +39,8 @@ internal abstract class WrappedVariableSymbol : WrappedSymbol, IBoundVariableSym
     public virtual VariableKind Kind => UnderlyingSymbol.Kind;
     public virtual bool HasInitializer => UnderlyingSymbol.HasInitializer;
     public virtual ConstantValue? ConstantValue => UnderlyingSymbol.ConstantValue;
+
+    public virtual Symbol? AssociatedSymbol => UnderlyingSymbol.AssociatedSymbol;
 
     public virtual BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
     {

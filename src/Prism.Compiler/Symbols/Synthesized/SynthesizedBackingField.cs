@@ -50,6 +50,7 @@ internal sealed class SynthesizedBackingField : SynthesizedSymbol, IVariableSymb
     public VariableKind Kind { get; }
     public bool HasInitializer => _underlyingProperty.HasInitializer;
     public ConstantValue? ConstantValue => null;
+    public Symbol AssociatedSymbol => _underlyingProperty;
     public TypeSymbol Type => _underlyingProperty.Type;
     public bool IsMutable => !_underlyingProperty.IsReadOnly;
     public override Symbol? ContainingSymbol => ContainingMemberContainer;
