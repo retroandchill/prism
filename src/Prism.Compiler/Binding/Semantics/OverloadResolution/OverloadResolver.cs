@@ -58,13 +58,6 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         public ResolvedOverload ResolvedOverload => new(ConstructedFunction, MappedArguments.NullToEmpty());
     }
 
-    private enum ReceiverQualifier
-    {
-        Value,
-        Reference,
-        MutableReference,
-    }
-
     public ResolvedOverload ResolveInvocation(
         ImmutableArray<FunctionSymbol> candidates,
         BoundExpression? receiver,
