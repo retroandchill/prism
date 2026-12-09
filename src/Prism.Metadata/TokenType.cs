@@ -35,6 +35,7 @@ internal enum Section
 
     VariableRefs = 80,
     FunctionRefs = 81,
+    PropertyRefs = 82,
 
     VariableInitializers = 120,
     FunctionBodies = 121,
@@ -65,6 +66,7 @@ internal static partial class Sections
 
     public const uint VariableRef = 40;
     public const uint FunctionRef = 41;
+    public const uint PropertyRef = 42;
 
     public const uint CustomAttribute = 80;
     public const uint Labels = 81;
@@ -119,6 +121,7 @@ public enum TokenType : uint
 
     VariableRef = Sections.VariableRef << Sections.RowIdBitCount,
     FunctionRef = Sections.FunctionRef << Sections.RowIdBitCount,
+    PropertyRef = Sections.PropertyRef << Sections.RowIdBitCount,
 
     CustomAttribute = Sections.CustomAttribute << Sections.RowIdBitCount,
     Label = Sections.Labels << Sections.RowIdBitCount,

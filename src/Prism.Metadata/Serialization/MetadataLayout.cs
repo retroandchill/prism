@@ -70,6 +70,8 @@ internal partial struct MetadataLayout
 
     public ImmutableArray<FunctionReferenceRow> FunctionReferences { get; private set; }
 
+    public ImmutableArray<PropertyReferenceRow> PropertyReferences { get; private set; }
+
     public ImmutableArray<VariableInitializerRow> VariableInitializerLookup { get; private set; }
 
     public ImmutableArray<FunctionBodyRow> FunctionBodyLookup { get; private set; }
@@ -110,6 +112,7 @@ internal partial struct MetadataLayout
             PropertyAssociations = CreatePropertyAssociationRows(assembly),
             VariableReferences = mapper.Map(assembly.ReferencedVariables),
             FunctionReferences = mapper.Map(assembly.ReferencedFunctions),
+            PropertyReferences = mapper.Map(assembly.ReferencedProperties),
             VariableInitializerLookup = CreateVariableInitializerRows(assembly, mapper, looseExpressions),
             FunctionBodyLookup = CreateFunctionBodyRows(assembly, mapper, statementBodies),
 
@@ -384,6 +387,14 @@ internal partial struct MetadataLayout
             );
             WriteRows(
                 ref tempWriter,
+                value.PropertyReferences,
+                sectionHeaders,
+                Section.PropertyRefs,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
                 value.VariableInitializerLookup,
                 sectionHeaders,
                 Section.VariableInitializers,
@@ -561,6 +572,9 @@ internal partial struct MetadataLayout
                 break;
             case Section.FunctionRefs:
                 value.FunctionReferences = ReadMetadataRows<FunctionReferenceRow>(ref reader, header.Count);
+                break;
+            case Section.PropertyRefs:
+                value.PropertyReferences = ReadMetadataRows<PropertyReferenceRow>(ref reader, header.Count);
                 break;
             case Section.VariableInitializers:
                 value.VariableInitializerLookup = ReadMetadataRows<VariableInitializerRow>(ref reader, header.Count);

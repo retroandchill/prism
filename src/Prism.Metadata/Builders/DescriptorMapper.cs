@@ -91,4 +91,16 @@ internal static partial class DescriptorMapper
             FunctionReferenceBuilder r => r.ToReference(handler),
         };
     }
+
+    public static PropertyDescriptor ToDefinition(
+        this PropertyDescriptorBuilder builder,
+        [ReferenceHandler] IReferenceHandler handler
+    )
+    {
+        return builder switch
+        {
+            PropertyDefinitionBuilder b => b.ToDefinition(handler),
+            PropertyReference r => r,
+        };
+    }
 }

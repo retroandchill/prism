@@ -37,6 +37,7 @@ using ParameterContainerMap = FrozenDictionary<ParameterOwnerHandle, ImmutableAr
 using ParameterReader = TableRowReader<ParameterRow, ParameterDefinition>;
 using PropertyContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<PropertyHandle>>;
 using PropertyReader = TableRowReader<PropertyRow, PropertyDefinition>;
+using PropertyRefReader = TableRowReader<PropertyReferenceRow, PropertyReference>;
 using TypeAliasContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<TypeAliasHandle>>;
 using TypeAliasReader = TableRowReader<TypeAliasRow, TypeAlias>;
 using TypeContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<TypeDefHandle>>;
@@ -72,6 +73,7 @@ internal sealed class MetadataReader
     private readonly LocalVariableReader _localVariables;
     private readonly VariableRefReader _variableRefs;
     private readonly FunctionRefReader _functionRefs;
+    private readonly PropertyRefReader _propertyRefs;
     private readonly LooseExpressionHeapReader _looseExpressions;
     private readonly StatementBodyHeapReader _statementBodies;
 
@@ -153,6 +155,7 @@ internal sealed class MetadataReader
 
         _variableRefs = new VariableRefReader(layout.VariableReferences, CreateVariableRef);
         _functionRefs = new FunctionRefReader(layout.FunctionReferences, CreateFunctionRef);
+        _propertyRefs = new PropertyRefReader(layout.PropertyReferences, CreatePropertyRef);
 
         VariableInitializerMapping = layout
             .VariableInitializerLookup.AsValueEnumerable()
@@ -624,12 +627,33 @@ internal sealed class MetadataReader
         );
     }
 
+    public int PropertyRefCount => _propertyRefs.Count;
+
+    public PropertyReference GetPropertyRef(PropertyRefHandle handle)
+    {
+        return _propertyRefs.GetRow(handle.Id);
+    }
+
     public FunctionDescriptor GetFunctionDescriptor(FunctionDescriptorHandle handle)
     {
         return handle switch
         {
             FunctionHandle h => GetFunction(h),
             FunctionRefHandle h => GetFunctionRef(h),
+        };
+    }
+
+    private PropertyReference CreatePropertyRef(int rowId, in PropertyReferenceRow row)
+    {
+        return new PropertyReference(PropertyRefHandle.FromRowId(rowId), GetString(row.Name), row.Container, this);
+    }
+
+    public PropertyDescriptor GetPropertyDescriptor(PropertyDescriptorHandle handle)
+    {
+        return handle switch
+        {
+            PropertyHandle h => GetProperty(h),
+            PropertyRefHandle h => GetPropertyRef(h),
         };
     }
 

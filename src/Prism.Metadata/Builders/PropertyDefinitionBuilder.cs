@@ -4,6 +4,8 @@ using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Builders;
 
+public readonly union PropertyDescriptorBuilder(PropertyDefinitionBuilder, PropertyReference);
+
 public sealed class PropertyDefinitionBuilder : IAttributeHolderDefinitionBuilder
 {
     private readonly AssemblyDefinitionBuilder _assembly;

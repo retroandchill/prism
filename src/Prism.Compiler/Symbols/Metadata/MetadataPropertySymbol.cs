@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Prism.Compiler.Semantic;
 using Prism.Metadata.Symbols;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
@@ -9,7 +10,7 @@ namespace Prism.Compiler.Symbols.Metadata;
 internal sealed class MetadataPropertySymbol
     : IPropertySymbolData,
         ILocatableSymbolData,
-        IAttributeHolderSymbolData,
+        IAttributeHolderSymbolData<PropertyWellKnownAttributeData>,
         IVisibilityGuardedSymbolData
 {
     private ImmutableArray<AttributeData> _attributes;
@@ -119,6 +120,13 @@ internal sealed class MetadataPropertySymbol
     }
 
     public bool HasInitializer => BackingField?.HasInitializer ?? false;
+
+    public PropertyWellKnownAttributeData WellKnownAttributeData =>
+        LazyComputation.LazyCompute(
+            ref field,
+            PublicSymbol,
+            WellKnownAttributeDataBuilder.BuildPropertyWellKnownAttributeData
+        );
 
     public ImmutableArray<AttributeData> GetAttributes()
     {

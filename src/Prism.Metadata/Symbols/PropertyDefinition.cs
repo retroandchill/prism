@@ -11,6 +11,16 @@ namespace Prism.Metadata.Symbols;
 
 internal readonly union AssociatedSymbol(FunctionDefinition, VariableDefinition);
 
+public readonly union PropertyDescriptor(PropertyDefinition, PropertyReference)
+{
+    public PropertyDescriptorHandle Handle =>
+        this switch
+        {
+            PropertyDefinition descriptor => descriptor.Handle,
+            PropertyReference reference => reference.Handle,
+        };
+}
+
 public sealed partial class PropertyDefinition : IAttributeHolderDefinition
 {
     private enum AssociatedSymbolState : byte

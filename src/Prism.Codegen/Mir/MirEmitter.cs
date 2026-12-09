@@ -512,7 +512,7 @@ internal sealed class MirEmitter : IMirEmitter
         // We should have auto-dereferenced the receiver
         Debug.Assert(expression.Type is not ReferenceTypeSymbol);
         var place = EmitPlace(expression, lifetime, context, cancellationToken);
-        var (_, dest) = context.CreateTemporary(expression.Type, lifetime);
+        var (_, dest) = context.CreateTemporary(receiverType, lifetime);
         context.CurrentBlock.AddAssignment(dest, new ReferenceRValue(place, isMutable));
         return new CopyOperand(dest);
     }
@@ -639,6 +639,38 @@ internal sealed class MirEmitter : IMirEmitter
     }
 
     private void EmitAccess(
+        Place destination,
+        BoundPropertyAccess access,
+        ExpressionLifetime lifetime,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var intrinsicProperty = access.Symbol.IntrinsicProperty;
+        switch (intrinsicProperty)
+        {
+            case IntrinsicProperty.None:
+                EmitDefaultPropertyAccess(destination, access, lifetime, context, cancellationToken);
+                break;
+            case IntrinsicProperty.SliceLength:
+            {
+                var getter = access.SelectedGetter.RequireNonNull();
+                var receiver = EmitExpressionAsReceiver(
+                    getter.ReceiverType.RequireNonNull(),
+                    access.Owner.RequireNonNull(),
+                    lifetime,
+                    context,
+                    cancellationToken
+                );
+                context.CurrentBlock.AddAssignment(destination, new LengthRValue(receiver));
+                break;
+            }
+            default:
+                throw new InvalidOperationException($"Unsupported intrinsic property: {intrinsicProperty}");
+        }
+    }
+
+    private void EmitDefaultPropertyAccess(
         Place destination,
         BoundPropertyAccess access,
         ExpressionLifetime lifetime,
@@ -1097,12 +1129,6 @@ internal sealed class MirEmitter : IMirEmitter
                 var receiver = EmitExpression(call.Arguments[0], lifetime, context, cancellationToken);
                 context.CurrentBlock.AddAssignment(destination, new DataRValue(receiver));
                 break;
-            case IntrinsicFunction.GetSliceLength:
-            {
-                receiver = EmitExpression(call.Receiver.RequireNonNull(), lifetime, context, cancellationToken);
-                context.CurrentBlock.AddAssignment(destination, new LengthRValue(receiver));
-                break;
-            }
             default:
                 throw new InvalidOperationException($"Unsupported intrinsic function: {intrinsicFunction}");
         }

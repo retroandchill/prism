@@ -186,6 +186,11 @@ internal sealed partial class MetadataRowMapper(
     [MapProperty(nameof(FunctionReference.ParentHandle), nameof(FunctionReferenceRow.Container))]
     private partial FunctionReferenceRow Map(FunctionReference function);
 
+    public partial ImmutableArray<PropertyReferenceRow> Map(ImmutableArray<PropertyReference> properties);
+
+    [MapProperty(nameof(PropertyReference.ParentHandle), nameof(PropertyReferenceRow.Container))]
+    private partial PropertyReferenceRow Map(PropertyReference property);
+
     private BlobHandle StoreParameterTypes(ImmutableArray<TypeDescriptor> parameters)
     {
         const int maxParameterCount = 100;
@@ -232,9 +237,29 @@ internal sealed partial class MetadataRowMapper(
         return descriptor.Handle;
     }
 
+    private static FunctionDescriptorHandle MapToHandle(FunctionDescriptor? descriptor)
+    {
+        return descriptor switch
+        {
+            null => default,
+            FunctionDefinition definition => definition.Handle,
+            FunctionReference reference => reference.Handle,
+        };
+    }
+
     private static ParameterHandle MapToHandle(ParameterDefinition descriptor)
     {
         return descriptor.Handle;
+    }
+
+    private static PropertyDescriptorHandle MapToHandle(PropertyDescriptor descriptor)
+    {
+        return descriptor.Handle;
+    }
+
+    private static LabelHandle MapToHandle(LabelDefinition definition)
+    {
+        return definition.Handle;
     }
 
     private partial ConversionInfoData Map(ConversionInfo info);
@@ -258,6 +283,7 @@ internal sealed partial class MetadataRowMapper(
     [MapDerivedType<MetadataThisExpression, ThisMetadataExpressionEntry>]
     [MapDerivedType<MetadataVariableAccess, MetadataVariableAccessEntry>]
     [MapDerivedType<MetadataParameterAccess, MetadataParameterAccessEntry>]
+    [MapDerivedType<MetadataPropertyAccess, MetadataPropertyAccessEntry>]
     [MapDerivedType<MetadataUnaryOperation, MetadataUnaryOperationEntry>]
     [MapDerivedType<MetadataBinaryOperation, MetadataBinaryOperationEntry>]
     [MapDerivedType<MetadataAssignmentOperation, MetadataAssignmentOperationEntry>]
@@ -271,11 +297,6 @@ internal sealed partial class MetadataRowMapper(
     [MapDerivedType<MetadataNewExpression, MetadataNewExpressionEntry>]
     [MapDerivedType<MetadataDefaultExpression, MetadataDefaultExpressionEntry>]
     public partial MetadataExpressionEntry Map(MetadataExpression expression);
-
-    private static LabelHandle MapToHandle(LabelDefinition definition)
-    {
-        return definition.Handle;
-    }
 
     private BlobHandle MapConstantArray(ImmutableArray<ConstantValue> arguments)
     {

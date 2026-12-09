@@ -11,7 +11,7 @@ namespace std::io;
 public func print(msg: str&) {
     var handle = get_std_handle(STD_OUTPUT_HANDLE);
     var data = get_data(msg);
-    var length = msg.length();
+    var length = msg.length;
 
     mut var lp_mode = 0;
     if (get_console_mode(handle, &mut lp_mode) != 0) {

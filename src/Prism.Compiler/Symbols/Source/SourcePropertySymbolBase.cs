@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols.Synthesized;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
@@ -15,7 +16,7 @@ namespace Prism.Compiler.Symbols.Source;
 internal abstract class SourcePropertySymbolBase
     : SourceSyntaxSymbol,
         IPropertySymbolData,
-        IAttributeHolderSymbolData,
+        IAttributeHolderSymbolData<PropertyWellKnownAttributeData>,
         ICompletableSymbolData,
         IVisibilityGuardedSymbolData
 {
@@ -96,7 +97,7 @@ internal abstract class SourcePropertySymbolBase
                 static (@this, context) =>
                 {
                     @this.AddDeclarationDiagnostics(context);
-                    @this._completionState.MarkPartComplete(CompletionPart.Attributes);
+                    @this._completionState.MarkPartComplete(CompletionPart.Type);
                 }
             );
         }
@@ -246,7 +247,9 @@ internal abstract class SourcePropertySymbolBase
 
     private VariableSymbol? CreateBackingField()
     {
-        if (!GeneratesBackingField)
+        // If this is an intrinsic property, we don't need a backing field, as it lacks a body, but it also relies on
+        // the compiler to generate a special instruction, rather than access a field.
+        if (!GeneratesBackingField || WellKnownAttributeData.IntrinsicKind != IntrinsicProperty.None)
             return null;
 
         bool needsBackingField;
@@ -287,6 +290,13 @@ internal abstract class SourcePropertySymbolBase
 
     public VariableSymbol? BackingField => AccessorsAndBackingField.BackingField;
     public abstract bool HasInitializer { get; }
+
+    public PropertyWellKnownAttributeData WellKnownAttributeData =>
+        LazyComputation.LazyCompute(
+            ref field,
+            PublicSymbol,
+            WellKnownAttributeDataBuilder.BuildPropertyWellKnownAttributeData
+        );
 
     private void LazyPropertyChecks()
     {
@@ -334,7 +344,7 @@ internal abstract class SourcePropertySymbolBase
                     LazyPropertyChecks();
                     break;
                 case CompletionPart.MembersCompleted:
-                    if (_completionState.IsComplete(CompletionPart.Members))
+                    if (_completionState.IsComplete(CompletionPart.MembersCompleted))
                         continue;
 
                     foreach (var method in GetMethods)
@@ -345,6 +355,7 @@ internal abstract class SourcePropertySymbolBase
                     SetMethod?.ForceComplete(location, filter, cancellationToken);
                     BackingField?.ForceComplete(location, filter, cancellationToken);
 
+                    _completionState.MarkPartComplete(CompletionPart.MembersCompleted);
                     break;
                 case CompletionPart.None:
                     return;

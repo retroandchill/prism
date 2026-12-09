@@ -209,6 +209,9 @@ public class Compilation : IAbiLookup, ISemanticContext
         GetAllDiagnostics(CompilationStage.Declare, true, context, null, cancellationToken);
         FunctionCompiler.CompileFunctions(this, emitter, context, cancellationToken);
 
+        if (context.HasErrors)
+            return new EmitResult(false, context.CollectDiagnostics());
+
         var module = emitter.BuildModule(cancellationToken);
 
         using var codeEmitter = _context.EmitterFactory.CreateEmitter(this, options);

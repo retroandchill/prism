@@ -13,18 +13,19 @@ namespace Prism.Metadata.BoundTree.Serialized;
 [ArchivableUnion(ExpressionOffset + 2, typeof(ThisMetadataExpressionEntry))]
 [ArchivableUnion(ExpressionOffset + 3, typeof(MetadataVariableAccessEntry))]
 [ArchivableUnion(ExpressionOffset + 4, typeof(MetadataParameterAccessEntry))]
-[ArchivableUnion(ExpressionOffset + 5, typeof(MetadataUnaryOperationEntry))]
-[ArchivableUnion(ExpressionOffset + 6, typeof(MetadataBinaryOperationEntry))]
-[ArchivableUnion(ExpressionOffset + 7, typeof(MetadataAssignmentOperationEntry))]
-[ArchivableUnion(ExpressionOffset + 8, typeof(MetadataConditionalEntry))]
-[ArchivableUnion(ExpressionOffset + 9, typeof(MetadataInvocationEntry))]
-[ArchivableUnion(ExpressionOffset + 10, typeof(MetadataConversionEntry))]
-[ArchivableUnion(ExpressionOffset + 11, typeof(MetadataAddressOfEntry))]
-[ArchivableUnion(ExpressionOffset + 12, typeof(MetadataDereferenceEntry))]
-[ArchivableUnion(ExpressionOffset + 13, typeof(MetadataIndexEntry))]
-[ArchivableUnion(ExpressionOffset + 14, typeof(MetadataCollectionExpressionEntry))]
-[ArchivableUnion(ExpressionOffset + 15, typeof(MetadataNewExpressionEntry))]
-[ArchivableUnion(ExpressionOffset + 16, typeof(MetadataDefaultExpressionEntry))]
+[ArchivableUnion(ExpressionOffset + 5, typeof(MetadataPropertyAccessEntry))]
+[ArchivableUnion(ExpressionOffset + 6, typeof(MetadataUnaryOperationEntry))]
+[ArchivableUnion(ExpressionOffset + 7, typeof(MetadataBinaryOperationEntry))]
+[ArchivableUnion(ExpressionOffset + 8, typeof(MetadataAssignmentOperationEntry))]
+[ArchivableUnion(ExpressionOffset + 9, typeof(MetadataConditionalEntry))]
+[ArchivableUnion(ExpressionOffset + 10, typeof(MetadataInvocationEntry))]
+[ArchivableUnion(ExpressionOffset + 11, typeof(MetadataConversionEntry))]
+[ArchivableUnion(ExpressionOffset + 12, typeof(MetadataAddressOfEntry))]
+[ArchivableUnion(ExpressionOffset + 13, typeof(MetadataDereferenceEntry))]
+[ArchivableUnion(ExpressionOffset + 14, typeof(MetadataIndexEntry))]
+[ArchivableUnion(ExpressionOffset + 15, typeof(MetadataCollectionExpressionEntry))]
+[ArchivableUnion(ExpressionOffset + 16, typeof(MetadataNewExpressionEntry))]
+[ArchivableUnion(ExpressionOffset + 17, typeof(MetadataDefaultExpressionEntry))]
 internal closed partial class MetadataExpressionEntry : MetadataNodeEntry
 {
     private protected MetadataExpressionEntry(SyntaxLocationData location, TypeHandle type)
@@ -85,6 +86,29 @@ internal sealed partial class MetadataParameterAccessEntry : MetadataExpressionE
     }
 
     public ParameterHandle Symbol { get; }
+}
+
+[Archivable]
+internal sealed partial class MetadataPropertyAccessEntry : MetadataExpressionEntry
+{
+    internal MetadataPropertyAccessEntry(
+        SyntaxLocationData location,
+        TypeHandle type,
+        PropertyDescriptorHandle symbol,
+        FunctionDescriptorHandle selectedGetter,
+        FunctionDescriptorHandle selectedSetter
+    )
+        : base(location, type)
+    {
+        Symbol = symbol;
+        SelectedGetter = selectedGetter;
+        SelectedSetter = selectedSetter;
+    }
+
+    public PropertyDescriptorHandle Symbol { get; }
+
+    public FunctionDescriptorHandle SelectedGetter { get; }
+    public FunctionDescriptorHandle SelectedSetter { get; }
 }
 
 [Archivable]

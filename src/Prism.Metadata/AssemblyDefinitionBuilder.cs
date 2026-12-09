@@ -40,6 +40,7 @@ public sealed class AssemblyDefinitionBuilder
 
     private readonly List<VariableReference> _variableRefs = [];
     private readonly List<FunctionReferenceBuilder> _functionRefs = [];
+    private readonly List<PropertyReference> _propertyRefs = [];
 
     private readonly Dictionary<VariableHandle, MetadataExpressionBuilder> _variableInitializers = [];
     private readonly Dictionary<FunctionHandle, MetadataStatementBuilder> _functionBodies = [];
@@ -98,6 +99,8 @@ public sealed class AssemblyDefinitionBuilder
     internal ReadOnlyCollection<VariableReference> ReferencedVariables => _variableRefs.AsReadOnly();
 
     internal ReadOnlyCollection<FunctionReferenceBuilder> ReferencedFunctions => _functionRefs.AsReadOnly();
+
+    internal ReadOnlyCollection<PropertyReference> ReferencedProperties => _propertyRefs.AsReadOnly();
 
     internal ReadOnlyDictionary<VariableHandle, MetadataExpressionBuilder> VariableInitializers =>
         _variableInitializers.AsReadOnly();
@@ -334,6 +337,13 @@ public sealed class AssemblyDefinitionBuilder
         );
         _functionRefs.Add(function);
         return function;
+    }
+
+    public PropertyReference AddPropertyReference(string name, MemberContainerReference container)
+    {
+        var property = new PropertyReference(PropertyRefHandle.FromRowId(_propertyRefs.Count + 1), name, container);
+        _propertyRefs.Add(property);
+        return property;
     }
 
     internal void SetVariableInitializer(VariableHandle handle, MetadataExpressionBuilder? initializer)

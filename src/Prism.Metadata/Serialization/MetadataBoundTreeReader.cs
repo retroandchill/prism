@@ -25,6 +25,7 @@ internal sealed partial class MetadataBoundTreeReader(MetadataReader reader)
     [MapDerivedType<ThisMetadataExpressionEntry, MetadataThisExpression>]
     [MapDerivedType<MetadataVariableAccessEntry, MetadataVariableAccess>]
     [MapDerivedType<MetadataParameterAccessEntry, MetadataParameterAccess>]
+    [MapDerivedType<MetadataPropertyAccessEntry, MetadataPropertyAccess>]
     [MapDerivedType<MetadataUnaryOperationEntry, MetadataUnaryOperation>]
     [MapDerivedType<MetadataBinaryOperationEntry, MetadataBinaryOperation>]
     [MapDerivedType<MetadataAssignmentOperationEntry, MetadataAssignmentOperation>]
@@ -67,6 +68,21 @@ internal sealed partial class MetadataBoundTreeReader(MetadataReader reader)
     private FunctionDescriptor GetFunctionDescriptor(FunctionDescriptorHandle handle)
     {
         return reader.GetFunctionDescriptor(handle);
+    }
+
+    private FunctionDescriptor? GetNullableFunctionDescriptor(FunctionDescriptorHandle handle)
+    {
+        return handle switch
+        {
+            null => null,
+            FunctionHandle h => reader.GetFunction(h),
+            FunctionRefHandle h => reader.GetFunctionRef(h),
+        };
+    }
+
+    private PropertyDescriptor GetPropertyDescriptor(PropertyDescriptorHandle handle)
+    {
+        return reader.GetPropertyDescriptor(handle);
     }
 
     private ParameterDefinition GetParameter(ParameterHandle handle)

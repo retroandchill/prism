@@ -288,6 +288,10 @@ internal readonly partial record struct FunctionReferenceRow(
 ) : INestedContainerRow<MemberContainerRefHandle>;
 
 [Archivable]
+internal readonly partial record struct PropertyReferenceRow(StringHandle Name, MemberContainerRefHandle Container)
+    : INestedContainerRow<MemberContainerRefHandle>;
+
+[Archivable]
 internal readonly partial record struct VariableInitializerRow(
     VariableHandle Variable,
     LooseExpressionHandle Initializer

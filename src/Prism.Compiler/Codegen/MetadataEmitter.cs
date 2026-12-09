@@ -49,6 +49,7 @@ internal sealed class MetadataEmitter
 
     private readonly Dictionary<VariableSymbol, VariableReference> _variableRefs = [];
     private readonly Dictionary<FunctionSymbol, FunctionReferenceBuilder> _functionRefs = [];
+    private readonly Dictionary<PropertySymbol, PropertyReference> _propertyRefs = [];
 
     private readonly struct TrackedSymbols()
     {
@@ -453,6 +454,11 @@ internal sealed class MetadataEmitter
 
     public VariableDescriptorBuilder GetOrAddVariable(VariableSymbol variableSymbol)
     {
+        if (variableSymbol.IsLocal)
+        {
+            return GetOrAddLocalVariable(variableSymbol);
+        }
+
         if (variableSymbol.ContainingAssembly == _compilation.Assembly)
         {
             return _variables[variableSymbol];
@@ -524,6 +530,24 @@ internal sealed class MetadataEmitter
             ? _variables[propertySymbol.BackingField]
             : null;
         AddCustomAttributes(propertySymbol, property);
+    }
+
+    public PropertyDescriptorBuilder GetOrAddProperty(PropertySymbol propertySymbol)
+    {
+        if (propertySymbol.ContainingAssembly == _compilation.Assembly)
+        {
+            return _properties[propertySymbol];
+        }
+
+        return _propertyRefs.GetOrAdd(
+            propertySymbol,
+            static (symbol, @this) =>
+            {
+                var container = @this.GetContainerRef(symbol);
+                return @this._builder.AddPropertyReference(symbol.Name, container);
+            },
+            this
+        );
     }
 
     private void AddParameter(ParameterSymbol parameterSymbol)

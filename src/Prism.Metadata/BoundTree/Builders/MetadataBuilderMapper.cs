@@ -36,6 +36,7 @@ internal static partial class MetadataBuilderMapper
     [MapDerivedType<ThisMetadataExpressionBuilder, MetadataThisExpression>]
     [MapDerivedType<MetadataVariableAccessBuilder, MetadataVariableAccess>]
     [MapDerivedType<MetadataParameterAccessBuilder, MetadataParameterAccess>]
+    [MapDerivedType<MetadataPropertyAccessBuilder, MetadataPropertyAccess>]
     [MapDerivedType<MetadataUnaryOperationBuilder, MetadataUnaryOperation>]
     [MapDerivedType<MetadataBinaryOperationBuilder, MetadataBinaryOperation>]
     [MapDerivedType<MetadataAssignmentOperationBuilder, MetadataAssignmentOperation>]

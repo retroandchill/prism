@@ -186,13 +186,13 @@ internal abstract class Binder : IOverloadResolutionHost
         {
             if (!result.IsSingleViable)
             {
-                result.AddErrorIfExists(syntax, context);
+                result.AddErrorIfExists(syntax, syntax.UnqualifiedName, context);
             }
 
             return typeSymbol;
         }
 
-        result.AddErrorIfExists(syntax, context);
+        result.AddErrorIfExists(syntax, syntax.UnqualifiedName, context);
         var names = CollectNames(syntax);
         return CreateErrorTypeSymbol(ContainingSymbol, Compilation, CollectionsMarshal.AsSpan(names));
     }
@@ -320,6 +320,11 @@ internal abstract class Binder : IOverloadResolutionHost
             foreach (var variable in container.GetMembers<VariableSymbol>(name))
             {
                 yield return variable;
+            }
+
+            foreach (var length in container.GetMembers<PropertySymbol>(name))
+            {
+                yield return length;
             }
 
             foreach (var ordinal in container.GetMembers<EnumOrdinalSymbol>(name))
@@ -483,6 +488,7 @@ internal abstract class Binder : IOverloadResolutionHost
         {
             VariableSymbol v => v.IsInstance,
             FunctionSymbol f => f.ReceiverType is not null,
+            PropertySymbol p => !p.IsStatic,
             EnumOrdinalSymbol => true,
             _ => false,
         };
@@ -1327,7 +1333,7 @@ internal abstract class Binder : IOverloadResolutionHost
             return CreateBoundIdentifierExpression(syntax, result.SingleSymbol, context);
         }
 
-        result.AddErrorIfExists(syntax.Value, context);
+        result.AddErrorIfExists(syntax.Value, syntax.Value.UnqualifiedName, context);
         return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
     }
 
@@ -1892,15 +1898,19 @@ internal abstract class Binder : IOverloadResolutionHost
         LookupQualifiedName(result, member, owner.Type, LookupOptions.ValuesOnly(LookupConstraints.MustBeInstance));
         if (result.IsSingleViable)
         {
-            return result.SingleSymbol switch
+            switch (result.SingleSymbol)
             {
-                VariableSymbol variableSymbol => new BoundVariableAccess(Compilation, syntax, owner, variableSymbol),
-                PropertySymbol propertySymbol => CreatePropertyAccess(propertySymbol),
-                _ => new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol),
-            };
+                case VariableSymbol variableSymbol:
+                    return new BoundVariableAccess(Compilation, syntax, owner, variableSymbol);
+                case PropertySymbol propertySymbol:
+                    return CreatePropertyAccess(propertySymbol);
+                default:
+                    result.AddErrorIfExists(syntax, syntax.Name.UnqualifiedName, context);
+                    return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
+            }
         }
 
-        result.AddErrorIfExists(syntax.Name, context);
+        result.AddErrorIfExists(syntax.Name, syntax.Name.UnqualifiedName, context);
         return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
 
         BoundPropertyAccess CreatePropertyAccess(PropertySymbol propertySymbol)
@@ -2030,7 +2040,7 @@ internal abstract class Binder : IOverloadResolutionHost
         LookupQualifiedName(ctors, CommonNames.Ctor, 0, constructedType, LookupOptions.CallablesOnly());
         if (!ctors.IsMultiViable)
         {
-            ctors.AddErrorIfExists(syntax.Type, context);
+            ctors.AddErrorIfExists(syntax.Type, syntax.Type.Identifier.UnqualifiedName, context);
             return new BoundBadExpression(Compilation, syntax, constructedType);
         }
 
@@ -2055,7 +2065,7 @@ internal abstract class Binder : IOverloadResolutionHost
             TypeSymbol? fieldType;
             if (!result.IsSingleViable)
             {
-                result.AddErrorIfExists(item.Name, context);
+                result.AddErrorIfExists(item.Name, item.Name.IdentifierName, context);
                 field = Compilation.CreateErrorFieldSymbol(constructedType, item.Name.IdentifierName);
                 fieldType = null;
             }

@@ -55,11 +55,13 @@ internal static class BindingHelpers
         }
     }
 
-    public static void AddErrorIfExists<T>(this LookupResult result, T syntax, BindingContext context)
+    public static void AddErrorIfExists<T>(this LookupResult result, T syntax, string name, BindingContext context)
         where T : ISyntaxItem
     {
         if (result.Error is not null)
             context.ReportDiagnostic(new Diagnostic(result.Error, syntax.Location));
+        else if (result.IsClear)
+            context.ReportDiagnostic(Diagnostic.UnresolvedSymbol(syntax.Location, name));
     }
 
     public static NamedTypeSymbol CreateErrorTypeSymbol(

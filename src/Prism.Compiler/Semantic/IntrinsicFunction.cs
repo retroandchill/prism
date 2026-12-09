@@ -9,5 +9,4 @@ internal enum IntrinsicFunction
 {
     None,
     GetSliceData,
-    GetSliceLength,
 }

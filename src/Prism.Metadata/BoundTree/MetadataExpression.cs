@@ -68,6 +68,28 @@ public sealed class MetadataParameterAccess : MetadataExpression
     public ParameterDefinition Symbol { get; }
 }
 
+public sealed class MetadataPropertyAccess : MetadataExpression
+{
+    internal MetadataPropertyAccess(
+        SyntaxLocation location,
+        TypeDescriptor type,
+        PropertyDescriptor symbol,
+        FunctionDescriptor? selectedGetter,
+        FunctionDescriptor? selectedSetter
+    )
+        : base(location, type)
+    {
+        Symbol = symbol;
+        SelectedGetter = selectedGetter;
+        SelectedSetter = selectedSetter;
+    }
+
+    public PropertyDescriptor Symbol { get; }
+
+    public FunctionDescriptor? SelectedGetter { get; }
+    public FunctionDescriptor? SelectedSetter { get; }
+}
+
 public sealed class MetadataUnaryOperation : MetadataExpression
 {
     internal MetadataUnaryOperation(

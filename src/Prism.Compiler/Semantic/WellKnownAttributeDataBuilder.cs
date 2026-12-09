@@ -132,8 +132,6 @@ internal static class WellKnownAttributeDataBuilder
                 ContainingNamespace:
                 { Name: "memory", ContainingNamespace: { Name: "std", ContainingNamespace.IsGlobal: true } }
             } => IntrinsicFunction.GetSliceData,
-            { Name: "length", Parameters: [], ContainingType.SpecialType: SpecialType.Str } =>
-                IntrinsicFunction.GetSliceLength,
             _ => throw new InvalidOperationException("Unknown intrinsic function"),
         };
     }
@@ -144,5 +142,43 @@ internal static class WellKnownAttributeDataBuilder
         var asByte = integerConstant.GetAs<byte>();
         var inlining = (Inlining)asByte;
         return Enum.IsDefined(inlining) ? inlining : throw new InvalidOperationException("Invalid inline mode");
+    }
+
+    public static PropertyWellKnownAttributeData BuildPropertyWellKnownAttributeData(PropertySymbol property)
+    {
+        var intrinsicKind = IntrinsicProperty.None;
+
+        foreach (var attribute in property.GetAttributes())
+        {
+            var attributeType = (NamedTypeSymbol)attribute.Attribute.UnwrapTypeAlias();
+            switch (attributeType.WellKnownAttribute)
+            {
+                case WellKnownAttribute.None:
+                    // Normal attribute, keep going
+                    break;
+                case WellKnownAttribute.CLinkage:
+                case WellKnownAttribute.Inline:
+                    // Irrelevant to properties
+                    break;
+                case WellKnownAttribute.Intrinsic:
+                    intrinsicKind = GetIntrinsicKind(property);
+                    break;
+                default:
+                    throw new InvalidOperationException("Invalid well known attribute kind");
+            }
+        }
+
+        return new PropertyWellKnownAttributeData { IntrinsicKind = intrinsicKind };
+    }
+
+    private static IntrinsicProperty GetIntrinsicKind(PropertySymbol function)
+    {
+        // This is a naive implementation, but it should work for now.
+        return function switch
+        {
+            { Name: "length", Parameters: [], ContainingType.SpecialType: SpecialType.Str } =>
+                IntrinsicProperty.SliceLength,
+            _ => throw new InvalidOperationException("Unknown intrinsic function"),
+        };
     }
 }

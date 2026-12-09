@@ -492,6 +492,16 @@ public readonly partial record struct FunctionRefHandle
 }
 
 [Archivable]
+[Handle]
+public readonly partial record struct PropertyRefHandle
+{
+    [ArchiveInclude]
+    private readonly int _id;
+
+    private partial PropertyRefHandle([UsedImplicitly] int id);
+}
+
+[Archivable]
 [CompositeHandle(typeof(VariableHandle), typeof(VariableRefHandle), typeof(LocalVariableHandle))]
 public readonly partial record struct VariableDescriptorHandle
 {
@@ -508,6 +518,15 @@ public readonly partial record struct FunctionDescriptorHandle
     private readonly MetadataToken _token;
 
     private partial FunctionDescriptorHandle([UsedImplicitly] MetadataToken token);
+}
+
+[CompositeHandle(typeof(PropertyHandle), typeof(PropertyRefHandle))]
+public readonly partial record struct PropertyDescriptorHandle
+{
+    [ArchiveInclude]
+    private readonly MetadataToken _token;
+
+    private partial PropertyDescriptorHandle([UsedImplicitly] MetadataToken token);
 }
 
 [Archivable]

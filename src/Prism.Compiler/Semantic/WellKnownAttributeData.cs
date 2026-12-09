@@ -18,3 +18,8 @@ internal sealed class FunctionWellKnownAttributeData : WellKnownAttributeData
 
     public bool IsIntrinsic => IntrinsicKind != IntrinsicFunction.None;
 }
+
+internal sealed class PropertyWellKnownAttributeData : WellKnownAttributeData
+{
+    public required IntrinsicProperty IntrinsicKind { get; init; }
+}

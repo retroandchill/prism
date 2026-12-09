@@ -41,4 +41,14 @@ internal static class WellKnownAttributeSymbolExtensions
                 ? data.WellKnownAttributeData.LinkageName
                 : null;
     }
+
+    extension(PropertySymbol property)
+    {
+        public IntrinsicProperty IntrinsicProperty =>
+            property.Data is IAttributeHolderSymbolData<PropertyWellKnownAttributeData> data
+                ? data.WellKnownAttributeData.IntrinsicKind
+                : IntrinsicProperty.None;
+
+        public bool IsIntrinsic => property.IntrinsicProperty != IntrinsicProperty.None;
+    }
 }

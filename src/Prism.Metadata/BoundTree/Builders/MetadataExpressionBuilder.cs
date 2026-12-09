@@ -53,6 +53,20 @@ public sealed class MetadataParameterAccessBuilder(
     public ParameterDefinitionBuilder Symbol { get; } = symbol;
 }
 
+public sealed class MetadataPropertyAccessBuilder(
+    SourceLocation location,
+    TypeDescriptorBuilder type,
+    PropertyDescriptorBuilder symbol,
+    FunctionDescriptorBuilder? selectedGetter,
+    FunctionDescriptorBuilder? selectedSetter
+) : MetadataExpressionBuilder(location, type)
+{
+    public PropertyDescriptorBuilder Symbol { get; } = symbol;
+
+    public FunctionDescriptorBuilder? SelectedGetter { get; } = selectedGetter;
+    public FunctionDescriptorBuilder? SelectedSetter { get; } = selectedSetter;
+}
+
 public sealed class MetadataUnaryOperationBuilder(
     SourceLocation location,
     TypeDescriptorBuilder type,

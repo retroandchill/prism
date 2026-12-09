@@ -43,6 +43,7 @@ internal sealed partial class BoundNodeMetadataMapper(MetadataEmitter emitter)
     [MapDerivedType<BoundThisExpression, ThisMetadataExpressionBuilder>]
     [MapDerivedType<BoundVariableAccess, MetadataVariableAccessBuilder>]
     [MapDerivedType<BoundParameterAccess, MetadataParameterAccessBuilder>]
+    [MapDerivedType<BoundPropertyAccess, MetadataPropertyAccessBuilder>]
     [MapDerivedType<BoundUnaryOperation, MetadataUnaryOperationBuilder>]
     [MapDerivedType<BoundBinaryOperation, MetadataBinaryOperationBuilder>]
     [MapDerivedType<BoundAssignmentOperation, MetadataAssignmentOperationBuilder>]
@@ -75,6 +76,11 @@ internal sealed partial class BoundNodeMetadataMapper(MetadataEmitter emitter)
     private ParameterDefinitionBuilder MapParameter(ParameterSymbol parameter)
     {
         return emitter.GetParameter(parameter);
+    }
+
+    private PropertyDescriptorBuilder MapProperty(PropertySymbol property)
+    {
+        return emitter.GetOrAddProperty(property);
     }
 
     private LabelDefinitionBuilder MapLabel(LabelSymbol label)

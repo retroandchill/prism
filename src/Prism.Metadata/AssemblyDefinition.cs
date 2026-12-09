@@ -355,6 +355,18 @@ public sealed partial class AssemblyDefinition
         private set;
     }
 
+    internal ImmutableArray<PropertyReference> ReferencedProperties
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this._metadataReader is not null);
+                return @this.ReadAll(@this._metadataReader.PropertyRefCount, static (r, i) =>
+                    r.GetPropertyRef(PropertyRefHandle.FromRowId(i))
+                );
+            }); }
+        private set;
+    }
+
     internal ImmutableSortedDictionary<VariableHandle, MetadataExpression> VariableInitializers
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>

@@ -91,5 +91,5 @@ public class Rune;
 
 public class Str {
     [Intrinsic]
-    public func length(): usize;
+    public length: usize { get; }
 }
