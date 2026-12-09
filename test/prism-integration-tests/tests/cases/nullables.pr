@@ -1,0 +1,45 @@
+﻿using std::io;
+
+func nullable_checks(cond: bool): i32? {
+    mut var x: i32? = null;
+    var y: i32? = cond ? 3 : null;
+    x = 4;
+    return y != null ? x : y;
+}
+
+func nullable_arithmetic_check(x: i32?, y: i32?): i32 {
+    return x != null && y != null ? x + y : 0;
+}
+
+func handle_nullable_span(msg: str&?) {
+    if (msg != null) {
+        print(msg);
+    }
+}
+
+func optional_bool(cond: bool?): i32? {
+    if (cond != null) {
+        return cond ? 5 : 2;
+    }
+
+    return null;
+}
+
+func main(): i32 {
+    var a = nullable_checks(true);
+    var b = nullable_checks(false);
+
+    var c = nullable_arithmetic_check(a, b);
+
+    var d = optional_bool(true);
+    var e = optional_bool(false);
+    var f = optional_bool(null);
+
+    var g = nullable_arithmetic_check(c, d);
+    var h = nullable_arithmetic_check(e, f);
+
+    handle_nullable_span(null);
+    handle_nullable_span("null");
+
+    return nullable_arithmetic_check(g, h);
+}

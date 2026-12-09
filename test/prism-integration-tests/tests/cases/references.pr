@@ -1,0 +1,15 @@
+﻿func add_by_reference(a: i32 mut&, b: i32) {
+    *a += b;
+}
+
+func act_on_by_reference(a: i32, b: i32): i32 {
+    var c = &a;
+    return *c + b;
+}
+
+func main(): i32 {
+    mut var x = 4;
+    add_by_reference(&mut x, 3);
+
+   return act_on_by_reference(x, x);
+}

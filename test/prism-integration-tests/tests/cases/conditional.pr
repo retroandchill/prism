@@ -1,0 +1,19 @@
+﻿public func max(a: i32, b: i32): i32 {
+    return a > b ? a : b;
+}
+
+public func min(a: i32, b: i32): i32 {
+    if (a < b) {
+        return a;
+    } else {
+        return b;
+    }
+}
+
+func if_true(c: bool, a: i32, b: i32): i32 {
+    return c ? a : b;
+}
+
+public func main(): i32 {
+    return max(3, 5) + min(12, 13) + if_true(true, 5, 6) + if_true(false, 7, 9);
+}

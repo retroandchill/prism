@@ -1203,7 +1203,6 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             return operand;
         }
 
-        // ReSharper disable once InvertIf
         if (conversion.IsSpan)
         {
             var sourceReference = (ReferenceTypeSymbol)sourceType;
@@ -1223,6 +1222,20 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
                 return structValue;
             }
+        }
+
+        // ReSharper disable once InvertIf
+        if (conversion.IsNullable)
+        {
+            Debug.Assert(!conversion.IsUnwrapping, "Unwrapping is a dedicated MIR instruction");
+            var receiverType = GetOrCreateType(targetType);
+            var hasValue = LLVMValueRef.CreateConstInt(
+                GetOrCreateType(_compilation.GetSpecialType(SpecialType.Bool)),
+                1
+            );
+            var structType = receiverType.Undef;
+            structType = _builder.BuildInsertValue(structType, hasValue, 0);
+            return _builder.BuildInsertValue(structType, operand, 1);
         }
 
         throw new InvalidOperationException("If we get here, the conversion is invalid");
@@ -1304,7 +1317,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             lifetimeStartFunction.FunctionType,
             lifetimeStartFunction,
             [context.LookupLocal(local)],
-            "start".AsSpan()
+            []
         );
     }
 
@@ -1315,12 +1328,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             return;
 
         var lifetimeEndFunction = GetLifetimeEndFunction();
-        _builder.BuildCall2(
-            lifetimeEndFunction.FunctionType,
-            lifetimeEndFunction,
-            [context.LookupLocal(local)],
-            "end".AsSpan()
-        );
+        _builder.BuildCall2(lifetimeEndFunction.FunctionType, lifetimeEndFunction, [context.LookupLocal(local)], []);
     }
 
     private void EmitTerminator(Terminator instruction, FunctionEmissionContext context)

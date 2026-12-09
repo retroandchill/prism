@@ -52,6 +52,30 @@
       "environmentVariables": {
         "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
       }
+    },
+    "Loops": {
+      "commandName": "Project",
+      "commandLineArgs": "tests/cases/loops.pr --name loops --output artifacts/loops",
+      "workingDirectory": "../../test/prism-integration-tests",
+      "environmentVariables": {
+        "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
+      }
+    },
+    "PrintCharArrays": {
+      "commandName": "Project",
+      "commandLineArgs": "tests/cases/print_char_arrays.pr --name print_char_arrays --output artifacts/print_char_arrays",
+      "workingDirectory": "../../test/prism-integration-tests",
+      "environmentVariables": {
+        "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
+      }
+    },
+    "Nullables": {
+      "commandName": "Project",
+      "commandLineArgs": "tests/cases/nullables.pr --name nullables --output artifacts/nullables",
+      "workingDirectory": "../../test/prism-integration-tests",
+      "environmentVariables": {
+        "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
+      }
     }
   }
 }

@@ -1,0 +1,12 @@
+﻿using std::io;
+
+func print_char_arrays() {
+    print(&['H', 'e', 'l', 'l', 'o', ' ']);
+
+    var world = ['W', 'o', 'r', 'l', 'd'];
+    print(&world);
+}
+
+public func main() {
+    print_char_arrays();
+}

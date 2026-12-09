@@ -47,6 +47,42 @@ from tests.compiler_runner import (
             None,
             id="property_accessors",
         ),
+        pytest.param(
+            "conditional",
+            31,
+            None,
+            id="conditional",
+        ),
+        pytest.param(
+            "loops",
+            4294967233,
+            None,
+            id="loops",
+        ),
+        pytest.param(
+            "references",
+            14,
+            None,
+            id="loops",
+        ),
+        pytest.param(
+            "print_char_arrays",
+            0,
+            "Hello World",
+            id="print_char_arrays",
+        ),
+        pytest.param(
+            "indexing",
+            9,
+            None,
+            id="indexing",
+        ),
+        pytest.param(
+            "nullables",
+            5,
+            "null",
+            id="nullables",
+        ),
     ],
 )
 def test_success_case(

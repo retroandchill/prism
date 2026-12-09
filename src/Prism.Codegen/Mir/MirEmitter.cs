@@ -1004,7 +1004,7 @@ internal sealed class MirEmitter : IMirEmitter
             {
                 context.CurrentBlock.AddAssignment(
                     destination,
-                    shouldBeNull ? new IsNotNullRValue(left) : new IsNullRValue(left)
+                    shouldBeNull ? new IsNullRValue(left) : new IsNotNullRValue(left)
                 );
                 return;
             }

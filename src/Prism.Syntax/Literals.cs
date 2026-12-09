@@ -108,4 +108,14 @@ public readonly record struct IdentifierData : ISyntaxData<IdentifierData>
         Value = IsEscaped ? text[1..] : text;
         ContextualKind = contextualKind;
     }
+
+    static IdentifierData? ISyntaxData<IdentifierData>.TryGetFrom(GreenToken token)
+    {
+        return token switch
+        {
+            GreenValueToken<IdentifierData> valueToken => valueToken.Value,
+            GreenMissingToken => new IdentifierData(""),
+            _ => null,
+        };
+    }
 }
