@@ -57,10 +57,10 @@ public readonly struct ChildSyntaxList(SyntaxNode node)
         GreenNode? greenChild;
         var green = node.Green;
 
-        Debug.Assert(index > slotData.PrecedingOccupantSlotCount);
-        var idx = index = slotData.PrecedingOccupantSlotCount;
+        var idx = index - slotData.PrecedingOccupantSlotCount;
         var slotIndex = slotData.SlotIndex;
         var position = slotData.PositionAtSlotIndex;
+        Debug.Assert(idx >= 0);
 
         while (true)
         {

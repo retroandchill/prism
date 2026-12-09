@@ -1,179 +1,26 @@
-﻿// @file CompilerDriver.cs
+﻿// @file GeneratedMembers.cs
 //
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler.Binding;
 using Prism.Compiler.Codegen;
-using Prism.Compiler.FlowAnalysis;
-using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
-using Prism.Compiler.Symbols.Source;
-using Prism.Compiler.Symbols.Synthesized;
 using Prism.Configuration;
 using Prism.Constants;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
-using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Compiler;
 
-// TODO: This class functionality should probably be extracted into the underlying classes
-internal static class CompilerDriver
+internal static class GeneratedMembers
 {
-    public static BoundFunctionBody BindFunctionBody(
-        Compilation compilation,
-        FunctionSymbol function,
-        CancellationToken cancellationToken
-    )
-    {
-        BoundStatement? body;
-        SourceLocation? location = null;
-        using var context = BindingContext.Create();
-        switch (function.Data)
-        {
-            case SourceFunctionSymbol { Syntax: var syntax }:
-            {
-                location = syntax.Location;
-                var binderFactory = compilation.GetBinderFactory(syntax.SyntaxTree);
-
-                if (syntax.Body is not null)
-                {
-                    var binder = binderFactory.GetBinder(syntax.Body);
-                    body = binder.BindStatement(syntax.Body, function.ReturnType, context, cancellationToken);
-                }
-                else if (syntax.ExpressionBody is not null)
-                {
-                    var binder = binderFactory.GetBinder(syntax.ExpressionBody);
-                    body = binder.BindExpressionBody(
-                        syntax.ExpressionBody,
-                        function.ReturnType,
-                        context,
-                        cancellationToken
-                    );
-                }
-                else
-                {
-                    body = null;
-                }
-
-                if (context.HasErrors && body is not null)
-                {
-                    body = body with { HasErrors = true, ContainsGenericParameters = body.ContainsGenericParameters };
-                }
-
-                break;
-            }
-            case SourceConstructorSymbol { Syntax: var syntax }:
-            {
-                location = syntax.Location;
-                var binderFactory = compilation.GetBinderFactory(syntax.SyntaxTree);
-
-                if (syntax.Body is not null)
-                {
-                    var binder = binderFactory.GetBinder(syntax.Body);
-                    body = binder.BindStatement(syntax.Body, function.ReturnType, context, cancellationToken);
-                }
-                else if (syntax.ExpressionBody is not null)
-                {
-                    var binder = binderFactory.GetBinder(syntax.ExpressionBody);
-                    body = binder.BindExpressionBody(
-                        syntax.ExpressionBody,
-                        function.ReturnType,
-                        context,
-                        cancellationToken
-                    );
-                }
-                else
-                {
-                    Debug.Assert(syntax.DefaultKeyword is not null);
-                    body = SynthesizeDefaultConstructor(
-                        function.ContainingType.RequireNonNull(),
-                        compilation,
-                        cancellationToken
-                    );
-                }
-
-                if (context.HasErrors && body is not null)
-                {
-                    body = body with { HasErrors = true, ContainsGenericParameters = body.ContainsGenericParameters };
-                }
-
-                break;
-            }
-            case SynthesizedGlobalConstructor:
-            {
-                ImmutableArray<BoundStatement>.Builder? builder = null;
-                using var globals = compilation
-                    .GetGlobalVariables()
-                    .AsValueEnumerable()
-                    .Select(v => v.GetBoundInitializer(cancellationToken))
-                    .ToArrayPool();
-
-                // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
-                var hasErrors = false;
-                foreach (var global in globals.Span)
-                {
-                    if (!global.HasInitializer || global.ConstantValue is not null)
-                        continue;
-
-                    cancellationToken.ThrowIfCancellationRequested();
-                    builder ??= ImmutableArray.CreateBuilder<BoundStatement>();
-
-                    hasErrors |= global.HasErrors;
-
-                    var reference = new BoundVariableAccess(compilation, global.Initializer.Syntax, global.Variable);
-                    var assignment = new BoundAssignmentOperation(
-                        compilation,
-                        global.Initializer.Syntax,
-                        reference,
-                        global.Initializer,
-                        AssignmentOperation.Simple
-                    );
-                    builder.Add(new BoundExpressionStatement(compilation, global.Initializer.Syntax, assignment));
-                }
-
-                if (builder is not null)
-                {
-                    body = new BoundBlock(compilation, compilation.SyntaxTrees[0].Root, builder.DrainToImmutable())
-                    {
-                        HasErrors = hasErrors,
-                    };
-                }
-                else
-                {
-                    body = null;
-                }
-
-                break;
-            }
-            case SynthesizedDefaultConstructor:
-                body = SynthesizeDefaultConstructor(
-                    function.ContainingType.RequireNonNull(),
-                    compilation,
-                    cancellationToken
-                );
-                break;
-            default:
-                body = null;
-                break;
-        }
-
-        if (body is null)
-            return new BoundFunctionBody(function, location, context.CollectDiagnostics());
-
-        var analysis = FunctionAnalysisBuilder.Build(function, body, context, cancellationToken);
-        return new BoundFunctionBody(function, location, body, analysis, context.CollectDiagnostics());
-    }
-
-    private static BoundBlock SynthesizeDefaultConstructor(
+    public static BoundBlock SynthesizeDefaultConstructor(
         NamedTypeSymbol type,
         Compilation compilation,
         CancellationToken cancellationToken

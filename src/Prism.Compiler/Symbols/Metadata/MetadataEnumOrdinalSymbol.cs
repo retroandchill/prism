@@ -51,7 +51,7 @@ internal sealed class MetadataEnumOrdinalSymbol
 
     public MemberContainerSymbol ContainingMemberContainer => ContainingType;
 
-    public NamedTypeSymbol ContainingType
+    public NamedTypeSymbol? ContainingType
     {
         get
         {

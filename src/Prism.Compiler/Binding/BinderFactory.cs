@@ -1,6 +1,5 @@
 ﻿using System.Collections.Concurrent;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
+using System.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 
@@ -73,7 +72,7 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
     private static bool IsFunctionLikeBody(BlockSyntax block)
     {
         // This should be the only case where a block is executable
-        return block.Parent is FunctionDeclarationSyntax or ConstructorDeclarationSyntax;
+        return block.Parent is FunctionDeclarationSyntax or ConstructorDeclarationSyntax or AccessorDeclarationSyntax;
     }
 
     private static SyntaxNode GetExecutableOwner(SyntaxNode node)
@@ -111,10 +110,20 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
                 GetDeclaredFunctionSymbol(functionDecl),
                 functionDecl
             ),
-            ConstructorDeclarationSyntax ctorDecl => new ConstructorSignatureBinder(
+            ConstructorDeclarationSyntax ctorDecl => new FunctionSignatureBinder(
                 GetEnclosingDeclarationBinder(ctorDecl.Parent!),
                 GetDeclaredConstructorSymbol(ctorDecl),
                 ctorDecl
+            ),
+            AccessorDeclarationSyntax accessorDecl => new FunctionSignatureBinder(
+                GetEnclosingDeclarationBinder(accessorDecl.Parent!),
+                GetDeclaredAccessorSymbol(accessorDecl),
+                accessorDecl
+            ),
+            PropertyDeclarationSyntax accessorDecl => new FunctionSignatureBinder(
+                GetEnclosingDeclarationBinder(accessorDecl.Parent!),
+                GetDeclaredAccessorSymbol(accessorDecl),
+                accessorDecl
             ),
             _ => throw new InvalidOperationException("Unexpected declaration node"),
         };
@@ -141,6 +150,22 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
     private FunctionSymbol GetDeclaredConstructorSymbol(ConstructorDeclarationSyntax functionDecl)
     {
         return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(functionDecl)
+            ?? throw new InvalidOperationException("Function is not declared");
+    }
+
+    private FunctionSymbol GetDeclaredAccessorSymbol(PropertyDeclarationBaseSyntax propertyDeclaration)
+    {
+        Debug.Assert(propertyDeclaration.ExpressionBody is not null);
+        var property = compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(propertyDeclaration)
+            ?? throw new InvalidOperationException("Property is not declared");
+        var getters = property.GetMethods;
+        Debug.Assert(getters.Length == 1);
+        return getters[0];
+    }
+
+    private FunctionSymbol GetDeclaredAccessorSymbol(AccessorDeclarationSyntax accessorDecl)
+    {
+        return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(accessorDecl)
             ?? throw new InvalidOperationException("Function is not declared");
     }
 }

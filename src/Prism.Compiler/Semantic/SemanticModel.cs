@@ -38,6 +38,21 @@ public class SemanticModel
         return GetDeclaredSymbol((SyntaxNode)syntax) as FunctionSymbol;
     }
 
+    public PropertySymbol? GetDeclaredSymbol(PropertyDeclarationBaseSyntax syntax)
+    {
+        return GetDeclaredSymbol((SyntaxNode)syntax) as PropertySymbol;
+    }
+
+    public FunctionSymbol? GetDeclaredSymbol(AccessorDeclarationSyntax syntax)
+    {
+        return GetDeclaredSymbol((SyntaxNode)syntax) as FunctionSymbol;
+    }
+
+    public EnumOrdinalSymbol? GetDeclaredSymbol(EnumOrdinalDeclarationSyntax syntax)
+    {
+        return GetDeclaredSymbol((SyntaxNode)syntax) as EnumOrdinalSymbol;
+    }
+
     public NamespaceSymbol? GetDeclaredSymbol(NamespaceDeclarationSyntax syntax)
     {
         return GetDeclaredSymbol((SyntaxNode)syntax) as NamespaceSymbol;

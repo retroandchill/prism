@@ -230,7 +230,7 @@ internal sealed class SourceAttributeParameterSymbol(
     int ordinal
 ) : SourceParameterSymbol(compilation, syntax, ordinal)
 {
-    public override TypeSymbol ContainingType { get; } = containingSymbol;
+    public override NamedTypeSymbol? ContainingType { get; } = containingSymbol;
 
     public override Symbol ContainingSymbol => ContainingType;
 

@@ -59,7 +59,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
 
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
 
-    public override NamedTypeSymbol ContainingType { get; }
+    public override NamedTypeSymbol? ContainingType { get; }
 
     public override ImmutableArray<Location> Locations
     {

@@ -410,7 +410,7 @@ internal partial struct MetadataLayout
                 ref currentOffset
             );
             WriteHeap(
-                ref writer,
+                ref tempWriter,
                 value.LooseExpressionHeap,
                 sectionHeaders,
                 Section.LooseExpressions,
@@ -418,7 +418,7 @@ internal partial struct MetadataLayout
                 ref currentOffset
             );
             WriteHeap(
-                ref writer,
+                ref tempWriter,
                 value.StatementBodyHeap,
                 sectionHeaders,
                 Section.StatementBodies,

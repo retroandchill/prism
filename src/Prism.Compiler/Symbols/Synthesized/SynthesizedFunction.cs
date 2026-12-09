@@ -5,6 +5,10 @@
 
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
+using Prism.BoundTree;
+using Prism.BoundTree.Symbols;
+using Prism.Compiler.Binding;
+using Prism.Compiler.FlowAnalysis;
 using Prism.Compiler.Symbols.Source;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
@@ -12,7 +16,7 @@ using Prism.Semantic.Symbols.Data;
 
 namespace Prism.Compiler.Symbols.Synthesized;
 
-internal abstract class SynthesizedFunction : SynthesizedSymbol, IFunctionSymbolData
+internal abstract class SynthesizedFunction : SynthesizedSymbol, IBoundFunctionSymbolData
 {
     protected SynthesizedFunction(Compilation declaringCompilation)
         : base(declaringCompilation)
@@ -34,4 +38,16 @@ internal abstract class SynthesizedFunction : SynthesizedSymbol, IFunctionSymbol
     public abstract TypeSymbol ReturnType { get; }
     public abstract TypeSymbol? ReceiverType { get; }
     public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
+
+    public BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
+    {
+        var body = GenerateStatementBody(cancellationToken);
+        if (body is null)
+            return new BoundFunctionBody(PublicSymbol, null, []);
+
+        var analysis = FunctionAnalysisBuilder.Build(PublicSymbol, body, BindingContext.Discarded, cancellationToken);
+        return new BoundFunctionBody(PublicSymbol, null, body, analysis, []);
+    }
+
+    protected abstract BoundStatement? GenerateStatementBody(CancellationToken cancellationToken);
 }

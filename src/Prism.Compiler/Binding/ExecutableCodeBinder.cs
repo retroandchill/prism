@@ -88,6 +88,9 @@ internal sealed class ExecutableCodeBinder(Binder next, SyntaxNode syntax) : Bin
             case LabeledStatementSyntax labeled:
                 CollectScopes(labeled.Statement, enclosingBinder, mappings);
                 break;
+            case ExpressionBodySyntax expressionBody:
+                mappings.Add(expressionBody, this);
+                break;
         }
     }
 

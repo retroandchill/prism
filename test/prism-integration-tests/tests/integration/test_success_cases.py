@@ -1,3 +1,7 @@
+from typing import Optional
+
+import pytest
+
 from tests.compiler_runner import (
     assert_success,
     CompilerConfig,
@@ -7,21 +11,52 @@ from tests.compiler_runner import (
 )
 
 
-def test_hello_world(compiler_config: CompilerConfig):
-    result = compiler_config.run_case("hello_world")
+@pytest.mark.parametrize(
+    ("case_name", "expected_exit_code", "expected_stdout"),
+    [
+        pytest.param("hello_world", 0, "Hello world!", id="hello_world"),
+        pytest.param("wrapper_classes", 42, None, id="wrapper_classes"),
+        pytest.param("method_access", 59, None, id="method_access"),
+        pytest.param(
+            "prefer_reference_overloads",
+            39,
+            None,
+            id="prefer_reference_overloads",
+        ),
+        pytest.param(
+            "rvalues_use_const_ref_overloads",
+            50,
+            None,
+            id="rvalues_use_const_ref_overloads",
+        ),
+        pytest.param(
+            "lvalues_can_use_value_overloads",
+            210,
+            None,
+            id="lvalues_can_use_value_overloads",
+        ),
+        pytest.param(
+            "value_property_getter",
+            210,
+            None,
+            id="value_property_getter",
+        ),
+    ],
+)
+def test_success_case(
+    compiler_config: CompilerConfig,
+    case_name: str,
+    expected_exit_code: Optional[int],
+    expected_stdout: Optional[str],
+):
+    result = compiler_config.run_case(case_name)
     assert_success(result)
 
-    final_executable = compiler_config.artifacts_dir / "hello_world" / "hello_world.exe"
+    final_executable = compiler_config.artifacts_dir / case_name / f"{case_name}.exe"
     result = run_output_executable(final_executable)
-    assert_stdout(result, "Hello world!")
 
+    if expected_stdout is not None:
+        assert_stdout(result, expected_stdout)
 
-def test_wrapper_classes(compiler_config: CompilerConfig):
-    result = compiler_config.run_case("wrapper_classes")
-    assert_success(result)
-
-    final_executable = (
-        compiler_config.artifacts_dir / "wrapper_classes" / "wrapper_classes.exe"
-    )
-    result = run_output_executable(final_executable)
-    assert_exit_code(result, 42)
+    if expected_exit_code is not None:
+        assert_exit_code(result, expected_exit_code)

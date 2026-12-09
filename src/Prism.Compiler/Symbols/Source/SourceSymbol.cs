@@ -41,12 +41,12 @@ internal abstract class SourceSymbol(Compilation declaringCompilation)
         }
     }
 
-    public virtual TypeSymbol? ContainingType
+    public virtual NamedTypeSymbol? ContainingType
     {
         get
         {
             var containing = ContainingSymbol;
-            var container = containing as TypeSymbol;
+            var container = containing as NamedTypeSymbol;
             return ReferenceEquals(containing, container) ? container : containing?.ContainingType;
         }
     }

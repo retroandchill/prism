@@ -42,6 +42,7 @@ internal abstract class SourcePropertySymbolBase
         _modifiers = DeclarationModifiers.MakeModifiers(containingSymbol, syntax.Modifiers);
         ContainingMemberContainer = containingSymbol;
         PublicSymbol = new PropertySymbol(this);
+        declaringCompilation.CacheSymbol(syntax, PublicSymbol);
     }
 
     public new PropertySymbol PublicSymbol
@@ -249,7 +250,7 @@ internal abstract class SourcePropertySymbolBase
     {
         // If this is an intrinsic property, we don't need a backing field, as it lacks a body, but it also relies on
         // the compiler to generate a special instruction, rather than access a field.
-        if (!GeneratesBackingField || WellKnownAttributeData.IntrinsicKind != IntrinsicProperty.None)
+        if (!GeneratesBackingField || ShouldSkipBackingField())
             return null;
 
         bool needsBackingField;
@@ -280,6 +281,11 @@ internal abstract class SourcePropertySymbolBase
             // If there is no body defined, then it is an automatic property which requires a backing field
             return accessor.Body is null || ScanForFieldExpression(accessor.Body);
         }
+    }
+
+    private bool ShouldSkipBackingField()
+    {
+        return ContainingType?.SpecialType is SpecialType.Str;
     }
 
     public ImmutableArray<FunctionSymbol> GetMethods => AccessorsAndBackingField.Getters;

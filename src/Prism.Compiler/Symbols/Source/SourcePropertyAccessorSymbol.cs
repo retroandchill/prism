@@ -5,8 +5,11 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Prism.BoundTree;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols.Synthesized;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
@@ -30,13 +33,15 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
     private readonly PropertySymbol _associatedProperty;
     private readonly AccessorKind _accessorKind;
 
+    private readonly union BodySyntax(PropertyDeclarationBaseSyntax, AccessorDeclarationSyntax);
+
     public SourcePropertyAccessorSymbol(
         Compilation compilation,
         string name,
         PropertySymbol associatedProperty,
         PropertyDeclarationBaseSyntax syntax
     )
-        : base(compilation, associatedProperty.ContainingMemberContainer.RequireNonNull(), syntax)
+        : base(compilation, associatedProperty.ContainingMemberContainer.RequireNonNull(), syntax, false)
     {
         Debug.Assert(syntax.ExpressionBody is not null);
         _associatedProperty = associatedProperty;
@@ -61,6 +66,15 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
         Name = name;
     }
 
+    private new BodySyntax Syntax
+    {
+        get
+        {
+            var syntax = base.Syntax;
+            return Unsafe.As<DeclarationSyntax, BodySyntax>(ref syntax);
+        }
+    }
+
     public override string Name { get; }
 
     protected override Location NameLocation =>
@@ -69,7 +83,6 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
             AccessorDeclarationSyntax a => a.Keyword.Location,
             PropertyDeclarationSyntax p => p.Identifier.Location,
             IndexerDeclarationSyntax i => i.Keyword.Location,
-            _ => throw new InvalidOperationException("Unexpected syntax"),
         };
 
     public override FunctionKind Kind
@@ -117,6 +130,110 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
             AccessorKind.Take => containerType,
             _ => throw new InvalidOperationException("Unexpected accessor kind"),
         };
+    }
+
+    protected override BoundStatement? GenerateStatementBody(
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        return Syntax switch
+        {
+            AccessorDeclarationSyntax syntax => GenerateAccessorSyntax(syntax, context, cancellationToken),
+            PropertyDeclarationBaseSyntax syntax => GenerateExpressionBodySyntax(syntax, context, cancellationToken),
+        };
+    }
+
+    private BoundStatement? GenerateAccessorSyntax(
+        AccessorDeclarationSyntax syntax,
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var binderFactory = DeclaringCompilation.GetBinderFactory(syntax.SyntaxTree);
+
+        if (syntax.Body is not null)
+        {
+            var binder = binderFactory.GetBinder(syntax.Body);
+            return binder.BindStatement(syntax.Body, ReturnType, context, cancellationToken);
+        }
+
+        if (syntax.ExpressionBody is null)
+            return GenerateAutomaticPropertyAccessor(binderFactory, syntax);
+
+        var expressionBinder = binderFactory.GetBinder(syntax.ExpressionBody);
+        return expressionBinder.BindExpressionBody(syntax.ExpressionBody, ReturnType, context, cancellationToken);
+    }
+
+    private BoundStatement? GenerateAutomaticPropertyAccessor(
+        BinderFactory binderFactory,
+        AccessorDeclarationSyntax syntax
+    )
+    {
+        if (_associatedProperty.IsIndexer || _associatedProperty.IntrinsicProperty != IntrinsicProperty.None)
+            return null;
+
+        var binder = binderFactory.GetBinder(syntax);
+        var implicitThis = binder.TryGetImplicitReceiver();
+        Debug.Assert(implicitThis is not null);
+
+        // TODO: We need to do the automatic dereference a bit differently
+        if (_accessorKind != AccessorKind.Take)
+        {
+            implicitThis = new BoundDereference(
+                DeclaringCompilation,
+                syntax,
+                implicitThis,
+                _associatedProperty.Type,
+                true
+            );
+        }
+
+        var backingField = _associatedProperty.BackingField;
+        Debug.Assert(backingField is not null);
+        var fieldAccess = new BoundVariableAccess(DeclaringCompilation, syntax, implicitThis, backingField);
+        switch (_accessorKind)
+        {
+            case AccessorKind.Set:
+            {
+                var valueParamAccess = new BoundParameterAccess(DeclaringCompilation, syntax, Parameters[0]);
+                var assignment = new BoundAssignmentOperation(
+                    DeclaringCompilation,
+                    syntax,
+                    fieldAccess,
+                    valueParamAccess,
+                    AssignmentOperation.Simple
+                );
+                return new BoundExpressionStatement(DeclaringCompilation, syntax, assignment);
+            }
+            case AccessorKind.GetRef:
+            {
+                var reference = new BoundAddressOf(DeclaringCompilation, syntax, fieldAccess, ReturnType, false);
+                return new BoundReturnStatement(DeclaringCompilation, syntax, reference);
+            }
+            case AccessorKind.GetMut:
+            {
+                var reference = new BoundAddressOf(DeclaringCompilation, syntax, fieldAccess, ReturnType, true);
+                return new BoundReturnStatement(DeclaringCompilation, syntax, reference);
+            }
+            case AccessorKind.GetValue:
+            case AccessorKind.Take:
+                return new BoundReturnStatement(DeclaringCompilation, syntax, fieldAccess);
+            default:
+                throw new InvalidOperationException("Not a valid type for this function");
+        }
+    }
+
+    private BoundStatement GenerateExpressionBodySyntax(
+        PropertyDeclarationBaseSyntax syntax,
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var binderFactory = DeclaringCompilation.GetBinderFactory(syntax.SyntaxTree);
+        Debug.Assert(syntax.ExpressionBody is not null);
+        var binder = binderFactory.GetBinder(syntax.ExpressionBody);
+        return binder.BindExpressionBody(syntax.ExpressionBody, ReturnType, context, cancellationToken);
     }
 
     protected override ImmutableArray<ParameterSymbol> ComputeParameters(BindingContext context)

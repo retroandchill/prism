@@ -1534,7 +1534,9 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         var currentType = place.Base.Type;
 
-        ConstantByteRange? byteRange = place.Type.IsDynamicallySized ? null : new(0, place.Type.GetLayout().Size);
+        ConstantByteRange? byteRange = place.Type.IsDynamicallySized
+            ? null
+            : new ConstantByteRange(0, place.Type.GetLayout().Size);
 
         foreach (var projection in place.Projections)
         {
@@ -1553,9 +1555,23 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         LLVMValueRef TakeReferencedAddress()
         {
+            // If we are dealing with the root, but the root reference is stored in memory, then we have to load
+            // that value before we do anything else.
+            if (root is not Local local)
+            {
+                root = null;
+                byteRange = null;
+                return address;
+            }
+
             root = null;
             byteRange = null;
-            return address;
+            var classification = context.LocalClassification[local];
+            if (!classification.IsStoredInMemory)
+                return address;
+
+            var llvmType = GetOrCreateType(currentType);
+            return _builder.BuildLoad2(llvmType, address);
         }
 
         LLVMValueRef GetFieldAddress(VariableSymbol field)

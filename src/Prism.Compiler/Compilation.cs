@@ -218,7 +218,7 @@ public class Compilation : IAbiLookup, ISemanticContext
         if (!Settings.IsLibrary)
             return await codeEmitTask;
 
-        await CompilerDriver.WriteMetadataFileAsync(this, options.OutputDirectory, cancellationToken);
+        await GeneratedMembers.WriteMetadataFileAsync(this, options.OutputDirectory, cancellationToken);
         return await codeEmitTask;
     }
 

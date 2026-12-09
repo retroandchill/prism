@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler.Binding;
+using Prism.Compiler.FlowAnalysis;
 using Prism.Compiler.Semantic;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
@@ -31,7 +32,8 @@ internal closed class SourceFunctionSymbolBase
     internal SourceFunctionSymbolBase(
         Compilation compilation,
         MemberContainerSymbol containingSymbol,
-        DeclarationSyntax syntax
+        DeclarationSyntax syntax,
+        bool cacheSymbol = true
     )
         : base(compilation, syntax)
     {
@@ -39,7 +41,10 @@ internal closed class SourceFunctionSymbolBase
         _modifiers = DeclarationModifiers.MakeModifiers(containingSymbol, syntax.Modifiers);
 
         PublicSymbol = new FunctionSymbol(this);
-        DeclaringCompilation.CacheSymbol(syntax, PublicSymbol);
+        if (cacheSymbol)
+        {
+            DeclaringCompilation.CacheSymbol(syntax, PublicSymbol);
+        }
     }
 
     public new FunctionSymbol PublicSymbol
@@ -124,9 +129,31 @@ internal closed class SourceFunctionSymbolBase
         return LazyComputation.LazyCompute(ref _boundBody, (this, cancellationToken), static t =>
         {
             var (@this, cancellationToken) = t;
-            return CompilerDriver.BindFunctionBody(@this.DeclaringCompilation, @this.PublicSymbol, cancellationToken);
+            return @this.BindBody(cancellationToken);
         });
     }
+
+    private BoundFunctionBody BindBody(CancellationToken cancellationToken)
+    {
+        using var context = BindingContext.Create();
+        var body = GenerateStatementBody(context, cancellationToken);
+
+        if (context.HasErrors && body is not null)
+        {
+            body = body with { HasErrors = true, ContainsGenericParameters = body.ContainsGenericParameters };
+        }
+
+        if (body is null)
+            return new BoundFunctionBody(PublicSymbol, Syntax.Location, context.CollectDiagnostics());
+
+        var analysis = FunctionAnalysisBuilder.Build(PublicSymbol, body, context, cancellationToken);
+        return new BoundFunctionBody(PublicSymbol, Syntax.Location, body, analysis, context.CollectDiagnostics());
+    }
+
+    protected abstract BoundStatement? GenerateStatementBody(
+        BindingContext context,
+        CancellationToken cancellationToken
+    );
 
     public AbiKind AbiKind => WellKnownAttributeData.Abi;
     public bool IsExtern => _modifiers.HasFlag(DeclarationModifiers.Extern);

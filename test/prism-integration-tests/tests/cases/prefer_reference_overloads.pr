@@ -1,0 +1,20 @@
+﻿
+public class Foo {
+    public value1: i32 = 5;
+    public value2: i32 = 9;
+
+    public func get_values(): i32 {
+        return value1;
+    }
+
+    public func get_values() value: i32 {
+        return value1 + value2;
+    }
+}
+
+public func main(): i32 {
+    var foo1 = Foo();
+    mut var foo2 = Foo();
+
+    return foo1.get_values() * foo2.get_values() + Foo().get_values();
+}

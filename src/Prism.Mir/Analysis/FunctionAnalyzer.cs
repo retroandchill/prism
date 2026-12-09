@@ -195,6 +195,20 @@ public static class FunctionAnalyzer
 
         var usageInfo = builders[local];
 
+        if (!place.Projections.IsEmpty)
+        {
+            // If the first projection is a dereference, we don't consider it a projection, otherwise we are accessing
+            // part of a place, which means we may need to be mutating parts individually, and thus we need to note that
+            // there may be a need for heap storage.
+            if (place.Projections[0] is DereferenceProjection)
+            {
+                usageInfo.ReadCount++;
+                return;
+            }
+
+            usageInfo.Projection |= isRead ? ProjectionUsage.Read : ProjectionUsage.Write;
+        }
+
         if (isRead)
         {
             usageInfo.ReadCount++;
@@ -202,17 +216,6 @@ public static class FunctionAnalyzer
         else
         {
             usageInfo.WriteCount++;
-        }
-
-        if (!place.Projections.IsEmpty)
-        {
-            // If the first projection is a dereference, we don't consider it a projection, otherwise we are accessing
-            // part of a place, which means we may need to be mutating parts individually, and thus we need to note that
-            // there may be a need for heap storage.
-            if (place.Projections[0] is DereferenceProjection)
-                return;
-
-            usageInfo.Projection |= isRead ? ProjectionUsage.Read : ProjectionUsage.Write;
         }
 
         if (isTakingAddress)

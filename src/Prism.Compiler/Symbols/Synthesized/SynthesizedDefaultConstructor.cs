@@ -5,19 +5,17 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
+using Prism.BoundTree;
 using Prism.Semantic.Symbols;
-using Prism.Utils;
 
 namespace Prism.Compiler.Symbols.Synthesized;
 
 internal sealed class SynthesizedDefaultConstructor(Compilation compilation, NamedTypeSymbol containingType)
     : SynthesizedFunction(compilation)
 {
-    private ThreeState _shouldEmit;
-
     public override string Name => CommonNames.Ctor;
     public override Symbol ContainingSymbol => ContainingType;
-    public override TypeSymbol ContainingType => containingType;
+    public override NamedTypeSymbol ContainingType => containingType;
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
     public override bool IsDefaultDefined => true;
     public override TypeSymbol ReturnType => DeclaringCompilation.GetSpecialType(SpecialType.Void);
@@ -42,6 +40,12 @@ internal sealed class SynthesizedDefaultConstructor(Compilation compilation, Nam
     }
 
     public override ImmutableArray<ParameterSymbol> Parameters => [];
+
+    protected override BoundStatement GenerateStatementBody(CancellationToken cancellationToken)
+    {
+        return GeneratedMembers.SynthesizeDefaultConstructor(ContainingType, DeclaringCompilation, cancellationToken);
+    }
+
     public override FunctionKind Kind => FunctionKind.Constructor;
     public override AbiKind AbiKind => AbiKind.Internal;
     public override bool IsExtern => false;

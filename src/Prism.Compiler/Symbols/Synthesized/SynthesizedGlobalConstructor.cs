@@ -24,7 +24,7 @@ internal sealed class SynthesizedGlobalConstructor(Compilation compilation, Name
     public override Symbol ContainingSymbol => ContainingNamespace;
     public override NamespaceSymbol ContainingNamespace { get; } = containingNamespace;
 
-    public override TypeSymbol? ContainingType => null;
+    public override NamedTypeSymbol? ContainingType => null;
 
     public override FunctionKind Kind => FunctionKind.GlobalConstructor;
 
@@ -43,6 +43,54 @@ internal sealed class SynthesizedGlobalConstructor(Compilation compilation, Name
     public override TypeSymbol? ReceiverType => null;
 
     public override ImmutableArray<ParameterSymbol> Parameters => [];
+
+    protected override BoundStatement? GenerateStatementBody(CancellationToken cancellationToken)
+    {
+        ImmutableArray<BoundStatement>.Builder? builder = null;
+        using var globals = DeclaringCompilation
+            .GetGlobalVariables()
+            .AsValueEnumerable()
+            .Select(v => v.GetBoundInitializer(cancellationToken))
+            .ToArrayPool();
+
+        // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
+        var hasErrors = false;
+        foreach (var global in globals.Span)
+        {
+            if (!global.HasInitializer || global.ConstantValue is not null)
+                continue;
+
+            cancellationToken.ThrowIfCancellationRequested();
+            builder ??= ImmutableArray.CreateBuilder<BoundStatement>();
+
+            hasErrors |= global.HasErrors;
+
+            var reference = new BoundVariableAccess(DeclaringCompilation, global.Initializer.Syntax, global.Variable);
+            var assignment = new BoundAssignmentOperation(
+                DeclaringCompilation,
+                global.Initializer.Syntax,
+                reference,
+                global.Initializer,
+                AssignmentOperation.Simple
+            );
+            builder.Add(new BoundExpressionStatement(DeclaringCompilation, global.Initializer.Syntax, assignment));
+        }
+
+        if (builder is not null)
+        {
+            return new BoundBlock(
+                DeclaringCompilation,
+                DeclaringCompilation.SyntaxTrees[0].Root,
+                builder.DrainToImmutable()
+            )
+            {
+                HasErrors = hasErrors,
+            };
+        }
+
+        return null;
+    }
+
     public override AbiKind AbiKind => AbiKind.Internal;
     public override bool IsExtern => false;
 

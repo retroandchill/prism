@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Prism.BoundTree;
 using Prism.Compiler.Binding;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
@@ -68,6 +69,26 @@ internal sealed class SourceFunctionSymbol(
             SyntaxKind.ValueKeyword => containerType,
             _ => throw new InvalidOperationException("Invalid ref qualifier"),
         };
+    }
+
+    protected override BoundStatement? GenerateStatementBody(
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var binderFactory = DeclaringCompilation.GetBinderFactory(syntax.SyntaxTree);
+
+        if (Syntax.Body is not null)
+        {
+            var binder = binderFactory.GetBinder(Syntax.Body);
+            return binder.BindStatement(Syntax.Body, ReturnType, context, cancellationToken);
+        }
+
+        if (Syntax.ExpressionBody is null)
+            return null;
+
+        var expressionBinder = binderFactory.GetBinder(Syntax.ExpressionBody);
+        return expressionBinder.BindExpressionBody(Syntax.ExpressionBody, ReturnType, context, cancellationToken);
     }
 
     protected override ImmutableArray<ParameterSymbol> ComputeParameters(BindingContext context)

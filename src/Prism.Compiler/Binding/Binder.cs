@@ -413,7 +413,7 @@ internal abstract class Binder : IOverloadResolutionHost
         if (
             options.HasConstraints(LookupConstraints.MustBeConstructibleIfType)
             && symbol is TypeSymbol type
-            && IsConstructible(type)
+            && !IsConstructible(type)
         )
         {
             return LookupResult.NotConstructible(symbol, diagnose);
@@ -546,7 +546,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private static bool IsNonInvocableMember(Symbol symbol)
     {
-        return symbol is not FunctionSymbol or TypeSymbol;
+        return symbol is not FunctionSymbol and not TypeSymbol;
     }
 
     private static bool IsConstructible(TypeSymbol symbol)

@@ -28,6 +28,22 @@
       "environmentVariables": {
         "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
       }
+    },
+    "MethodAccess": {
+      "commandName": "Project",
+      "commandLineArgs": "tests/cases/method_access.pr --name method_access --output artifacts/method_access",
+      "workingDirectory": "../../test/prism-integration-tests",
+      "environmentVariables": {
+        "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
+      }
+    },
+    "ValuePropertyGetter": {
+      "commandName": "Project",
+      "commandLineArgs": "tests/cases/value_property_getter.pr --name value_property_getter --output artifacts/value_property_getter",
+      "workingDirectory": "../../test/prism-integration-tests",
+      "environmentVariables": {
+        "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
+      }
     }
   }
 }

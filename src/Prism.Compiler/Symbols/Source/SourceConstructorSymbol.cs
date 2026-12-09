@@ -6,6 +6,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using Prism.BoundTree;
 using Prism.Compiler.Binding;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
@@ -36,7 +37,7 @@ internal sealed class SourceConstructorSymbol(
         }
     }
 
-    public override TypeSymbol ContainingType { get; } = containingSymbol;
+    public override NamedTypeSymbol ContainingType { get; } = containingSymbol;
 
     protected override Location NameLocation => Syntax.Keyword.Location;
 
@@ -51,9 +52,27 @@ internal sealed class SourceConstructorSymbol(
 
     protected override TypeSymbol ComputeReceiverType(TypeSymbol containerType)
     {
-        var compilation = DeclaringCompilation;
-        Debug.Assert(compilation is not null);
-        return compilation.CreateReferenceTypeSymbol(ContainingType, true);
+        return DeclaringCompilation.CreateReferenceTypeSymbol(ContainingType, true);
+    }
+
+    protected override BoundStatement GenerateStatementBody(BindingContext context, CancellationToken cancellationToken)
+    {
+        var binderFactory = DeclaringCompilation.GetBinderFactory(Syntax.SyntaxTree);
+
+        if (Syntax.Body is not null)
+        {
+            var binder = binderFactory.GetBinder(Syntax.Body);
+            return binder.BindStatement(Syntax.Body, ReturnType, context, cancellationToken);
+        }
+
+        if (Syntax.ExpressionBody is not null)
+        {
+            var binder = binderFactory.GetBinder(Syntax.ExpressionBody);
+            return binder.BindExpressionBody(Syntax.ExpressionBody, ReturnType, context, cancellationToken);
+        }
+
+        Debug.Assert(Syntax.DefaultKeyword is not null);
+        return GeneratedMembers.SynthesizeDefaultConstructor(ContainingType, DeclaringCompilation, cancellationToken);
     }
 
     protected override ImmutableArray<ParameterSymbol> ComputeParameters(BindingContext context)
