@@ -1520,7 +1520,7 @@ internal sealed class MirEmitter : IMirEmitter
                 )
                 : null;
             CreateCallInstruction(address, getter, receiver, [], context);
-            return new Place(address, [new DereferenceProjection(getter.ReturnType)]);
+            return new Place(address, [new DereferenceProjection(access.Symbol.Type)]);
         }
         else
         {

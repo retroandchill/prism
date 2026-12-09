@@ -44,6 +44,14 @@
       "environmentVariables": {
         "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
       }
+    },
+    "PropertyAccessors": {
+      "commandName": "Project",
+      "commandLineArgs": "tests/cases/property_accessors.pr --name property_accessors --output artifacts/property_accessors",
+      "workingDirectory": "../../test/prism-integration-tests",
+      "environmentVariables": {
+        "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
+      }
     }
   }
 }

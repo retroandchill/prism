@@ -41,6 +41,12 @@ from tests.compiler_runner import (
             None,
             id="value_property_getter",
         ),
+        pytest.param(
+            "property_accessors",
+            36,
+            None,
+            id="property_accessors",
+        ),
     ],
 )
 def test_success_case(

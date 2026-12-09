@@ -377,7 +377,8 @@ internal sealed record BoundPropertyAccess : BoundExpression
         SelectedGetter?.Kind is FunctionKind.PropertyGetRef or FunctionKind.PropertyGetMut;
 
     /// <inheritdoc/>
-    public override bool IsAssignable => SelectedSetter is not null;
+    public override bool IsAssignable =>
+        SelectedSetter is not null || SelectedGetter?.Kind is FunctionKind.PropertyGetMut;
 
     public override ReceiverForm ReceiverForm
     {

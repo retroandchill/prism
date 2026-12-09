@@ -159,23 +159,20 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
         }
 
         if (syntax.ExpressionBody is null)
-            return GenerateAutomaticPropertyAccessor(binderFactory, syntax);
+            return GenerateAutomaticPropertyAccessor(syntax);
 
         var expressionBinder = binderFactory.GetBinder(syntax.ExpressionBody);
         return expressionBinder.BindExpressionBody(syntax.ExpressionBody, ReturnType, context, cancellationToken);
     }
 
-    private BoundStatement? GenerateAutomaticPropertyAccessor(
-        BinderFactory binderFactory,
-        AccessorDeclarationSyntax syntax
-    )
+    private BoundStatement? GenerateAutomaticPropertyAccessor(AccessorDeclarationSyntax syntax)
     {
         if (_associatedProperty.IsIndexer || _associatedProperty.IntrinsicProperty != IntrinsicProperty.None)
             return null;
 
-        var binder = binderFactory.GetBinder(syntax);
-        var implicitThis = binder.TryGetImplicitReceiver();
-        Debug.Assert(implicitThis is not null);
+        var receiver = ReceiverType;
+        Debug.Assert(receiver is not null);
+        BoundExpression implicitThis = new BoundThisExpression(DeclaringCompilation, syntax, receiver);
 
         // TODO: We need to do the automatic dereference a bit differently
         if (_accessorKind != AccessorKind.Take)

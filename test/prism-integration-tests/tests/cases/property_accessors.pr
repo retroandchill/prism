@@ -1,0 +1,16 @@
+﻿
+public class Foo {
+    public value1: i32 { get ref; set; }
+    public value2: i32 { get mut; }
+    public value3: i32 { get; set; }
+}
+
+public func main(): i32 {
+    mut var foo = Foo();
+
+    foo.value1 = 5;
+    foo.value2 = 7;
+    foo.value3 = 12;
+
+    return foo.value1 + foo.value2 + foo.value3;
+}

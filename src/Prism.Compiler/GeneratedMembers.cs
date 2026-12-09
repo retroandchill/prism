@@ -38,7 +38,7 @@ internal static class GeneratedMembers
 
         foreach (var member in type.Fields.AsValueEnumerable().Where(v => v.IsInstance))
         {
-            var declaringSyntax = member.DeclaringSyntaxReferences[0].Syntax;
+            var declaringSyntax = GetDeclaringSyntax(member);
 
             cancellationToken.ThrowIfCancellationRequested();
             builder ??= ImmutableArray.CreateBuilder<BoundStatement>();
@@ -65,6 +65,12 @@ internal static class GeneratedMembers
         {
             HasErrors = hasErrors,
         };
+
+        static SyntaxNode GetDeclaringSyntax(VariableSymbol member)
+        {
+            return member.AssociatedSymbol?.DeclaringSyntaxReferences[0].Syntax
+                ?? member.DeclaringSyntaxReferences[0].Syntax;
+        }
     }
 
     private static BoundExpression GetDefaultValue(Compilation compilation, SyntaxNode syntax, TypeSymbol type)

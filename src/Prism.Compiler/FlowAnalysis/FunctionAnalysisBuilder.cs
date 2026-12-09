@@ -608,7 +608,7 @@ internal sealed class FunctionAnalysisBuilder
             case BoundParameterAccess { Symbol: { IsMutable: false } param }:
                 _bindingContext.ReportDiagnostic(Diagnostic.CannotTakeMutableAddress(location, param.Name));
                 break;
-            case BoundVariableAccess { Symbol: { IsMutable: false } variable }:
+            case BoundVariableAccess { Symbol: { IsInstance: false, IsMutable: false } variable }:
                 _bindingContext.ReportDiagnostic(Diagnostic.CannotTakeMutableAddress(location, variable.Name));
                 break;
         }
