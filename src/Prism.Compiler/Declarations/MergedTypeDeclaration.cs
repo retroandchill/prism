@@ -15,9 +15,6 @@ internal sealed class MergedTypeDeclaration : MergedDeclaration
         : base(declarations[0].Name)
     {
         Declarations = declarations;
-        Modifiers = declarations.Aggregate(DeclarationModifiers.None, (current, declaration) =>
-            current | declaration.Modifiers
-        );
     }
 
     public static MergedTypeDeclaration Create(ImmutableArray<SingleTypeDeclaration> declarations)
@@ -28,8 +25,6 @@ internal sealed class MergedTypeDeclaration : MergedDeclaration
     public ImmutableArray<SingleTypeDeclaration> Declarations { get; }
 
     public override DeclarationKind Kind => Declarations[0].Kind;
-
-    public DeclarationModifiers Modifiers { get; }
 
     protected override ImmutableArray<MergedDeclaration> GetMergedMembers()
     {
@@ -86,7 +81,7 @@ internal sealed class MergedTypeDeclaration : MergedDeclaration
             return;
         }
 
-        foreach (var grouping in types.GroupBy(ns => ns.Name))
+        foreach (var grouping in types.GroupBy(ns => ns.Identity))
         {
             children.Add(Create([.. grouping]));
         }

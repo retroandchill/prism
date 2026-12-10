@@ -148,7 +148,7 @@ internal sealed class MergedNamespaceDeclaration : MergedDeclaration
             return;
         }
 
-        foreach (var grouping in types.GroupBy(ns => ns.Name))
+        foreach (var grouping in types.GroupBy(ns => ns.Identity))
         {
             children.Add(MergedTypeDeclaration.Create([.. grouping]));
         }

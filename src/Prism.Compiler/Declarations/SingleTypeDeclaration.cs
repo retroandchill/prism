@@ -77,6 +77,15 @@ internal sealed class SingleTypeDeclaration : SingleDeclaration
             )
                 return false;
 
+            if (
+                _decl.SyntaxReference.SyntaxTree != other._decl.SyntaxReference.SyntaxTree
+                && (
+                    _decl.Modifiers.HasFlag(DeclarationModifiers.File)
+                    || other._decl.Modifiers.HasFlag(DeclarationModifiers.File)
+                )
+            )
+                return false;
+
             // Attributes cannot be partial
             if (_decl.Kind is DeclarationKind.Attribute)
                 return false;

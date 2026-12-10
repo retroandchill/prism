@@ -371,7 +371,23 @@ internal sealed class SourceNamedTypeSymbol
 
     private ImmutableArray<VariableSymbol> ComputeFields()
     {
-        return GetDeclaredMembers().Fields;
+        var declaredMembers = GetDeclaredMembers();
+        var declaredFields = declaredMembers.Fields;
+
+        ImmutableArray<VariableSymbol>.Builder? builder = null;
+        foreach (
+            var backingField in declaredMembers
+                .Properties.Select(property => property.BackingField)
+                .OfType<VariableSymbol>()
+        )
+        {
+            builder ??= declaredFields.ToBuilder();
+            builder.Add(backingField);
+        }
+
+        // Variable declarations should be sorted by position so we get stable layouts.
+        builder?.Sort((a, b) => a.GetLexicalSortKey().CompareTo(b.GetLexicalSortKey()));
+        return builder?.DrainToImmutable() ?? [];
     }
 
     public ImmutableArray<FunctionSymbol> Methods
@@ -382,7 +398,24 @@ internal sealed class SourceNamedTypeSymbol
     private ImmutableArray<FunctionSymbol> ComputeMethods()
     {
         ImmutableArray<FunctionSymbol>.Builder? builder = null;
-        var declaredMethods = GetDeclaredMembers().Methods;
+        var declaredMembers = GetDeclaredMembers();
+        var declaredMethods = declaredMembers.Methods;
+
+        foreach (var property in declaredMembers.Properties)
+        {
+            var getters = property.GetMethods;
+            if (!getters.IsEmpty)
+            {
+                builder ??= declaredMethods.ToBuilder();
+                builder.AddRange(getters);
+            }
+
+            var setter = property.SetMethod;
+            if (setter is null)
+                continue;
+            builder ??= declaredMethods.ToBuilder();
+            builder.Add(setter);
+        }
 
         if (
             Kind == NamedTypeKind.Class
@@ -512,10 +545,15 @@ internal sealed class SourceNamedTypeSymbol
 
     private DeclaredMembers GetDeclaredMembers()
     {
-        return LazyComputation.LazyCompute(ref _declaredMembers, this, static @this => @this.CreateDeclaredMembers());
+        return LazySymbols.LazyCompute(
+            ref _declaredMembers,
+            this,
+            static (@this, context) => @this.CreateDeclaredMembers(context),
+            static (@this, context) => @this.AddDeclarationDiagnostics(context)
+        );
     }
 
-    private DeclaredMembers CreateDeclaredMembers()
+    private DeclaredMembers CreateDeclaredMembers(BindingContext context)
     {
         var fields = ImmutableArray.CreateBuilder<VariableSymbol>();
         var methods = ImmutableArray.CreateBuilder<FunctionSymbol>();
@@ -530,25 +568,22 @@ internal sealed class SourceNamedTypeSymbol
             switch (syntax)
             {
                 case FieldDeclarationSyntax field:
-                    fields.Add(BuildSymbol(field));
+                    fields.Add(BuildSymbol(field, context));
                     break;
                 case FunctionDeclarationSyntax function:
-                    methods.Add(BuildSymbol(function));
+                    methods.Add(BuildSymbol(function, context));
                     break;
                 case ConstructorDeclarationSyntax constructor:
-                    methods.Add(BuildSymbol(constructor));
+                    methods.Add(BuildSymbol(constructor, context));
                     break;
                 case PropertyDeclarationSyntax property:
                 {
-                    var symbol = BuildSymbol(property);
+                    var symbol = BuildSymbol(property, context);
                     properties.Add(symbol);
-                    methods.AddRange(symbol.GetMethods);
-                    methods.AddIfNotNull(symbol.SetMethod);
-                    fields.AddIfNotNull(symbol.BackingField);
                     break;
                 }
                 case TypeAliasDeclarationSyntax typeAliasDeclaration:
-                    typeAliases.Add(BuildSymbol(typeAliasDeclaration));
+                    typeAliases.Add(BuildSymbol(typeAliasDeclaration, context));
                     break;
             }
         }
@@ -629,27 +664,27 @@ internal sealed class SourceNamedTypeSymbol
         return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol, context).PublicSymbol;
     }
 
-    private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration)
+    private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration, BindingContext context)
     {
         return new SourceTypeAliasSymbol(DeclaringCompilation, PublicSymbol, typeAliasDeclaration).PublicSymbol;
     }
 
-    private VariableSymbol BuildSymbol(FieldDeclarationSyntax fieldDeclaration)
+    private VariableSymbol BuildSymbol(FieldDeclarationSyntax fieldDeclaration, BindingContext context)
     {
         return new SourceFieldSymbol(DeclaringCompilation, PublicSymbol, fieldDeclaration).PublicSymbol;
     }
 
-    private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration)
+    private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration, BindingContext context)
     {
         return new SourceFunctionSymbol(DeclaringCompilation, PublicSymbol, functionDeclaration).PublicSymbol;
     }
 
-    private FunctionSymbol BuildSymbol(ConstructorDeclarationSyntax constructorDeclaration)
+    private FunctionSymbol BuildSymbol(ConstructorDeclarationSyntax constructorDeclaration, BindingContext context)
     {
         return new SourceConstructorSymbol(DeclaringCompilation, PublicSymbol, constructorDeclaration).PublicSymbol;
     }
 
-    private PropertySymbol BuildSymbol(PropertyDeclarationSyntax propertyDeclaration)
+    private PropertySymbol BuildSymbol(PropertyDeclarationSyntax propertyDeclaration, BindingContext context)
     {
         return new SourcePropertySymbol(DeclaringCompilation, PublicSymbol, propertyDeclaration).PublicSymbol;
     }

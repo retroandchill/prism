@@ -287,7 +287,7 @@ internal abstract class SourcePropertySymbolBase
 
     private bool ShouldSkipBackingField()
     {
-        return ContainingType?.SpecialType is SpecialType.Str;
+        return WellKnownAttributeData.IntrinsicKind != IntrinsicProperty.None;
     }
 
     public ImmutableArray<FunctionSymbol> GetMethods => AccessorsAndBackingField.Getters;
