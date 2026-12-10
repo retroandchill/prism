@@ -239,7 +239,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             AddParameter(parameterAbi.Parameter.Type, parameterAbi.Classification, parameters, parameterTypes);
         }
 
-        var name = functionSymbol.Mangle(_compilation);
+        var name = functionSymbol.Mangle();
         var functionType = LLVMTypeRef.CreateFunction(returnType, parameters[..paramIndex], false);
         var func = _module.AddFunction(name, functionType);
 

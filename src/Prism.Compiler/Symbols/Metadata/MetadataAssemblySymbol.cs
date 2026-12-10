@@ -320,7 +320,7 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
         );
     }
 
-    internal VariableSymbol GetOrAddLocalVariable(LocalVariableDefinition definition)
+    private VariableSymbol GetOrAddLocalVariable(LocalVariableDefinition definition)
     {
         return _localVariables
             .GetOrAdd(definition, static (d, @this) => new MetadataLocalVariableSymbol(d, @this), this)

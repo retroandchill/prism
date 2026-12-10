@@ -4,7 +4,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using Cysharp.Text;
-using Prism.Compiler;
 using Prism.Compiler.Symbols;
 using Prism.Constants;
 using Prism.Semantic.Symbols;
@@ -35,7 +34,7 @@ public static class NameMangler
         }
     }
 
-    public static string Mangle(this FunctionSymbol function, Compilation compilation)
+    public static string Mangle(this FunctionSymbol function)
     {
         if (function.AbiKind == AbiKind.C)
         {
@@ -70,6 +69,24 @@ public static class NameMangler
             }
             builder.Append("R_");
             MangleType(function.ReturnType, ref builder);
+
+            switch (function.ReceiverQualifier)
+            {
+                case ReceiverQualifier.None:
+                    break;
+                case ReceiverQualifier.Value:
+                    builder.Append("__byval");
+                    break;
+                case ReceiverQualifier.Reference:
+                    builder.Append("__byref");
+                    break;
+                case ReceiverQualifier.MutableReference:
+                    builder.Append("__byref_mut");
+                    break;
+                default:
+                    throw new InvalidOperationException("Invalid receiver qualifier");
+            }
+
             return builder.ToString();
         }
         finally
