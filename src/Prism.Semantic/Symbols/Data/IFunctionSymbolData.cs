@@ -28,6 +28,8 @@ internal interface IFunctionSymbolData : ISymbolData
 
     TypeSymbol? ReceiverType { get; }
 
+    TypeSymbol? LoweredReceiverType => ReceiverType;
+
     ImmutableArray<ParameterSymbol> Parameters { get; }
 
     new FunctionSymbol OriginalDefinition => PublicSymbol;

@@ -32,6 +32,8 @@ public sealed class FunctionSymbol : Symbol
 
     public TypeSymbol? ReceiverType => Data.ReceiverType;
 
+    public TypeSymbol? LoweredReceiverType => Data.LoweredReceiverType;
+
     public ImmutableArray<ParameterSymbol> Parameters => Data.Parameters;
 
     public bool ReturnsVoid => ReturnType.IsVoid;

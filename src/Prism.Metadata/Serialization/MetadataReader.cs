@@ -442,6 +442,7 @@ internal sealed class MetadataReader
             row.Container,
             row.ReturnType,
             row.ReceiverType,
+            row.LoweredReceiverType,
             this
         );
     }

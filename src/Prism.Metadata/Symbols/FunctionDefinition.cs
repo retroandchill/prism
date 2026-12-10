@@ -32,6 +32,7 @@ public readonly union FunctionDescriptor(FunctionDefinition, FunctionReference)
 public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGenericContainerDefinition
 {
     private TypeDescriptor _lazyReceiverType;
+    private TypeDescriptor _lazyLoweredReceiverType;
     public FunctionHandle Handle { get; }
     private readonly MetadataReader? _reader;
 
@@ -42,6 +43,7 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
         MemberContainerDefHandle parent,
         TypeHandle returnType,
         TypeHandle receiverType,
+        TypeHandle loweredReceiverType,
         MetadataReader reader
     )
     {
@@ -60,7 +62,8 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
         FunctionAttributes attributes,
         string name,
         TypeDescriptor returnType,
-        TypeDescriptor? receiverType
+        TypeDescriptor? receiverType,
+        TypeDescriptor? loweredReceiverType
     )
     {
         Handle = handle;
@@ -144,6 +147,34 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
         }
     }
 
+    public TypeHandle LoweredReceiverTypeHandle { get; private init; }
+
+    public TypeDescriptor? LoweredReceiverType
+    {
+        get
+        {
+            if (LoweredReceiverTypeHandle.IsNone)
+                return null;
+
+            return LazyComputation.LazyComputeUnion(ref _lazyLoweredReceiverType, this, static @this =>
+            {
+                Debug.Assert(@this._reader is not null);
+                return @this._reader.GetTypeDescriptor(@this.LoweredReceiverTypeHandle);
+            });
+        }
+        private init
+        {
+            if (value is { } type)
+            {
+                _lazyLoweredReceiverType = type;
+            }
+            else
+            {
+                LoweredReceiverTypeHandle = TypeHandle.None;
+            }
+        }
+    }
+
     public ImmutableArray<ParameterDefinition> Parameters
     {
         get
@@ -210,8 +241,10 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
     internal static partial class Mapper
     {
         [MapperIgnoreTarget(nameof(ReceiverTypeHandle))]
+        [MapperIgnoreTarget(nameof(LoweredReceiverTypeHandle))]
         [MapperIgnoreTarget(nameof(ParentHandle))]
         [MapperIgnoreTarget(nameof(_lazyReceiverType))]
+        [MapperIgnoreTarget(nameof(_lazyLoweredReceiverType))]
         public static partial FunctionDefinition ToDefinition(
             FunctionDefinitionBuilder builder,
             [ReferenceHandler] IReferenceHandler handler

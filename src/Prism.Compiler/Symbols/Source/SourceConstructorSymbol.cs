@@ -9,7 +9,9 @@ using System.Runtime.CompilerServices;
 using Prism.BoundTree;
 using Prism.Compiler.Binding;
 using Prism.Semantic.Symbols;
+using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
+using Prism.Utils;
 
 namespace Prism.Compiler.Symbols.Source;
 
@@ -17,7 +19,7 @@ internal sealed class SourceConstructorSymbol(
     Compilation compilation,
     NamedTypeSymbol containingSymbol,
     ConstructorDeclarationSyntax syntax
-) : SourceFunctionSymbolBase(compilation, containingSymbol, syntax)
+) : SourceFunctionSymbolBase(compilation, containingSymbol, syntax), IFunctionSymbolData
 {
     public new ConstructorDeclarationSyntax Syntax => Unsafe.As<ConstructorDeclarationSyntax>(base.Syntax);
 
@@ -44,6 +46,16 @@ internal sealed class SourceConstructorSymbol(
     public override bool IsDefaultDefined => Syntax.DefaultKeyword is not null;
 
     public override ReceiverQualifier ReceiverQualifier => ReceiverQualifier.None;
+
+    public TypeSymbol? LoweredReceiverType
+    {
+        get
+        {
+            return LazyComputation.LazyCompute(ref field, this, static @this =>
+                @this.DeclaringCompilation.CreateReferenceTypeSymbol(@this.ContainingType, true)
+            );
+        }
+    }
 
     protected override TypeSymbol ComputeReturnType(BindingContext context)
     {

@@ -483,6 +483,7 @@ internal sealed class MetadataEmitter
         AddGenericParameters(functionSymbol.GenericParameters, function);
         function.ReturnType = GetOrAddType(functionSymbol.ReturnType).Value;
         function.ReceiverType = GetOrAddType(functionSymbol.ReceiverType);
+        function.LoweredReceiverType = GetOrAddType(functionSymbol.LoweredReceiverType);
         function.ReceiverQualifier = functionSymbol.ReceiverQualifier;
         function.Visibility = functionSymbol.DeclaredVisibility;
         function.IsExtern = function.IsExtern;

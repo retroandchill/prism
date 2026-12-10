@@ -87,6 +87,8 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
 
     public TypeDescriptorBuilder? ReceiverType { get; set; }
 
+    public TypeDescriptorBuilder? LoweredReceiverType { get; set; }
+
     public ReceiverQualifier ReceiverQualifier
     {
         get => Attributes.ReceiverQualifier;

@@ -4,14 +4,16 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using System.Diagnostics;
 using Prism.BoundTree;
 using Prism.Semantic.Symbols;
+using Prism.Semantic.Symbols.Data;
+using Prism.Utils;
 
 namespace Prism.Compiler.Symbols.Synthesized;
 
 internal sealed class SynthesizedDefaultConstructor(Compilation compilation, NamedTypeSymbol containingType)
-    : SynthesizedFunction(compilation)
+    : SynthesizedFunction(compilation),
+        IFunctionSymbolData
 {
     public override string Name => CommonNames.Ctor;
     public override Symbol ContainingSymbol => ContainingType;
@@ -22,6 +24,16 @@ internal sealed class SynthesizedDefaultConstructor(Compilation compilation, Nam
     public override ReceiverQualifier ReceiverQualifier => ReceiverQualifier.None;
 
     public override TypeSymbol? ReceiverType => null;
+
+    public TypeSymbol? LoweredReceiverType
+    {
+        get
+        {
+            return LazyComputation.LazyCompute(ref field, this, static @this =>
+                @this.DeclaringCompilation.CreateReferenceTypeSymbol(@this.ContainingType, true)
+            );
+        }
+    }
 
     public override ImmutableArray<ParameterSymbol> Parameters => [];
 

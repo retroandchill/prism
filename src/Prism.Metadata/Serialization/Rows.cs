@@ -218,6 +218,7 @@ internal readonly partial record struct FunctionRow(
     StringHandle Name,
     TypeHandle ReturnType,
     TypeHandle ReceiverType,
+    TypeHandle LoweredReceiverType,
     MemberContainerDefHandle Container
 ) : INestedContainerRow<MemberContainerDefHandle>;
 

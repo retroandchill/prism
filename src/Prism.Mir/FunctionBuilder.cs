@@ -39,7 +39,7 @@ public sealed class FunctionBuilder
             ExecutableBody.SetReturnValueLocal(Symbol.ReturnType);
         }
 
-        if (Symbol.ReceiverType is { } receiver)
+        if (Symbol.LoweredReceiverType is { } receiver)
         {
             ReceiverLocal = ExecutableBody.AddLocal(receiver);
             Debug.Assert(ReceiverLocal.Id == LocalId.ThisSlot);

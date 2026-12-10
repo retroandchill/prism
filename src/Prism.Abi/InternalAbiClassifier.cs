@@ -31,8 +31,8 @@ internal sealed class InternalAbiClassifier : IAbiClassifier
             ? AbiValueClassification.Ignore
             : ClassifyType(function.ReturnType);
 
-        AbiValueClassification? receiver = function.ReceiverType is not null
-            ? ClassifyType(function.ReceiverType)
+        AbiValueClassification? receiver = function.LoweredReceiverType is not null
+            ? ClassifyType(function.LoweredReceiverType)
             : null;
 
         var parameterClassifications = new ParameterAbi[function.Parameters.Length];

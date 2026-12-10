@@ -231,7 +231,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         if (abi.Receiver is { } receiver)
         {
-            AddParameter(functionSymbol.ReceiverType.RequireNonNull(), receiver, parameters, parameterTypes);
+            AddParameter(functionSymbol.LoweredReceiverType.RequireNonNull(), receiver, parameters, parameterTypes);
         }
 
         foreach (var parameterAbi in abi.Parameters)
@@ -475,7 +475,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             var classification = context.LocalClassification[local];
             if (
                 local.Id == LocalId.ReturnSlot
-                || (local.Id == LocalId.ThisSlot && function.Symbol.ReceiverType is not null)
+                || (local.Id == LocalId.ThisSlot && function.Symbol.LoweredReceiverType is not null)
                 || local.AssociatedSymbol is ParameterSymbol
             )
             {
@@ -1396,7 +1396,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
         var abi = _compilation.GetFunctionAbi(call.Function);
         var callee = GetOrCreateFunction(call.Function);
         var isIndirectReturn = abi.Return.IsIndirect;
-        var receiverType = call.Function.ReceiverType;
+        var receiverType = call.Function.LoweredReceiverType;
 
         var parameterCount = call.Arguments.Length;
         if (isIndirectReturn)

@@ -94,6 +94,21 @@ internal sealed class MetadataFunctionSymbol
         }
     }
 
+    public TypeSymbol? LoweredReceiverType
+    {
+        get
+        {
+            if (_definition.LoweredReceiverType is not { } receiver)
+                return null;
+
+            if (field is not null)
+                return field;
+
+            Interlocked.CompareExchange(ref field, _containingAssembly.GetReferencedType(receiver), null);
+            return field;
+        }
+    }
+
     public Symbol? AssociatedSymbol
     {
         get

@@ -497,23 +497,26 @@ internal sealed class MirEmitter : IMirEmitter
 
     private Operand EmitExpressionAsReceiver(
         TypeSymbol receiverType,
+        ReceiverQualifier receiverQualifier,
         BoundExpression expression,
         ExpressionLifetime lifetime,
         EmissionContext context,
         CancellationToken cancellationToken
     )
     {
-        Debug.Assert(expression.Type is not ReferenceTypeSymbol);
-        if (receiverType is not ReferenceTypeSymbol { IsMutable: var isMutable })
+        Debug.Assert(receiverQualifier != ReceiverQualifier.None);
+        if (receiverQualifier == ReceiverQualifier.Value)
         {
             return EmitExpression(expression, lifetime, context, cancellationToken);
         }
 
         // We should have auto-dereferenced the receiver
-        Debug.Assert(expression.Type is not ReferenceTypeSymbol);
         var place = EmitPlace(expression, lifetime, context, cancellationToken);
         var (_, dest) = context.CreateTemporary(receiverType, lifetime);
-        context.CurrentBlock.AddAssignment(dest, new ReferenceRValue(place, isMutable));
+        context.CurrentBlock.AddAssignment(
+            dest,
+            new ReferenceRValue(place, receiverQualifier == ReceiverQualifier.MutableReference)
+        );
         return new CopyOperand(dest);
     }
 
@@ -657,6 +660,7 @@ internal sealed class MirEmitter : IMirEmitter
                 var getter = access.SelectedGetter.RequireNonNull();
                 var receiver = EmitExpressionAsReceiver(
                     getter.ReceiverType.RequireNonNull(),
+                    getter.ReceiverQualifier,
                     access.Owner.RequireNonNull(),
                     lifetime,
                     context,
@@ -689,6 +693,7 @@ internal sealed class MirEmitter : IMirEmitter
             var receiver = access.Owner is not null
                 ? EmitExpressionAsReceiver(
                     access.SelectedGetter.ReceiverType.RequireNonNull(),
+                    access.SelectedGetter.ReceiverQualifier,
                     access.Owner,
                     lifetime,
                     context,
@@ -1025,6 +1030,7 @@ internal sealed class MirEmitter : IMirEmitter
             var owner = receiver is not null
                 ? EmitExpressionAsReceiver(
                     setter.ReceiverType.RequireNonNull(),
+                    setter.ReceiverQualifier,
                     receiver,
                     lifetime,
                     context,
@@ -1146,6 +1152,7 @@ internal sealed class MirEmitter : IMirEmitter
         var receiver = call.Receiver is not null
             ? EmitExpressionAsReceiver(
                 call.Function.ReceiverType.RequireNonNull(),
+                call.Function.ReceiverQualifier,
                 call.Receiver,
                 lifetime,
                 context,
@@ -1295,7 +1302,6 @@ internal sealed class MirEmitter : IMirEmitter
             context.CurrentBlock.AddAssignment(address, new ReferenceRValue(destination, true));
             var arguments = EmitExpressionList(newExpression.Arguments, lifetime, context, cancellationToken);
 
-            // TODO: At some point we will change this so that aggregate construction will not default initialize everything.
             CreateCallInstruction(null, newExpression.Constructor, new MoveOperand(address), arguments, context);
 
             foreach (var (field, value) in newExpression.Initializers)
@@ -1513,6 +1519,7 @@ internal sealed class MirEmitter : IMirEmitter
             var receiver = access.Owner is not null
                 ? EmitExpressionAsReceiver(
                     getter.ReceiverType.RequireNonNull(),
+                    getter.ReceiverQualifier,
                     access.Owner,
                     lifetime,
                     context,
@@ -1546,6 +1553,7 @@ internal sealed class MirEmitter : IMirEmitter
             var receiver = access.Owner is not null
                 ? EmitExpressionAsReceiver(
                     getter.ReceiverType.RequireNonNull(),
+                    getter.ReceiverQualifier,
                     access.Owner,
                     lifetime,
                     context,

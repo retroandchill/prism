@@ -355,7 +355,9 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
                     .GetMembers(d.Name)
                     .AsValueEnumerable()
                     .OfType<FunctionSymbol>()
-                    .Single(f => f.ParameterTypes.SequenceEqual(parameterTypes));
+                    .Single(f =>
+                        f.ReceiverQualifier == d.ReceiverQualifier && f.ParameterTypes.SequenceEqual(parameterTypes)
+                    );
             },
             this
         );

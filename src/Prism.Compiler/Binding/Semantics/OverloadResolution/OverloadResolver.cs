@@ -174,8 +174,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             var nextIndex = 0;
             foreach (var (i, getter) in getters.AsValueEnumerable().Index())
             {
-                var qualifier = GetReceiverQualifier(getter);
-                if (GetReceiverRank(receiverForm, qualifier) is { } rank)
+                if (GetReceiverRank(receiverForm, getter.ReceiverQualifier) is { } rank)
                 {
                     ranks[nextIndex++] = (i, rank);
                 }
@@ -192,8 +191,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         // ReSharper disable once InvertIf
         if (property.SetMethod is { } setter)
         {
-            var qualifier = GetReceiverQualifier(setter);
-            if (GetReceiverRank(receiverForm, qualifier) is not null)
+            if (GetReceiverRank(receiverForm, setter.ReceiverQualifier) is not null)
             {
                 return new ResolvedPropertyAccess(selectedGetter, setter);
             }
@@ -244,7 +242,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         BindingContext context
     )
     {
-        var qualifier = GetReceiverQualifier(analysis.Function);
+        var qualifier = analysis.Function.ReceiverQualifier;
         if (qualifier is not ReceiverQualifier.None)
         {
             Debug.Assert(
@@ -397,21 +395,6 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         analysis.ConstructedFunction = resolved.Function;
         analysis.MappedArguments = resolved.Arguments;
         analysis.IsExact = isExact;
-    }
-
-    private static ReceiverQualifier GetReceiverQualifier(FunctionSymbol symbol)
-    {
-        if (symbol.Kind == FunctionKind.Constructor)
-            return ReceiverQualifier.None;
-
-        return symbol.ReceiverType switch
-        {
-            null => ReceiverQualifier.None,
-            ReferenceTypeSymbol { IsMutable: var mutable } => mutable
-                ? ReceiverQualifier.MutableReference
-                : ReceiverQualifier.Reference,
-            _ => ReceiverQualifier.Value,
-        };
     }
 
     private static int? GetReceiverRank(ReceiverForm actual, ReceiverQualifier qualifier)
