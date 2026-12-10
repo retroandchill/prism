@@ -76,6 +76,14 @@
       "environmentVariables": {
         "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
       }
+    },
+    "SimpleGenerics": {
+      "commandName": "Project",
+      "commandLineArgs": "tests/cases/simple_generics.pr --name simple_generics --output artifacts/simple_generics",
+      "workingDirectory": "../../test/prism-integration-tests",
+      "environmentVariables": {
+        "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
+      }
     }
   }
 }

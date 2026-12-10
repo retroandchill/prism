@@ -54,7 +54,7 @@ public static class NameMangler
             MangleName(function.MetadataName, ref builder);
             if (!function.GenericArguments.IsEmpty)
             {
-                builder.Append("T_");
+                builder.Append("_T_");
                 foreach (var arg in function.GenericArguments)
                 {
                     MangleGenericArg(arg, ref builder);

@@ -83,6 +83,12 @@ from tests.compiler_runner import (
             "null",
             id="nullables",
         ),
+        pytest.param(
+            "simple_generics",
+            4,
+            None,
+            id="simple_generics",
+        ),
     ],
 )
 def test_success_case(

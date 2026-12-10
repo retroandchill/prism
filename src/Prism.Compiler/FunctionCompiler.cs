@@ -88,7 +88,7 @@ internal sealed class FunctionCompiler
         if (body.Body is null || body.HasErrors)
             return;
 
-        if (_emitter is null || !functionSymbol.ShouldEmit(_cancellationToken))
+        if (_emitter is null || !functionSymbol.ShouldEmit(_cancellationToken) || !functionSymbol.IsConcrete)
             return;
 
         _emitter.EmitFunctionBody(body, _cancellationToken);
