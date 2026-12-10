@@ -216,7 +216,9 @@ internal abstract class SourcePropertySymbolBase
                     // If we see a duplicate accessor declaration, report a diagnostic and don't create the symbol.
                     // This means any body diagnostics will not be reported for the extra declarations, but that
                     // is fine, as it's erroneous anyways.
-                    context.ReportDiagnostic(Diagnostic.DuplicateAccessorDeclaration(accessor.Keyword.Location));
+                    context.ReportDiagnostic(
+                        Diagnostic.DuplicateAccessorDeclaration(GetAccessorNameLocation(accessor))
+                    );
                     continue;
                 }
 
@@ -315,7 +317,8 @@ internal abstract class SourcePropertySymbolBase
         using var context = BindingContext.Create();
         try
         {
-            PropertyChecks(context);
+            PrimaryPropertyChecks(context);
+            AdditionalPropertyChecks(context);
             AddDeclarationDiagnostics(context);
         }
         finally
@@ -324,7 +327,37 @@ internal abstract class SourcePropertySymbolBase
         }
     }
 
-    protected abstract void PropertyChecks(BindingContext context);
+    private void PrimaryPropertyChecks(BindingContext context)
+    {
+        FunctionSymbol? getOrGetRef = null;
+        foreach (var getter in GetMethods)
+        {
+            if (getter.Kind is FunctionKind.PropertyGet or FunctionKind.PropertyGetRef)
+            {
+                if (getOrGetRef is not null)
+                {
+                    context.ReportDiagnostic(
+                        Diagnostic.GetAndGetRefAreMutuallyExclusive(
+                            getOrGetRef.FirstLocation(),
+                            [.. getOrGetRef.Locations.AsSpan()[1..], .. getter.Locations]
+                        )
+                    );
+                }
+                else
+                {
+                    getOrGetRef = getter;
+                }
+            }
+            else if (IsStatic)
+            {
+                context.ReportDiagnostic(
+                    Diagnostic.GetMutAndTakeAreNotValidOnStatics(getter.FirstLocation(), getter.Locations[1..])
+                );
+            }
+        }
+    }
+
+    protected abstract void AdditionalPropertyChecks(BindingContext context);
 
     public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
     {

@@ -27,6 +27,7 @@ public readonly struct SyntaxToken : ISyntaxItem
     internal GreenToken Green { get; }
 
     public SyntaxKind Kind => Green.Kind;
+    internal SyntaxKind ContextualKind => Green.ContextualKind;
     internal int Position { get; }
     internal int Width => Green.Width;
     internal int FullWidth => Green.FullWidth;

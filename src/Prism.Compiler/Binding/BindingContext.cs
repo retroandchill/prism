@@ -18,7 +18,7 @@ internal sealed class BindingContext : IDisposable
     public static readonly BindingContext Discarded = new(null, null, null);
 
     private readonly ObjectPool<BindingContext>? _pool;
-    private readonly DiagnosticBag? _diagnostics;
+    public DiagnosticBag? Diagnostics { get; }
     private readonly HashSet<AssemblySymbol>? _dependencies;
 
     private BindingContext(
@@ -28,7 +28,7 @@ internal sealed class BindingContext : IDisposable
     )
     {
         _pool = pool;
-        _diagnostics = diagnostics;
+        Diagnostics = diagnostics;
         _dependencies = dependencies;
     }
 
@@ -44,28 +44,28 @@ internal sealed class BindingContext : IDisposable
         };
     }
 
-    public IEnumerable<Diagnostic> AccumulatedDiagnostics => (IEnumerable<Diagnostic>?)_diagnostics ?? [];
+    public IEnumerable<Diagnostic> AccumulatedDiagnostics => (IEnumerable<Diagnostic>?)Diagnostics ?? [];
 
-    public bool HasErrors => _diagnostics?.HasErrors ?? false;
+    public bool HasErrors => Diagnostics?.HasErrors ?? false;
 
     public void ReportDiagnostic(Diagnostic diagnostic)
     {
-        _diagnostics?.Add(diagnostic);
+        Diagnostics?.Add(diagnostic);
     }
 
     public void ReportDiagnostics(ImmutableArray<Diagnostic> diagnostics)
     {
-        _diagnostics?.AddRange(diagnostics);
+        Diagnostics?.AddRange(diagnostics);
     }
 
     public void ReportDiagnostics(IEnumerable<Diagnostic> diagnostics)
     {
-        _diagnostics?.AddRange(diagnostics);
+        Diagnostics?.AddRange(diagnostics);
     }
 
     public ImmutableArray<Diagnostic> CollectDiagnostics()
     {
-        return _diagnostics?.ToImmutable() ?? [];
+        return Diagnostics?.ToImmutable() ?? [];
     }
 
     public void AddDependency(AssemblySymbol dependency)
@@ -92,7 +92,7 @@ internal sealed class BindingContext : IDisposable
 
         public bool Return(BindingContext obj)
         {
-            obj._diagnostics?.Clear();
+            obj.Diagnostics?.Clear();
             obj._dependencies?.Clear();
             return true;
         }

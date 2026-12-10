@@ -1,9 +1,13 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
+using Prism.Compiler.Binding;
+using Prism.Compiler.Binding.Semantics;
+using Prism.Compiler.Symbols.Source;
 using Prism.Constants;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
+using Prism.Utils;
 
 namespace Prism.Compiler.Symbols;
 
@@ -27,28 +31,7 @@ internal static class SymbolHelpers
                 VariableSymbol variable => variable.IsInstance,
                 _ => false,
             };
-    }
 
-    public static void CacheSymbol(this Compilation compilation, SyntaxNode node, Symbol symbol)
-    {
-        var semanticModel = compilation.GetSemanticModel(node.SyntaxTree);
-        semanticModel.State.CacheSymbol(symbol, node);
-    }
-
-    public static SyntaxNode GetNamespaceDeclarationSyntax(SyntaxReference reference)
-    {
-        var node = reference.Syntax;
-        while (node is NameSyntax)
-        {
-            node = node.Parent;
-        }
-
-        Debug.Assert(node is CompilationUnitSyntax or NamespaceDeclarationSyntax);
-        return node;
-    }
-
-    extension(Symbol symbol)
-    {
         internal LexicalSortKey GetLexicalSortKey()
         {
             var firstLocation = symbol.TryGetFirstLocation();
@@ -65,6 +48,179 @@ internal static class SymbolHelpers
 
         internal Compilation? DeclaringCompilation =>
             symbol.Data is ICompiledSymbolData compiledSymbol ? compiledSymbol.DeclaringCompilation : null;
+
+        public bool IsAsRestrictive(Symbol other, BindingContext context)
+        {
+            var visibility1 = symbol.DeclaredVisibility;
+
+            if (visibility1 == DeclaredVisibility.Public)
+                return true;
+
+            for (var s = other; s is not null and not NamespaceSymbol; s = s.ContainingSymbol)
+            {
+                var visibility2 = s.DeclaredVisibility;
+
+                switch (visibility1)
+                {
+                    case DeclaredVisibility.Internal:
+                        if (
+                            visibility2
+                                is DeclaredVisibility.Private
+                                    or DeclaredVisibility.Internal
+                                    or DeclaredVisibility.ProtectedAndInternal
+                            && s.ContainingAssembly.RequireNonNull()
+                                .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
+                        )
+                        {
+                            return true;
+                        }
+
+                        break;
+                    case DeclaredVisibility.ProtectedAndInternal:
+                        if (
+                            visibility2
+                                is DeclaredVisibility.Private
+                                    or DeclaredVisibility.Internal
+                                    or DeclaredVisibility.ProtectedAndInternal
+                            && s.ContainingAssembly.RequireNonNull()
+                                .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
+                        )
+                        {
+                            goto case DeclaredVisibility.Protected;
+                        }
+
+                        break;
+                    case DeclaredVisibility.Protected:
+                    {
+                        var parent = symbol.ContainingType;
+
+                        if (parent is null)
+                        {
+                            break;
+                        }
+
+                        switch (visibility2)
+                        {
+                            case DeclaredVisibility.Private:
+                            {
+                                for (var p = s.ContainingType; p is not null; p = p.ContainingType)
+                                {
+                                    if (parent.IsAccessibleViaInheritance(p, context))
+                                    {
+                                        return true;
+                                    }
+                                }
+
+                                break;
+                            }
+                            case DeclaredVisibility.Protected or DeclaredVisibility.ProtectedAndInternal:
+                            {
+                                var p = s.ContainingType;
+                                if (p is not null && parent.IsAccessibleViaInheritance(p, context))
+                                {
+                                    return true;
+                                }
+
+                                break;
+                            }
+                        }
+
+                        break;
+                    }
+                    case DeclaredVisibility.ProtectedOrInternal:
+                    {
+                        var parent = symbol.ContainingType;
+                        if (parent is null)
+                            break;
+
+                        switch (visibility2)
+                        {
+                            case DeclaredVisibility.Private:
+                                if (
+                                    s
+                                        .ContainingAssembly.RequireNonNull()
+                                        .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
+                                )
+                                {
+                                    return true;
+                                }
+
+                                for (var p = s.ContainingType; p is not null; p = p.ContainingType)
+                                {
+                                    if (parent.IsAccessibleViaInheritance(p, context))
+                                    {
+                                        return true;
+                                    }
+                                }
+
+                                break;
+
+                            case DeclaredVisibility.Internal:
+                                if (
+                                    s
+                                        .ContainingAssembly.RequireNonNull()
+                                        .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
+                                )
+                                {
+                                    return true;
+                                }
+
+                                break;
+
+                            case DeclaredVisibility.ProtectedAndInternal:
+                                if (
+                                    s.ContainingAssembly.RequireNonNull()
+                                        .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
+                                    || parent.IsAccessibleViaInheritance(s.ContainingType, context)
+                                )
+                                {
+                                    return true;
+                                }
+
+                                break;
+
+                            case DeclaredVisibility.ProtectedOrInternal:
+                                if (
+                                    s.ContainingAssembly.RequireNonNull()
+                                        .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
+                                    && parent.IsAccessibleViaInheritance(s.ContainingType, context)
+                                )
+                                {
+                                    return true;
+                                }
+
+                                break;
+                        }
+
+                        break;
+                    }
+                    case DeclaredVisibility.Private:
+                        if (visibility2 == DeclaredVisibility.Private)
+                        {
+                            var parent = s.ContainingType;
+
+                            if (parent is null)
+                            {
+                                break;
+                            }
+
+                            var parentOriginalDefinition = parent.OriginalDefinition;
+                            for (var p = s.ContainingType; p is not null; p = p.ContainingType)
+                            {
+                                if (ReferenceEquals(p.OriginalDefinition, parentOriginalDefinition))
+                                {
+                                    return true;
+                                }
+                            }
+                        }
+                        break;
+                    default:
+                        throw new InvalidOperationException("Unknown visibility");
+                }
+            }
+
+            return false;
+        }
     }
 
     extension(NamespaceSymbol ns)
@@ -130,5 +286,37 @@ internal static class SymbolHelpers
             NamedTypeKind.Attribute => false,
             _ => throw new InvalidOperationException("Unknown named type kind"),
         };
+    }
+
+    extension(TypeSymbol type)
+    {
+        public bool IsPartial => type.Data is SourceNamedTypeSymbol { IsPartial: true };
+    }
+
+    extension(NamedTypeSymbol type)
+    {
+        public bool IsAccessibleViaInheritance(NamedTypeSymbol subType, BindingContext context)
+        {
+            // TODO: Inheritance/interfaces/concepts aren't a thing yet, so this is just a stub
+            return false;
+        }
+    }
+
+    public static void CacheSymbol(this Compilation compilation, SyntaxNode node, Symbol symbol)
+    {
+        var semanticModel = compilation.GetSemanticModel(node.SyntaxTree);
+        semanticModel.State.CacheSymbol(symbol, node);
+    }
+
+    public static SyntaxNode GetNamespaceDeclarationSyntax(SyntaxReference reference)
+    {
+        var node = reference.Syntax;
+        while (node is NameSyntax)
+        {
+            node = node.Parent;
+        }
+
+        Debug.Assert(node is CompilationUnitSyntax or NamespaceDeclarationSyntax);
+        return node;
     }
 }

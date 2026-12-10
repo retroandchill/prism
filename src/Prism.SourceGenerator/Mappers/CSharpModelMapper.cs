@@ -235,6 +235,7 @@ public static partial class CSharpModelMapper
             "Int32" or "SizeT" => "int",
             "UInt64" => "ulong",
             "String" or "Name" => "string",
+            "Object" => "object",
             _ => GetPascalizedName(name),
         };
     }

@@ -348,7 +348,7 @@ internal sealed class SourceFieldSymbol(
         syntax.Modifiers
     );
 
-    public override NamedTypeSymbol? ContainingType { get; } = containingSymbol;
+    public override NamedTypeSymbol ContainingType { get; } = containingSymbol;
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
     public override Symbol ContainingSymbol => ContainingType;
 

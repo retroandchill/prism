@@ -1,13 +1,9 @@
 ﻿using System.Collections.Frozen;
 using System.Collections.Immutable;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Declarations;
 using Prism.Compiler.Symbols.Synthesized;
-using Prism.Diagnostics;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -22,7 +18,7 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
     private readonly MergedNamespaceDeclaration _mergedDeclaration;
     private readonly Lock _memberChecksLock = new();
     private DeclaredMembers? _declaredMembers;
-    private NamespaceMemberCache _memberCache;
+    private readonly NamespaceMemberCache _memberCache;
 
     private sealed class DeclaredMembers
     {
@@ -41,6 +37,7 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         Compilation compilation,
         MergedNamespaceDeclaration declaration,
         AssemblySymbol assembly,
+        BindingContext context,
         NamespaceSymbol? containingSymbol = null
     )
         : base(compilation)
@@ -53,6 +50,7 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         _memberCache = new NamespaceMemberCache(PublicSymbol);
         foreach (var decl in _mergedDeclaration.Declarations)
         {
+            context.ReportDiagnostics(decl.Diagnostics);
             DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, PublicSymbol);
         }
     }
@@ -273,6 +271,7 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
 
     private DeclaredMembers CreateDeclaredMembers()
     {
+        using var context = BindingContext.Create();
         var namespaces = ImmutableArray.CreateBuilder<NamespaceSymbol>();
         var namedTypes = ImmutableArray.CreateBuilder<NamedTypeSymbol>();
         foreach (var declaration in _mergedDeclaration.Members)
@@ -280,10 +279,10 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
             switch (declaration)
             {
                 case MergedTypeDeclaration type:
-                    namedTypes.Add(BuildSymbol(type));
+                    namedTypes.Add(BuildSymbol(type, context));
                     break;
                 case MergedNamespaceDeclaration ns:
-                    namespaces.Add(BuildSymbol(ns));
+                    namespaces.Add(BuildSymbol(ns, context));
                     break;
             }
         }
@@ -321,28 +320,20 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         };
     }
 
-    private Symbol BuildSymbol(MergedDeclaration declaration)
-    {
-        return declaration switch
-        {
-            MergedNamespaceDeclaration ns => BuildSymbol(ns),
-            MergedTypeDeclaration t => BuildSymbol(t),
-        };
-    }
-
-    private NamespaceSymbol BuildSymbol(MergedNamespaceDeclaration declaration)
+    private NamespaceSymbol BuildSymbol(MergedNamespaceDeclaration declaration, BindingContext context)
     {
         return new SourceNamespaceSymbol(
             DeclaringCompilation,
             declaration,
             ContainingAssembly,
+            context,
             PublicSymbol
         ).PublicSymbol;
     }
 
-    private NamedTypeSymbol BuildSymbol(MergedTypeDeclaration declaration)
+    private NamedTypeSymbol BuildSymbol(MergedTypeDeclaration declaration, BindingContext context)
     {
-        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol).PublicSymbol;
+        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol, context).PublicSymbol;
     }
 
     private VariableSymbol BuildSymbol(GlobalVariableDeclarationSyntax variableDeclaration)

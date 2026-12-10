@@ -14,6 +14,7 @@ using Prism.Compiler.Symbols.Synthesized;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
+using Prism.Text;
 using Prism.Utils;
 using ZLinq;
 
@@ -80,7 +81,7 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
     protected override Location NameLocation =>
         Syntax switch
         {
-            AccessorDeclarationSyntax a => a.Keyword.Location,
+            AccessorDeclarationSyntax a => GetAccessorNameLocation(a),
             PropertyDeclarationSyntax p => p.Identifier.Location,
             IndexerDeclarationSyntax i => i.Keyword.Location,
         };

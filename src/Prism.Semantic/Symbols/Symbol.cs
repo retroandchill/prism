@@ -29,7 +29,7 @@ public closed class Symbol : IEquatable<Symbol>
             ? declaredData.DeclaredVisibility
             : DeclaredVisibility.NotApplicable;
 
-    public bool IsFileLocal => Data is IVisibilityGuardedSymbolData declaredData && declaredData.IsFileLocal;
+    public bool IsFileLocal => Data is IVisibilityGuardedSymbolData { IsFileLocal: true };
 
     public ImmutableArray<Location> Locations =>
         Data is ILocatableSymbolData locatableData ? locatableData.Locations : [];

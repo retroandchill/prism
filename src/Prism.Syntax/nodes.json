@@ -264,6 +264,50 @@
         "name": "FieldKeyword",
         "text": "field",
         "contextual": true
+      },
+      {
+        "name": "OpenKeyword",
+        "text": "open"
+      },
+      {
+        "name": "VirtualKeyword",
+        "text": "virtual"
+      },
+      {
+        "name": "AbstractKeyword",
+        "text": "abstract"
+      },
+      {
+        "name": "OverrideKeyword",
+        "text": "override"
+      },
+      {
+        "name": "FinalKeyword",
+        "text": "final"
+      },
+      {
+        "name": "NewKeyword",
+        "text": "new"
+      },
+      {
+        "name": "FlagsKeyword",
+        "text": "flags",
+        "contextual": true
+      },
+      {
+        "name": "RequiredKeyword",
+        "text": "required",
+        "contextual": true
+      },
+      {
+        "name": "PartialKeyword",
+        "text": "partial",
+        "contextual": true
+      },
+      {
+        "name": "ClosedKeyword",
+        "text": "closed",
+        "contextual": true
       }
     ],
     "punctuations": [

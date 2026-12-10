@@ -23,6 +23,17 @@ public readonly struct SyntaxTokenList
 
     public SyntaxToken this[int index] => new(_green[index], _parent, _position);
 
+    internal int IndexOf(SyntaxKind kind)
+    {
+        foreach (var (i, token) in AsValueEnumerable().Index())
+        {
+            if (token.Kind == kind)
+                return i;
+        }
+
+        return -1;
+    }
+
     public Enumerator GetEnumerator() => new(this);
 
     IEnumerator<SyntaxToken> IEnumerable<SyntaxToken>.GetEnumerator() => GetEnumerator();

@@ -30,13 +30,8 @@ internal sealed class DeclarationTreeBuilder
             : throw new InvalidOperationException("Compilation unit syntax expected");
     }
 
-    private ImmutableArray<SingleDeclaration> VisitNamespaceChildren(
-        SyntaxNode node,
-        SyntaxList<DeclarationSyntax> members
-    )
+    private ImmutableArray<SingleDeclaration> VisitNamespaceChildren(SyntaxList<DeclarationSyntax> members)
     {
-        Debug.Assert(node is CompilationUnitSyntax or NamespaceDeclarationSyntax);
-
         if (members.Count == 0)
             return [];
 
@@ -46,18 +41,9 @@ internal sealed class DeclarationTreeBuilder
             SingleDeclaration? namespaceOrType = member switch
             {
                 NamespaceDeclarationSyntax ns => VisitNamespaceDeclaration(ns),
-                AttributeDeclarationSyntax attribute => VisitAttributeDeclaration(
-                    attribute,
-                    DeclarationModifiers.Internal
-                ),
-                ClassDeclarationSyntax classDeclaration => VisitClassDeclaration(
-                    classDeclaration,
-                    DeclarationModifiers.Internal
-                ),
-                EnumDeclarationSyntax enumDeclaration => VisitEnumDeclaration(
-                    enumDeclaration,
-                    DeclarationModifiers.Internal
-                ),
+                AttributeDeclarationSyntax attribute => VisitAttributeDeclaration(attribute),
+                ClassDeclarationSyntax classDeclaration => VisitClassDeclaration(classDeclaration),
+                EnumDeclarationSyntax enumDeclaration => VisitEnumDeclaration(enumDeclaration),
                 _ => null,
             };
 
@@ -68,13 +54,8 @@ internal sealed class DeclarationTreeBuilder
         return builder.DrainToImmutable();
     }
 
-    private ImmutableArray<SingleTypeDeclaration> VisitClassChildren(
-        SyntaxNode node,
-        SyntaxList<DeclarationSyntax> members
-    )
+    private ImmutableArray<SingleTypeDeclaration> VisitClassChildren(SyntaxList<DeclarationSyntax> members)
     {
-        Debug.Assert(node is ClassDeclarationSyntax or EnumDeclarationSyntax);
-
         if (members.Count == 0)
             return [];
 
@@ -83,18 +64,9 @@ internal sealed class DeclarationTreeBuilder
         {
             var type = member switch
             {
-                AttributeDeclarationSyntax attribute => VisitAttributeDeclaration(
-                    attribute,
-                    DeclarationModifiers.Private
-                ),
-                ClassDeclarationSyntax classDeclaration => VisitClassDeclaration(
-                    classDeclaration,
-                    DeclarationModifiers.Private
-                ),
-                EnumDeclarationSyntax enumDeclaration => VisitEnumDeclaration(
-                    enumDeclaration,
-                    DeclarationModifiers.Private
-                ),
+                AttributeDeclarationSyntax attribute => VisitAttributeDeclaration(attribute),
+                ClassDeclarationSyntax classDeclaration => VisitClassDeclaration(classDeclaration),
+                EnumDeclarationSyntax enumDeclaration => VisitEnumDeclaration(enumDeclaration),
                 _ => null,
             };
 
@@ -107,13 +79,13 @@ internal sealed class DeclarationTreeBuilder
 
     private SingleRootNamespaceDeclaration VisitCompilationUnit(CompilationUnitSyntax syntax)
     {
-        var children = VisitNamespaceChildren(syntax, syntax.Members);
+        var children = VisitNamespaceChildren(syntax.Members);
         return CreateSingleRootNamespaceDeclaration(syntax, children);
     }
 
     private SingleNamedNamespaceDeclaration VisitNamespaceDeclaration(NamespaceDeclarationSyntax node)
     {
-        var children = VisitNamespaceChildren(node, node.Members);
+        var children = VisitNamespaceChildren(node.Members);
 
         var hasUsings = node.Usings.Count > 0;
         var name = node.Name;
@@ -247,16 +219,14 @@ internal sealed class DeclarationTreeBuilder
         return memberNames.ToImmutable();
     }
 
-    private static SingleTypeDeclaration VisitAttributeDeclaration(
-        AttributeDeclarationSyntax attribute,
-        DeclarationModifiers defaultVisibility
-    )
+    private static SingleTypeDeclaration VisitAttributeDeclaration(AttributeDeclarationSyntax attribute)
     {
+        using var diagnosticBag = DiagnosticBag.Create();
         var name = attribute.Identifier.IdentifierName;
         var memberNames = attribute.Parameters is { Parameters: { Count: > 0 } parameters }
             ? parameters.AsValueEnumerable().Select(x => x.Name.IdentifierName).ToImmutableHashSet()
             : [];
-        var modifiers = DeclarationModifiers.MakeModifiers(defaultVisibility, attribute.Modifiers);
+        var modifiers = attribute.Modifiers.ToDeclarationModifiers(diagnosticBag);
         return new SingleTypeDeclaration(
             DeclarationKind.Attribute,
             name,
@@ -265,18 +235,19 @@ internal sealed class DeclarationTreeBuilder
             SourceLocation.Create(attribute.Identifier),
             memberNames,
             []
-        );
+        )
+        {
+            Diagnostics = diagnosticBag.ToImmutableAndClear(),
+        };
     }
 
-    private SingleTypeDeclaration VisitClassDeclaration(
-        ClassDeclarationSyntax @class,
-        DeclarationModifiers defaultVisibility
-    )
+    private SingleTypeDeclaration VisitClassDeclaration(ClassDeclarationSyntax @class)
     {
+        using var diagnosticBag = DiagnosticBag.Create();
         var name = @class.Identifier.IdentifierName;
 
-        var modifiers = DeclarationModifiers.MakeModifiers(defaultVisibility, @class.Modifiers);
-        var members = VisitClassChildren(@class, @class.Members);
+        var modifiers = @class.Modifiers.ToDeclarationModifiers(diagnosticBag);
+        var members = VisitClassChildren(@class.Members);
         var memberNames = GetNonTypeMemberNames(@class.Members);
         return new SingleTypeDeclaration(
             DeclarationKind.Class,
@@ -286,18 +257,19 @@ internal sealed class DeclarationTreeBuilder
             SourceLocation.Create(@class.Identifier),
             memberNames,
             members
-        );
+        )
+        {
+            Diagnostics = diagnosticBag.ToImmutableAndClear(),
+        };
     }
 
-    private SingleTypeDeclaration VisitEnumDeclaration(
-        EnumDeclarationSyntax @enum,
-        DeclarationModifiers defaultVisibility
-    )
+    private SingleTypeDeclaration VisitEnumDeclaration(EnumDeclarationSyntax @enum)
     {
+        using var diagnosticBag = DiagnosticBag.Create();
         var name = @enum.Identifier.IdentifierName;
 
-        var modifiers = DeclarationModifiers.MakeModifiers(defaultVisibility, @enum.Modifiers);
-        var members = VisitClassChildren(@enum, @enum.Members);
+        var modifiers = @enum.Modifiers.ToDeclarationModifiers(diagnosticBag);
+        var members = VisitClassChildren(@enum.Members);
         var memberNames = GetNonTypeMemberNames(@enum.Ordinals, @enum.Members);
         return new SingleTypeDeclaration(
             DeclarationKind.Enum,
@@ -307,6 +279,9 @@ internal sealed class DeclarationTreeBuilder
             SourceLocation.Create(@enum.Identifier),
             memberNames,
             members
-        );
+        )
+        {
+            Diagnostics = diagnosticBag.ToImmutableAndClear(),
+        };
     }
 }

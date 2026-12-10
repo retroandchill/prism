@@ -22,6 +22,17 @@ internal enum DeclarationModifiers : uint
     Static = 1 << 8,
     Mutable = 1 << 9,
 
+    Open = 1 << 10,
+    Abstract = 1 << 11,
+    Virtual = 1 << 12,
+    Override = 1 << 13,
+    Final = 1 << 14,
+    Flags = 1 << 15,
+    Required = 1 << 16,
+    Partial = 1 << 17,
+    New = 1 << 18,
+    Closed = 1 << 19,
+
     AccessibilityMask = Public | Internal | Protected | ProtectedInternal | Private | PrivateProtected,
 }
 

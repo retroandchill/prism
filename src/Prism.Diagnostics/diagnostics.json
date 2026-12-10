@@ -13,7 +13,7 @@
         {
           "name": "UnexpectedToken",
           "severity": "Error",
-          "format": "Unexpected token {Token}",
+          "format": "Expected {Token}",
           "args": [
             {
               "name": "Token",
@@ -498,6 +498,51 @@
           "format": "Value may be null"
         },
         {
+          "name": "FileLocalDuplicateInNS",
+          "severity": "Error",
+          "format": "Duplicate declaration of '{Name}' in namespace '{Ns}'",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            },
+            {
+              "name": "Ns",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "DuplicateDeclarationInNS",
+          "severity": "Error",
+          "format": "Duplicate declaration of '{Name}' in namespace '{Ns}'",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            },
+            {
+              "name": "Ns",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "DuplicateDeclarationInType",
+          "severity": "Error",
+          "format": "Duplicate declaration of '{Name}' in type '{Type}'",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            },
+            {
+              "name": "Type",
+              "type": "Object"
+            }
+          ]
+        },
+        {
           "name": "DuplicateDeclaration",
           "severity": "Error",
           "format": "Duplicate declaration of '{Name}'",
@@ -512,6 +557,44 @@
           "name": "DuplicateAccessorDeclaration",
           "severity": "Error",
           "format": "Accessor with the same kind already declared"
+        },
+        {
+          "name": "AbstractExplicitlyOpen",
+          "severity": "Error",
+          "format": "'{Type}': an abstract type cannot be marked open because it is always implicitly open",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "ClosedExplicitlyOpen",
+          "severity": "Error",
+          "format": "'{Type}': a closed type cannot be marked open because it is always implicitly open",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "ClosedExplicitlyAbstract",
+          "severity": "Error",
+          "format": "{Type}': a closed type cannot be marked abstract because it is always implicitly abstract",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "PartialMisplaced",
+          "severity": "Error",
+          "format": "'partial' modifier must appear last"
         },
         {
           "name": "DefaultValueAfterNonDefaultValue",
@@ -859,6 +942,74 @@
             {
               "name": "Name",
               "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "GetAndGetRefAreMutuallyExclusive",
+          "severity": "Error",
+          "format": "Cannot use both a get and get ref accessor"
+        },
+        {
+          "name": "GetMutAndTakeAreNotValidOnStatics",
+          "severity": "Error",
+          "format": "Cannot use both a accessor in a static context"
+        },
+        {
+          "name": "DuplicateModifier",
+          "severity": "Error",
+          "format": "Modifier '{Modifier}' cannot be used more than once",
+          "args": [
+            {
+              "name": "Modifier",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "InvalidModifier",
+          "severity": "Error",
+          "format": "Modifier '{Modifier}' cannot be used in this context",
+          "args": [
+            {
+              "name": "Modifier",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "InvalidMemberProtection",
+          "severity": "Error",
+          "format": "Invalid member protection"
+        },
+        {
+          "name": "FileTypeNotExplicitAccessibility",
+          "severity": "Error",
+          "format": "Cannot use the file modifier with another accessibility modifier"
+        },
+        {
+          "name": "RequiredMemberCannotBeLessVisibleThanContainingType",
+          "severity": "Error",
+          "format": "'{Member}' cannot be less visible or have a setter less visible than the containing type '{ContainingType}'",
+          "args": [
+            {
+              "name": "Member",
+              "type": "Object"
+            },
+            {
+              "name": "ContainingType",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "RequiredMemberMustBeSettable",
+          "severity": "Error",
+          "format": "Required member '{Member}' must be settable",
+          "args": [
+            {
+              "name": "Member",
+              "type": "Object"
             }
           ]
         }

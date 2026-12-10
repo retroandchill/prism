@@ -28,7 +28,7 @@ internal sealed class SourcePropertySymbol(
 
     public override bool HasInitializer => Syntax.Initializer is not null;
 
-    protected override void PropertyChecks(BindingContext context)
+    protected override void AdditionalPropertyChecks(BindingContext context)
     {
         // Not implemented
     }

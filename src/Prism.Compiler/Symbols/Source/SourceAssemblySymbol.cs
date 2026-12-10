@@ -86,19 +86,21 @@ internal sealed class SourceAssemblySymbol : SourceSymbol, IAttributeSearchAssem
     {
         get
         {
-            if (field is not null)
-                return field;
-
-            Interlocked.CompareExchange(
+            return LazySymbols.LazyCompute(
                 ref field,
-                new SourceNamespaceSymbol(
-                    DeclaringCompilation,
-                    DeclaringCompilation.MergedRootDeclaration,
-                    PublicSymbol
-                ).PublicSymbol,
-                null
+                this,
+                static (@this, context) =>
+                    new SourceNamespaceSymbol(
+                        @this.DeclaringCompilation,
+                        @this.DeclaringCompilation.MergedRootDeclaration,
+                        @this.PublicSymbol,
+                        context
+                    ).PublicSymbol,
+                static (@this, context) =>
+                {
+                    @this.AddDeclarationDiagnostics(context);
+                }
             );
-            return field;
         }
     }
 

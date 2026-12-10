@@ -52,7 +52,7 @@ internal abstract class SyntaxParser(string text)
             return TryMatchContextualKeyword(kind, next)
                 ?? GreenToken
                     .GetMissing(kind)
-                    .WithDiagnostics([new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(next.ToString()))]);
+                    .WithDiagnostics([new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(kind.DisplayText))]);
         }
 
         _stream.Advance();
@@ -68,7 +68,7 @@ internal abstract class SyntaxParser(string text)
                 return replaced;
 
             next = next.WithDiagnostics(
-                next.Diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(next.ToString())))
+                next.Diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedToken(kind.DisplayText)))
             );
             return next;
         }

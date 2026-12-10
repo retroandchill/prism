@@ -17,6 +17,7 @@ using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
+using Singulink.Enums;
 using ZLinq;
 
 namespace Prism.Compiler.Symbols.Source;
@@ -39,6 +40,7 @@ internal sealed class SourceNamedTypeSymbol
     }
 
     private readonly MergedTypeDeclaration _mergedDeclaration;
+    private readonly DeclarationModifiers _modifiers;
     private ImmutableArray<AttributeData> _attributes;
     private readonly Lock _memberChecksLock = new();
     private ThreeState _isDefaultConstructible;
@@ -49,13 +51,29 @@ internal sealed class SourceNamedTypeSymbol
     internal SourceNamedTypeSymbol(
         Compilation compilation,
         MergedTypeDeclaration mergedDeclaration,
-        MemberContainerSymbol containingSymbol
+        MemberContainerSymbol containingSymbol,
+        BindingContext context
     )
         : base(compilation)
     {
         _mergedDeclaration = mergedDeclaration;
-        ContainingSymbol = containingSymbol;
+        ContainingMemberContainer = containingSymbol;
         SpecialType = SpecialTypeFacts.FromMetadataName(mergedDeclaration.Name, containingSymbol as NamespaceSymbol);
+
+        var modifiers = MakeModifiers(Kind, context);
+        var access = modifiers & DeclarationModifiers.AccessibilityMask;
+        if ((access & (access - 1)) != 0)
+        {
+            access &= ~(access - 1);
+            modifiers &= ~DeclarationModifiers.AccessibilityMask;
+            modifiers |= access;
+        }
+        _modifiers = modifiers;
+
+        foreach (var singleDeclaration in _mergedDeclaration.Declarations)
+        {
+            context.ReportDiagnostics(singleDeclaration.Diagnostics);
+        }
 
         PublicSymbol = new NamedTypeSymbol(this);
         _memberCache = new NamedTypeMemberCache(PublicSymbol);
@@ -63,6 +81,181 @@ internal sealed class SourceNamedTypeSymbol
         {
             DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, PublicSymbol);
         }
+    }
+
+    private DeclarationModifiers MakeModifiers(NamedTypeKind kind, BindingContext context)
+    {
+        DeclarationModifiers defaultAccess;
+
+        var allowedModifiers = DeclarationModifiers.AccessibilityMask | DeclarationModifiers.File;
+        if (ContainingMemberContainer is NamespaceSymbol)
+        {
+            defaultAccess = DeclarationModifiers.Internal;
+        }
+        else
+        {
+            allowedModifiers |= DeclarationModifiers.New;
+            var type = (NamedTypeSymbol)ContainingMemberContainer;
+
+            defaultAccess = type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
+                ? DeclarationModifiers.Public
+                : DeclarationModifiers.Private;
+        }
+
+        switch (kind)
+        {
+            case NamedTypeKind.Class:
+                allowedModifiers |=
+                    DeclarationModifiers.Partial | DeclarationModifiers.Open | DeclarationModifiers.Abstract;
+                break;
+            case NamedTypeKind.Interface:
+            case NamedTypeKind.Concept:
+                allowedModifiers |= DeclarationModifiers.Partial;
+                break;
+            case NamedTypeKind.Enum:
+                allowedModifiers |=
+                    DeclarationModifiers.Partial | DeclarationModifiers.Open | DeclarationModifiers.Flags;
+                break;
+            case NamedTypeKind.Variant:
+            case NamedTypeKind.Attribute:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+        }
+
+        var (mods, modifierErrors) = MakeAndCheckTypeModifiers(defaultAccess, allowedModifiers, context);
+
+        if (!modifierErrors)
+        {
+            if (mods.HasAllFlags(DeclarationModifiers.Abstract | DeclarationModifiers.Open))
+            {
+                context.ReportDiagnostic(Diagnostic.AbstractExplicitlyOpen(PublicSymbol.FirstLocation(), PublicSymbol));
+            }
+
+            if (mods.HasFlag(DeclarationModifiers.Closed))
+            {
+                if (mods.HasFlag(DeclarationModifiers.Open))
+                    context.ReportDiagnostic(
+                        Diagnostic.ClosedExplicitlyOpen(PublicSymbol.FirstLocation(), PublicSymbol)
+                    );
+
+                if (mods.HasFlag(DeclarationModifiers.Abstract))
+                    context.ReportDiagnostic(
+                        Diagnostic.ClosedExplicitlyAbstract(PublicSymbol.FirstLocation(), PublicSymbol)
+                    );
+            }
+        }
+
+        switch (kind)
+        {
+            case NamedTypeKind.Class:
+                if (mods.HasFlag(DeclarationModifiers.Closed))
+                    mods |= DeclarationModifiers.Abstract;
+
+                if (mods.HasFlag(DeclarationModifiers.Abstract))
+                    mods |= DeclarationModifiers.Open;
+                break;
+            case NamedTypeKind.Interface:
+                mods |= DeclarationModifiers.Abstract | DeclarationModifiers.Open;
+                break;
+            case NamedTypeKind.Concept:
+            case NamedTypeKind.Enum:
+            case NamedTypeKind.Variant:
+            case NamedTypeKind.Attribute:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+        }
+
+        return mods;
+    }
+
+    private (DeclarationModifiers, bool) MakeAndCheckTypeModifiers(
+        DeclarationModifiers defaultAccess,
+        DeclarationModifiers allowedModifiers,
+        BindingContext context
+    )
+    {
+        var modifierErrors = false;
+
+        var result = DeclarationModifiers.None;
+        var partCount = _mergedDeclaration.Declarations.Length;
+        var missingPartial = false;
+
+        foreach (var decl in _mergedDeclaration.Declarations)
+        {
+            var mods = decl.Modifiers;
+
+            if (partCount > 1 && !mods.HasFlag(DeclarationModifiers.Partial))
+            {
+                missingPartial = true;
+            }
+
+            if (!modifierErrors)
+            {
+                (mods, modifierErrors) = ModifierUtils.CheckModifiers(
+                    mods,
+                    allowedModifiers,
+                    decl.NameLocation,
+                    context
+                );
+
+                if (!modifierErrors)
+                {
+                    modifierErrors = ModifierUtils.CheckAccessibility(
+                        mods,
+                        PublicSymbol,
+                        false,
+                        context,
+                        PublicSymbol.FirstLocation()
+                    );
+                }
+            }
+
+            result |= mods;
+        }
+
+        if (!result.HasAnyFlag(DeclarationModifiers.AccessibilityMask))
+        {
+            result |= defaultAccess;
+        }
+        else if (result.HasFlag(DeclarationModifiers.File))
+        {
+            context.ReportDiagnostic(Diagnostic.FileTypeNotExplicitAccessibility(PublicSymbol.FirstLocation()));
+        }
+
+        if (missingPartial)
+        {
+            if (!result.HasFlag(DeclarationModifiers.Partial))
+            {
+                switch (ContainingMemberContainer)
+                {
+                    case NamespaceSymbol ns:
+                        foreach (var part in _mergedDeclaration.Declarations.AsValueEnumerable().Skip(1))
+                        {
+                            context.ReportDiagnostic(
+                                result.HasFlag(DeclarationModifiers.File)
+                                    ? Diagnostic.FileLocalDuplicateInNS(part.NameLocation, Name, ns)
+                                    : Diagnostic.DuplicateDeclarationInNS(part.NameLocation, Name, ns)
+                            );
+                            modifierErrors = true;
+                        }
+                        break;
+                    case TypeSymbol type:
+                        foreach (var part in _mergedDeclaration.Declarations.AsValueEnumerable().Skip(1))
+                        {
+                            if (type.Locations.Length == 1 || type.IsPartial)
+                                context.ReportDiagnostic(
+                                    Diagnostic.DuplicateDeclarationInType(part.NameLocation, Name, type)
+                                );
+                            modifierErrors = true;
+                        }
+                        break;
+                }
+            }
+        }
+
+        return (result, modifierErrors);
     }
 
     public new NamedTypeSymbol PublicSymbol
@@ -75,7 +268,9 @@ internal sealed class SourceNamedTypeSymbol
 
     public override string Name => _mergedDeclaration.Name;
 
-    public override Symbol ContainingSymbol { get; }
+    public override Symbol ContainingSymbol => ContainingMemberContainer;
+
+    public override MemberContainerSymbol ContainingMemberContainer { get; }
 
     public NamedTypeKind Kind => GetTypeKind(_mergedDeclaration);
     public SpecialType SpecialType { get; }
@@ -123,19 +318,31 @@ internal sealed class SourceNamedTypeSymbol
             return field;
         }
     }
-    public DeclaredVisibility DeclaredVisibility =>
-        DeclaredVisibility.FromDeclarationModifiers(_mergedDeclaration.Modifiers);
+    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
 
-    public bool IsFileLocal => _mergedDeclaration.Modifiers.HasFlag(DeclarationModifiers.File);
+    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
+
+    public bool IsPartial => _modifiers.HasFlag(DeclarationModifiers.Partial);
 
     public ImmutableArray<NamedTypeSymbol> NestedTypes
     {
-        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeNestedTypes()); }
+        get
+        {
+            return LazySymbols.LazyCompute(
+                ref field,
+                this,
+                static (@this, context) => @this.ComputeNestedTypes(context),
+                static (@this, context) =>
+                {
+                    @this.AddDeclarationDiagnostics(context);
+                }
+            );
+        }
     }
 
-    private ImmutableArray<NamedTypeSymbol> ComputeNestedTypes()
+    private ImmutableArray<NamedTypeSymbol> ComputeNestedTypes(BindingContext context)
     {
-        return [.. _mergedDeclaration.Members.Select(BuildSymbol)];
+        return [.. _mergedDeclaration.Members.Select(m => BuildSymbol(m, context))];
     }
 
     public ImmutableArray<TypeAliasSymbol> TypeAliases
@@ -417,9 +624,9 @@ internal sealed class SourceNamedTypeSymbol
         };
     }
 
-    private NamedTypeSymbol BuildSymbol(MergedTypeDeclaration declaration)
+    private NamedTypeSymbol BuildSymbol(MergedTypeDeclaration declaration, BindingContext context)
     {
-        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol).PublicSymbol;
+        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol, context).PublicSymbol;
     }
 
     private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration)
