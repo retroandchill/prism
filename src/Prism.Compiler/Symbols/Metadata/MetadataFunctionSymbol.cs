@@ -77,6 +77,8 @@ internal sealed class MetadataFunctionSymbol
         }
     }
 
+    public ReceiverQualifier ReceiverQualifier => _definition.ReceiverQualifier;
+
     public TypeSymbol? ReceiverType
     {
         get

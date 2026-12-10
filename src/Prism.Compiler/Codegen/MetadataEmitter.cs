@@ -483,6 +483,7 @@ internal sealed class MetadataEmitter
         AddGenericParameters(functionSymbol.GenericParameters, function);
         function.ReturnType = GetOrAddType(functionSymbol.ReturnType).Value;
         function.ReceiverType = GetOrAddType(functionSymbol.ReceiverType);
+        function.ReceiverQualifier = functionSymbol.ReceiverQualifier;
         function.Visibility = functionSymbol.DeclaredVisibility;
         function.IsExtern = function.IsExtern;
         function.IsFileLocal = functionSymbol.IsFileLocal;
@@ -504,6 +505,7 @@ internal sealed class MetadataEmitter
             {
                 var container = @this.GetContainerRef(symbol);
                 var functionRef = @this._builder.AddFunctionReference(symbol.Name, container);
+                functionRef.ReceiverQualifier = symbol.ReceiverQualifier;
                 functionRef.Parameters = [.. symbol.ParameterTypes.Select(t => @this.GetOrAddType(t).Value)];
                 return functionRef;
             },

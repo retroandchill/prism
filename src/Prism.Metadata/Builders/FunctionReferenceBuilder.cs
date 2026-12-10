@@ -24,6 +24,8 @@ public sealed class FunctionReferenceBuilder
 
     public MemberContainerReference Parent { get; }
 
+    public ReceiverQualifier ReceiverQualifier { get; set; } = ReceiverQualifier.None;
+
     public ImmutableArray<TypeDescriptorBuilder> Parameters { get; set; } = [];
 
     internal FunctionReference ToReference(IReferenceHandler handler)

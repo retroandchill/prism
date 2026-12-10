@@ -104,6 +104,23 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
     public Symbol AssociatedSymbol => _associatedProperty;
     public override bool IsDefaultDefined => Syntax is AccessorDeclarationSyntax { Body: null, ExpressionBody: null };
 
+    public override ReceiverQualifier ReceiverQualifier
+    {
+        get
+        {
+            if (_associatedProperty.IsStatic)
+                return ReceiverQualifier.None;
+
+            return _accessorKind switch
+            {
+                AccessorKind.GetValue or AccessorKind.GetRef => ReceiverQualifier.Reference,
+                AccessorKind.GetMut or AccessorKind.Set => ReceiverQualifier.MutableReference,
+                AccessorKind.Take => ReceiverQualifier.Value,
+                _ => throw new InvalidOperationException("Unexpected accessor kind"),
+            };
+        }
+    }
+
     protected override TypeSymbol ComputeReturnType(BindingContext context)
     {
         return _accessorKind switch
@@ -112,22 +129,6 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
             AccessorKind.GetRef => DeclaringCompilation.CreateReferenceTypeSymbol(_associatedProperty.Type),
             AccessorKind.GetMut => DeclaringCompilation.CreateReferenceTypeSymbol(_associatedProperty.Type, true),
             AccessorKind.Set => DeclaringCompilation.GetSpecialType(SpecialType.Void),
-            _ => throw new InvalidOperationException("Unexpected accessor kind"),
-        };
-    }
-
-    protected override TypeSymbol ComputeReceiverType(TypeSymbol containerType)
-    {
-        return _accessorKind switch
-        {
-            AccessorKind.GetValue or AccessorKind.GetRef => DeclaringCompilation.CreateReferenceTypeSymbol(
-                containerType
-            ),
-            AccessorKind.GetMut or AccessorKind.Set => DeclaringCompilation.CreateReferenceTypeSymbol(
-                containerType,
-                true
-            ),
-            AccessorKind.Take => containerType,
             _ => throw new InvalidOperationException("Unexpected accessor kind"),
         };
     }

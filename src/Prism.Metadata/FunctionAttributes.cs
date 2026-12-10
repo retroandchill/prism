@@ -22,6 +22,9 @@ internal readonly partial record struct FunctionAttributes
 
     private const uint FileLocalBit = 0x1 << (KindShift + 2);
 
+    private const int ReceiverQualifierShift = KindShift + 3;
+    private const uint ReceiverQualifierMask = 0x3 << ReceiverQualifierShift;
+
     [ArchiveInclude]
     private readonly uint _value;
 
@@ -63,5 +66,12 @@ internal readonly partial record struct FunctionAttributes
     {
         get => (_value & FileLocalBit) != 0;
         init => _value = (_value & ~FileLocalBit) | (value ? FileLocalBit : 0);
+    }
+
+    [ArchiveIgnore]
+    public ReceiverQualifier ReceiverQualifier
+    {
+        get => (ReceiverQualifier)((_value & ReceiverQualifierMask) >> ReceiverQualifierShift);
+        init => _value = (_value & ~ReceiverQualifierMask) | ((uint)value << ReceiverQualifierShift);
     }
 }

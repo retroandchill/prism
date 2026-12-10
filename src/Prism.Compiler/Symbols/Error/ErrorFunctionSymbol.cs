@@ -28,6 +28,7 @@ internal sealed class ErrorFunctionSymbol : IFunctionSymbolData, IEquatableSymbo
     public bool IsDefaultDefined => false;
     public bool IsConcrete => true;
     public TypeSymbol ReturnType { get; }
+    public ReceiverQualifier ReceiverQualifier => ReceiverQualifier.None;
     public TypeSymbol? ReceiverType => null;
     public ImmutableArray<ParameterSymbol> Parameters => [];
     public FunctionSymbol OriginalDefinition => PublicSymbol;

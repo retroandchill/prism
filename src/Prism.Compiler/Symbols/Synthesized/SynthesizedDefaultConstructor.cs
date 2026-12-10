@@ -19,25 +19,9 @@ internal sealed class SynthesizedDefaultConstructor(Compilation compilation, Nam
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
     public override bool IsDefaultDefined => true;
     public override TypeSymbol ReturnType => DeclaringCompilation.GetSpecialType(SpecialType.Void);
+    public override ReceiverQualifier ReceiverQualifier => ReceiverQualifier.None;
 
-    public override TypeSymbol ReceiverType
-    {
-        get
-        {
-            if (field is not null)
-                return field;
-
-            Interlocked.CompareExchange(ref field, ComputeReceiverType(), null);
-            return field;
-        }
-    }
-
-    private ReferenceTypeSymbol ComputeReceiverType()
-    {
-        var compilation = DeclaringCompilation;
-        Debug.Assert(compilation is not null);
-        return compilation.CreateReferenceTypeSymbol(ContainingType, true);
-    }
+    public override TypeSymbol? ReceiverType => null;
 
     public override ImmutableArray<ParameterSymbol> Parameters => [];
 

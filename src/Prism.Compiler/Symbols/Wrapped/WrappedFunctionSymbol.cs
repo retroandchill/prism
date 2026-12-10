@@ -48,6 +48,7 @@ internal abstract class WrappedFunctionSymbol
     public virtual bool IsExtern => UnderlyingSymbol.IsExtern;
     public virtual bool IsDefaultDefined => UnderlyingSymbol.IsDefaultDefined;
     public virtual TypeSymbol ReturnType => UnderlyingSymbol.ReturnType;
+    public virtual ReceiverQualifier ReceiverQualifier => UnderlyingSymbol.ReceiverQualifier;
     public virtual TypeSymbol? ReceiverType => UnderlyingSymbol.ReceiverType;
     public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
 

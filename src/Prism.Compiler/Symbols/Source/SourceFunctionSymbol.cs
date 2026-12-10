@@ -41,6 +41,24 @@ internal sealed class SourceFunctionSymbol(
 
     public override bool IsGeneric => Syntax.GenericParameters is not null;
 
+    public override ReceiverQualifier ReceiverQualifier
+    {
+        get
+        {
+            var containerType = ContainingType;
+            if (containerType is null || Modifiers.HasFlag(DeclarationModifiers.Static))
+                return ReceiverQualifier.None;
+
+            return Syntax.RefQualifier?.Kind switch
+            {
+                null or SyntaxKind.RefKeyword => ReceiverQualifier.Reference,
+                SyntaxKind.MutKeyword => ReceiverQualifier.MutableReference,
+                SyntaxKind.ValueKeyword => ReceiverQualifier.Value,
+                _ => throw new InvalidOperationException("Invalid ref qualifier"),
+            };
+        }
+    }
+
     protected override TypeSymbol ComputeReturnType(BindingContext context)
     {
         var compilation = DeclaringCompilation;
@@ -55,20 +73,6 @@ internal sealed class SourceFunctionSymbol(
         var semanticModel = compilation.GetSemanticModel(Syntax.SyntaxTree);
         var binder = semanticModel.GetBinder(Syntax);
         return binder.ResolveType(Syntax.ReturnType.Type, context);
-    }
-
-    protected override TypeSymbol ComputeReceiverType(TypeSymbol containerType)
-    {
-        var compilation = DeclaringCompilation;
-        Debug.Assert(compilation is not null);
-
-        return Syntax.RefQualifier?.Kind switch
-        {
-            null or SyntaxKind.RefKeyword => compilation.CreateReferenceTypeSymbol(containerType),
-            SyntaxKind.MutKeyword => compilation.CreateReferenceTypeSymbol(containerType, true),
-            SyntaxKind.ValueKeyword => containerType,
-            _ => throw new InvalidOperationException("Invalid ref qualifier"),
-        };
     }
 
     protected override BoundStatement? GenerateStatementBody(

@@ -40,6 +40,8 @@ internal sealed class SynthesizedGlobalConstructor(Compilation compilation, Name
         }
     }
 
+    public override ReceiverQualifier ReceiverQualifier => ReceiverQualifier.None;
+
     public override TypeSymbol? ReceiverType => null;
 
     public override ImmutableArray<ParameterSymbol> Parameters => [];

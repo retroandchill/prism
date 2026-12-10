@@ -43,16 +43,13 @@ internal sealed class SourceConstructorSymbol(
 
     public override bool IsDefaultDefined => Syntax.DefaultKeyword is not null;
 
+    public override ReceiverQualifier ReceiverQualifier => ReceiverQualifier.None;
+
     protected override TypeSymbol ComputeReturnType(BindingContext context)
     {
         var compilation = DeclaringCompilation;
         Debug.Assert(compilation is not null);
         return compilation.GetSpecialType(SpecialType.Void);
-    }
-
-    protected override TypeSymbol ComputeReceiverType(TypeSymbol containerType)
-    {
-        return DeclaringCompilation.CreateReferenceTypeSymbol(ContainingType, true);
     }
 
     protected override BoundStatement GenerateStatementBody(BindingContext context, CancellationToken cancellationToken)

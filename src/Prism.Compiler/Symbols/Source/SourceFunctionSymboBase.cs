@@ -25,9 +25,10 @@ internal closed class SourceFunctionSymbolBase
         IGenericSymbolData<FunctionSymbol>
 {
     private SymbolCompletionState _completionState;
-    private readonly DeclarationModifiers _modifiers;
+    protected DeclarationModifiers Modifiers { get; }
     private ImmutableArray<AttributeData> _attributes;
     private BoundFunctionBody? _boundBody;
+    private PublicationOnlyValue<TypeSymbol?> _receiverType;
 
     internal SourceFunctionSymbolBase(
         Compilation compilation,
@@ -38,7 +39,7 @@ internal closed class SourceFunctionSymbolBase
         : base(compilation, syntax)
     {
         ContainingMemberContainer = containingSymbol;
-        _modifiers = DeclarationModifiers.MakeModifiers(containingSymbol, syntax.Modifiers);
+        Modifiers = DeclarationModifiers.MakeModifiers(containingSymbol, syntax.Modifiers);
 
         PublicSymbol = new FunctionSymbol(this);
         if (cacheSymbol)
@@ -66,8 +67,8 @@ internal closed class SourceFunctionSymbolBase
 
     protected new DeclarationSyntax Syntax => Unsafe.As<DeclarationSyntax>(base.Syntax);
 
-    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
-    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
+    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(Modifiers);
+    public bool IsFileLocal => Modifiers.HasFlag(DeclarationModifiers.File);
 
     public abstract bool IsDefaultDefined { get; }
 
@@ -88,25 +89,31 @@ internal closed class SourceFunctionSymbolBase
         }
     }
 
+    public abstract ReceiverQualifier ReceiverQualifier { get; }
+
     protected abstract TypeSymbol ComputeReturnType(BindingContext context);
 
     public TypeSymbol? ReceiverType
     {
-        get
-        {
-            if (field is not null)
-                return field;
-
-            var containerType = ContainingType;
-            if (containerType is null || _modifiers.HasFlag(DeclarationModifiers.Static))
-                return null;
-
-            Interlocked.CompareExchange(ref field, ComputeReceiverType(containerType), null);
-            return field;
-        }
+        get { return _receiverType.GetOrInitialize(this, static @this => @this.ComputeReceiverType()); }
     }
 
-    protected abstract TypeSymbol ComputeReceiverType(TypeSymbol containerType);
+    private TypeSymbol? ComputeReceiverType()
+    {
+        return ReceiverQualifier switch
+        {
+            ReceiverQualifier.None => null,
+            ReceiverQualifier.Value => ContainingType.RequireNonNull(),
+            ReceiverQualifier.Reference => DeclaringCompilation.CreateReferenceTypeSymbol(
+                ContainingType.RequireNonNull()
+            ),
+            ReceiverQualifier.MutableReference => DeclaringCompilation.CreateReferenceTypeSymbol(
+                ContainingType.RequireNonNull(),
+                true
+            ),
+            _ => throw new InvalidOperationException("Invalid receiver qualifier"),
+        };
+    }
 
     public ImmutableArray<ParameterSymbol> Parameters
     {
@@ -156,7 +163,7 @@ internal closed class SourceFunctionSymbolBase
     );
 
     public AbiKind AbiKind => WellKnownAttributeData.Abi;
-    public bool IsExtern => _modifiers.HasFlag(DeclarationModifiers.Extern);
+    public bool IsExtern => Modifiers.HasFlag(DeclarationModifiers.Extern);
 
     protected abstract ImmutableArray<ParameterSymbol> ComputeParameters(BindingContext context);
 

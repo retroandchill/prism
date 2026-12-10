@@ -36,6 +36,7 @@ internal abstract class SynthesizedFunction : SynthesizedSymbol, IBoundFunctionS
     public abstract bool IsDefaultDefined { get; }
     public virtual bool IsConcrete => true;
     public abstract TypeSymbol ReturnType { get; }
+    public abstract ReceiverQualifier ReceiverQualifier { get; }
     public abstract TypeSymbol? ReceiverType { get; }
     public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
 

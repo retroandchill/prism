@@ -87,6 +87,12 @@ public sealed class FunctionDefinitionBuilder : IAttributeHolderDefinitionBuilde
 
     public TypeDescriptorBuilder? ReceiverType { get; set; }
 
+    public ReceiverQualifier ReceiverQualifier
+    {
+        get => Attributes.ReceiverQualifier;
+        set => Attributes = Attributes with { ReceiverQualifier = value };
+    }
+
     public ReadOnlyCollection<ParameterDefinitionBuilder> Parameters => _parameters.AsReadOnly();
 
     public ReadOnlyCollection<GenericParameterDefinitionBuilder> GenericParameters => _genericParameters.AsReadOnly();

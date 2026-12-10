@@ -284,7 +284,8 @@ internal readonly partial record struct VariableReferenceRow(StringHandle Name, 
 internal readonly partial record struct FunctionReferenceRow(
     StringHandle Name,
     MemberContainerRefHandle Container,
-    BlobHandle Parameters
+    BlobHandle Parameters,
+    ReceiverQualifier ReceiverQualifier
 ) : INestedContainerRow<MemberContainerRefHandle>;
 
 [Archivable]

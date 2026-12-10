@@ -11,13 +11,6 @@ using ZLinq;
 
 namespace Prism.Semantic.Symbols;
 
-public enum ReceiverQualifier
-{
-    Value,
-    Reference,
-    MutableReference,
-}
-
 public sealed class FunctionSymbol : Symbol
 {
     internal FunctionSymbol(IFunctionSymbolData data)
@@ -34,6 +27,8 @@ public sealed class FunctionSymbol : Symbol
     public Symbol? AssociatedSymbol => Data.AssociatedSymbol;
 
     public TypeSymbol ReturnType => Data.ReturnType;
+
+    public ReceiverQualifier ReceiverQualifier => Data.ReceiverQualifier;
 
     public TypeSymbol? ReceiverType => Data.ReceiverType;
 

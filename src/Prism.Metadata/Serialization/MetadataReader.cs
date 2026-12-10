@@ -622,6 +622,7 @@ internal sealed class MetadataReader
             FunctionRefHandle.FromRowId(rowId),
             GetString(row.Name),
             row.Container,
+            row.ReceiverQualifier,
             row.Parameters,
             this
         );

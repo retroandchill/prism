@@ -22,6 +22,7 @@ public sealed partial class FunctionReference
         FunctionRefHandle handle,
         string name,
         MemberContainerRefHandle parent,
+        ReceiverQualifier receiverQualifier,
         BlobHandle parameters,
         MetadataReader? reader
     )
@@ -29,6 +30,7 @@ public sealed partial class FunctionReference
         Handle = handle;
         Name = name;
         ParentHandle = parent;
+        ReceiverQualifier = receiverQualifier;
         _parametersHandle = parameters;
         _reader = reader;
     }
@@ -37,6 +39,7 @@ public sealed partial class FunctionReference
     internal FunctionReference(
         FunctionRefHandle handle,
         string name,
+        ReceiverQualifier receiverQualifier,
         MemberContainerReference parent,
         ImmutableArray<TypeDescriptor> parameters
     )
@@ -44,6 +47,7 @@ public sealed partial class FunctionReference
         Handle = handle;
         Name = name;
         Parent = parent;
+        ReceiverQualifier = receiverQualifier;
         Parameters = parameters;
     }
 
@@ -66,6 +70,8 @@ public sealed partial class FunctionReference
             ParentHandle = value.Handle;
         }
     }
+
+    public ReceiverQualifier ReceiverQualifier { get; }
 
     public ImmutableArray<TypeDescriptor> Parameters
     {

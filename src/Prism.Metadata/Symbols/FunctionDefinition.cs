@@ -84,6 +84,8 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
 
     public string Name { get; }
 
+    public ReceiverQualifier ReceiverQualifier => Attributes.ReceiverQualifier;
+
     public MemberContainerDefHandle ParentHandle { get; private set; }
 
     public MemberContainerDefinition Parent

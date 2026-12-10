@@ -174,7 +174,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             var nextIndex = 0;
             foreach (var (i, getter) in getters.AsValueEnumerable().Index())
             {
-                var qualifier = GetReceiverQualifier(getter).RequireNonNull();
+                var qualifier = GetReceiverQualifier(getter);
                 if (GetReceiverRank(receiverForm, qualifier) is { } rank)
                 {
                     ranks[nextIndex++] = (i, rank);
@@ -192,7 +192,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         // ReSharper disable once InvertIf
         if (property.SetMethod is { } setter)
         {
-            var qualifier = GetReceiverQualifier(setter).RequireNonNull();
+            var qualifier = GetReceiverQualifier(setter);
             if (GetReceiverRank(receiverForm, qualifier) is not null)
             {
                 return new ResolvedPropertyAccess(selectedGetter, setter);
@@ -245,13 +245,13 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
     )
     {
         var qualifier = GetReceiverQualifier(analysis.Function);
-        if (qualifier is not null)
+        if (qualifier is not ReceiverQualifier.None)
         {
             Debug.Assert(
                 receiverForm is not null,
                 "We should have already filtered out instance calls in a static context"
             );
-            if (GetReceiverRank(receiverForm.Value, qualifier.Value) is not { } rank)
+            if (GetReceiverRank(receiverForm.Value, qualifier) is not { } rank)
             {
                 analysis.State = CandidateState.Rejected;
                 context.ReportDiagnostic(
@@ -399,14 +399,14 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         analysis.IsExact = isExact;
     }
 
-    private static ReceiverQualifier? GetReceiverQualifier(FunctionSymbol symbol)
+    private static ReceiverQualifier GetReceiverQualifier(FunctionSymbol symbol)
     {
         if (symbol.Kind == FunctionKind.Constructor)
-            return null;
+            return ReceiverQualifier.None;
 
         return symbol.ReceiverType switch
         {
-            null => null,
+            null => ReceiverQualifier.None,
             ReferenceTypeSymbol { IsMutable: var mutable } => mutable
                 ? ReceiverQualifier.MutableReference
                 : ReceiverQualifier.Reference,
@@ -416,6 +416,9 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
     private static int? GetReceiverRank(ReceiverForm actual, ReceiverQualifier qualifier)
     {
+        Debug.Assert(qualifier != ReceiverQualifier.None);
+
+        // ReSharper disable SwitchExpressionHandlesSomeKnownEnumValuesWithExceptionInDefault
         return actual switch
         {
             ReceiverForm.RValue => qualifier switch
@@ -441,6 +444,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             },
             _ => throw new ArgumentOutOfRangeException(nameof(actual), actual, null),
         };
+        // ReSharper restore SwitchExpressionHandlesSomeKnownEnumValuesWithExceptionInDefault
     }
 
     private OverloadResolutionResult? TryMatchOverload(

@@ -24,6 +24,8 @@ internal interface IFunctionSymbolData : ISymbolData
 
     TypeSymbol ReturnType { get; }
 
+    ReceiverQualifier ReceiverQualifier { get; }
+
     TypeSymbol? ReceiverType { get; }
 
     ImmutableArray<ParameterSymbol> Parameters { get; }
