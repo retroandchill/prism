@@ -26,8 +26,29 @@ internal static class ModifierUtils
         return containingSymbol switch
         {
             NamespaceSymbol => DeclarationModifiers.Internal,
-            TypeSymbol => DeclarationModifiers.Private,
+            NamedTypeSymbol type => type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
+                ? DeclarationModifiers.Public
+                : DeclarationModifiers.Private,
+            TypeSymbol => throw new ArgumentOutOfRangeException(nameof(containingSymbol)),
         };
+    }
+
+    public static DeclarationModifiers GetDefaultMemberVisibility(
+        this MemberContainerSymbol containingSymbol,
+        ref DeclarationModifiers allowedModifiers
+    )
+    {
+        if (containingSymbol is NamespaceSymbol)
+        {
+            return DeclarationModifiers.Internal;
+        }
+
+        allowedModifiers |= DeclarationModifiers.New;
+        var type = (NamedTypeSymbol)containingSymbol;
+
+        return type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
+            ? DeclarationModifiers.Public
+            : DeclarationModifiers.Private;
     }
 
     extension(DeclarationModifiers)

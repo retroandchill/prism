@@ -85,22 +85,8 @@ internal sealed class SourceNamedTypeSymbol
 
     private DeclarationModifiers MakeModifiers(NamedTypeKind kind, BindingContext context)
     {
-        DeclarationModifiers defaultAccess;
-
         var allowedModifiers = DeclarationModifiers.AccessibilityMask | DeclarationModifiers.File;
-        if (ContainingMemberContainer is NamespaceSymbol)
-        {
-            defaultAccess = DeclarationModifiers.Internal;
-        }
-        else
-        {
-            allowedModifiers |= DeclarationModifiers.New;
-            var type = (NamedTypeSymbol)ContainingMemberContainer;
-
-            defaultAccess = type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
-                ? DeclarationModifiers.Public
-                : DeclarationModifiers.Private;
-        }
+        var defaultAccess = ContainingMemberContainer.GetDefaultMemberVisibility(ref allowedModifiers);
 
         switch (kind)
         {
