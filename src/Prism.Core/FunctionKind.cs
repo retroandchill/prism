@@ -10,4 +10,5 @@ public enum FunctionKind
     PropertyGetMut,
     PropertyTake,
     PropertySet,
+    ExplicitImplementation,
 }

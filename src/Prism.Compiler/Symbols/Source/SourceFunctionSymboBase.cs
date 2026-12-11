@@ -34,12 +34,13 @@ internal closed class SourceFunctionSymbolBase
         Compilation compilation,
         MemberContainerSymbol containingSymbol,
         DeclarationSyntax syntax,
+        DeclarationModifiers modifiers,
         bool cacheSymbol = true
     )
         : base(compilation, syntax)
     {
         ContainingMemberContainer = containingSymbol;
-        Modifiers = DeclarationModifiers.MakeModifiers(containingSymbol, syntax.Modifiers);
+        Modifiers = modifiers;
 
         PublicSymbol = new FunctionSymbol(this);
         if (cacheSymbol)

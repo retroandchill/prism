@@ -299,13 +299,13 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
             switch (syntax)
             {
                 case GlobalVariableDeclarationSyntax global:
-                    globalVariables.Add(BuildSymbol(global));
+                    globalVariables.Add(BuildSymbol(global, context));
                     break;
                 case FunctionDeclarationSyntax function:
-                    functions.Add(BuildSymbol(function));
+                    functions.Add(BuildSymbol(function, context));
                     break;
                 case TypeAliasDeclarationSyntax typeAliasDeclaration:
-                    typeAliases.Add(BuildSymbol(typeAliasDeclaration));
+                    typeAliases.Add(BuildSymbol(typeAliasDeclaration, context));
                     break;
             }
         }
@@ -336,17 +336,25 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol, context).PublicSymbol;
     }
 
-    private VariableSymbol BuildSymbol(GlobalVariableDeclarationSyntax variableDeclaration)
+    private VariableSymbol BuildSymbol(GlobalVariableDeclarationSyntax variableDeclaration, BindingContext context)
     {
         return new SourceGlobalVariableSymbol(DeclaringCompilation, PublicSymbol, variableDeclaration).PublicSymbol;
     }
 
-    private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration)
+    private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration, BindingContext context)
     {
-        return new SourceFunctionSymbol(DeclaringCompilation, PublicSymbol, functionDeclaration).PublicSymbol;
+        var location = functionDeclaration.Identifier.Location;
+        return new SourceFunctionSymbol(
+            DeclaringCompilation,
+            PublicSymbol,
+            FunctionKind.Ordinary,
+            location,
+            functionDeclaration,
+            context
+        ).PublicSymbol;
     }
 
-    private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration)
+    private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration, BindingContext context)
     {
         return new SourceTypeAliasSymbol(DeclaringCompilation, PublicSymbol, typeAliasDeclaration).PublicSymbol;
     }

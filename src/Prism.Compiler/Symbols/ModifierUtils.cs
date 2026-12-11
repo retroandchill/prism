@@ -23,14 +23,8 @@ internal static class ModifierUtils
 {
     public static DeclarationModifiers GetDefaultMemberVisibility(this MemberContainerSymbol containingSymbol)
     {
-        return containingSymbol switch
-        {
-            NamespaceSymbol => DeclarationModifiers.Internal,
-            NamedTypeSymbol type => type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
-                ? DeclarationModifiers.Public
-                : DeclarationModifiers.Private,
-            TypeSymbol => throw new ArgumentOutOfRangeException(nameof(containingSymbol)),
-        };
+        var discarded = default(DeclarationModifiers);
+        return containingSymbol.GetDefaultMemberVisibility(ref discarded);
     }
 
     public static DeclarationModifiers GetDefaultMemberVisibility(
@@ -45,13 +39,17 @@ internal static class ModifierUtils
 
         allowedModifiers |= DeclarationModifiers.New;
         var type = (NamedTypeSymbol)containingSymbol;
+        return type.GetDefaultMemberVisibility();
+    }
 
+    public static DeclarationModifiers GetDefaultMemberVisibility(this NamedTypeSymbol type)
+    {
         return type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
             ? DeclarationModifiers.Public
             : DeclarationModifiers.Private;
     }
 
-    extension(DeclarationModifiers)
+    extension(DeclarationModifiers mods)
     {
         public static DeclarationModifiers MakeModifiers(
             MemberContainerSymbol containingSymbol,
@@ -119,6 +117,7 @@ internal static class ModifierUtils
                         {
                             result |= DeclarationModifiers.Private;
                         }
+
                         break;
                     case SyntaxKind.FileKeyword:
                         accessModifierSeen = true;
@@ -146,7 +145,7 @@ internal static class ModifierUtils
             BindingContext context
         )
         {
-            var diagnosticBag = context.Diagnostics ?? new DiagnosticBag();
+            var diagnosticBag = context.Diagnostics ?? [];
             var result = modifiers.ToDeclarationModifiers(diagnosticBag);
             (result, var modifierErrors) = CheckModifiers(result, allowedModifiers, errorLocation, context);
 
@@ -303,7 +302,6 @@ internal static class ModifierUtils
     public static bool CheckAccessibility(
         DeclarationModifiers modifiers,
         Symbol symbol,
-        bool isExplicitImplementation,
         BindingContext context,
         Location errorLocation
     )

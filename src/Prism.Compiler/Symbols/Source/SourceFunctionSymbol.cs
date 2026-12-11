@@ -7,6 +7,7 @@ using Prism.Compiler.Binding;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
+using Singulink.Enums;
 using ZLinq;
 
 namespace Prism.Compiler.Symbols.Source;
@@ -14,8 +15,17 @@ namespace Prism.Compiler.Symbols.Source;
 internal sealed class SourceFunctionSymbol(
     Compilation compilation,
     MemberContainerSymbol containingSymbol,
-    FunctionDeclarationSyntax syntax
-) : SourceFunctionSymbolBase(compilation, containingSymbol, syntax)
+    FunctionKind kind,
+    Location location,
+    FunctionDeclarationSyntax syntax,
+    BindingContext context
+)
+    : SourceFunctionSymbolBase(
+        compilation,
+        containingSymbol,
+        syntax,
+        MakeModifiers(containingSymbol, syntax, location, kind, context)
+    )
 {
     public override string Name => Syntax.Identifier.IdentifierName;
 
@@ -31,11 +41,11 @@ internal sealed class SourceFunctionSymbol(
         }
     }
 
-    public override FunctionKind Kind => FunctionKind.Ordinary;
+    public override FunctionKind Kind { get; } = kind;
 
     public new FunctionDeclarationSyntax Syntax => Unsafe.As<FunctionDeclarationSyntax>(base.Syntax);
 
-    protected override Location NameLocation => Syntax.Identifier.Location;
+    protected override Location NameLocation { get; } = location;
 
     public override bool IsDefaultDefined => false;
 
@@ -155,6 +165,68 @@ internal sealed class SourceFunctionSymbol(
         {
             AddInlineAttribute(builder);
         }
+    }
+
+    private static DeclarationModifiers MakeModifiers(
+        MemberContainerSymbol container,
+        FunctionDeclarationSyntax syntax,
+        Location location,
+        FunctionKind kind,
+        BindingContext context
+    )
+    {
+        NamedTypeKind? containingTypeKind = container is NamedTypeSymbol type ? type.Kind : null;
+
+        var allowedModifiers = DeclarationModifiers.Extern;
+        var defaultAccess = container.GetDefaultMemberVisibility(ref allowedModifiers);
+
+        if (containingTypeKind is not null)
+        {
+            allowedModifiers |= DeclarationModifiers.Static;
+
+            if (containingTypeKind == NamedTypeKind.Class)
+            {
+                allowedModifiers |=
+                    DeclarationModifiers.Virtual
+                    | DeclarationModifiers.Abstract
+                    | DeclarationModifiers.Override
+                    | DeclarationModifiers.Final;
+            }
+        }
+        else if (kind != FunctionKind.ExplicitImplementation)
+        {
+            allowedModifiers |= DeclarationModifiers.File;
+        }
+
+        if (kind != FunctionKind.ExplicitImplementation)
+        {
+            allowedModifiers |= DeclarationModifiers.AccessibilityMask;
+        }
+
+        var mods = MakeDeclarationModifiers(syntax, location, allowedModifiers, context);
+        if (!mods.HasAnyFlag(DeclarationModifiers.AccessibilityMask))
+        {
+            mods |= defaultAccess;
+        }
+
+        return mods;
+    }
+
+    private static DeclarationModifiers MakeDeclarationModifiers(
+        FunctionDeclarationSyntax syntax,
+        Location location,
+        DeclarationModifiers allowedModifiers,
+        BindingContext context
+    )
+    {
+        var (result, _, _) = DeclarationModifiers.MakeWithDiagnostics(
+            syntax.Modifiers,
+            DeclarationModifiers.None,
+            allowedModifiers,
+            location,
+            context
+        );
+        return result;
     }
 
     protected override void FunctionChecks(BindingContext context)

@@ -8,6 +8,7 @@ using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
+using Prism.Text;
 using Prism.Utils;
 using ZLinq;
 
@@ -171,7 +172,14 @@ internal abstract class SourcePropertySymbolBase
         {
             getters =
             [
-                new SourcePropertyAccessorSymbol(DeclaringCompilation, GetterName(), PublicSymbol, Syntax).PublicSymbol,
+                new SourcePropertyAccessorSymbol(
+                    DeclaringCompilation,
+                    GetterName(),
+                    NameLocation,
+                    PublicSymbol,
+                    _modifiers,
+                    Syntax
+                ).PublicSymbol,
             ];
             setter = null;
         }
@@ -222,12 +230,16 @@ internal abstract class SourcePropertySymbolBase
                     continue;
                 }
 
+                var location = GetAccessorNameLocation(accessor);
                 var symbolData = new SourcePropertyAccessorSymbol(
                     DeclaringCompilation,
                     name,
                     accessorKind,
                     PublicSymbol,
-                    accessor
+                    location,
+                    _modifiers,
+                    accessor,
+                    context
                 );
                 if (accessorKind == AccessorKind.Set)
                 {
@@ -246,6 +258,17 @@ internal abstract class SourcePropertySymbolBase
         return new AssociatedSymbols(getters, setter, CreateBackingField());
 
         string GetterName() => $"<get>_{Name}";
+    }
+
+    private static Location GetAccessorNameLocation(AccessorDeclarationSyntax accessor)
+    {
+        if (accessor.RefQualifier is not { } qualifier)
+            return accessor.Keyword.Location;
+
+        return new SourceLocation(
+            accessor.SyntaxTree,
+            TextSpan.FromBounds(accessor.Keyword.Span.Start, qualifier.Span.End)
+        );
     }
 
     private VariableSymbol? CreateBackingField()

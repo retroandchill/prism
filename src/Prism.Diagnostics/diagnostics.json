@@ -1012,6 +1012,11 @@
               "type": "Object"
             }
           ]
+        },
+        {
+          "name": "PropertyAccessorMustBeLessVisible",
+          "severity": "Error",
+          "format": "Property accessor must be less visible than the property"
         }
       ]
     },

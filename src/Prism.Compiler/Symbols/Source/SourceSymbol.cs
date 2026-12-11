@@ -115,15 +115,4 @@ internal abstract class SourceSymbol(Compilation declaringCompilation)
             member.ForceComplete(location, predicate, cancellationToken);
         }
     }
-
-    protected static Location GetAccessorNameLocation(AccessorDeclarationSyntax accessor)
-    {
-        if (accessor.RefQualifier is not { } qualifier)
-            return accessor.Keyword.Location;
-
-        return new SourceLocation(
-            accessor.SyntaxTree,
-            TextSpan.FromBounds(accessor.Keyword.Span.Start, qualifier.Span.End)
-        );
-    }
 }

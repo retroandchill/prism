@@ -11,6 +11,7 @@ using Prism.BoundTree;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols.Synthesized;
+using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -39,15 +40,24 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
     public SourcePropertyAccessorSymbol(
         Compilation compilation,
         string name,
+        Location location,
         PropertySymbol associatedProperty,
+        DeclarationModifiers propertyModifiers,
         PropertyDeclarationBaseSyntax syntax
     )
-        : base(compilation, associatedProperty.ContainingMemberContainer.RequireNonNull(), syntax, false)
+        : base(
+            compilation,
+            associatedProperty.ContainingMemberContainer.RequireNonNull(),
+            syntax,
+            propertyModifiers,
+            false
+        )
     {
         Debug.Assert(syntax.ExpressionBody is not null);
         _associatedProperty = associatedProperty;
 
         _accessorKind = AccessorKind.GetValue;
+        NameLocation = location;
 
         Name = name;
     }
@@ -57,12 +67,21 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
         string name,
         AccessorKind kind,
         PropertySymbol associatedProperty,
-        AccessorDeclarationSyntax syntax
+        Location location,
+        DeclarationModifiers propertyModifiers,
+        AccessorDeclarationSyntax syntax,
+        BindingContext context
     )
-        : base(compilation, associatedProperty.ContainingMemberContainer.RequireNonNull(), syntax)
+        : base(
+            compilation,
+            associatedProperty.ContainingMemberContainer.RequireNonNull(),
+            syntax,
+            MakeModifiers(syntax, associatedProperty, propertyModifiers, location, context)
+        )
     {
         _associatedProperty = associatedProperty;
         _accessorKind = kind;
+        NameLocation = location;
 
         Name = name;
     }
@@ -78,13 +97,7 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
 
     public override string Name { get; }
 
-    protected override Location NameLocation =>
-        Syntax switch
-        {
-            AccessorDeclarationSyntax a => GetAccessorNameLocation(a),
-            PropertyDeclarationSyntax p => p.Identifier.Location,
-            IndexerDeclarationSyntax i => i.Keyword.Location,
-        };
+    protected override Location NameLocation { get; }
 
     public override FunctionKind Kind
     {
@@ -279,5 +292,33 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
     protected override void FunctionChecks(BindingContext context)
     {
         // None so far
+    }
+
+    private static DeclarationModifiers MakeModifiers(
+        AccessorDeclarationSyntax syntax,
+        PropertySymbol associatedProperty,
+        DeclarationModifiers propertyModifiers,
+        Location location,
+        BindingContext context
+    )
+    {
+        const DeclarationModifiers allowedModifiers = DeclarationModifiers.AccessibilityMask;
+        var propertyAccess = (propertyModifiers & DeclarationModifiers.AccessibilityMask);
+        var (mods, hasErrors, hasExplicitAccessModifier) = DeclarationModifiers.MakeWithDiagnostics(
+            syntax.Modifiers,
+            propertyAccess,
+            allowedModifiers,
+            syntax.Keyword.Location,
+            context
+        );
+        if (hasErrors || !hasExplicitAccessModifier)
+            return mods;
+
+        var visibility = DeclaredVisibility.FromDeclarationModifiers(mods);
+        if (!visibility.IsMoreRestrictiveThan(associatedProperty.DeclaredVisibility))
+        {
+            context.ReportDiagnostic(Diagnostic.PropertyAccessorMustBeLessVisible(location));
+        }
+        return mods;
     }
 }

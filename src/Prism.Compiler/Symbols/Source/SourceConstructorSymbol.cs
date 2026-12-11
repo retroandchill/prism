@@ -18,8 +18,11 @@ namespace Prism.Compiler.Symbols.Source;
 internal sealed class SourceConstructorSymbol(
     Compilation compilation,
     NamedTypeSymbol containingSymbol,
-    ConstructorDeclarationSyntax syntax
-) : SourceFunctionSymbolBase(compilation, containingSymbol, syntax), IFunctionSymbolData
+    ConstructorDeclarationSyntax syntax,
+    BindingContext context
+)
+    : SourceFunctionSymbolBase(compilation, containingSymbol, syntax, MakeModifiers(containingSymbol, syntax, context)),
+        IFunctionSymbolData
 {
     public new ConstructorDeclarationSyntax Syntax => Unsafe.As<ConstructorDeclarationSyntax>(base.Syntax);
 
@@ -93,5 +96,25 @@ internal sealed class SourceConstructorSymbol(
     protected override void FunctionChecks(BindingContext context)
     {
         // No checks needed currently
+    }
+
+    private static DeclarationModifiers MakeModifiers(
+        NamedTypeSymbol containingType,
+        ConstructorDeclarationSyntax syntax,
+        BindingContext context
+    )
+    {
+        var defaultAccess = containingType.GetDefaultMemberVisibility();
+
+        const DeclarationModifiers allowedModifiers =
+            DeclarationModifiers.AccessibilityMask | DeclarationModifiers.Extern;
+        var (mod, _, _) = DeclarationModifiers.MakeWithDiagnostics(
+            syntax.Modifiers,
+            defaultAccess,
+            allowedModifiers,
+            syntax.Keyword.Location,
+            context
+        );
+        return mod;
     }
 }

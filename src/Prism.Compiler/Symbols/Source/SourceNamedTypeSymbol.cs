@@ -191,7 +191,6 @@ internal sealed class SourceNamedTypeSymbol
                     modifierErrors = ModifierUtils.CheckAccessibility(
                         mods,
                         PublicSymbol,
-                        false,
                         context,
                         PublicSymbol.FirstLocation()
                     );
@@ -662,12 +661,25 @@ internal sealed class SourceNamedTypeSymbol
 
     private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration, BindingContext context)
     {
-        return new SourceFunctionSymbol(DeclaringCompilation, PublicSymbol, functionDeclaration).PublicSymbol;
+        var location = functionDeclaration.Identifier.Location;
+        return new SourceFunctionSymbol(
+            DeclaringCompilation,
+            PublicSymbol,
+            FunctionKind.Ordinary,
+            location,
+            functionDeclaration,
+            context
+        ).PublicSymbol;
     }
 
     private FunctionSymbol BuildSymbol(ConstructorDeclarationSyntax constructorDeclaration, BindingContext context)
     {
-        return new SourceConstructorSymbol(DeclaringCompilation, PublicSymbol, constructorDeclaration).PublicSymbol;
+        return new SourceConstructorSymbol(
+            DeclaringCompilation,
+            PublicSymbol,
+            constructorDeclaration,
+            context
+        ).PublicSymbol;
     }
 
     private PropertySymbol BuildSymbol(PropertyDeclarationSyntax propertyDeclaration, BindingContext context)
