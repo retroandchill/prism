@@ -14,13 +14,14 @@ namespace Prism.Compiler.Symbols.Source;
 internal sealed class SourcePropertySymbol(
     Compilation declaringCompilation,
     MemberContainerSymbol containingSymbol,
-    PropertyDeclarationSyntax syntax
-) : SourcePropertySymbolBase(declaringCompilation, containingSymbol, syntax)
+    PropertyDeclarationSyntax syntax,
+    Location location,
+    BindingContext context
+) : SourcePropertySymbolBase(declaringCompilation, containingSymbol, syntax, location, context)
 {
     private new PropertyDeclarationSyntax Syntax => Unsafe.As<PropertyDeclarationSyntax>(base.Syntax);
 
     public override string Name => Syntax.Identifier.IdentifierName;
-    protected override Location NameLocation => Syntax.Identifier.Location;
     public override bool IsIndexer => false;
     public override ImmutableArray<ParameterSymbol> Parameters => [];
 

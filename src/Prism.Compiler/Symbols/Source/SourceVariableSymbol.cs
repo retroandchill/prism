@@ -13,7 +13,6 @@ using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Text;
 using Prism.Utils;
-using ZLinq;
 using VariableSymbol = Prism.Semantic.Symbols.VariableSymbol;
 
 namespace Prism.Compiler.Symbols.Source;
@@ -27,16 +26,22 @@ internal closed class SourceVariableSymbol
     private SymbolCompletionState _completionState;
     public new VariableDeclarationSyntax Syntax => Unsafe.As<VariableDeclarationSyntax>(base.Syntax);
 
+    protected DeclarationModifiers Modifiers { get; }
+
     private ConstantValue? _constantValue;
     private bool _constantValueComputed;
     private TypeSymbol? _type;
     private ImmutableArray<AttributeData> _attributes;
     private BoundVariableInitializer? _initializer;
 
-    protected SourceVariableSymbol(Compilation compilation, VariableDeclarationSyntax syntax)
+    protected SourceVariableSymbol(
+        Compilation compilation,
+        VariableDeclarationSyntax syntax,
+        DeclarationModifiers modifiers
+    )
         : base(compilation, syntax)
     {
-        IsMutable = syntax.Modifiers.AsValueEnumerable().Any(t => t.Kind == SyntaxKind.MutKeyword);
+        Modifiers = modifiers;
         PublicSymbol = new VariableSymbol(this);
         DeclaringCompilation.CacheSymbol(Syntax, PublicSymbol);
     }
@@ -87,7 +92,7 @@ internal closed class SourceVariableSymbol
         _completionState.MarkPartComplete(CompletionPart.Type);
     }
 
-    public bool IsMutable { get; }
+    public bool IsMutable => Modifiers.HasFlag(DeclarationModifiers.Mutable);
 
     public bool HasInitializer => Syntax.Initializer is not null;
 
@@ -240,7 +245,7 @@ internal sealed class SourceLocalVariableSymbol(
     LocalVariableDeclarationSyntax syntax,
     Binder scopeBinder,
     Binder? initializerBinder
-) : SourceVariableSymbol(compilation, syntax), ILocalVariableSymbolData
+) : SourceVariableSymbol(compilation, syntax, MakeModifiers(syntax)), ILocalVariableSymbolData
 {
     public FunctionSymbol ContainingFunction { get; } = containingSymbol;
     public override Symbol ContainingSymbol => ContainingFunction;
@@ -277,13 +282,20 @@ internal sealed class SourceLocalVariableSymbol(
         Debug.Assert(Syntax.Initializer is not null);
         return initializerBinder.BindExpression(Syntax.Initializer.Value, context, CancellationToken.None);
     }
+
+    private static DeclarationModifiers MakeModifiers(LocalVariableDeclarationSyntax syntax)
+    {
+        using var diagnostics = DiagnosticBag.Create();
+        return syntax.Modifiers.ToDeclarationModifiers(diagnostics);
+    }
 }
 
 internal sealed class SourceGlobalVariableSymbol(
     Compilation compilation,
     MemberContainerSymbol containingSymbol,
-    GlobalVariableDeclarationSyntax syntax
-) : SourceVariableSymbol(compilation, syntax), IVisibilityGuardedSymbolData
+    GlobalVariableDeclarationSyntax syntax,
+    BindingContext context
+) : SourceVariableSymbol(compilation, syntax, MakeModifiers(syntax, context)), IVisibilityGuardedSymbolData
 {
     private readonly DeclarationModifiers _modifiers = DeclarationModifiers.MakeModifiers(
         containingSymbol,
@@ -335,13 +347,36 @@ internal sealed class SourceGlobalVariableSymbol(
         var binder = factory.GetBinder(Syntax);
         return binder.BindInitializer(PublicSymbol, Syntax.Initializer, context, CancellationToken.None);
     }
+
+    private static DeclarationModifiers MakeModifiers(GlobalVariableDeclarationSyntax syntax, BindingContext context)
+    {
+        var defaultVisibility = NamespaceSymbol.DefaultMemberVisibility;
+
+        // TODO: We are going to later remove the ability to make mutable globals as you can't guarantee memory safety
+        // with a mutable global state that isn't wrapped around some kind of synchronization or
+        // interior mutability primitive
+        const DeclarationModifiers allowedModifiers =
+            DeclarationModifiers.AccessibilityMask | DeclarationModifiers.File | DeclarationModifiers.Mutable;
+
+        var (mods, _, _) = DeclarationModifiers.MakeWithDiagnostics(
+            syntax.Modifiers,
+            defaultVisibility,
+            allowedModifiers,
+            syntax.Identifier.Location,
+            context
+        );
+        return mods;
+    }
 }
 
 internal sealed class SourceFieldSymbol(
     Compilation compilation,
     NamedTypeSymbol containingSymbol,
-    FieldDeclarationSyntax syntax
-) : SourceVariableSymbol(compilation, syntax), IVisibilityGuardedSymbolData
+    FieldDeclarationSyntax syntax,
+    BindingContext context
+)
+    : SourceVariableSymbol(compilation, syntax, MakeModifiers(containingSymbol, syntax, context)),
+        IVisibilityGuardedSymbolData
 {
     private readonly DeclarationModifiers _modifiers = DeclarationModifiers.MakeModifiers(
         containingSymbol,
@@ -395,5 +430,23 @@ internal sealed class SourceFieldSymbol(
         var factory = compilation.GetBinderFactory(Syntax.SyntaxTree);
         var binder = factory.GetBinder(Syntax);
         return binder.BindInitializer(PublicSymbol, Syntax.Initializer, context, CancellationToken.None);
+    }
+
+    private static DeclarationModifiers MakeModifiers(
+        NamedTypeSymbol containingType,
+        FieldDeclarationSyntax syntax,
+        BindingContext context
+    )
+    {
+        var allowedModifiers = DeclarationModifiers.AccessibilityMask | DeclarationModifiers.Required;
+        var defaultAccessibility = containingType.GetDefaultMemberVisibility(ref allowedModifiers);
+        var (mods, _, _) = DeclarationModifiers.MakeWithDiagnostics(
+            syntax.Modifiers,
+            defaultAccessibility,
+            allowedModifiers,
+            syntax.Identifier.Location,
+            context
+        );
+        return mods;
     }
 }

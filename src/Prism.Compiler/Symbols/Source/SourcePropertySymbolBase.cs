@@ -10,6 +10,7 @@ using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Text;
 using Prism.Utils;
+using Singulink.Enums;
 using ZLinq;
 
 namespace Prism.Compiler.Symbols.Source;
@@ -36,12 +37,15 @@ internal abstract class SourcePropertySymbolBase
     protected SourcePropertySymbolBase(
         Compilation declaringCompilation,
         MemberContainerSymbol containingSymbol,
-        PropertyDeclarationBaseSyntax syntax
+        PropertyDeclarationBaseSyntax syntax,
+        Location location,
+        BindingContext context
     )
         : base(declaringCompilation, syntax)
     {
-        _modifiers = DeclarationModifiers.MakeModifiers(containingSymbol, syntax.Modifiers);
+        _modifiers = MakeModifiers(containingSymbol, syntax, location, false, context);
         ContainingMemberContainer = containingSymbol;
+        NameLocation = location;
         PublicSymbol = new PropertySymbol(this);
         declaringCompilation.CacheSymbol(syntax, PublicSymbol);
     }
@@ -58,6 +62,8 @@ internal abstract class SourcePropertySymbolBase
 
     public bool IsStatic =>
         _modifiers.HasFlag(DeclarationModifiers.Static) || ContainingMemberContainer is NamespaceSymbol;
+
+    protected sealed override Location NameLocation { get; }
 
     public sealed override Symbol ContainingSymbol => ContainingMemberContainer;
     public sealed override MemberContainerSymbol ContainingMemberContainer { get; }
@@ -311,6 +317,68 @@ internal abstract class SourcePropertySymbolBase
     private bool ShouldSkipBackingField()
     {
         return WellKnownAttributeData.IntrinsicKind != IntrinsicProperty.None;
+    }
+
+    private static DeclarationModifiers MakeModifiers(
+        MemberContainerSymbol container,
+        PropertyDeclarationBaseSyntax syntax,
+        Location location,
+        bool isExplicitImplementation,
+        BindingContext context
+    )
+    {
+        NamedTypeKind? containingTypeKind = container is NamedTypeSymbol type ? type.Kind : null;
+
+        var allowedModifiers = DeclarationModifiers.Extern;
+        var defaultAccess = container.GetDefaultMemberVisibility(ref allowedModifiers);
+
+        if (containingTypeKind is not null)
+        {
+            allowedModifiers |= DeclarationModifiers.Static;
+
+            if (containingTypeKind == NamedTypeKind.Class)
+            {
+                allowedModifiers |=
+                    DeclarationModifiers.Virtual
+                    | DeclarationModifiers.Abstract
+                    | DeclarationModifiers.Override
+                    | DeclarationModifiers.Final;
+            }
+        }
+        else if (!isExplicitImplementation)
+        {
+            allowedModifiers |= DeclarationModifiers.File;
+        }
+
+        if (!isExplicitImplementation)
+        {
+            allowedModifiers |= DeclarationModifiers.AccessibilityMask;
+        }
+
+        var mods = MakeDeclarationModifiers(syntax, location, allowedModifiers, context);
+        if (!mods.HasAnyFlag(DeclarationModifiers.AccessibilityMask))
+        {
+            mods |= defaultAccess;
+        }
+
+        return mods;
+    }
+
+    private static DeclarationModifiers MakeDeclarationModifiers(
+        PropertyDeclarationBaseSyntax syntax,
+        Location location,
+        DeclarationModifiers allowedModifiers,
+        BindingContext context
+    )
+    {
+        var (result, _, _) = DeclarationModifiers.MakeWithDiagnostics(
+            syntax.Modifiers,
+            DeclarationModifiers.None,
+            allowedModifiers,
+            location,
+            context
+        );
+        return result;
     }
 
     public ImmutableArray<FunctionSymbol> GetMethods => AccessorsAndBackingField.Getters;

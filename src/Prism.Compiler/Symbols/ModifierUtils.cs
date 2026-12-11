@@ -21,32 +21,46 @@ internal readonly record struct DeclarationModifierResult(
 
 internal static class ModifierUtils
 {
-    public static DeclarationModifiers GetDefaultMemberVisibility(this MemberContainerSymbol containingSymbol)
+    extension(MemberContainerSymbol containingSymbol)
     {
-        var discarded = default(DeclarationModifiers);
-        return containingSymbol.GetDefaultMemberVisibility(ref discarded);
-    }
-
-    public static DeclarationModifiers GetDefaultMemberVisibility(
-        this MemberContainerSymbol containingSymbol,
-        ref DeclarationModifiers allowedModifiers
-    )
-    {
-        if (containingSymbol is NamespaceSymbol)
+        public DeclarationModifiers GetDefaultMemberVisibility()
         {
-            return DeclarationModifiers.Internal;
+            var discarded = default(DeclarationModifiers);
+            return containingSymbol.GetDefaultMemberVisibility(ref discarded);
         }
 
-        allowedModifiers |= DeclarationModifiers.New;
-        var type = (NamedTypeSymbol)containingSymbol;
-        return type.GetDefaultMemberVisibility();
+        public DeclarationModifiers GetDefaultMemberVisibility(ref DeclarationModifiers allowedModifiers)
+        {
+            if (containingSymbol is NamespaceSymbol)
+            {
+                return NamespaceSymbol.DefaultMemberVisibility;
+            }
+
+            var type = (NamedTypeSymbol)containingSymbol;
+            return type.GetDefaultMemberVisibility(ref allowedModifiers);
+        }
     }
 
-    public static DeclarationModifiers GetDefaultMemberVisibility(this NamedTypeSymbol type)
+    extension(NamespaceSymbol)
     {
-        return type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
-            ? DeclarationModifiers.Public
-            : DeclarationModifiers.Private;
+        public static DeclarationModifiers DefaultMemberVisibility => DeclarationModifiers.Internal;
+    }
+
+    extension(NamedTypeSymbol type)
+    {
+        public DeclarationModifiers GetDefaultMemberVisibility()
+        {
+            var discarded = default(DeclarationModifiers);
+            return type.GetDefaultMemberVisibility(ref discarded);
+        }
+
+        public DeclarationModifiers GetDefaultMemberVisibility(ref DeclarationModifiers allowedModifiers)
+        {
+            allowedModifiers |= DeclarationModifiers.New;
+            return type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
+                ? DeclarationModifiers.Public
+                : DeclarationModifiers.Private;
+        }
     }
 
     extension(DeclarationModifiers mods)

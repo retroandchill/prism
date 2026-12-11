@@ -7,6 +7,7 @@ using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
+using Singulink.Enums;
 
 namespace Prism.Compiler.Symbols.Source;
 
@@ -100,6 +101,52 @@ internal sealed class SourceTypeAliasSymbol
         where TSymbol : Symbol
     {
         return AliasedType.GetMembers<TSymbol>(name);
+    }
+
+    private static DeclarationModifiers MakeModifiers(
+        MemberContainerSymbol containingSymbol,
+        TypeAliasDeclarationSyntax syntax,
+        Location location,
+        bool isExplicitImplementation,
+        BindingContext context
+    )
+    {
+        var allowedModifiers = DeclarationModifiers.None;
+        var defaultAccess = containingSymbol.GetDefaultMemberVisibility(ref allowedModifiers);
+
+        if (isExplicitImplementation)
+        {
+            allowedModifiers &= ~DeclarationModifiers.AccessibilityMask;
+        }
+        else if (containingSymbol is NamespaceSymbol)
+        {
+            allowedModifiers |= DeclarationModifiers.File;
+        }
+
+        var mods = MakeDeclarationModifiers(syntax, location, allowedModifiers, context);
+        if (!mods.HasAnyFlag(DeclarationModifiers.AccessibilityMask))
+        {
+            mods |= defaultAccess;
+        }
+
+        return mods;
+    }
+
+    private static DeclarationModifiers MakeDeclarationModifiers(
+        TypeAliasDeclarationSyntax syntax,
+        Location location,
+        DeclarationModifiers allowedModifiers,
+        BindingContext context
+    )
+    {
+        var (result, _, _) = DeclarationModifiers.MakeWithDiagnostics(
+            syntax.Modifiers,
+            DeclarationModifiers.None,
+            allowedModifiers,
+            location,
+            context
+        );
+        return result;
     }
 
     public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)

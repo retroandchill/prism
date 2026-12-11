@@ -656,7 +656,7 @@ internal sealed class SourceNamedTypeSymbol
 
     private VariableSymbol BuildSymbol(FieldDeclarationSyntax fieldDeclaration, BindingContext context)
     {
-        return new SourceFieldSymbol(DeclaringCompilation, PublicSymbol, fieldDeclaration).PublicSymbol;
+        return new SourceFieldSymbol(DeclaringCompilation, PublicSymbol, fieldDeclaration, context).PublicSymbol;
     }
 
     private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration, BindingContext context)
@@ -684,7 +684,14 @@ internal sealed class SourceNamedTypeSymbol
 
     private PropertySymbol BuildSymbol(PropertyDeclarationSyntax propertyDeclaration, BindingContext context)
     {
-        return new SourcePropertySymbol(DeclaringCompilation, PublicSymbol, propertyDeclaration).PublicSymbol;
+        var location = propertyDeclaration.Identifier.Location;
+        return new SourcePropertySymbol(
+            DeclaringCompilation,
+            PublicSymbol,
+            propertyDeclaration,
+            location,
+            context
+        ).PublicSymbol;
     }
 
     private void LazyMemberChecks()

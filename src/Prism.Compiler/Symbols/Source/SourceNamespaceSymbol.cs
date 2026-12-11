@@ -338,7 +338,12 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
 
     private VariableSymbol BuildSymbol(GlobalVariableDeclarationSyntax variableDeclaration, BindingContext context)
     {
-        return new SourceGlobalVariableSymbol(DeclaringCompilation, PublicSymbol, variableDeclaration).PublicSymbol;
+        return new SourceGlobalVariableSymbol(
+            DeclaringCompilation,
+            PublicSymbol,
+            variableDeclaration,
+            context
+        ).PublicSymbol;
     }
 
     private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration, BindingContext context)
