@@ -297,11 +297,6 @@ internal sealed class SourceGlobalVariableSymbol(
     BindingContext context
 ) : SourceVariableSymbol(compilation, syntax, MakeModifiers(syntax, context)), IVisibilityGuardedSymbolData
 {
-    private readonly DeclarationModifiers _modifiers = DeclarationModifiers.MakeModifiers(
-        containingSymbol,
-        syntax.Modifiers
-    );
-
     public override MemberContainerSymbol ContainingMemberContainer { get; } = containingSymbol;
     public override Symbol ContainingSymbol => ContainingMemberContainer;
 
@@ -319,8 +314,8 @@ internal sealed class SourceGlobalVariableSymbol(
         }
     }
 
-    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
-    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
+    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(Modifiers);
+    public bool IsFileLocal => Modifiers.HasFlag(DeclarationModifiers.File);
 
     protected override BindingContext CreateBindingContext()
     {
@@ -378,17 +373,12 @@ internal sealed class SourceFieldSymbol(
     : SourceVariableSymbol(compilation, syntax, MakeModifiers(containingSymbol, syntax, context)),
         IVisibilityGuardedSymbolData
 {
-    private readonly DeclarationModifiers _modifiers = DeclarationModifiers.MakeModifiers(
-        containingSymbol,
-        syntax.Modifiers
-    );
-
     public override NamedTypeSymbol ContainingType { get; } = containingSymbol;
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
     public override Symbol ContainingSymbol => ContainingType;
 
     public override VariableKind Kind =>
-        _modifiers.HasFlag(DeclarationModifiers.Static) || Syntax.IsConst ? VariableKind.Class : VariableKind.Instance;
+        Modifiers.HasFlag(DeclarationModifiers.Static) || Syntax.IsConst ? VariableKind.Class : VariableKind.Instance;
 
     public override string MetadataName
     {
@@ -402,7 +392,7 @@ internal sealed class SourceFieldSymbol(
         }
     }
 
-    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(Modifiers);
     public bool IsFileLocal => false;
 
     protected override BindingContext CreateBindingContext()

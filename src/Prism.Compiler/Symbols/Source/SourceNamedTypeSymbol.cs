@@ -372,7 +372,7 @@ internal sealed class SourceNamedTypeSymbol
 
         // Variable declarations should be sorted by position so we get stable layouts.
         builder?.Sort((a, b) => a.GetLexicalSortKey().CompareTo(b.GetLexicalSortKey()));
-        return builder?.DrainToImmutable() ?? [];
+        return builder?.DrainToImmutable() ?? declaredFields;
     }
 
     public ImmutableArray<FunctionSymbol> Methods
