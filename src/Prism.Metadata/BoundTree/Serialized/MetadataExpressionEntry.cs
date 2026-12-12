@@ -94,6 +94,7 @@ internal sealed partial class MetadataPropertyAccessEntry : MetadataExpressionEn
     internal MetadataPropertyAccessEntry(
         SyntaxLocationData location,
         TypeHandle type,
+        MetadataExpressionEntry? owner,
         PropertyDescriptorHandle symbol,
         FunctionDescriptorHandle selectedGetter,
         FunctionDescriptorHandle selectedSetter
@@ -101,9 +102,12 @@ internal sealed partial class MetadataPropertyAccessEntry : MetadataExpressionEn
         : base(location, type)
     {
         Symbol = symbol;
+        Owner = owner;
         SelectedGetter = selectedGetter;
         SelectedSetter = selectedSetter;
     }
+
+    public MetadataExpressionEntry? Owner { get; }
 
     public PropertyDescriptorHandle Symbol { get; }
 

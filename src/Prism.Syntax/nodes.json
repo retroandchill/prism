@@ -320,6 +320,11 @@
         "name": "ClosedKeyword",
         "text": "closed",
         "contextual": true
+      },
+      {
+        "name": "WhereKeyword",
+        "text": "where",
+        "contextual": true
       }
     ],
     "punctuations": [
@@ -1500,6 +1505,80 @@
               "shape": "single",
               "kinds": [
                 "CloseBracketToken"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "ConstraintClause"
+        },
+        {
+          "name": "TypeConstraintClause",
+          "base": "ConstraintClause",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "type",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "IdentifierToken"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "colon",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "ColonToken"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "constraints",
+              "type": "TypeParameterConstraint",
+              "shape": "separated_list",
+              "separators": [
+                "PlusToken"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "TypeParameterConstraint"
+        },
+        {
+          "name": "TypeConstraint",
+          "base": "TypeParameterConstraint",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "type",
+              "type": "NamedType",
+              "shape": "single"
+            }
+          ]
+        },
+        {
+          "name": "ConstraintList",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "where_keyword",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "WhereKeyword"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "constraints",
+              "type": "ConstraintClause",
+              "shape": "separated_list",
+              "separators": [
+                "CommaToken"
               ]
             }
           ]
@@ -2892,6 +2971,12 @@
               "$type": "item",
               "name": "return_type",
               "type": "TypeSpecifier",
+              "shape": "optional"
+            },
+            {
+              "$type": "item",
+              "name": "constraints",
+              "type": "ConstraintList",
               "shape": "optional"
             },
             {

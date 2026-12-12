@@ -79,11 +79,7 @@ internal abstract class SyntaxParser(string text)
 
     private GreenToken? TryMatchContextualKeyword(SyntaxKind kind, GreenToken next)
     {
-        if (
-            !kind.IsContextual
-            || next.TryGetValue<IdentifierData>() is not { IsEscaped: false, Value: var name }
-            || !kind.DisplayText.Equals(name, StringComparison.Ordinal)
-        )
+        if (!kind.IsContextual || next.ContextualKind != kind)
             return null;
 
         _stream.Advance();

@@ -404,32 +404,6 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
     private GreenSeparatedList<TNode> ParseCommaSeparatedSyntaxList<TNode>(
         ref GreenToken openToken,
-        SyntaxKind closeTokenKind,
-        Func<LanguageParser, bool> isPossibleElement,
-        Func<LanguageParser, TNode> parseElement,
-        Func<TNode, bool>? immediatelyAbort,
-        SkipBadTokens<TNode> skipBadTokens,
-        bool allowTrailingSeparator,
-        bool requireOneElement,
-        bool allowSemicolonAsSeparator
-    )
-        where TNode : GreenNode
-    {
-        return ParseCommaSeparatedSyntaxList(
-            ref openToken,
-            [closeTokenKind],
-            isPossibleElement,
-            parseElement,
-            immediatelyAbort,
-            skipBadTokens,
-            allowTrailingSeparator,
-            requireOneElement,
-            allowSemicolonAsSeparator
-        );
-    }
-
-    private GreenSeparatedList<TNode> ParseCommaSeparatedSyntaxList<TNode>(
-        ref GreenToken openToken,
         ReadOnlySpan<SyntaxKind> closeTokenKinds,
         Func<LanguageParser, bool> isPossibleElement,
         Func<LanguageParser, TNode> parseElement,
@@ -441,7 +415,61 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     )
         where TNode : GreenNode
     {
-        const SyntaxKind separatorKind = SyntaxKind.CommaToken;
+        return ParseSeparatedSyntaxList(
+            ref openToken,
+            SyntaxKind.CommaToken,
+            closeTokenKinds,
+            isPossibleElement,
+            parseElement,
+            immediatelyAbort,
+            skipBadTokens,
+            allowTrailingSeparator,
+            requireOneElement,
+            allowSemicolonAsSeparator
+        );
+    }
+
+    private GreenSeparatedList<TNode> ParseSeparatedSyntaxList<TNode>(
+        ref GreenToken openToken,
+        SyntaxKind separatorKind,
+        SyntaxKind closeTokenKind,
+        Func<LanguageParser, bool> isPossibleElement,
+        Func<LanguageParser, TNode> parseElement,
+        SkipBadTokens<TNode> skipBadTokens,
+        bool allowTrailingSeparator,
+        bool requireOneElement,
+        bool allowSemicolonAsSeparator
+    )
+        where TNode : GreenNode
+    {
+        return ParseSeparatedSyntaxList(
+            ref openToken,
+            separatorKind,
+            [closeTokenKind],
+            isPossibleElement,
+            parseElement,
+            null,
+            skipBadTokens,
+            allowTrailingSeparator,
+            requireOneElement,
+            allowSemicolonAsSeparator
+        );
+    }
+
+    private GreenSeparatedList<TNode> ParseSeparatedSyntaxList<TNode>(
+        ref GreenToken openToken,
+        SyntaxKind separatorKind,
+        ReadOnlySpan<SyntaxKind> closeTokenKinds,
+        Func<LanguageParser, bool> isPossibleElement,
+        Func<LanguageParser, TNode> parseElement,
+        Func<TNode, bool>? immediatelyAbort,
+        SkipBadTokens<TNode> skipBadTokens,
+        bool allowTrailingSeparator,
+        bool requireOneElement,
+        bool allowSemicolonAsSeparator
+    )
+        where TNode : GreenNode
+    {
         var nodes = GreenSeparatedList.CreateBuilder<TNode>();
 
         tryAgain:
@@ -987,6 +1015,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         var parameters = ParseParameterList();
         var refQualifier = ParseRefQualifier();
         var returnType = ParseTypeSpecifier();
+        var constraints = ParseConstraintList();
 
         var (block, expressionBody, semicolon) = CurrentToken.Kind switch
         {
@@ -1004,6 +1033,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             parameters,
             refQualifier,
             returnType,
+            constraints,
             block,
             expressionBody,
             semicolon
@@ -1095,6 +1125,95 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     private GreenTypeParameter ParseTypeParameter(GreenSyntaxList<GreenAttributeList> attributes)
     {
         return new GreenTypeParameter(attributes, ExpectToken(SyntaxKind.IdentifierToken));
+    }
+
+    private GreenConstraintList? ParseConstraintList()
+    {
+        var whereKeyword = MatchToken(SyntaxKind.WhereKeyword);
+        if (whereKeyword is null)
+            return null;
+
+        var constraints = ParseCommaSeparatedSyntaxList(
+            ref whereKeyword,
+            [SyntaxKind.OpenBraceToken, SyntaxKind.ArrowToken, SyntaxKind.SemicolonToken],
+            static p => p.IsPossibleConstraint(),
+            static p => p.ParseConstraint(),
+            SkipBadConstraintListTokens,
+            allowTrailingSeparator: true,
+            requireOneElement: true,
+            allowSemicolonAsSeparator: false
+        );
+        return new GreenConstraintList(whereKeyword, constraints);
+
+        static PostSkipAction SkipBadConstraintListTokens(
+            LanguageParser @this,
+            ref GreenToken open,
+            GreenSeparatedList<GreenConstraintClause>.Builder list,
+            SyntaxKind expectedKind,
+            ReadOnlySpan<SyntaxKind> closeKinds
+        )
+        {
+            return @this.SkipBadSeparatedListTokensWithExpectedKind(
+                ref open,
+                list,
+                static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleGenericParameter(),
+                static (p, closeKinds) => closeKinds.Contains(p.CurrentToken.Kind),
+                expectedKind,
+                closeKinds
+            );
+        }
+    }
+
+    private bool IsPossibleConstraint()
+    {
+        return IsTrueIdentifier();
+    }
+
+    private GreenConstraintClause ParseConstraint()
+    {
+        var type = ExpectToken(SyntaxKind.IdentifierToken);
+        var colon = ExpectToken(SyntaxKind.ColonToken);
+        var constraints = ParseSeparatedSyntaxList(
+            ref colon,
+            SyntaxKind.PlusToken,
+            SyntaxKind.CommaToken,
+            static p => p.IsPossibleTypeParamConstraint(),
+            static p => p.ParseTypeParamConstraint(),
+            SkipBadConstraintTokens,
+            allowTrailingSeparator: false,
+            requireOneElement: true,
+            allowSemicolonAsSeparator: false
+        );
+
+        return new GreenTypeConstraintClause(type, colon, constraints);
+
+        static PostSkipAction SkipBadConstraintTokens(
+            LanguageParser @this,
+            ref GreenToken open,
+            GreenSeparatedList<GreenTypeParameterConstraint>.Builder list,
+            SyntaxKind expectedKind,
+            ReadOnlySpan<SyntaxKind> closeKinds
+        )
+        {
+            return @this.SkipBadSeparatedListTokensWithExpectedKind(
+                ref open,
+                list,
+                static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleGenericParameter(),
+                static (p, closeKinds) => closeKinds.Contains(p.CurrentToken.Kind),
+                expectedKind,
+                closeKinds
+            );
+        }
+    }
+
+    private bool IsPossibleTypeParamConstraint()
+    {
+        return IsTrueIdentifier();
+    }
+
+    private GreenTypeParameterConstraint ParseTypeParamConstraint()
+    {
+        return new GreenTypeConstraint(ParseNamedType());
     }
 
     private GreenConstructorDeclaration ParseConstructorDeclaration(

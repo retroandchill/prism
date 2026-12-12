@@ -277,4 +277,25 @@ public sealed class ParserTests
         var name = ((GreenIdentifierExpression)expression).Value;
         Assert.That(name, Is.InstanceOf<GreenPrimitiveQualifiedName>());
     }
+
+    [Test]
+    public void WhereClause()
+    {
+        var parser = new LanguageParser(
+            """
+            public func try_speak<T, U>(p: T&, u: U&)
+                where T: Animal,
+                      U: Animal + Formattable
+            {
+                p.speak();
+                u.speak();
+            }
+            """
+        );
+        var expression = parser.ParseTopLevelDeclaration();
+
+        Assert.That(expression, Is.InstanceOf<GreenFunctionDeclaration>());
+        var whereClause = ((GreenFunctionDeclaration)expression).Constraints;
+        Assert.That(whereClause, Is.Not.Null);
+    }
 }
