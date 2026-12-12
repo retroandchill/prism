@@ -3,11 +3,26 @@
 	"name": "Prism",
 	"patterns": [
 		{
-			"include": "#keywords"
-		},
-		{
 			"include": "#comments"
 		},
+        {
+          "include": "#strings"
+        },
+      {
+        "include": "#namespace-declarations"
+      },
+      {
+        "include": "#type-declarations"
+      },
+      {
+        "include": "#function-declarations"
+      },
+      {
+        "include": "#properties"
+      },
+        {
+          "include": "#keywords"
+        },
 		{
 			"include": "#operators"
 		},
@@ -15,13 +30,133 @@
 			"include": "#numbers"
 		},
 		{
-			"include": "#strings"
-		},
-		{
 			"include": "#characters"
 		}
 	],
 	"repository": {
+      "namespace-declarations": {
+        "patterns": [
+          {
+            "name": "meta.namespace.declaration.prism",
+            "match": "\\b(namespace)\\b\\s+([A-Za-z_][A-Za-z0-9_]*(?:(?:\\.|::)[A-Za-z_][A-Za-z0-9_]*)*)",
+            "captures": {
+              "1": {
+                "name": "keyword.declaration.prism"
+              },
+              "2": {
+                "name": "entity.name.namespace.prism"
+              }
+            }
+          }
+        ]
+      },
+      "type-declarations": {
+        "patterns": [
+          {
+            "name": "meta.type.declaration.prism",
+            "match": "\\b(class|enum|interface|concept|variant|attribute)\\b\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            "captures": {
+              "1": {
+                "name": "keyword.declaration.prism"
+              },
+              "2": {
+                "name": "entity.name.type.prism"
+              }
+            }
+          }
+        ]
+      },
+      "function-declarations": {
+        "patterns": [
+          {
+            "name": "meta.function.declaration.prism",
+            "match": "\\b(func)\\b\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            "captures": {
+              "1": {
+                "name": "keyword.declaration.prism"
+              },
+              "2": {
+                "name": "entity.name.function.prism"
+              }
+            }
+          }
+        ]
+      },
+      "properties": {
+        "patterns": [
+          {
+            "name": "meta.property.prism",
+            "begin": "\\b([A-Za-z_][A-Za-z0-9_]*)\\b\\s*(:)(?=\\s*[^;{}]+\\{)",
+            "beginCaptures": {
+              "1": {
+                "name": "variable.other.member"
+              },
+              "2": {
+                "name": "punctuation.separator.type.prism"
+              }
+            },
+            "end": "\\}",
+            "endCaptures": {
+              "0": {
+                "name": "punctuation.section.block.end.prism"
+              }
+            },
+            "patterns": [
+              {
+                "name": "meta.property.type.prism",
+                "begin": "(?<=:)",
+                "end": "(?=\\{)",
+                "patterns": [
+                  {
+                    "include": "#comments"
+                  },
+                  {
+                    "include": "#strings"
+                  },
+                  {
+                    "include": "#characters"
+                  },
+                  {
+                    "include": "#numbers"
+                  },
+                  {
+                    "include": "#operators"
+                  },
+                  {
+                    "include": "#keywords"
+                  }
+                ]
+              },
+              {
+                "name": "punctuation.section.block.begin.prism",
+                "match": "\\{"
+              },
+              {
+                "name": "keyword.other.accessor.prism",
+                "match": "\\b(get(\\s+(ref|mut))?|set|take)\\b(?=\\s*[;{])"
+              },
+              {
+                "include": "#comments"
+              },
+              {
+                "include": "#strings"
+              },
+              {
+                "include": "#characters"
+              },
+              {
+                "include": "#numbers"
+              },
+              {
+                "include": "#operators"
+              },
+              {
+                "include": "#keywords"
+              }
+            ]
+          }
+        ]
+      },
 		"keywords": {
 			"patterns": [{
 				"name": "keyword.control.prism",
