@@ -29,12 +29,18 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public NamedTypeKind Kind => Data.Kind;
 
+    public bool IsClass => Kind == NamedTypeKind.Class;
+
+    public bool IsConcept => Kind == NamedTypeKind.Concept;
+
     [MemberNotNullWhen(true, nameof(EnumUnderlyingType))]
     public bool IsEnum => Kind == NamedTypeKind.Enum;
 
     public override bool IsAttribute => Kind == NamedTypeKind.Attribute;
 
     public TypeSymbol? EnumUnderlyingType => Data.EnumUnderlyingType;
+
+    public ImmutableArray<TypeSymbol> Concepts => Data.Concepts;
 
     public ImmutableArray<NamedTypeSymbol> NestedTypes => Data.NestedTypes;
 

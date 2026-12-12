@@ -361,7 +361,14 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
 
     private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration, BindingContext context)
     {
-        return new SourceTypeAliasSymbol(DeclaringCompilation, PublicSymbol, typeAliasDeclaration).PublicSymbol;
+        var location = typeAliasDeclaration.Identifier.Location;
+        return new SourceTypeAliasSymbol(
+            DeclaringCompilation,
+            PublicSymbol,
+            typeAliasDeclaration,
+            location,
+            context
+        ).PublicSymbol;
     }
 
     public NamespaceKind NamespaceKind => NamespaceKind.Assembly;

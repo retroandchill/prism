@@ -71,8 +71,20 @@
         "text": "class"
       },
       {
+        "name": "InterfaceKeyword",
+        "text": "interface"
+      },
+      {
+        "name": "ConceptKeyword",
+        "text": "concept"
+      },
+      {
         "name": "EnumKeyword",
         "text": "enum"
+      },
+      {
+        "name": "VariantKeyword",
+        "text": "variant"
       },
       {
         "name": "TypeKeyword",
@@ -2920,7 +2932,7 @@
           ]
         },
         {
-          "name": "TypeDeclaration",
+          "name": "BaseTypeDeclaration",
           "base": "Declaration",
           "properties": [
             {
@@ -2941,8 +2953,44 @@
           ]
         },
         {
+          "name": "TypeDeclaration",
+          "base": "BaseTypeDeclaration",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "base_list",
+              "type": "BaseList",
+              "shape": "optional"
+            },
+            {
+              "$type": "item",
+              "name": "open_brace",
+              "type": "Token",
+              "shape": "optional",
+              "kinds": [
+                "OpenBraceToken"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "members",
+              "type": "Declaration",
+              "shape": "list"
+            },
+            {
+              "$type": "item",
+              "name": "close_brace",
+              "type": "Token",
+              "shape": "optional",
+              "kinds": [
+                "CloseBraceToken"
+              ]
+            }
+          ]
+        },
+        {
           "name": "AttributeDeclaration",
-          "base": "TypeDeclaration",
+          "base": "BaseTypeDeclaration",
           "properties": [
             {
               "$type": "item",
@@ -3025,6 +3073,12 @@
               "kinds": [
                 "IdentifierToken"
               ]
+            },
+            {
+              "$type": "item",
+              "name": "base_list",
+              "type": "BaseList",
+              "shape": "optional"
             },
             {
               "$type": "choice",
@@ -3679,6 +3733,91 @@
                 {
                   "$type": "reference",
                   "name": "semicolon"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "ConceptDeclaration",
+          "base": "TypeDeclaration",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "attributes",
+              "type": "AttributeList",
+              "shape": "list"
+            },
+            {
+              "$type": "item",
+              "name": "modifiers",
+              "type": "Token",
+              "shape": "list"
+            },
+            {
+              "$type": "item",
+              "name": "keyword",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "ConceptKeyword"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "identifier",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "IdentifierToken"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "base_list",
+              "type": "BaseList",
+              "shape": "optional"
+            },
+            {
+              "$type": "choice",
+              "choices": [
+                {
+                  "$type": "sequence",
+                  "elements": [
+                    {
+                      "$type": "item",
+                      "name": "open_brace",
+                      "type": "Token",
+                      "shape": "single",
+                      "kinds": [
+                        "OpenBraceToken"
+                      ]
+                    },
+                    {
+                      "$type": "item",
+                      "name": "members",
+                      "type": "Declaration",
+                      "shape": "list"
+                    },
+                    {
+                      "$type": "item",
+                      "name": "close_brace",
+                      "type": "Token",
+                      "shape": "single",
+                      "kinds": [
+                        "CloseBraceToken"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "$type": "item",
+                  "name": "semicolon",
+                  "type": "Token",
+                  "shape": "single",
+                  "kinds": [
+                    "SemicolonToken"
+                  ]
                 }
               ]
             }

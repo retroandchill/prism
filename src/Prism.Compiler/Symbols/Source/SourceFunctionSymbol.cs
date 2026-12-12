@@ -239,7 +239,12 @@ internal sealed class SourceFunctionSymbol(
             case { IsExtern: true, Syntax.Body: not null }:
                 context.ReportDiagnostic(Diagnostic.ExternFunctionWithBody(Syntax.Location, Name));
                 break;
-            case { IsExtern: false, Syntax.Body: null, PublicSymbol.IsIntrinsic: false }:
+            case {
+                IsExtern: false,
+                Syntax.Body: null,
+                PublicSymbol.IsIntrinsic: false,
+                ContainingType.Kind: not NamedTypeKind.Interface and not NamedTypeKind.Concept
+            }:
                 context.ReportDiagnostic(Diagnostic.FunctionWithoutBody(Syntax.Location, Name));
                 break;
         }

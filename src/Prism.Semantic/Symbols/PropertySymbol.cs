@@ -29,6 +29,18 @@ public sealed class PropertySymbol : ValueSymbol
 
     public ImmutableArray<ParameterSymbol> Parameters => Data.Parameters;
 
+    internal ImmutableArray<TypeSymbol> ParameterTypes
+    {
+        get
+        {
+            if (!field.IsDefault)
+                return field;
+
+            ImmutableInterlocked.InterlockedInitialize(ref field, [.. Parameters.Select(p => p.Type)]);
+            return field;
+        }
+    }
+
     public ImmutableArray<FunctionSymbol> GetMethods => Data.GetMethods;
 
     public FunctionSymbol? SetMethod => Data.SetMethod;

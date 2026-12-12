@@ -6,7 +6,6 @@ using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
-using Prism.Utils;
 using Singulink.Enums;
 
 namespace Prism.Compiler.Symbols.Source;
@@ -15,17 +14,22 @@ internal sealed class SourceTypeAliasSymbol
     : SourceSyntaxSymbol,
         IMemberContainerSymbolData,
         ITypeAliasSymbolData,
-        ICompletableSymbolData
+        ICompletableSymbolData,
+        IVisibilityGuardedSymbolData
 {
     private SymbolCompletionState _completionState;
+    private readonly DeclarationModifiers _modifiers;
 
     public SourceTypeAliasSymbol(
         Compilation compilation,
         MemberContainerSymbol container,
-        TypeAliasDeclarationSyntax syntax
+        TypeAliasDeclarationSyntax syntax,
+        Location location,
+        BindingContext context
     )
         : base(compilation, syntax)
     {
+        _modifiers = MakeModifiers(container, syntax, location, false, context);
         ContainingMemberContainer = container;
         PublicSymbol = new TypeAliasSymbol(this);
     }
@@ -43,6 +47,9 @@ internal sealed class SourceTypeAliasSymbol
 
     public override string Name => Syntax.Identifier.IdentifierName;
     public override Symbol ContainingSymbol => ContainingMemberContainer;
+
+    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 
     public override MemberContainerSymbol ContainingMemberContainer { get; }
 

@@ -783,7 +783,7 @@
           "args": [
             {
               "name": "Type",
-              "type": "String"
+              "type": "Object"
             }
           ]
         },
@@ -1017,6 +1017,143 @@
           "name": "PropertyAccessorMustBeLessVisible",
           "severity": "Error",
           "format": "Property accessor must be less visible than the property"
+        },
+        {
+          "name": "InvalidBaseType",
+          "severity": "Error",
+          "format": "Cannot use '{Type}' as a base type",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "InvalidBaseClassPlacement",
+          "severity": "Error",
+          "format": "'{Type}' must put base class first",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "NoMultipleInheritance",
+          "severity": "Error",
+          "format": "Class '{Type}' cannot have multiple base classes: '{First}' and '{Second}'",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            },
+            {
+              "name": "First",
+              "type": "Object"
+            },
+            {
+              "name": "Second",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "EnumFieldMustBeStatic",
+          "severity": "Error",
+          "format": "Enum field must be static"
+        },
+        {
+          "name": "CannotHaveConstructors",
+          "severity": "Error",
+          "format": "{Type} cannot have constructors",
+          "args": [
+            {
+              "name": "Type",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "ReturnTypeMismatch",
+          "severity": "Error",
+          "format": "'{Type}' {Method} return type mismatch with implementing concept '{Concept}'",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            },
+            {
+              "name": "Method",
+              "type": "String"
+            },
+            {
+              "name": "Concept",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "MissingSetter",
+          "severity": "Error",
+          "format": "'{Type}' {Property} must have a set accessor to satisfy concept '{Concept}'",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            },
+            {
+              "name": "Property",
+              "type": "String"
+            },
+            {
+              "name": "Concept",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "MissingGetter",
+          "severity": "Error",
+          "format": "'{Type}' {Property} must have a {Kind} accessor to satisfy concept '{Concept}'",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            },
+            {
+              "name": "Property",
+              "type": "String"
+            },
+            {
+              "name": "Kind",
+              "type": "String"
+            },
+            {
+              "name": "Concept",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "MissingMember",
+          "severity": "Error",
+          "format": "'{Type}' is missing a member '{Member}' to satisfy concept '{Concept}'",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            },
+            {
+              "name": "Member",
+              "type": "String"
+            },
+            {
+              "name": "Concept",
+              "type": "Object"
+            }
+          ]
         }
       ]
     },

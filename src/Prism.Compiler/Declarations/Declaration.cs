@@ -7,6 +7,7 @@ internal enum DeclarationKind
     Namespace,
     Attribute,
     Class,
+    Concept,
     Enum,
 }
 

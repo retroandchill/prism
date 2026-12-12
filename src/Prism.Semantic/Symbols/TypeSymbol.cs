@@ -49,6 +49,14 @@ public closed class TypeSymbol : MemberContainerSymbol
         return typeSymbol;
     }
 
+    public TSymbol? FindImplementingMember<TSymbol>(TSymbol symbol)
+        where TSymbol : Symbol
+    {
+        return Data is IMemberImplementingSymbol memberImplementingSymbol
+            ? memberImplementingSymbol.FindImplementingMember(symbol)
+            : null;
+    }
+
     protected sealed override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
         return other switch

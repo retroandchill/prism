@@ -43,6 +43,7 @@ internal sealed class DeclarationTreeBuilder
                 NamespaceDeclarationSyntax ns => VisitNamespaceDeclaration(ns),
                 AttributeDeclarationSyntax attribute => VisitAttributeDeclaration(attribute),
                 ClassDeclarationSyntax classDeclaration => VisitClassDeclaration(classDeclaration),
+                ConceptDeclarationSyntax concept => VisitConceptDeclaration(concept),
                 EnumDeclarationSyntax enumDeclaration => VisitEnumDeclaration(enumDeclaration),
                 _ => null,
             };
@@ -66,6 +67,7 @@ internal sealed class DeclarationTreeBuilder
             {
                 AttributeDeclarationSyntax attribute => VisitAttributeDeclaration(attribute),
                 ClassDeclarationSyntax classDeclaration => VisitClassDeclaration(classDeclaration),
+                ConceptDeclarationSyntax concept => VisitConceptDeclaration(concept),
                 EnumDeclarationSyntax enumDeclaration => VisitEnumDeclaration(enumDeclaration),
                 _ => null,
             };
@@ -255,6 +257,28 @@ internal sealed class DeclarationTreeBuilder
             new SyntaxReference(@class),
             modifiers,
             SourceLocation.Create(@class.Identifier),
+            memberNames,
+            members
+        )
+        {
+            Diagnostics = diagnosticBag.ToImmutableAndClear(),
+        };
+    }
+
+    private SingleTypeDeclaration VisitConceptDeclaration(ConceptDeclarationSyntax concept)
+    {
+        using var diagnosticBag = DiagnosticBag.Create();
+        var name = concept.Identifier.IdentifierName;
+
+        var modifiers = concept.Modifiers.ToDeclarationModifiers(diagnosticBag);
+        var members = VisitClassChildren(concept.Members);
+        var memberNames = GetNonTypeMemberNames(concept.Members);
+        return new SingleTypeDeclaration(
+            DeclarationKind.Concept,
+            name,
+            new SyntaxReference(concept),
+            modifiers,
+            SourceLocation.Create(concept.Identifier),
             memberNames,
             members
         )

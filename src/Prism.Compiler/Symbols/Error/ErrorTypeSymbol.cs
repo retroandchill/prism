@@ -28,6 +28,7 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolDa
     public SpecialType SpecialType { get; }
 
     public NamedTypeKind Kind => NamedTypeKind.Class;
+    public ImmutableArray<TypeSymbol> Concepts => [];
     public ImmutableArray<NamedTypeSymbol> NestedTypes => [];
     public ImmutableArray<TypeAliasSymbol> TypeAliases => [];
     public ImmutableArray<VariableSymbol> Fields => [];

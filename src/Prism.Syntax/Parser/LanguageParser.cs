@@ -558,6 +558,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             SyntaxKind.FuncKeyword => ParseFunctionDeclaration(attributes, modifiers),
             SyntaxKind.AttributeKeyword => ParseAttributeDeclaration(attributes, modifiers),
             SyntaxKind.ClassKeyword => ParseClassDeclaration(attributes, modifiers),
+            SyntaxKind.ConceptKeyword => ParseConceptDeclaration(attributes, modifiers),
             SyntaxKind.EnumKeyword => ParseEnumDeclaration(attributes, modifiers),
             SyntaxKind.TypeKeyword => ParseTypeAliasDeclaration(attributes, modifiers),
             _ => ParseIncompleteDeclaration(attributes, modifiers),
@@ -588,6 +589,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             SyntaxKind.FuncKeyword => ParseFunctionDeclaration(attributes, modifiers),
             SyntaxKind.AttributeKeyword => ParseAttributeDeclaration(attributes, modifiers),
             SyntaxKind.ClassKeyword => ParseClassDeclaration(attributes, modifiers),
+            SyntaxKind.ConceptKeyword => ParseConceptDeclaration(attributes, modifiers),
             SyntaxKind.EnumKeyword => ParseEnumDeclaration(attributes, modifiers),
             SyntaxKind.TypeKeyword => ParseTypeAliasDeclaration(attributes, modifiers),
             SyntaxKind.ThisKeyword => ParseIndexerDeclaration(attributes, modifiers),
@@ -1152,63 +1154,79 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         GreenSyntaxList<GreenToken> modifiers
     )
     {
-        var keyword = ExpectToken(SyntaxKind.ClassKeyword);
+        return ParseClassLikeDeclaration<GreenClassDeclaration>(SyntaxKind.ClassKeyword, attributes, modifiers);
+    }
+
+    private GreenConceptDeclaration ParseConceptDeclaration(
+        GreenSyntaxList<GreenAttributeList> attributes,
+        GreenSyntaxList<GreenToken> modifiers
+    )
+    {
+        return ParseClassLikeDeclaration<GreenConceptDeclaration>(SyntaxKind.ConceptKeyword, attributes, modifiers);
+    }
+
+    private T ParseClassLikeDeclaration<T>(
+        SyntaxKind kind,
+        GreenSyntaxList<GreenAttributeList> attributes,
+        GreenSyntaxList<GreenToken> modifiers
+    )
+        where T : GreenTypeDeclaration, IGreenClassLikeDeclaration<T>
+    {
+        var keyword = ExpectToken(kind);
         var identifier = ExpectToken(SyntaxKind.IdentifierToken);
+        var baseList = ParseBaseList();
 
         if (MatchToken(SyntaxKind.SemicolonToken) is { } semicolon)
         {
-            return new GreenClassDeclaration(attributes, modifiers, keyword, identifier, null, [], null, semicolon);
+            return T.Create(attributes, modifiers, keyword, identifier, baseList, null, [], null, semicolon);
         }
 
         var openBrace = ExpectToken(SyntaxKind.OpenBraceToken);
 
         var parseMembers = !openBrace.IsMissing;
 
-        var members = GreenSyntaxList.CreateBuilder<GreenDeclaration>();
-        if (parseMembers)
-        {
-            while (true)
-            {
-                var kind = CurrentToken.Kind;
-                if (CanStartMember(kind))
-                {
-                    using var scope = EnterTerminatorStateScope(TerminatorState.IsPossibleMemberStartOrStop);
+        var members = ParseClassLevelMembers(parseMembers, openBrace);
 
-                    var member = ParseClassLevelDeclaration();
-                    if (member is not null)
-                    {
-                        members.Add(member);
-                    }
-                    else
-                    {
-                        SkipBadMemberListTokens(ref openBrace, ref members);
-                    }
-                }
-                else if (kind is SyntaxKind.CloseBraceToken or SyntaxKind.EofToken || IsTerminator())
+        var closeBrace = openBrace.IsMissing
+            ? GreenToken.GetMissing(SyntaxKind.CloseBraceToken)
+            : ExpectToken(SyntaxKind.CloseBraceToken);
+
+        return T.Create(attributes, modifiers, keyword, identifier, baseList, openBrace, members, closeBrace, null);
+    }
+
+    private GreenSyntaxList<GreenDeclaration> ParseClassLevelMembers(bool parseMembers, GreenToken openBrace)
+    {
+        var members = GreenSyntaxList.CreateBuilder<GreenDeclaration>();
+        if (!parseMembers)
+            return members.BuildAndClear();
+        while (true)
+        {
+            var kind = CurrentToken.Kind;
+            if (CanStartMember(kind))
+            {
+                using var scope = EnterTerminatorStateScope(TerminatorState.IsPossibleMemberStartOrStop);
+
+                var member = ParseClassLevelDeclaration();
+                if (member is not null)
                 {
-                    break;
+                    members.Add(member);
                 }
                 else
                 {
                     SkipBadMemberListTokens(ref openBrace, ref members);
                 }
             }
+            else if (kind is SyntaxKind.CloseBraceToken or SyntaxKind.EofToken || IsTerminator())
+            {
+                break;
+            }
+            else
+            {
+                SkipBadMemberListTokens(ref openBrace, ref members);
+            }
         }
 
-        var closeBrace = openBrace.IsMissing
-            ? GreenToken.GetMissing(SyntaxKind.CloseBraceToken)
-            : ExpectToken(SyntaxKind.CloseBraceToken);
-
-        return new GreenClassDeclaration(
-            attributes,
-            modifiers,
-            keyword,
-            identifier,
-            openBrace,
-            members.BuildAndClear(),
-            closeBrace,
-            null
-        );
+        return members.BuildAndClear();
     }
 
     private GreenBaseList? ParseBaseList()

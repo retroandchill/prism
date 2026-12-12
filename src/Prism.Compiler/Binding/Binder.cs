@@ -551,7 +551,11 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private static bool IsConstructible(TypeSymbol symbol)
     {
-        return !symbol.IsAttribute;
+        return symbol
+            is not NamedTypeSymbol
+            {
+                Kind: NamedTypeKind.Concept or NamedTypeKind.Attribute or NamedTypeKind.Interface
+            };
     }
 
     private static TypeSymbol? RefineAccessThroughType(LookupOptions options, TypeSymbol? accessThroughType)

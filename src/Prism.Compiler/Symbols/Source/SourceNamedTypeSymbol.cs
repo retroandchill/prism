@@ -26,8 +26,16 @@ internal sealed class SourceNamedTypeSymbol
     : SourceMemberContainerSymbol,
         IAttributeHolderSymbolData,
         IVisibilityGuardedSymbolData,
-        IWellKnownAttributeSymbolData
+        IWellKnownAttributeSymbolData,
+        IMemberImplementingSymbol
 {
+    private sealed class DeclaredBases
+    {
+        public required TypeSymbol? Base { get; init; }
+
+        public required ImmutableArray<TypeSymbol> Concepts { get; init; }
+    }
+
     private sealed class DeclaredMembers
     {
         public required ImmutableArray<VariableSymbol> Fields { get; init; }
@@ -39,13 +47,21 @@ internal sealed class SourceNamedTypeSymbol
         public required ImmutableArray<TypeAliasSymbol> TypeAliases { get; init; }
     }
 
+    private sealed class ConceptImplementations
+    {
+        public required FrozenDictionary<FunctionSymbol, FunctionSymbol> Methods { get; init; }
+
+        public required FrozenDictionary<PropertySymbol, PropertySymbol> Properties { get; init; }
+    }
+
     private readonly MergedTypeDeclaration _mergedDeclaration;
     private readonly DeclarationModifiers _modifiers;
     private ImmutableArray<AttributeData> _attributes;
-    private readonly Lock _memberChecksLock = new();
     private ThreeState _isDefaultConstructible;
     private PublicationOnlyValue<WellKnownAttribute> _attributeType;
     private DeclaredMembers? _declaredMembers;
+    private DeclaredBases? _declaredBases;
+    private ConceptImplementations? _conceptImplementations;
     private readonly NamedTypeMemberCache _memberCache;
 
     internal SourceNamedTypeSymbol(
@@ -267,6 +283,7 @@ internal sealed class SourceNamedTypeSymbol
             DeclarationKind.Namespace => throw new InvalidOperationException("Type kind cannot be a namespace"),
             DeclarationKind.Attribute => NamedTypeKind.Attribute,
             DeclarationKind.Class => NamedTypeKind.Class,
+            DeclarationKind.Concept => NamedTypeKind.Concept,
             DeclarationKind.Enum => NamedTypeKind.Enum,
             _ => throw new InvalidOperationException("Invalid declaration kind"),
         };
@@ -308,6 +325,38 @@ internal sealed class SourceNamedTypeSymbol
     public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 
     public bool IsPartial => _modifiers.HasFlag(DeclarationModifiers.Partial);
+
+    public ImmutableArray<TypeSymbol> AllConcepts
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static t => t.ComputeAllConcepts()); }
+    }
+
+    private ImmutableArray<TypeSymbol> ComputeAllConcepts()
+    {
+        var explored = new HashSet<TypeSymbol>();
+        var toExplore = new Queue<TypeSymbol>();
+        foreach (var concept in Concepts)
+        {
+            toExplore.Enqueue(concept);
+        }
+
+        var builder = ImmutableArray.CreateBuilder<TypeSymbol>();
+        while (toExplore.TryDequeue(out var concept))
+        {
+            builder.Add(concept);
+
+            var unwrappedConcept = (NamedTypeSymbol)concept.UnwrapTypeAlias();
+
+            foreach (var superType in unwrappedConcept.Concepts.Where(explored.Add))
+            {
+                toExplore.Enqueue(superType);
+            }
+        }
+
+        return builder.DrainToImmutable();
+    }
+
+    public ImmutableArray<TypeSymbol> Concepts => GetDeclaredBases().Concepts;
 
     public ImmutableArray<NamedTypeSymbol> NestedTypes
     {
@@ -582,6 +631,97 @@ internal sealed class SourceNamedTypeSymbol
         };
     }
 
+    private DeclaredBases GetDeclaredBases()
+    {
+        return LazySymbols.LazyCompute(
+            ref _declaredBases,
+            this,
+            static (@this, context) => @this.CreateDeclaredBases(context),
+            static (@this, context) => @this.AddDeclarationDiagnostics(context)
+        );
+    }
+
+    private DeclaredBases CreateDeclaredBases(BindingContext context)
+    {
+        TypeSymbol? baseType = null;
+        var seenConcepts = new HashSet<TypeSymbol>();
+        var concepts = ImmutableArray.CreateBuilder<TypeSymbol>();
+        var reportedBaseTypeMismatch = false;
+        Location? baseTypeLocation = null;
+
+        foreach (
+            var syntax in _mergedDeclaration
+                .Declarations.AsValueEnumerable()
+                .Select(declaration => (TypeDeclarationSyntax)declaration.SyntaxReference.Syntax)
+        )
+        {
+            if (syntax.BaseList is null)
+                continue;
+
+            var semanticModel = DeclaringCompilation.GetSemanticModel(syntax.SyntaxTree);
+            var binder = semanticModel.GetBinder(syntax);
+            foreach (var (i, typeSyntax) in syntax.BaseList.Types.AsValueEnumerable().Index())
+            {
+                var type = binder.ResolveType(typeSyntax, context);
+                if (type.IsErrorType)
+                    continue;
+
+                var unwrappedType = type.UnwrapTypeAlias();
+                if (unwrappedType is not NamedTypeSymbol namedType)
+                {
+                    context.ReportDiagnostic(Diagnostic.InvalidBaseType(typeSyntax.Location, type));
+                    continue;
+                }
+
+                switch (namedType.Kind)
+                {
+                    case NamedTypeKind.Class:
+                        if (i != 0)
+                        {
+                            context.ReportDiagnostic(Diagnostic.InvalidBaseClassPlacement(typeSyntax.Location, type));
+                        }
+
+                        // Enum underlying types are handled elsewhere
+                        if (Kind == NamedTypeKind.Enum)
+                            break;
+
+                        if (baseType is null)
+                        {
+                            baseType = namedType;
+                            baseTypeLocation = typeSyntax.Location;
+                        }
+                        else if (!reportedBaseTypeMismatch)
+                        {
+                            reportedBaseTypeMismatch = true;
+                            Debug.Assert(baseTypeLocation is not null);
+                            context.ReportDiagnostic(
+                                Diagnostic.BaseTypeMismatch(typeSyntax.Location, baseTypeLocation)
+                            );
+                        }
+                        break;
+                    case NamedTypeKind.Interface:
+                        // TODO: Not implemented yet
+                        break;
+                    case NamedTypeKind.Concept:
+                        if (seenConcepts.Add(namedType))
+                        {
+                            concepts.Add(namedType);
+                        }
+                        break;
+                    case NamedTypeKind.Enum:
+                    case NamedTypeKind.Variant:
+                    case NamedTypeKind.Attribute:
+                        context.ReportDiagnostic(Diagnostic.InvalidBaseType(typeSyntax.Location, unwrappedType));
+                        continue;
+                    default:
+                        throw new InvalidOperationException("Invalid named type kind");
+                }
+            }
+        }
+
+        return new DeclaredBases { Base = baseType, Concepts = concepts.DrainToImmutable() };
+    }
+
     public override ImmutableArray<TSymbol> GetMembers<TSymbol>()
     {
         return _memberCache.GetMembers<TSymbol>();
@@ -639,6 +779,7 @@ internal sealed class SourceNamedTypeSymbol
         return x.SyntaxReference.Syntax switch
         {
             ClassDeclarationSyntax cu => cu.Members,
+            ConceptDeclarationSyntax concept => concept.Members,
             EnumDeclarationSyntax @enum => @enum.Members,
             _ => new SyntaxList<DeclarationSyntax>(),
         };
@@ -651,7 +792,14 @@ internal sealed class SourceNamedTypeSymbol
 
     private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration, BindingContext context)
     {
-        return new SourceTypeAliasSymbol(DeclaringCompilation, PublicSymbol, typeAliasDeclaration).PublicSymbol;
+        var location = typeAliasDeclaration.Identifier.Location;
+        return new SourceTypeAliasSymbol(
+            DeclaringCompilation,
+            PublicSymbol,
+            typeAliasDeclaration,
+            location,
+            context
+        ).PublicSymbol;
     }
 
     private VariableSymbol BuildSymbol(FieldDeclarationSyntax fieldDeclaration, BindingContext context)
@@ -699,18 +847,37 @@ internal sealed class SourceNamedTypeSymbol
         if (CompletionState.IsComplete(CompletionPart.FinishChecks))
             return;
 
-        using var scope = _memberChecksLock.EnterScope();
         if (!CompletionState.MarkPartComplete(CompletionPart.StartChecks))
             return;
 
         using var context = BindingContext.Create();
         try
         {
-            ValidateEnumOrdinals(context);
             foreach (var (name, members) in GetNameToMembersMap())
             {
                 ValidateMembers(name, members, context);
             }
+
+            switch (Kind)
+            {
+                case NamedTypeKind.Class:
+                    // Ensure that the concepts and their diagnostics are resolved
+                    _ = GetConceptImplementations();
+                    break;
+                case NamedTypeKind.Interface:
+                    break;
+                case NamedTypeKind.Concept:
+                    break;
+                case NamedTypeKind.Enum:
+                    EnumSpecificMemberChecks(context);
+                    break;
+                case NamedTypeKind.Variant:
+                case NamedTypeKind.Attribute:
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException();
+            }
+
             AddDeclarationDiagnostics(context);
         }
         finally
@@ -738,6 +905,21 @@ internal sealed class SourceNamedTypeSymbol
             var syntax = (EnumOrdinalDeclarationSyntax)ordinal.DeclaringSyntaxReferences.Single().Syntax;
             var location = syntax.Value?.Location ?? syntax.Location;
             context.ReportDiagnostic(Diagnostic.EnumOrdinalNotUnique(location, ordinal.Value.ToString()));
+        }
+    }
+
+    private void EnumSpecificMemberChecks(BindingContext context)
+    {
+        ValidateEnumOrdinals(context);
+
+        foreach (var field in Fields.AsValueEnumerable().Where(field => field.IsInstance))
+        {
+            context.ReportDiagnostic(Diagnostic.EnumFieldMustBeStatic(field.FirstLocation()));
+        }
+
+        foreach (var ctor in Methods.AsValueEnumerable().Where(m => m.Kind == FunctionKind.Constructor))
+        {
+            context.ReportDiagnostic(Diagnostic.CannotHaveConstructors(ctor.FirstLocation(), "Enums"));
         }
     }
 
@@ -891,6 +1073,26 @@ internal sealed class SourceNamedTypeSymbol
                 case CompletionPart.Attributes:
                     _ = GetAttributes();
                     break;
+                case CompletionPart.BaseTypeStarted:
+                case CompletionPart.BaseTypeCompleted:
+                    if (CompletionState.MarkPartComplete(CompletionPart.BaseTypeStarted))
+                    {
+                        using var context = BindingContext.Create();
+                        CheckBaseType(context);
+                        AddDeclarationDiagnostics(context);
+                        CompletionState.MarkPartComplete(CompletionPart.BaseTypeCompleted);
+                    }
+                    break;
+                case CompletionPart.InterfacesStarted:
+                case CompletionPart.InterfacesCompleted:
+                    if (CompletionState.MarkPartComplete(CompletionPart.InterfacesStarted))
+                    {
+                        using var context = BindingContext.Create();
+                        CheckInterfaces(context);
+                        AddDeclarationDiagnostics(context);
+                        CompletionState.MarkPartComplete(CompletionPart.InterfacesCompleted);
+                    }
+                    break;
                 case CompletionPart.EnumUnderlyingType:
                     _ = EnumUnderlyingType;
                     CompletionState.MarkPartComplete(CompletionPart.EnumUnderlyingType);
@@ -933,5 +1135,209 @@ internal sealed class SourceNamedTypeSymbol
 
             CompletionState.WaitPartComplete(incompletePart, cancellationToken);
         }
+    }
+
+    private void CheckBaseType(BindingContext context)
+    {
+        // TODO: For now we don't have base types
+    }
+
+    private void CheckInterfaces(BindingContext context)
+    {
+        // TODO: For now we don't have any checks to perform because most of those have to do with generics
+        _ = Concepts;
+    }
+
+    public TSymbol? FindImplementingMember<TSymbol>(TSymbol symbol)
+        where TSymbol : Symbol
+    {
+        return symbol switch
+        {
+            FunctionSymbol f => Unsafe.As<TSymbol>(GetConceptImplementations().Methods.GetValueOrDefault(f)),
+            PropertySymbol p => Unsafe.As<TSymbol>(GetConceptImplementations().Properties.GetValueOrDefault(p)),
+            _ => null,
+        };
+    }
+
+    private ConceptImplementations GetConceptImplementations()
+    {
+        return LazySymbols.LazyCompute(
+            ref _conceptImplementations,
+            this,
+            static (t, context) => t.ComputeConceptImplementations(context),
+            static (t, context) => t.ComputeConceptImplementations(context)
+        );
+    }
+
+    private ConceptImplementations ComputeConceptImplementations(BindingContext context)
+    {
+        var requirementIndex = GetRequirementIndex();
+
+        var mappedMethods = new Dictionary<FunctionSymbol, FunctionSymbol>();
+        var mappedProperties = new Dictionary<PropertySymbol, PropertySymbol>();
+
+        var missingMembers = new Dictionary<NamedTypeSymbol, List<Symbol>>();
+
+        foreach (var (name, methods) in requirementIndex.Methods)
+        {
+            var targetMethods = GetMembers<FunctionSymbol>(name);
+
+            outer:
+            foreach (var requirement in methods)
+            {
+                var concept = requirement.ContainingType.RequireNonNull();
+
+                // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
+                foreach (var candidate in targetMethods)
+                {
+                    if (
+                        requirement.ReceiverQualifier != candidate.ReceiverQualifier
+                        || requirement.Arity != candidate.Arity
+                        || !requirement.ParameterTypes.SequenceEqual(candidate.ParameterTypes)
+                    )
+                        continue;
+                    CheckMethod(name, requirement, candidate, concept);
+
+                    continue outer;
+                }
+
+                var memberList = missingMembers.GetOrAdd(concept, () => []);
+                memberList.Add(requirement);
+            }
+        }
+
+        foreach (var (name, properties) in requirementIndex.Properties)
+        {
+            var targetProperties = GetMembers<PropertySymbol>(name);
+
+            outer:
+            foreach (var requirement in properties)
+            {
+                var concept = requirement.ContainingType.RequireNonNull();
+
+                // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
+                foreach (var candidate in targetProperties)
+                {
+                    if (
+                        candidate.IsIndexer != requirement.IsIndexer
+                        || !candidate.ParameterTypes.SequenceEqual(requirement.ParameterTypes)
+                    )
+                        continue;
+                    CheckProperty(name, requirement, candidate, concept);
+
+                    continue outer;
+                }
+
+                var memberList = missingMembers.GetOrAdd(concept, () => []);
+                memberList.Add(requirement);
+            }
+        }
+
+        foreach (
+            var (concept, member) in missingMembers
+                .AsValueEnumerable()
+                .SelectMany(m => m.Value, (k, v) => (k.Key, v.Name))
+        )
+        {
+            context.ReportDiagnostic(
+                Diagnostic.MissingMember(Locations[0], Locations[1..], PublicSymbol, member, concept)
+            );
+        }
+
+        return new ConceptImplementations
+        {
+            Methods = mappedMethods.ToFrozenDictionary(),
+            Properties = mappedProperties.ToFrozenDictionary(),
+        };
+
+        void CheckMethod(string name, FunctionSymbol requirement, FunctionSymbol candidate, NamedTypeSymbol concept)
+        {
+            mappedMethods[requirement] = candidate;
+            if (requirement.ReturnType != candidate.ReturnType)
+            {
+                context.ReportDiagnostic(
+                    Diagnostic.ReturnTypeMismatch(candidate.FirstLocation(), PublicSymbol, name, concept)
+                );
+            }
+        }
+
+        void CheckProperty(string name, PropertySymbol requirement, PropertySymbol candidate, NamedTypeSymbol concept)
+        {
+            mappedProperties[requirement] = candidate;
+            if (requirement.Type != candidate.Type)
+            {
+                context.ReportDiagnostic(
+                    Diagnostic.ReturnTypeMismatch(candidate.FirstLocation(), PublicSymbol, name, concept)
+                );
+            }
+
+            if (requirement.SetMethod is not null && candidate.SetMethod is null)
+            {
+                context.ReportDiagnostic(
+                    Diagnostic.MissingSetter(candidate.FirstLocation(), PublicSymbol, name, concept)
+                );
+            }
+
+            foreach (var requiredGetter in requirement.GetMethods)
+            {
+                if (candidate.GetMethods.Any(c => c.Kind == requiredGetter.Kind))
+                    continue;
+
+                context.ReportDiagnostic(
+                    Diagnostic.MissingGetter(
+                        candidate.FirstLocation(),
+                        PublicSymbol,
+                        name,
+                        GetterName(requiredGetter.Kind),
+                        concept
+                    )
+                );
+            }
+        }
+
+        static string GetterName(FunctionKind kind)
+        {
+            return kind switch
+            {
+                FunctionKind.PropertyGet => "get",
+                FunctionKind.PropertyGetRef => " get ref",
+                FunctionKind.PropertyGetMut => "get mut",
+                FunctionKind.PropertyTake => "take",
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+            };
+        }
+    }
+
+    private readonly struct ConceptRequirementIndex
+    {
+        public required FrozenDictionary<string, ImmutableArray<FunctionSymbol>> Methods { get; init; }
+        public required FrozenDictionary<string, ImmutableArray<PropertySymbol>> Properties { get; init; }
+    }
+
+    private ConceptRequirementIndex GetRequirementIndex()
+    {
+        var methods = new Dictionary<string, ImmutableArray<FunctionSymbol>.Builder>();
+        var properties = new Dictionary<string, ImmutableArray<PropertySymbol>.Builder>();
+
+        foreach (var concept in AllConcepts)
+        {
+            foreach (var method in concept.GetMembers<FunctionSymbol>())
+            {
+                var builder = methods.GetOrAdd(method.Name, ImmutableArray.CreateBuilder<FunctionSymbol>);
+                builder.Add(method);
+            }
+
+            foreach (var property in concept.GetMembers<PropertySymbol>())
+            {
+                var builder = properties.GetOrAdd(property.Name, ImmutableArray.CreateBuilder<PropertySymbol>);
+                builder.Add(property);
+            }
+        }
+
+        return new ConceptRequirementIndex
+        {
+            Methods = methods.ToFrozenDictionary(x => x.Key, x => x.Value.DrainToImmutable()),
+            Properties = properties.ToFrozenDictionary(x => x.Key, x => x.Value.DrainToImmutable()),
+        };
     }
 }

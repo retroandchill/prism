@@ -54,6 +54,7 @@ internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbol
     public virtual bool IsDynamicallySized => UnderlyingSymbol.IsDynamicallySized;
     public virtual bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
 
+    public virtual ImmutableArray<TypeSymbol> Concepts => UnderlyingSymbol.Concepts;
     public abstract ImmutableArray<NamedTypeSymbol> NestedTypes { get; }
     public abstract ImmutableArray<TypeAliasSymbol> TypeAliases { get; }
     public abstract ImmutableArray<VariableSymbol> Fields { get; }

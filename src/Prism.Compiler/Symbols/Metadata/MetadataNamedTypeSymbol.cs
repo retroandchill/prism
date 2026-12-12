@@ -89,6 +89,9 @@ internal sealed class MetadataNamedTypeSymbol
         }
     }
 
+    // TODO: Implement me
+    public ImmutableArray<TypeSymbol> Concepts => [];
+
     public ImmutableArray<NamedTypeSymbol> NestedTypes
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>

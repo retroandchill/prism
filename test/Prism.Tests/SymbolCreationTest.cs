@@ -124,4 +124,31 @@ public class SymbolCreationTest
             Assert.That(members[1].DeclaredVisibility, Is.EqualTo(DeclaredVisibility.Internal));
         }
     }
+
+    [Test]
+    public void DefaultConceptVisibilityIsPublic()
+    {
+        var tree = SyntaxTree.Parse(
+            """
+            public concept Foo {
+                func bar();
+            }
+            """
+        );
+
+        const string assemblyName = "test";
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
+
+        var members = compilation.Assembly.GlobalNamespace.GetMembers<NamedTypeSymbol>();
+        Assert.That(members, Has.Length.EqualTo(1));
+        Assert.That(members[0].Name, Is.EqualTo("Foo"));
+
+        var functions = members[0].GetMembers<FunctionSymbol>();
+        Assert.That(functions, Has.Length.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(functions[0].Name, Is.EqualTo("bar"));
+            Assert.That(functions[0].DeclaredVisibility, Is.EqualTo(DeclaredVisibility.Public));
+        }
+    }
 }

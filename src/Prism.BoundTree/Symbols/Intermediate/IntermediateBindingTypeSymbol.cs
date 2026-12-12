@@ -13,6 +13,7 @@ internal closed class IntermediateBindingTypeSymbol : INamedTypeSymbolData
 {
     public abstract string Name { get; }
     public abstract NamedTypeKind Kind { get; }
+    public ImmutableArray<TypeSymbol> Concepts => [];
     public ImmutableArray<NamedTypeSymbol> NestedTypes => [];
     public ImmutableArray<TypeAliasSymbol> TypeAliases => [];
     public ImmutableArray<VariableSymbol> Fields => [];

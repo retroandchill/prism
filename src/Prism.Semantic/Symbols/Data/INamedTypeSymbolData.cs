@@ -15,6 +15,8 @@ internal interface INamedTypeSymbolData : ITypeSymbolData
 
     TypeSymbol? EnumUnderlyingType => null;
 
+    ImmutableArray<TypeSymbol> Concepts { get; }
+
     ImmutableArray<NamedTypeSymbol> NestedTypes { get; }
 
     ImmutableArray<TypeAliasSymbol> TypeAliases { get; }
