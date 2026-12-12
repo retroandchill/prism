@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.Metadata.Builders;
@@ -139,6 +140,38 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
         private set;
     }
 
+    public ImmutableDictionary<FunctionDescriptor, FunctionDefinition> MethodImplementations
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this.MetadataReader is not null);
+                return @this
+                    .MetadataReader.MethodImplementations.GetValueOrDefault(@this.Handle, [])
+                    .ToImmutableDictionary(
+                        x => @this.MetadataReader.GetFunctionDescriptor(x.Key),
+                        x => @this.MetadataReader.GetFunction(x.Value),
+                        UnionEqualityComparer<FunctionDescriptor>.Default
+                    );
+            }); }
+        private set;
+    }
+
+    public ImmutableDictionary<PropertyDescriptor, PropertyDefinition> PropertyImplementations
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this.MetadataReader is not null);
+                return @this
+                    .MetadataReader.PropertyImplementations.GetValueOrDefault(@this.Handle, [])
+                    .ToImmutableDictionary(
+                        x => @this.MetadataReader.GetPropertyDescriptor(x.Key),
+                        x => @this.MetadataReader.GetProperty(x.Value),
+                        UnionEqualityComparer<PropertyDescriptor>.Default
+                    );
+            }); }
+        private set;
+    }
+
     public ImmutableArray<CustomAttributeDefinition> CustomAttributes
     {
         get
@@ -164,11 +197,11 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
     [UseStaticMapper(typeof(DescriptorMapper))]
     [UseStaticMapper(typeof(Symbols.TypeAlias.Mapper))]
     [UseStaticMapper(typeof(VariableDefinition.Mapper))]
-    [UseStaticMapper(typeof(Symbols.FunctionDefinition.Mapper))]
+    [UseStaticMapper(typeof(FunctionDefinition.Mapper))]
     [UseStaticMapper(typeof(PropertyDefinition.Mapper))]
-    [UseStaticMapper(typeof(Symbols.ParameterDefinition.Mapper))]
-    [UseStaticMapper(typeof(Symbols.EnumOrdinalDefinition.Mapper))]
-    [UseStaticMapper(typeof(Symbols.CustomAttributeDefinition.Mapper))]
+    [UseStaticMapper(typeof(ParameterDefinition.Mapper))]
+    [UseStaticMapper(typeof(EnumOrdinalDefinition.Mapper))]
+    [UseStaticMapper(typeof(CustomAttributeDefinition.Mapper))]
     internal static new partial class Mapper
     {
         [MapperIgnoreTarget(nameof(_lazyBaseType))]

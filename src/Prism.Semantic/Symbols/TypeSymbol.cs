@@ -52,9 +52,21 @@ public closed class TypeSymbol : MemberContainerSymbol
     public TSymbol? FindImplementingMember<TSymbol>(TSymbol symbol)
         where TSymbol : Symbol
     {
-        return Data is IMemberImplementingSymbol memberImplementingSymbol
-            ? memberImplementingSymbol.FindImplementingMember(symbol)
-            : null;
+        if (Data is not IConceptImplementingTypeSymbolData implementingType)
+        {
+            return null;
+        }
+
+        return symbol switch
+        {
+            FunctionSymbol f => Unsafe.As<TSymbol>(
+                implementingType.GetConceptImplementations().Methods.GetValueOrDefault(f)
+            ),
+            PropertySymbol p => Unsafe.As<TSymbol>(
+                implementingType.GetConceptImplementations().Properties.GetValueOrDefault(p)
+            ),
+            _ => null,
+        };
     }
 
     protected sealed override bool EqualsCore(Symbol other, SymbolCompareKind kind)

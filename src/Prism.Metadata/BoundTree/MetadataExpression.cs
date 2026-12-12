@@ -73,6 +73,7 @@ public sealed class MetadataPropertyAccess : MetadataExpression
     internal MetadataPropertyAccess(
         SyntaxLocation location,
         TypeDescriptor type,
+        MetadataExpression owner,
         PropertyDescriptor symbol,
         FunctionDescriptor? selectedGetter,
         FunctionDescriptor? selectedSetter
@@ -80,9 +81,12 @@ public sealed class MetadataPropertyAccess : MetadataExpression
         : base(location, type)
     {
         Symbol = symbol;
+        Owner = owner;
         SelectedGetter = selectedGetter;
         SelectedSetter = selectedSetter;
     }
+
+    public MetadataExpression? Owner { get; }
 
     public PropertyDescriptor Symbol { get; }
 

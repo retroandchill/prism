@@ -69,6 +69,10 @@ internal partial struct MetadataLayout
 
     public ImmutableArray<ConceptSatisfactionRow> ConceptSatisfactions { get; private set; }
 
+    public ImmutableArray<MethodImplementationRow> MethodImplementations { get; private set; }
+
+    public ImmutableArray<PropertyImplementationRow> PropertyImplementations { get; private set; }
+
     public ImmutableArray<VariableReferenceRow> VariableReferences { get; private set; }
 
     public ImmutableArray<FunctionReferenceRow> FunctionReferences { get; private set; }
@@ -112,13 +116,33 @@ internal partial struct MetadataLayout
             CustomAttributes = mapper.Map(assembly.CustomAttributes),
             Labels = mapper.Map(assembly.Labels),
             LocalVariables = mapper.Map(assembly.LocalVariables),
-            PropertyAssociations = CreatePropertyAssociationRows(assembly),
-            ConceptSatisfactions = CreateConceptSatisfactionRows(assembly, mapper),
+            PropertyAssociations = CreatePropertyAssociationRows(),
+            ConceptSatisfactions = assembly
+                .DefinedTypes.AsValueEnumerable()
+                .SelectMany(
+                    x => x.Concepts.AsValueEnumerable(),
+                    (x, y) => new ConceptSatisfactionRow(x.Handle, mapper.MapType(y))
+                )
+                .ToImmutableArray(),
             VariableReferences = mapper.Map(assembly.ReferencedVariables),
             FunctionReferences = mapper.Map(assembly.ReferencedFunctions),
             PropertyReferences = mapper.Map(assembly.ReferencedProperties),
-            VariableInitializerLookup = CreateVariableInitializerRows(assembly, mapper, looseExpressions),
-            FunctionBodyLookup = CreateFunctionBodyRows(assembly, mapper, statementBodies),
+            VariableInitializerLookup =
+            [
+                .. assembly.VariableInitializers.Select(x => new VariableInitializerRow(
+                    x.Key,
+                    // ReSharper disable once AccessToDisposedClosure
+                    looseExpressions.Add(mapper.Map(x.Value))
+                )),
+            ],
+            FunctionBodyLookup =
+            [
+                .. assembly.FunctionBodies.Select(x => new FunctionBodyRow(
+                    x.Key,
+                    // ReSharper disable once AccessToDisposedClosure
+                    statementBodies.Add(mapper.Map(x.Value))
+                )),
+            ],
 
             // We have to do the heaps last to ensure everything in them gets written correctly
             StringHeap = FinalizeHeap(strings),
@@ -130,26 +154,10 @@ internal partial struct MetadataLayout
 
         return target;
 
-        static ImmutableArray<VariableInitializerRow> CreateVariableInitializerRows(
-            AssemblyDefinition assembly,
-            MetadataRowMapper mapper,
-            LooseExpressionHeapBuilder looseExpressions
-        )
-        {
-            return
-            [
-                .. assembly.VariableInitializers.Select(x => new VariableInitializerRow(
-                    x.Key,
-                    // ReSharper disable once AccessToDisposedClosure
-                    looseExpressions.Add(mapper.Map(x.Value))
-                )),
-            ];
-        }
-
-        static ImmutableArray<PropertyAssociationRow> CreatePropertyAssociationRows(AssemblyDefinition definition)
+        ImmutableArray<PropertyAssociationRow> CreatePropertyAssociationRows()
         {
             var builder = ImmutableArray.CreateBuilder<PropertyAssociationRow>();
-            foreach (var property in definition.Properties)
+            foreach (var property in assembly.Properties)
             {
                 foreach (var method in property.GetMethods)
                 {
@@ -168,36 +176,6 @@ internal partial struct MetadataLayout
             }
 
             return builder.DrainToImmutable();
-        }
-
-        static ImmutableArray<FunctionBodyRow> CreateFunctionBodyRows(
-            AssemblyDefinition assembly,
-            MetadataRowMapper mapper,
-            StatementBodyHeapBuilder statementBodies
-        )
-        {
-            return
-            [
-                .. assembly.FunctionBodies.Select(x => new FunctionBodyRow(
-                    x.Key,
-                    // ReSharper disable once AccessToDisposedClosure
-                    statementBodies.Add(mapper.Map(x.Value))
-                )),
-            ];
-        }
-
-        static ImmutableArray<ConceptSatisfactionRow> CreateConceptSatisfactionRows(
-            AssemblyDefinition assembly,
-            MetadataRowMapper mapper
-        )
-        {
-            return assembly
-                .DefinedTypes.AsValueEnumerable()
-                .SelectMany(
-                    x => x.Concepts.AsValueEnumerable(),
-                    (x, y) => new ConceptSatisfactionRow(x.Handle, mapper.MapType(y))
-                )
-                .ToImmutableArray();
         }
     }
 
@@ -392,6 +370,22 @@ internal partial struct MetadataLayout
                 value.ConceptSatisfactions,
                 sectionHeaders,
                 Section.ConceptSatisfactions,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
+                value.MethodImplementations,
+                sectionHeaders,
+                Section.MethodImplementations,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
+                value.PropertyImplementations,
+                sectionHeaders,
+                Section.PropertyImplementations,
                 ref currentSection,
                 ref currentOffset
             );
@@ -595,6 +589,12 @@ internal partial struct MetadataLayout
                 break;
             case Section.ConceptSatisfactions:
                 value.ConceptSatisfactions = ReadMetadataRows<ConceptSatisfactionRow>(ref reader, header.Count);
+                break;
+            case Section.MethodImplementations:
+                value.MethodImplementations = ReadMetadataRows<MethodImplementationRow>(ref reader, header.Count);
+                break;
+            case Section.PropertyImplementations:
+                value.PropertyImplementations = ReadMetadataRows<PropertyImplementationRow>(ref reader, header.Count);
                 break;
             case Section.VariableRefs:
                 value.VariableReferences = ReadMetadataRows<VariableReferenceRow>(ref reader, header.Count);

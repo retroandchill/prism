@@ -5,6 +5,7 @@
 
 using System.Collections.ObjectModel;
 using Prism.Metadata.Symbols;
+using Prism.Utils;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Builders;
@@ -67,6 +68,12 @@ public sealed class TypeDefinitionBuilder(
     public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
     public List<TypeDescriptorBuilder> Concepts { get; } = [];
+
+    public Dictionary<FunctionDescriptorBuilder, FunctionDefinitionBuilder> MethodImplementations { get; } =
+        new(UnionEqualityComparer<FunctionDescriptorBuilder>.Default);
+
+    public Dictionary<PropertyDescriptorBuilder, PropertyDefinitionBuilder> PropertyImplementations { get; } =
+        new(UnionEqualityComparer<PropertyDescriptorBuilder>.Default);
 
     protected override MemberContainerDefHandle GetHandle()
     {

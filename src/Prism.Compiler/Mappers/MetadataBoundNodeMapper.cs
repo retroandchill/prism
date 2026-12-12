@@ -19,10 +19,29 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
     [MapValue(nameof(BoundNode.WasCompilerGenerated), false)]
     [MapperIgnoreTarget(nameof(BoundNode.Location))]
     [MapperIgnoreTarget(nameof(BoundNode.ContainsGenericParameters))]
+    [MapDerivedType<MetadataBlock, BoundBlock>]
+    [MapDerivedType<MetadataVariableDeclaration, BoundVariableDeclaration>]
+    [MapDerivedType<MetadataExpressionStatement, BoundExpressionStatement>]
+    [MapDerivedType<MetadataReturnStatement, BoundReturnStatement>]
+    [MapDerivedType<MetadataIfStatement, BoundIfStatement>]
+    [MapDerivedType<MetadataWhileStatement, BoundWhileStatement>]
+    [MapDerivedType<MetadataLoopStatement, BoundLoopStatement>]
+    [MapDerivedType<MetadataForStatement, BoundForStatement>]
+    [MapDerivedType<MetadataBreakStatement, BoundBreakStatement>]
+    [MapDerivedType<MetadataContinueStatement, BoundContinueStatement>]
+    public partial BoundStatement Map(MetadataStatement statement);
+
+    [MapValue(nameof(BoundNode.SemanticContext), Use = nameof(GetSemanticContext))]
+    [MapProperty(nameof(MetadataExpression.Location), nameof(BoundNode.Syntax))]
+    [MapValue(nameof(BoundNode.HasErrors), false)]
+    [MapValue(nameof(BoundNode.WasCompilerGenerated), false)]
+    [MapperIgnoreTarget(nameof(BoundNode.Location))]
+    [MapperIgnoreTarget(nameof(BoundNode.ContainsGenericParameters))]
     [MapDerivedType<MetadataConstantExpression, BoundLiteral>]
     [MapDerivedType<MetadataThisExpression, BoundThisExpression>]
     [MapDerivedType<MetadataVariableAccess, BoundVariableAccess>]
     [MapDerivedType<MetadataParameterAccess, BoundParameterAccess>]
+    [MapDerivedType<MetadataPropertyAccess, BoundPropertyAccess>]
     [MapDerivedType<MetadataUnaryOperation, BoundUnaryOperation>]
     [MapDerivedType<MetadataBinaryOperation, BoundBinaryOperation>]
     [MapDerivedType<MetadataAssignmentOperation, BoundAssignmentOperation>]
@@ -55,14 +74,37 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
         return assemblySymbol.GetReferencedVariable(variable);
     }
 
+    private VariableSymbol MapLocalVariable(LocalVariableDefinition variable)
+    {
+        return assemblySymbol.GetOrAddLocalVariable(variable);
+    }
+
     private FunctionSymbol MapFunction(FunctionDescriptor function)
     {
         return assemblySymbol.GetReferencedFunction(function);
     }
 
+    private FunctionSymbol? MapFunction(FunctionDescriptor? function)
+    {
+        if (function is null)
+            return null;
+
+        return assemblySymbol.GetReferencedFunction(function.Value);
+    }
+
     private ParameterSymbol MapParameter(ParameterDefinition parameter)
     {
         return assemblySymbol.GetOrAddParameter(parameter);
+    }
+
+    private PropertySymbol MapParameter(PropertyDescriptor property)
+    {
+        return assemblySymbol.GetReferencedProperty(property);
+    }
+
+    private LabelSymbol MapLabel(LabelDefinition label)
+    {
+        return assemblySymbol.GetOrAddLabel(label);
     }
 
     private static Conversion MapConversion(ConversionInfo conversionInfo)

@@ -163,12 +163,12 @@ internal closed record BoundLoopBase : BoundStatement
     protected BoundLoopBase(
         ISemanticContext semanticContext,
         IBoundSource syntax,
-        BoundStatement loopBody,
+        BoundStatement body,
         LabelSymbol label
     )
         : base(semanticContext, syntax)
     {
-        Body = loopBody;
+        Body = body;
         Label = label;
     }
 
@@ -219,10 +219,10 @@ internal sealed record BoundLoopStatement : BoundLoopBase
     public BoundLoopStatement(
         ISemanticContext semanticContext,
         IBoundSource syntax,
-        BoundStatement loopBody,
+        BoundStatement body,
         LabelSymbol label
     )
-        : base(semanticContext, syntax, loopBody, label) { }
+        : base(semanticContext, syntax, body, label) { }
 }
 
 internal sealed record BoundForStatement : BoundLoopBase

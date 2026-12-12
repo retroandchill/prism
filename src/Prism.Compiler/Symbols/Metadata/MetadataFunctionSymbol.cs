@@ -5,6 +5,8 @@
 
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
+using Prism.BoundTree;
+using Prism.BoundTree.Symbols;
 using Prism.Compiler.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
@@ -19,11 +21,13 @@ internal sealed class MetadataFunctionSymbol
         ILocatableSymbolData,
         IGenericSymbolData<FunctionSymbol>,
         IAttributeHolderSymbolData<FunctionWellKnownAttributeData>,
-        IVisibilityGuardedSymbolData
+        IVisibilityGuardedSymbolData,
+        IBoundFunctionSymbolData
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly FunctionDefinition _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
+    private BoundFunctionBody? _boundBody;
 
     public MetadataFunctionSymbol(FunctionDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
@@ -147,6 +151,13 @@ internal sealed class MetadataFunctionSymbol
             );
             return field;
         }
+    }
+
+    public BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
+    {
+        return LazyComputation.LazyCompute(ref _boundBody, this, static @this =>
+            @this._containingAssembly.GetBoundBody(@this.PublicSymbol, @this._definition)
+        );
     }
 
     public bool IsGeneric => !_definition.GenericParameters.IsEmpty;

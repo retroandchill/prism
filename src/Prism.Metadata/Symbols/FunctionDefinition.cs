@@ -5,6 +5,8 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
+using Prism.Metadata.BoundTree;
+using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Serialization;
 using Prism.Utils;
@@ -33,6 +35,8 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
 {
     private TypeDescriptor _lazyReceiverType;
     private TypeDescriptor _lazyLoweredReceiverType;
+    private PublicationOnlyValue<PropertyDefinition?> _lazyAssociatedSymbol;
+    private PublicationOnlyValue<MetadataStatement?> _body;
     public FunctionHandle Handle { get; }
     private readonly MetadataReader? _reader;
 
@@ -54,6 +58,7 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
         ParentHandle = parent;
         ReturnTypeHandle = returnType;
         ReceiverTypeHandle = receiverType;
+        LoweredReceiverTypeHandle = loweredReceiverType;
     }
 
     [MapperConstructor]
@@ -71,6 +76,7 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
         Name = name;
         ReturnType = returnType;
         ReceiverType = receiverType;
+        LoweredReceiverType = loweredReceiverType;
     }
 
     internal FunctionAttributes Attributes { get; }
@@ -228,7 +234,27 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
         private set;
     }
 
-    public PropertyDefinition? AssociatedSymbol { get; private set; }
+    public PropertyDefinition? AssociatedSymbol
+    {
+        get { return _lazyAssociatedSymbol.GetOrInitialize(this, static (@this) =>
+            {
+                Debug.Assert(@this._reader is not null);
+                var association = @this._reader.ReversePropertyAssociations.GetValueOrDefault(@this.Handle);
+                return !association.IsNone ? @this._reader.GetProperty(association) : null;
+            }); }
+        private set => _lazyAssociatedSymbol = new PublicationOnlyValue<PropertyDefinition?>(value);
+    }
+
+    public MetadataStatement? Body
+    {
+        get { return _body.GetOrInitialize(this, static @this =>
+            {
+                Debug.Assert(@this._reader is not null);
+                var handle = @this._reader.FunctionBodyMapping[@this.Handle];
+                return @this._reader.GetStatementBody(handle);
+            }); }
+        private set => _body = new PublicationOnlyValue<MetadataStatement?>(value);
+    }
 
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
     [UseStaticMapper(typeof(MemberContainerDefinition.Mapper))]
@@ -238,6 +264,7 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
     [UseStaticMapper(typeof(GenericParameterDefinition.Mapper))]
     [UseStaticMapper(typeof(CustomAttributeDefinition.Mapper))]
     [UseStaticMapper(typeof(PropertyDefinition.Mapper))]
+    [UseStaticMapper(typeof(MetadataBuilderMapper))]
     internal static partial class Mapper
     {
         [MapperIgnoreTarget(nameof(ReceiverTypeHandle))]
@@ -245,6 +272,8 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
         [MapperIgnoreTarget(nameof(ParentHandle))]
         [MapperIgnoreTarget(nameof(_lazyReceiverType))]
         [MapperIgnoreTarget(nameof(_lazyLoweredReceiverType))]
+        [MapperIgnoreTarget(nameof(_lazyAssociatedSymbol))]
+        [MapperIgnoreTarget(nameof(_body))]
         public static partial FunctionDefinition ToDefinition(
             FunctionDefinitionBuilder builder,
             [ReferenceHandler] IReferenceHandler handler

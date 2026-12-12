@@ -3,6 +3,8 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
+using Prism.Compiler.Binding;
+using Prism.Compiler.FlowAnalysis;
 using Prism.Compiler.Mappers;
 using Prism.Compiler.References;
 using Prism.Compiler.Semantic;
@@ -46,6 +48,7 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
     private readonly ConcurrentDictionary<VariableReference, VariableSymbol> _referencedVariables = new();
     private readonly ConcurrentDictionary<FunctionReference, FunctionSymbol> _referencedFunctions = new();
+    private readonly ConcurrentDictionary<PropertyReference, PropertySymbol> _referencedProperties = new();
 
     private readonly AssemblyDefinition _definition;
     private readonly ReferenceManager _referenceManager;
@@ -320,7 +323,7 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
         );
     }
 
-    private VariableSymbol GetOrAddLocalVariable(LocalVariableDefinition definition)
+    public VariableSymbol GetOrAddLocalVariable(LocalVariableDefinition definition)
     {
         return _localVariables
             .GetOrAdd(definition, static (d, @this) => new MetadataLocalVariableSymbol(d, @this), this)
@@ -387,6 +390,28 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
             .PublicSymbol;
     }
 
+    internal PropertySymbol GetReferencedProperty(PropertyDescriptor property)
+    {
+        return property switch
+        {
+            PropertyDefinition def => GetOrAddProperty(def),
+            PropertyReference reference => GetReferencedProperty(reference),
+        };
+    }
+
+    private PropertySymbol GetReferencedProperty(PropertyReference reference)
+    {
+        return _referencedProperties.GetOrAdd(
+            reference,
+            static (d, @this) =>
+            {
+                var container = @this.GetContainer(d.Parent);
+                return container.GetMembers<PropertySymbol>(d.Name).AsValueEnumerable().Single();
+            },
+            this
+        );
+    }
+
     internal EnumOrdinalSymbol GetOrAddEnumOrdinal(EnumOrdinalDefinition parameter)
     {
         return _ownedEnumOrdinals
@@ -440,6 +465,16 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
         var expression = _mapper.Map(variable.Initializer);
         return new BoundVariableInitializer(symbol, expression, []);
+    }
+
+    internal BoundFunctionBody GetBoundBody(FunctionSymbol symbol, FunctionDefinition function)
+    {
+        if (function.Body is null)
+            return new BoundFunctionBody(symbol, null, []);
+
+        var body = _mapper.Map(function.Body);
+        var analysis = FunctionAnalysisBuilder.Build(symbol, body, BindingContext.Discarded);
+        return new BoundFunctionBody(symbol, null, body, analysis, []);
     }
 
     public PointerWidth PointerWidth => _definition.TargetInfo.Architecture.PointerWidth;

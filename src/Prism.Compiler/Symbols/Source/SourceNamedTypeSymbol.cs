@@ -13,6 +13,7 @@ using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols.Synthesized;
 using Prism.Constants;
 using Prism.Diagnostics;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -27,7 +28,7 @@ internal sealed class SourceNamedTypeSymbol
         IAttributeHolderSymbolData,
         IVisibilityGuardedSymbolData,
         IWellKnownAttributeSymbolData,
-        IMemberImplementingSymbol
+        IConceptImplementingTypeSymbolData
 {
     private sealed class DeclaredBases
     {
@@ -45,13 +46,6 @@ internal sealed class SourceNamedTypeSymbol
         public required ImmutableArray<PropertySymbol> Properties { get; init; }
 
         public required ImmutableArray<TypeAliasSymbol> TypeAliases { get; init; }
-    }
-
-    private sealed class ConceptImplementations
-    {
-        public required FrozenDictionary<FunctionSymbol, FunctionSymbol> Methods { get; init; }
-
-        public required FrozenDictionary<PropertySymbol, PropertySymbol> Properties { get; init; }
     }
 
     private readonly MergedTypeDeclaration _mergedDeclaration;
@@ -1148,18 +1142,7 @@ internal sealed class SourceNamedTypeSymbol
         _ = Concepts;
     }
 
-    public TSymbol? FindImplementingMember<TSymbol>(TSymbol symbol)
-        where TSymbol : Symbol
-    {
-        return symbol switch
-        {
-            FunctionSymbol f => Unsafe.As<TSymbol>(GetConceptImplementations().Methods.GetValueOrDefault(f)),
-            PropertySymbol p => Unsafe.As<TSymbol>(GetConceptImplementations().Properties.GetValueOrDefault(p)),
-            _ => null,
-        };
-    }
-
-    private ConceptImplementations GetConceptImplementations()
+    public ConceptImplementations GetConceptImplementations()
     {
         return LazySymbols.LazyCompute(
             ref _conceptImplementations,

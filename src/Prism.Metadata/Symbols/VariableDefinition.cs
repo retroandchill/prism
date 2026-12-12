@@ -36,6 +36,7 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
 {
     public string Name { get; }
     private PublicationOnlyValue<ConstantValue?> _constantValue;
+    private PublicationOnlyValue<PropertyDefinition?> _lazyAssociatedSymbol;
     public VariableHandle Handle { get; }
     private readonly TypeHandle _type;
     private readonly ConstantHandle _constantHandle;
@@ -161,7 +162,16 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
         private set => _initializer = PublicationOnlyValue.Create(value);
     }
 
-    public PropertyDefinition? AssociatedSymbol { get; private set; }
+    public PropertyDefinition? AssociatedSymbol
+    {
+        get { return _lazyAssociatedSymbol.GetOrInitialize(this, static (@this) =>
+            {
+                Debug.Assert(@this._reader is not null);
+                var association = @this._reader.ReversePropertyAssociations.GetValueOrDefault(@this.Handle);
+                return !association.IsNone ? @this._reader.GetProperty(association) : null;
+            }); }
+        private set => _lazyAssociatedSymbol = new PublicationOnlyValue<PropertyDefinition?>(value);
+    }
 
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
     [UseStaticMapper(typeof(MemberContainerDefinition.Mapper))]
@@ -172,6 +182,7 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
     [UseStaticMapper(typeof(PropertyDefinition.Mapper))]
     internal static partial class Mapper
     {
+        [MapperIgnoreTarget(nameof(_lazyAssociatedSymbol))]
         [MapperIgnoreTarget(nameof(_constantValue))]
         [MapperIgnoreTarget(nameof(_initializer))]
         [MapperIgnoreTarget(nameof(ParentHandle))]

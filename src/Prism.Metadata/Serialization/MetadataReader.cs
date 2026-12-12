@@ -1,20 +1,11 @@
 ﻿using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Collections.Immutable;
+using Prism.Constants;
 using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
 using Prism.Utils;
 using ZLinq;
-using ConstantValue = Prism.Constants.ConstantValue;
-using CustomAttributeDefinition = Prism.Metadata.Symbols.CustomAttributeDefinition;
-using EnumOrdinalDefinition = Prism.Metadata.Symbols.EnumOrdinalDefinition;
-using FunctionDefinition = Prism.Metadata.Symbols.FunctionDefinition;
-using MemberContainerDefinition = Prism.Metadata.Symbols.MemberContainerDefinition;
-using NamespaceDefinition = Prism.Metadata.Symbols.NamespaceDefinition;
-using ParameterDefinition = Prism.Metadata.Symbols.ParameterDefinition;
-using TypeAlias = Prism.Metadata.Symbols.TypeAlias;
-using TypeDefinition = Prism.Metadata.Symbols.TypeDefinition;
-using VariableDefinition = Prism.Metadata.Symbols.VariableDefinition;
 
 namespace Prism.Metadata.Serialization;
 
@@ -30,12 +21,20 @@ using FunctionReader = TableRowReader<FunctionRow, FunctionDefinition>;
 using FunctionRefReader = TableRowReader<FunctionReferenceRow, FunctionReference>;
 using LabelReader = TableRowReader<LabelRow, LabelDefinition>;
 using LocalVariableReader = TableRowReader<LocalVariableRow, LocalVariableDefinition>;
+using MethodImplementations = FrozenDictionary<
+    TypeDefHandle,
+    FrozenDictionary<FunctionDescriptorHandle, FunctionHandle>
+>;
 using NamespaceDefReader = TableRowReader<NamespaceDefRow, NamespaceDefinition>;
 using NamespaceParentMap = FrozenDictionary<NamespaceDefHandle, ImmutableArray<NamespaceDefHandle>>;
 using NamespaceRefReader = TableRowReader<NamespaceRefRow, NamespaceReference>;
 using ParameterContainerMap = FrozenDictionary<ParameterOwnerHandle, ImmutableArray<ParameterHandle>>;
 using ParameterReader = TableRowReader<ParameterRow, ParameterDefinition>;
 using PropertyContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<PropertyHandle>>;
+using PropertyImplementations = FrozenDictionary<
+    TypeDefHandle,
+    FrozenDictionary<PropertyDescriptorHandle, PropertyHandle>
+>;
 using PropertyReader = TableRowReader<PropertyRow, PropertyDefinition>;
 using PropertyRefReader = TableRowReader<PropertyReferenceRow, PropertyReference>;
 using TypeAliasContainerMap = FrozenDictionary<MemberContainerDefHandle, ImmutableArray<TypeAliasHandle>>;
@@ -156,6 +155,13 @@ internal sealed class MetadataReader
         ConceptSatisfactions = layout
             .ConceptSatisfactions.GroupBy(x => x.Type)
             .ToFrozenDictionary(x => x.Key, x => x.Select(y => y.Concept).ToImmutableArray());
+
+        MethodImplementations = layout
+            .MethodImplementations.GroupBy(x => x.Owner)
+            .ToFrozenDictionary(x => x.Key, x => x.ToFrozenDictionary(y => y.Original, y => y.Implementation));
+        PropertyImplementations = layout
+            .PropertyImplementations.GroupBy(x => x.Owner)
+            .ToFrozenDictionary(x => x.Key, x => x.ToFrozenDictionary(y => y.Original, y => y.Implementation));
 
         _variableRefs = new VariableRefReader(layout.VariableReferences, CreateVariableRef);
         _functionRefs = new FunctionRefReader(layout.FunctionReferences, CreateFunctionRef);
@@ -593,6 +599,10 @@ internal sealed class MetadataReader
     internal FrozenDictionary<PropertyHandle, ImmutableArray<AssociatedSymbolHandle>> PropertyAssociations { get; }
 
     internal FrozenDictionary<AssociatedSymbolHandle, PropertyHandle> ReversePropertyAssociations { get; }
+
+    public MethodImplementations MethodImplementations { get; }
+
+    public PropertyImplementations PropertyImplementations { get; }
 
     public int VariableRefCount => _variableRefs.Count;
 

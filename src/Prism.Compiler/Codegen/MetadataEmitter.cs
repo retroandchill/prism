@@ -81,6 +81,8 @@ internal sealed class MetadataEmitter
     {
         var symbols = AddSymbols(cancellationToken);
 
+        AddImplementations(cancellationToken);
+
         AddBoundBodies(in symbols, cancellationToken);
 
         await using var file = File.Create(fileName);
@@ -638,6 +640,28 @@ internal sealed class MetadataEmitter
             foreach (var (_, value) in attribute.Arguments)
             {
                 attributeBuilder.Arguments.Add(value);
+            }
+        }
+    }
+
+    private void AddImplementations(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        foreach (var (type, builder) in _typeDefs)
+        {
+            var implementations = type.GetConceptImplementations();
+            foreach (var (original, implementor) in implementations.Methods)
+            {
+                var originalBuilder = GetOrAddFunction(original);
+                var implementorBuilder = _functions[implementor];
+                builder.MethodImplementations.Add(originalBuilder, implementorBuilder);
+            }
+
+            foreach (var (original, implementor) in implementations.Properties)
+            {
+                var originalBuilder = GetOrAddProperty(original);
+                var implementorBuilder = _properties[implementor];
+                builder.PropertyImplementations.Add(originalBuilder, implementorBuilder);
             }
         }
     }

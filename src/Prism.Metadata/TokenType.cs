@@ -33,6 +33,8 @@ internal enum Section
     LocalVariables = 52,
     PropertyAssociations = 53,
     ConceptSatisfactions = 54,
+    MethodImplementations = 55,
+    PropertyImplementations = 56,
 
     VariableRefs = 80,
     FunctionRefs = 81,

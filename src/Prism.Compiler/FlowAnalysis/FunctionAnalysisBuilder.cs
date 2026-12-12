@@ -91,7 +91,7 @@ internal sealed class FunctionAnalysisBuilder
         FunctionSymbol function,
         BoundStatement body,
         BindingContext bindingContext,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken = default
     )
     {
         var builder = new FunctionAnalysisBuilder(function, bindingContext, cancellationToken);

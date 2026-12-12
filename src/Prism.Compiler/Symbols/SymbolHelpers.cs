@@ -4,6 +4,7 @@ using Prism.Compiler.Binding;
 using Prism.Compiler.Binding.Semantics;
 using Prism.Compiler.Symbols.Source;
 using Prism.Constants;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -299,6 +300,13 @@ internal static class SymbolHelpers
         {
             // TODO: Inheritance/interfaces/concepts aren't a thing yet, so this is just a stub
             return false;
+        }
+
+        public ConceptImplementations GetConceptImplementations()
+        {
+            return type.Data is IConceptImplementingTypeSymbolData data
+                ? data.GetConceptImplementations()
+                : ConceptImplementations.Empty;
         }
     }
 

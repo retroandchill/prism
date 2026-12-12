@@ -281,6 +281,20 @@ internal readonly partial record struct EnumOrdinalRow(
 internal readonly partial record struct ConceptSatisfactionRow(TypeDefHandle Type, TypeHandle Concept);
 
 [Archivable]
+internal readonly partial record struct MethodImplementationRow(
+    TypeDefHandle Owner,
+    FunctionDescriptorHandle Original,
+    FunctionHandle Implementation
+);
+
+[Archivable]
+internal readonly partial record struct PropertyImplementationRow(
+    TypeDefHandle Owner,
+    PropertyDescriptorHandle Original,
+    PropertyHandle Implementation
+);
+
+[Archivable]
 internal readonly partial record struct VariableReferenceRow(StringHandle Name, MemberContainerRefHandle Container)
     : INestedContainerRow<MemberContainerRefHandle>;
 
