@@ -153,6 +153,10 @@ internal sealed class MetadataReader
             x => x.Property
         );
 
+        ConceptSatisfactions = layout
+            .ConceptSatisfactions.GroupBy(x => x.Type)
+            .ToFrozenDictionary(x => x.Key, x => x.Select(y => y.Concept).ToImmutableArray());
+
         _variableRefs = new VariableRefReader(layout.VariableReferences, CreateVariableRef);
         _functionRefs = new FunctionRefReader(layout.FunctionReferences, CreateFunctionRef);
         _propertyRefs = new PropertyRefReader(layout.PropertyReferences, CreatePropertyRef);
@@ -295,6 +299,8 @@ internal sealed class MetadataReader
     private readonly RegisteredLazy<TypeContainerMap> _typeDefsByParent;
 
     public TypeContainerMap TypeDefsByParent => _typeDefsByParent.Value;
+
+    public FrozenDictionary<TypeDefHandle, ImmutableArray<TypeHandle>> ConceptSatisfactions { get; }
 
     public int TypeReferenceCount => _typeRefs.Count;
 

@@ -124,6 +124,21 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
         private set;
     }
 
+    public ImmutableArray<TypeDescriptor> Concepts
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this.MetadataReader is not null);
+                return
+                [
+                    .. @this
+                        .MetadataReader.ConceptSatisfactions.GetValueOrDefault(@this.Handle, [])
+                        .Select(x => @this.MetadataReader.GetTypeDescriptor(x)),
+                ];
+            }); }
+        private set;
+    }
+
     public ImmutableArray<CustomAttributeDefinition> CustomAttributes
     {
         get

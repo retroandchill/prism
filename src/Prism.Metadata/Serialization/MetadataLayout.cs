@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using MagicArchive;
 using MagicArchive.Utilities;
+using ZLinq;
 
 namespace Prism.Metadata.Serialization;
 
@@ -66,6 +67,8 @@ internal partial struct MetadataLayout
 
     public ImmutableArray<PropertyAssociationRow> PropertyAssociations { get; private set; }
 
+    public ImmutableArray<ConceptSatisfactionRow> ConceptSatisfactions { get; private set; }
+
     public ImmutableArray<VariableReferenceRow> VariableReferences { get; private set; }
 
     public ImmutableArray<FunctionReferenceRow> FunctionReferences { get; private set; }
@@ -110,6 +113,7 @@ internal partial struct MetadataLayout
             Labels = mapper.Map(assembly.Labels),
             LocalVariables = mapper.Map(assembly.LocalVariables),
             PropertyAssociations = CreatePropertyAssociationRows(assembly),
+            ConceptSatisfactions = CreateConceptSatisfactionRows(assembly, mapper),
             VariableReferences = mapper.Map(assembly.ReferencedVariables),
             FunctionReferences = mapper.Map(assembly.ReferencedFunctions),
             PropertyReferences = mapper.Map(assembly.ReferencedProperties),
@@ -180,6 +184,20 @@ internal partial struct MetadataLayout
                     statementBodies.Add(mapper.Map(x.Value))
                 )),
             ];
+        }
+
+        static ImmutableArray<ConceptSatisfactionRow> CreateConceptSatisfactionRows(
+            AssemblyDefinition assembly,
+            MetadataRowMapper mapper
+        )
+        {
+            return assembly
+                .DefinedTypes.AsValueEnumerable()
+                .SelectMany(
+                    x => x.Concepts.AsValueEnumerable(),
+                    (x, y) => new ConceptSatisfactionRow(x.Handle, mapper.MapType(y))
+                )
+                .ToImmutableArray();
         }
     }
 
@@ -366,6 +384,14 @@ internal partial struct MetadataLayout
                 value.PropertyAssociations,
                 sectionHeaders,
                 Section.PropertyAssociations,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
+                value.ConceptSatisfactions,
+                sectionHeaders,
+                Section.ConceptSatisfactions,
                 ref currentSection,
                 ref currentOffset
             );
@@ -566,6 +592,9 @@ internal partial struct MetadataLayout
                 break;
             case Section.PropertyAssociations:
                 value.PropertyAssociations = ReadMetadataRows<PropertyAssociationRow>(ref reader, header.Count);
+                break;
+            case Section.ConceptSatisfactions:
+                value.ConceptSatisfactions = ReadMetadataRows<ConceptSatisfactionRow>(ref reader, header.Count);
                 break;
             case Section.VariableRefs:
                 value.VariableReferences = ReadMetadataRows<VariableReferenceRow>(ref reader, header.Count);

@@ -96,7 +96,7 @@ internal sealed partial class MetadataRowMapper(
     [MapProperty(nameof(ConstantParameterDefinition.ParentHandle), nameof(ConstantParameterRow.Container))]
     private partial ConstantParameterRow Map(ConstantParameterDefinition constantParameter);
 
-    private TypeHandle MapType(TypeDescriptor descriptor)
+    public TypeHandle MapType(TypeDescriptor descriptor)
     {
         return descriptor switch
         {

@@ -66,6 +66,8 @@ public sealed class TypeDefinitionBuilder(
 
     public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
+    public List<TypeDescriptorBuilder> Concepts { get; } = [];
+
     protected override MemberContainerDefHandle GetHandle()
     {
         return Handle;

@@ -32,6 +32,7 @@ internal enum Section
     Labels = 51,
     LocalVariables = 52,
     PropertyAssociations = 53,
+    ConceptSatisfactions = 54,
 
     VariableRefs = 80,
     FunctionRefs = 81,
@@ -71,7 +72,6 @@ internal static partial class Sections
     public const uint CustomAttribute = 80;
     public const uint Labels = 81;
     public const uint LocalVariables = 82;
-    public const uint PropertyAssociations = 83;
 
     public const uint String = 120;
     public const uint Blob = 121;

@@ -28,7 +28,7 @@ internal sealed class MetadataEmitter
     private readonly Dictionary<AssemblySymbol, AssemblyReference> _assemblyRefs = [];
     private readonly Dictionary<NamespaceSymbol, NamespaceDefinitionBuilder> _namespaceDefs = [];
     private readonly Dictionary<NamespaceSymbol, NamespaceReference> _namespaceRefs = [];
-    private readonly Dictionary<TypeSymbol, TypeDefinitionBuilder> _typeDefs = [];
+    private readonly Dictionary<NamedTypeSymbol, TypeDefinitionBuilder> _typeDefs = [];
     private readonly Dictionary<TypeSymbol, TypeReference> _typeRefs = [];
     private readonly Dictionary<TypeSymbol, TypeSpecBuilder> _typeSpecs = [];
     private readonly Dictionary<TypeAliasSymbol, TypeAliasBuilder> _typeAliases = [];
@@ -120,9 +120,14 @@ internal sealed class MetadataEmitter
         cancellationToken.ThrowIfCancellationRequested();
         foreach (var (type, builder) in _typeDefs)
         {
-            if (type is NamedTypeSymbol { IsEnum: true, EnumUnderlyingType: var underlyingType })
+            if (type is { IsEnum: true, EnumUnderlyingType: var underlyingType })
             {
                 builder.BaseType = GetOrAddType(underlyingType);
+            }
+
+            foreach (var concept in type.Concepts)
+            {
+                builder.Concepts.Add(GetOrAddType(concept).Value);
             }
         }
 
