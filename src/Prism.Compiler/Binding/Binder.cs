@@ -285,12 +285,181 @@ internal abstract class Binder : IOverloadResolutionHost
         bool diagnose = true
     )
     {
+        switch (container)
+        {
+            case NamespaceSymbol ns:
+                LookupMembersInNamespace(result, name, arity, ns, options, originalBinder, diagnose);
+                break;
+            case TypeSymbol type:
+                LookupMembersInType(result, name, arity, type, options, originalBinder, diagnose);
+                break;
+        }
+    }
+
+    private static void LookupMembersInNamespace(
+        LookupResult result,
+        string name,
+        int arity,
+        NamespaceSymbol ns,
+        LookupOptions options,
+        Binder originalBinder,
+        bool diagnose = true
+    )
+    {
         // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
-        foreach (var member in GetCandidateMembers(container, name, options))
+        foreach (var member in GetCandidateMembers(ns, name, options))
         {
             var resultOrMember = originalBinder.CheckViability(member, arity, options, null, diagnose);
             result.MergeEqual(resultOrMember);
         }
+    }
+
+    private static void LookupMembersInType(
+        LookupResult result,
+        string name,
+        int arity,
+        TypeSymbol type,
+        LookupOptions options,
+        Binder originalBinder,
+        bool diagnose = true
+    )
+    {
+        var unwrappedType = type.UnwrapTypeAlias();
+        switch (unwrappedType)
+        {
+            case TypeParameterSymbol typeParam:
+                LookupMembersInTypeParameter(result, typeParam, name, arity, options, originalBinder, diagnose);
+                break;
+            case NamedTypeSymbol { Kind: NamedTypeKind.Interface or NamedTypeKind.Concept } namedType:
+                LookupMembersInInterface(result, name, arity, namedType, options, originalBinder, diagnose);
+                break;
+            default:
+                LookupMembersInClass(result, name, arity, type, options, originalBinder, diagnose);
+                break;
+        }
+    }
+
+    private static void LookupMembersInTypeParameter(
+        LookupResult result,
+        TypeParameterSymbol type,
+        string name,
+        int arity,
+        LookupOptions options,
+        Binder originalBinder,
+        bool diagnose = true
+    )
+    {
+        LookupMembersInInterfacesWithoutInheritance(
+            result,
+            type.AllEffectiveInterfaces,
+            name,
+            arity,
+            options,
+            originalBinder,
+            diagnose
+        );
+    }
+
+    private static void LookupMembersInInterface(
+        LookupResult result,
+        string name,
+        int arity,
+        NamedTypeSymbol type,
+        LookupOptions options,
+        Binder originalBinder,
+        bool diagnose = true
+    )
+    {
+        Debug.Assert(type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept);
+        LookupMembersWithoutInheritance(result, type, name, arity, options, originalBinder, diagnose);
+
+        var considersValueLikeMembers = options.Considers(LookupCandidateKinds.ValueOrCallable);
+        var foundNestedTypeInCurrentInterface =
+            result.IsSingleViable && Symbol.Equals(result.SingleSymbol.ContainingType, type);
+        if (considersValueLikeMembers || !foundNestedTypeInCurrentInterface)
+        {
+            LookupMembersInInterfacesWithoutInheritance(
+                result,
+                GetBaseInterfaces(type),
+                name,
+                arity,
+                options,
+                originalBinder,
+                diagnose
+            );
+        }
+    }
+
+    private static void LookupMembersInClass(
+        LookupResult result,
+        string name,
+        int arity,
+        TypeSymbol type,
+        LookupOptions options,
+        Binder originalBinder,
+        bool diagnose = true
+    )
+    {
+        // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
+        foreach (var member in GetCandidateMembers(type, name, options))
+        {
+            var resultOrMember = originalBinder.CheckViability(member, arity, options, null, diagnose);
+            result.MergeEqual(resultOrMember);
+        }
+    }
+
+    private static void LookupMembersWithoutInheritance(
+        LookupResult result,
+        TypeSymbol type,
+        string name,
+        int arity,
+        LookupOptions options,
+        Binder originalBinder,
+        bool diagnose = true
+    )
+    {
+        // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
+        foreach (var member in GetCandidateMembers(type, name, options))
+        {
+            var resultOrMember = originalBinder.CheckViability(member, arity, options, null, diagnose);
+            result.MergeEqual(resultOrMember);
+        }
+    }
+
+    private static void LookupMembersInInterfacesWithoutInheritance(
+        LookupResult result,
+        ImmutableArray<TypeSymbol> interfaces,
+        string name,
+        int arity,
+        LookupOptions options,
+        Binder originalBinder,
+        bool diagnose = true
+    )
+    {
+        if (interfaces.IsEmpty)
+            return;
+
+        using var temp = LookupResult.Get();
+        HashSet<TypeSymbol>? seenInterfaces = null;
+        if (interfaces.Length > 1)
+        {
+            seenInterfaces = [];
+        }
+
+        foreach (var baseInterface in interfaces)
+        {
+            if (seenInterfaces?.Add(baseInterface) is false)
+                continue;
+
+            LookupMembersWithoutInheritance(temp, baseInterface, name, arity, options, originalBinder, diagnose);
+            MergeHidingLookupResults(result, temp);
+            temp.Clear();
+        }
+    }
+
+    private static ImmutableArray<TypeSymbol> GetBaseInterfaces(NamedTypeSymbol type)
+    {
+        return type.AllConcepts;
     }
 
     private static IEnumerable<Symbol> GetCandidateMembers(
@@ -340,6 +509,61 @@ internal abstract class Binder : IOverloadResolutionHost
         {
             yield return callable;
         }
+    }
+
+    private static void MergeHidingLookupResults(LookupResult resultHiding, LookupResult resultHidden)
+    {
+        if (resultHiding.IsMultiViable && resultHidden.IsMultiViable)
+        {
+            var hidingSymbols = resultHiding.Symbols;
+            var hiddenSymbols = resultHidden.Symbols;
+            var hidingCount = hidingSymbols.Count;
+
+            outer:
+            foreach (var sym in hiddenSymbols)
+            {
+                var hiddenContainer = sym.ContainingType;
+                Debug.Assert(hiddenContainer is not null);
+
+                for (var i = 0; i < hidingCount; i++)
+                {
+                    var hidingSym = hidingSymbols[i];
+                    var hidingContainer = hidingSym.ContainingType;
+                    Debug.Assert(hidingContainer is not null);
+                    if (hidingContainer.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept)
+                    {
+                        if (!IsDerivedType(hiddenContainer, hidingContainer))
+                        {
+                            continue;
+                        }
+                    }
+
+                    if (!IsOverloadable(hidingSym) || !IsOverloadable(sym))
+                    {
+                        continue outer;
+                    }
+
+                    resultHiding.Symbols.Add(hidingSym);
+                }
+            }
+        }
+        else
+        {
+            resultHiding.MergePrioritized(resultHidden);
+        }
+    }
+
+    private static bool IsOverloadable(Symbol symbol)
+    {
+        return symbol is FunctionSymbol or PropertySymbol { IsIndexer: true };
+    }
+
+    private static bool IsDerivedType(NamedTypeSymbol baseType, NamedTypeSymbol derivedType)
+    {
+        Debug.Assert(baseType != derivedType);
+
+        return baseType.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
+            && GetBaseInterfaces(derivedType).Contains(baseType);
     }
 
     private void LookupFromSimpleName(LookupResult result, SimpleNameSyntax syntax, LookupOptions options)

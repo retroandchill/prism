@@ -24,6 +24,45 @@ public sealed class TypeParameterSymbol : TypeSymbol
 
     public ImmutableArray<TypeSymbol> ConstraintTypes => Data.ConstraintTypes;
 
+    internal ImmutableArray<TypeSymbol> AllEffectiveInterfaces
+    {
+        get
+        {
+            return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeAllEffectiveInterfaces());
+        }
+    }
+
+    private ImmutableArray<TypeSymbol> ComputeAllEffectiveInterfaces()
+    {
+        var constraintTypes = ConstraintTypes;
+        if (constraintTypes.IsEmpty)
+            return [];
+
+        var builder = ImmutableArray.CreateBuilder<TypeSymbol>();
+        var seen = new HashSet<TypeSymbol>();
+        foreach (var constraint in constraintTypes)
+        {
+            var unwrappedConstraint = constraint.UnwrapTypeAlias();
+            if (
+                unwrappedConstraint is NamedTypeSymbol { Kind: NamedTypeKind.Concept or NamedTypeKind.Interface }
+                && seen.Add(constraint)
+            )
+            {
+                builder.Add(constraint);
+            }
+
+            foreach (var baseInterface in constraint.AllConcepts)
+            {
+                if (seen.Add(baseInterface))
+                {
+                    builder.Add(baseInterface);
+                }
+            }
+        }
+
+        return builder.DrainToImmutable();
+    }
+
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {
         throw new InvalidOperationException("Unspecialized generic type parameter has no layout");

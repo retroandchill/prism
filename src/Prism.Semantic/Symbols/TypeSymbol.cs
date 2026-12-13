@@ -34,6 +34,8 @@ public closed class TypeSymbol : MemberContainerSymbol
 
     public virtual bool IsOrContainsGenericParameters => false;
 
+    public ImmutableArray<TypeSymbol> AllConcepts => Data.AllConcepts;
+
     public new TypeSymbol OriginalDefinition => Data.OriginalDefinition;
 
     public abstract TypeLayout GetLayout(CancellationToken cancellationToken = default);

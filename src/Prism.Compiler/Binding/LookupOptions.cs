@@ -173,6 +173,11 @@ internal readonly struct LookupOptions
         return _consideredKinds.HasAllFlags(kinds);
     }
 
+    public bool ConsidersAny(LookupCandidateKinds kinds)
+    {
+        return _consideredKinds.HasAnyFlag(kinds);
+    }
+
     public bool OnlyConsiders(LookupCandidateKinds kinds)
     {
         return _consideredKinds == kinds;

@@ -121,7 +121,11 @@ public closed class Symbol : IEquatable<Symbol>
         return other is not null && Equals(other, SymbolCompareKind.ConsiderEverything);
     }
 
-    public static bool Equals(Symbol? left, Symbol? right, SymbolCompareKind kind)
+    public static bool Equals(
+        Symbol? left,
+        Symbol? right,
+        SymbolCompareKind kind = SymbolCompareKind.ConsiderEverything
+    )
     {
         if (ReferenceEquals(left, right))
             return true;

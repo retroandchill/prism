@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
@@ -110,5 +111,8 @@ public class ConceptsTest
 
         Assert.That(typeParam.ConstraintTypes, Has.Length.EqualTo(1));
         Assert.That(typeParam.ConstraintTypes[0], Is.EqualTo(animal));
+
+        var body = requestSpeak.GetBoundBody();
+        Assert.That(body.Diagnostics, Is.Empty);
     }
 }
