@@ -35,6 +35,7 @@ internal enum Section
     ConceptSatisfactions = 54,
     MethodImplementations = 55,
     PropertyImplementations = 56,
+    TypeParameterConstraints = 57,
 
     VariableRefs = 80,
     FunctionRefs = 81,

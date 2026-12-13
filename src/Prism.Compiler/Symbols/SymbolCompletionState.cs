@@ -8,9 +8,9 @@ internal struct SymbolCompletionState
 {
     private volatile uint _completeParts;
 
-    private uint IncompleteParts => ~_completeParts & CompletionPart.All.AsUnderlyingType();
+    private readonly uint IncompleteParts => ~_completeParts & CompletionPart.All.AsUnderlyingType();
 
-    public bool IsComplete(CompletionPart part)
+    public readonly bool IsComplete(CompletionPart part)
     {
         return (_completeParts & part.AsUnderlyingType()) == part.AsUnderlyingType();
     }
@@ -30,7 +30,7 @@ internal struct SymbolCompletionState
         return true;
     }
 
-    public CompletionPart NextIncompletePart
+    public readonly CompletionPart NextIncompletePart
     {
         get
         {
@@ -41,7 +41,7 @@ internal struct SymbolCompletionState
         }
     }
 
-    public void WaitPartComplete(CompletionPart part, CancellationToken cancellationToken)
+    public readonly void WaitPartComplete(CompletionPart part, CancellationToken cancellationToken)
     {
         if (IsComplete(part))
         {

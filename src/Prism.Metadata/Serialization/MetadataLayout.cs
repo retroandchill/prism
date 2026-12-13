@@ -73,6 +73,8 @@ internal partial struct MetadataLayout
 
     public ImmutableArray<PropertyImplementationRow> PropertyImplementations { get; private set; }
 
+    public ImmutableArray<TypeParameterConstraintRow> TypeParameterConstraints { get; private set; }
+
     public ImmutableArray<VariableReferenceRow> VariableReferences { get; private set; }
 
     public ImmutableArray<FunctionReferenceRow> FunctionReferences { get; private set; }
@@ -117,40 +119,71 @@ internal partial struct MetadataLayout
             Labels = mapper.Map(assembly.Labels),
             LocalVariables = mapper.Map(assembly.LocalVariables),
             PropertyAssociations = CreatePropertyAssociationRows(),
-            ConceptSatisfactions = assembly
-                .DefinedTypes.AsValueEnumerable()
-                .SelectMany(
-                    x => x.Concepts.AsValueEnumerable(),
-                    (x, y) => new ConceptSatisfactionRow(x.Handle, mapper.MapType(y))
-                )
-                .ToImmutableArray(),
-            VariableReferences = mapper.Map(assembly.ReferencedVariables),
-            FunctionReferences = mapper.Map(assembly.ReferencedFunctions),
-            PropertyReferences = mapper.Map(assembly.ReferencedProperties),
-            VariableInitializerLookup =
-            [
-                .. assembly.VariableInitializers.Select(x => new VariableInitializerRow(
-                    x.Key,
-                    // ReSharper disable once AccessToDisposedClosure
-                    looseExpressions.Add(mapper.Map(x.Value))
-                )),
-            ],
-            FunctionBodyLookup =
-            [
-                .. assembly.FunctionBodies.Select(x => new FunctionBodyRow(
-                    x.Key,
-                    // ReSharper disable once AccessToDisposedClosure
-                    statementBodies.Add(mapper.Map(x.Value))
-                )),
-            ],
-
-            // We have to do the heaps last to ensure everything in them gets written correctly
-            StringHeap = FinalizeHeap(strings),
-            BlobHeap = FinalizeHeap(blobs),
-            TypeSpecHeap = FinalizeHeap(typeSpecs),
-            LooseExpressionHeap = FinalizeHeap(looseExpressions),
-            StatementBodyHeap = FinalizeHeap(statementBodies),
         };
+
+        var conceptSatisfactions = ImmutableArray.CreateBuilder<ConceptSatisfactionRow>();
+        var methodImplementations = ImmutableArray.CreateBuilder<MethodImplementationRow>();
+        var propertyImplementations = ImmutableArray.CreateBuilder<PropertyImplementationRow>();
+
+        foreach (var type in assembly.DefinedTypes)
+        {
+            foreach (var concept in type.Concepts)
+            {
+                conceptSatisfactions.Add(new ConceptSatisfactionRow(type.Handle, mapper.MapType(concept)));
+            }
+
+            foreach (var (original, implementation) in type.MethodImplementations.AsValueEnumerable())
+            {
+                methodImplementations.Add(
+                    new MethodImplementationRow(type.Handle, original.Handle, implementation.Handle)
+                );
+            }
+
+            foreach (var (original, implementation) in type.PropertyImplementations.AsValueEnumerable())
+            {
+                propertyImplementations.Add(
+                    new PropertyImplementationRow(type.Handle, original.Handle, implementation.Handle)
+                );
+            }
+        }
+
+        target.ConceptSatisfactions = conceptSatisfactions.DrainToImmutable();
+        target.MethodImplementations = methodImplementations.DrainToImmutable();
+        target.PropertyImplementations = propertyImplementations.DrainToImmutable();
+        target.TypeParameterConstraints = assembly
+            .TypeParameters.AsValueEnumerable()
+            .SelectMany(
+                x => x.ConstraintTypes.AsValueEnumerable(),
+                (x, y) => new TypeParameterConstraintRow(x.Handle, mapper.MapType(y))
+            )
+            .ToImmutableArray();
+
+        target.VariableReferences = mapper.Map(assembly.ReferencedVariables);
+        target.FunctionReferences = mapper.Map(assembly.ReferencedFunctions);
+        target.PropertyReferences = mapper.Map(assembly.ReferencedProperties);
+        target.VariableInitializerLookup =
+        [
+            .. assembly.VariableInitializers.Select(x => new VariableInitializerRow(
+                x.Key,
+                // ReSharper disable once AccessToDisposedClosure
+                looseExpressions.Add(mapper.Map(x.Value))
+            )),
+        ];
+        target.FunctionBodyLookup =
+        [
+            .. assembly.FunctionBodies.Select(x => new FunctionBodyRow(
+                x.Key,
+                // ReSharper disable once AccessToDisposedClosure
+                statementBodies.Add(mapper.Map(x.Value))
+            )),
+        ];
+
+        // We have to do the heaps last to ensure everything in them gets written correctly
+        target.StringHeap = FinalizeHeap(strings);
+        target.BlobHeap = FinalizeHeap(blobs);
+        target.TypeSpecHeap = FinalizeHeap(typeSpecs);
+        target.LooseExpressionHeap = FinalizeHeap(looseExpressions);
+        target.StatementBodyHeap = FinalizeHeap(statementBodies);
 
         return target;
 

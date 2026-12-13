@@ -25,15 +25,16 @@ internal enum CompletionPart : uint
     // single-shot published/computed phases
     EnumUnderlyingType = 1 << 9,
     GenericParameters = 1 << 10,
-    Members = 1 << 11,
-    ConstantValue = 1 << 12,
-    StartChecks = 1 << 13,
-    FinishChecks = 1 << 14,
+    GenericConstraints = 1 << 11,
+    Members = 1 << 12,
+    ConstantValue = 1 << 13,
+    StartChecks = 1 << 14,
+    FinishChecks = 1 << 15,
 
     // terminal bit
-    MembersCompleted = 1 << 15,
+    MembersCompleted = 1 << 16,
 
-    All = (1 << 16) - 1,
+    All = (1 << 17) - 1,
 
 #pragma warning disable NEEG003
 #pragma warning disable CA1069
@@ -43,7 +44,7 @@ internal enum CompletionPart : uint
     FunctionAll = Attributes | GenericParameters | Parameters | Type | StartChecks | FinishChecks,
     ParameterAll = Attributes | Type | ConstantValue,
     PropertyAll = Attributes | Type | Members | StartChecks | FinishChecks | MembersCompleted,
-    TypeParameterAll = Attributes,
+    TypeParameterAll = Attributes | GenericConstraints,
     ConstantParameterAll = Attributes | Type,
     TypeAliasAll = Type,
     TypeAll =

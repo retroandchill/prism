@@ -162,6 +162,9 @@ internal sealed class MetadataReader
         PropertyImplementations = layout
             .PropertyImplementations.GroupBy(x => x.Owner)
             .ToFrozenDictionary(x => x.Key, x => x.ToFrozenDictionary(y => y.Original, y => y.Implementation));
+        TypeParameterConstraints = layout
+            .TypeParameterConstraints.GroupBy(x => x.TypeParameter)
+            .ToFrozenDictionary(x => x.Key, x => x.Select(y => y.ConstraintType).ToImmutableArray());
 
         _variableRefs = new VariableRefReader(layout.VariableReferences, CreateVariableRef);
         _functionRefs = new FunctionRefReader(layout.FunctionReferences, CreateFunctionRef);
@@ -358,6 +361,7 @@ internal sealed class MetadataReader
     {
         return new TypeParameterDefinition(
             TypeParameterHandle.FromRowId(rowId),
+            row.Attributes,
             GetString(row.Name),
             row.Ordinal,
             row.Container,
@@ -368,6 +372,8 @@ internal sealed class MetadataReader
     private readonly RegisteredLazy<TypeParameterContainerMap> _typeParametersByParent;
 
     public TypeParameterContainerMap TypeParametersByParent => _typeParametersByParent.Value;
+
+    public FrozenDictionary<TypeParameterHandle, ImmutableArray<TypeHandle>> TypeParameterConstraints { get; }
 
     public int ConstantParameterCount => _constantParameters.Count;
 

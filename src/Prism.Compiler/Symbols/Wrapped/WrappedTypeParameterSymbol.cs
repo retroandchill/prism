@@ -3,6 +3,7 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
@@ -29,6 +30,7 @@ internal abstract class WrappedTypeParameterSymbol : WrappedSymbol, ITypeParamet
     }
 
     GenericParameterSymbol IGenericParameterSymbolData.OriginalDefinition => OriginalDefinition;
+    public virtual ImmutableArray<TypeSymbol> ConstraintTypes => UnderlyingSymbol.ConstraintTypes;
 
     TypeSymbol ITypeSymbolData.OriginalDefinition => OriginalDefinition;
     public new TypeParameterSymbol OriginalDefinition => GetOriginalDefinition();

@@ -24,6 +24,10 @@ public sealed class TypeParameterDefinitionBuilder : GenericParameterDefinitionB
 
     public new TypeParameterHandle Handle { get; }
 
+    internal TypeParameterAttributes Attributes { get; private set; }
+
+    public List<TypeDescriptorBuilder> ConstraintTypes { get; } = [];
+
     protected override GenericParameterHandle GetHandle() => Handle;
 
     public TypeParameterDefinition ToDefinition(IReferenceHandler handler)

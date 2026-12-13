@@ -1154,6 +1154,39 @@
               "type": "Object"
             }
           ]
+        },
+        {
+          "name": "MultipleConstraintsForTheSameType",
+          "severity": "Error",
+          "format": "Type parameter '{Name}' has multiple constraint clauses",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "ConstraintOnConstantParam",
+          "severity": "Error",
+          "format": "Constant param '{Name}' has a type constraint",
+          "args": [
+            {
+              "name": "Name",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "InvalidConstraintType",
+          "severity": "Error",
+          "format": "Cannot use type '{Type}' as a constraint",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            }
+          ]
         }
       ]
     },

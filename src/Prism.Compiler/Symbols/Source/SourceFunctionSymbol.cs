@@ -113,10 +113,61 @@ internal sealed class SourceFunctionSymbol(
 
     public override int Arity => Syntax.GenericParameters?.Parameters.Count ?? 0;
 
+    private enum GenericParamType : byte
+    {
+        Type,
+        Constant,
+    }
+
     protected override ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(BindingContext context)
     {
         if (Syntax.GenericParameters is not { Parameters: { Count: > 0 } parameters })
             return [];
+
+        var genericParameters = parameters
+            .AsValueEnumerable()
+            .ToFrozenDictionary(
+                x => x.Name.IdentifierName,
+                x =>
+                    x switch
+                    {
+                        TypeParameterSyntax => GenericParamType.Type,
+                        ConstantParameterSyntax => GenericParamType.Constant,
+                    }
+            );
+
+        var constraints = Syntax.Constraints?.Constraints ?? [];
+        var constraintClauses = new Dictionary<string, TypeConstraintClauseSyntax>(constraints.Count);
+
+        var seenInvalidNames = new HashSet<string>();
+        foreach (var constraint in constraints)
+        {
+            if (constraint is not TypeConstraintClauseSyntax typeConstraint)
+                continue;
+
+            var name = typeConstraint.Type.IdentifierName;
+            if (!genericParameters.TryGetValue(name, out var paramType))
+            {
+                if (seenInvalidNames.Add(name))
+                {
+                    context.ReportDiagnostic(Diagnostic.UnresolvedSymbol(typeConstraint.Type.Location, name));
+                }
+                continue;
+            }
+
+            if (paramType != GenericParamType.Type)
+            {
+                context.ReportDiagnostic(Diagnostic.ConstraintOnConstantParam(typeConstraint.Type.Location, name));
+                continue;
+            }
+
+            if (!constraintClauses.TryAdd(typeConstraint.Type.IdentifierName, typeConstraint))
+            {
+                context.ReportDiagnostic(
+                    Diagnostic.MultipleConstraintsForTheSameType(typeConstraint.Type.Location, name)
+                );
+            }
+        }
 
         var result = new GenericParameterSymbol[parameters.Count];
 
@@ -128,6 +179,7 @@ internal sealed class SourceFunctionSymbol(
                 TypeParameterSyntax typeParam => new SourceTypeParameterSymbol(
                     DeclaringCompilation,
                     typeParam,
+                    constraintClauses.GetValueOrDefault(typeParam.Name.IdentifierName),
                     PublicSymbol,
                     i
                 ).PublicSymbol,

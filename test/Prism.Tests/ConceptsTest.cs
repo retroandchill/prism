@@ -37,13 +37,13 @@ public class ConceptsTest
                 func speak();
             }
 
-            concept Dog : Animal {
+            class Dog : Animal {
                 func speak() {
                     print("Woof!");
                 }
             }
 
-            concept Cat : Animal {
+            class Cat : Animal {
                 func speak() {
                     print("Meow!");
                 }
@@ -74,5 +74,41 @@ public class ConceptsTest
             Assert.That(dogSpeak, Is.Not.Null);
             Assert.That(catSpeak, Is.Not.Null);
         }
+    }
+
+    [Test]
+    public void TestConstraintTypes()
+    {
+        var tree = SyntaxTree.Parse(
+            """
+            concept Animal {
+                func speak();
+            }
+
+            func request_speak<T>(animal: T) where T : Animal {
+                animal.speak();
+            }
+            """
+        );
+
+        const string assemblyName = "test";
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
+
+        var animal = compilation.GlobalNamespace.GetMembers<NamedTypeSymbol>("Animal").FirstOrDefault();
+        var requestSpeak = compilation.GlobalNamespace.GetMembers<FunctionSymbol>("request_speak").FirstOrDefault();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(animal, Is.Not.Null);
+            Assert.That(requestSpeak, Is.Not.Null);
+        }
+
+        Assert.That(requestSpeak.GenericParameters, Has.Length.EqualTo(1));
+        Assert.That(requestSpeak.GenericParameters[0].Value, Is.InstanceOf<TypeParameterSymbol>());
+
+        var typeParam = (TypeParameterSymbol)requestSpeak.GenericParameters[0].Value;
+        Assert.That(typeParam, Is.Not.Null);
+
+        Assert.That(typeParam.ConstraintTypes, Has.Length.EqualTo(1));
+        Assert.That(typeParam.ConstraintTypes[0], Is.EqualTo(animal));
     }
 }

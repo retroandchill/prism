@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Semantic.Layout;
 using Prism.Semantic.Symbols.Data;
@@ -20,6 +21,8 @@ public sealed class TypeParameterSymbol : TypeSymbol
     public override bool IsOrContainsGenericParameters => true;
 
     public new TypeParameterSymbol OriginalDefinition => Data.OriginalDefinition;
+
+    public ImmutableArray<TypeSymbol> ConstraintTypes => Data.ConstraintTypes;
 
     public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {

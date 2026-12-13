@@ -81,6 +81,7 @@ internal sealed class MetadataEmitter
     {
         var symbols = AddSymbols(cancellationToken);
 
+        AddGenericConstraints(cancellationToken);
         AddImplementations(cancellationToken);
 
         AddBoundBodies(in symbols, cancellationToken);
@@ -641,6 +642,15 @@ internal sealed class MetadataEmitter
             {
                 attributeBuilder.Arguments.Add(value);
             }
+        }
+    }
+
+    private void AddGenericConstraints(CancellationToken cancellationToken)
+    {
+        foreach (var (symbol, builder) in _typeParams)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            builder.ConstraintTypes.AddRange(symbol.ConstraintTypes.Select(x => GetOrAddType(x).Value));
         }
     }
 

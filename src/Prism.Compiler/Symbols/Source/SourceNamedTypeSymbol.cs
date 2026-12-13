@@ -1154,6 +1154,10 @@ internal sealed class SourceNamedTypeSymbol
 
     private ConceptImplementations ComputeConceptImplementations(BindingContext context)
     {
+        // If we are a concept, we don't have any implementations
+        if (Kind == NamedTypeKind.Concept)
+            return ConceptImplementations.Empty;
+
         var requirementIndex = GetRequirementIndex();
 
         var mappedMethods = new Dictionary<FunctionSymbol, FunctionSymbol>();

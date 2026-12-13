@@ -3,7 +3,9 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
+using System.Collections.Immutable;
+using Prism.Compiler.Binding;
+using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -12,19 +14,77 @@ namespace Prism.Compiler.Symbols.Source;
 
 internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, ITypeParameterSymbolData
 {
+    private readonly TypeConstraintClauseSyntax? _constraintClause;
+    private TypeConstraints? _typeConstraints;
+
+    private sealed class TypeConstraints
+    {
+        public required ImmutableArray<TypeSymbol> Types { get; init; }
+
+        public static readonly TypeConstraints Default = new() { Types = [] };
+    }
+
     public SourceTypeParameterSymbol(
         Compilation declaringCompilation,
         TypeParameterSyntax syntax,
+        TypeConstraintClauseSyntax? constraintClause,
         Symbol containingSymbol,
         int ordinal
     )
         : base(declaringCompilation, syntax, containingSymbol, ordinal)
     {
+        _constraintClause = constraintClause;
         PublicSymbol = new TypeParameterSymbol(this);
     }
 
-    private new TypeParameterSyntax Syntax => Unsafe.As<TypeParameterSyntax>(base.Syntax);
     public new TypeParameterSymbol PublicSymbol { get; }
+
+    public ImmutableArray<TypeSymbol> ConstraintTypes => GetTypeConstraints().Types;
+
+    private TypeConstraints GetTypeConstraints()
+    {
+        return LazySymbols.LazyCompute(
+            ref _typeConstraints,
+            this,
+            static (@this, context) => @this.ComputeTypeConstraints(context),
+            static (@this, context) =>
+            {
+                @this.AddDeclarationDiagnostics(context);
+            }
+        );
+    }
+
+    private TypeConstraints ComputeTypeConstraints(BindingContext context)
+    {
+        if (_constraintClause is null)
+            return TypeConstraints.Default;
+
+        var semanticModel = DeclaringCompilation.GetSemanticModel(_constraintClause.SyntaxTree);
+        var binder = semanticModel.GetBinder(_constraintClause);
+        var builder = ImmutableArray.CreateBuilder<TypeSymbol>(_constraintClause.Constraints.Count);
+        foreach (var constraint in _constraintClause.Constraints)
+        {
+            if (constraint is not TypeConstraintSyntax typeConstraint)
+            {
+                continue;
+            }
+
+            var type = binder.ResolveType(typeConstraint.Type, context);
+
+            var unwrappedType = type.UnwrapTypeAlias();
+            if (
+                unwrappedType.IsErrorType
+                || unwrappedType is not NamedTypeSymbol { Kind: NamedTypeKind.Interface or NamedTypeKind.Concept }
+            )
+            {
+                context.ReportDiagnostic(Diagnostic.InvalidConstraintType(typeConstraint.Type.Location, type.Name));
+                continue;
+            }
+
+            builder.Add(type);
+        }
+        return new TypeConstraints { Types = builder.DrainToImmutable() };
+    }
 
     TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
 
@@ -50,6 +110,9 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
             {
                 case CompletionPart.Attributes:
                     _ = GetAttributes();
+                    break;
+                case CompletionPart.GenericConstraints:
+                    _ = GetTypeConstraints();
                     break;
                 case CompletionPart.None:
                     return;

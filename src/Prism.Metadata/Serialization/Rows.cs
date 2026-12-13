@@ -181,10 +181,17 @@ internal sealed partial record NullableTypeRow(TypeHandle ElementType) : TypeSpe
 
 [Archivable]
 internal readonly partial record struct TypeParameterRow(
+    TypeParameterAttributes Attributes,
     StringHandle Name,
     GenericContainerDefHandle Container,
     int Ordinal
 ) : INestedContainerRow<GenericContainerDefHandle>, IOrderedRow;
+
+[Archivable]
+internal readonly partial record struct TypeParameterConstraintRow(
+    TypeParameterHandle TypeParameter,
+    TypeHandle ConstraintType
+);
 
 [Archivable]
 internal readonly partial record struct ConstantParameterRow(
