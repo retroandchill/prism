@@ -393,7 +393,7 @@ internal sealed class Lexer(string text)
             {
                 var chars = c.EncodeToUtf16(runeBuffer);
                 builder.Append(runeBuffer[..chars]);
-                _cursor.Advance(length + 1);
+                _cursor.Advance(length);
             }
             else
             {

@@ -6,6 +6,7 @@ using Prism.BoundTree.Analysis;
 using Prism.Constants;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
+using Prism.Utils;
 using ZLinq;
 
 namespace Prism.BoundTree;
@@ -286,13 +287,25 @@ internal sealed class BoundSubstitutionRewriter
 
     private BoundPropertyAccess VisitPropertyAccess(BoundPropertyAccess access)
     {
-        var property = _specializationContext.GetRemappedSymbolOrSelf(access.Symbol);
-        if (ReferenceEquals(access.Symbol, property))
+        var newOwner = VisitExpression(access.Owner);
+        var accessThroughType = access.AccessThroughType is not null
+            ? _map.SubstituteType(access.AccessThroughType, _specializationContext)
+            : null;
+        var property = accessThroughType is not null
+            ? LookupMatchingMember(accessThroughType, accessThroughType, access.Symbol)
+            : access.Symbol;
+        if (
+            ReferenceEquals(access.Owner, newOwner)
+            && ReferenceEquals(access.Symbol, property)
+            && ReferenceEquals(access.AccessThroughType, accessThroughType)
+        )
             return access;
 
         return access with
         {
             Symbol = property,
+            Owner = newOwner,
+            AccessThroughType = accessThroughType,
             SelectedGetter = access.SelectedGetter is not null
                 ? _specializationContext.GetRemappedSymbolOrSelf(access.SelectedGetter)
                 : null,
@@ -306,7 +319,7 @@ internal sealed class BoundSubstitutionRewriter
     {
         var newOwner = VisitExpression(access.Owner);
         var newVariable = newOwner is not null
-            ? LookupMatchingMember(newOwner.Type, access.Symbol)
+            ? LookupMatchingMember(newOwner.Type, access.Owner!.Type, access.Symbol)
             : _specializationContext.GetRemappedSymbolOrSelf(access.Symbol);
 
         if (ReferenceEquals(access.Symbol, newVariable) && ReferenceEquals(access.Owner, newOwner))
@@ -370,8 +383,11 @@ internal sealed class BoundSubstitutionRewriter
     private BoundInvocation VisitInvocation(BoundInvocation invocation)
     {
         var receiver = VisitExpression(invocation.Receiver);
-        var function = receiver is not null
-            ? LookupMatchingMember(StripOffReferencesFromReceiver(receiver.Type), invocation.Function)
+        var accessThroughType = invocation.AccessThroughType is not null
+            ? _map.SubstituteType(invocation.AccessThroughType, _specializationContext)
+            : null;
+        var function = accessThroughType is not null
+            ? LookupMatchingMember(accessThroughType, invocation.AccessThroughType!, invocation.Function)
             : _specializationContext.GetRemappedSymbolOrSelf(invocation.Function);
 
         if (function.IsGeneric)
@@ -387,6 +403,7 @@ internal sealed class BoundSubstitutionRewriter
         if (
             ReferenceEquals(receiver, invocation.Receiver)
             && ReferenceEquals(function, invocation.Function)
+            && ReferenceEquals(accessThroughType, invocation.AccessThroughType)
             && arguments == invocation.Arguments
         )
         {
@@ -397,18 +414,9 @@ internal sealed class BoundSubstitutionRewriter
         {
             Receiver = receiver,
             Function = function,
+            AccessThroughType = accessThroughType,
             Arguments = arguments,
         };
-
-        static TypeSymbol StripOffReferencesFromReceiver(TypeSymbol type)
-        {
-            while (type is ReferenceTypeSymbol referenceType)
-            {
-                type = referenceType.ReferencedType;
-            }
-
-            return type;
-        }
     }
 
     private ImmutableArray<BoundExpression> VisitExpressions(ImmutableArray<BoundExpression> expressions)
@@ -456,7 +464,11 @@ internal sealed class BoundSubstitutionRewriter
         var newWhenTrue = VisitExpression(conditional.WhenTrue);
         var newWhenFalse = VisitExpression(conditional.WhenFalse);
 
-        if (ReferenceEquals(conditional.Condition, newCondition))
+        if (
+            ReferenceEquals(conditional.Condition, newCondition)
+            && ReferenceEquals(conditional.WhenTrue, newWhenTrue)
+            && ReferenceEquals(conditional.WhenFalse, newWhenFalse)
+        )
             return conditional;
 
         Debug.Assert(ReferenceEquals(newWhenTrue.Type, newWhenFalse.Type));
@@ -549,7 +561,7 @@ internal sealed class BoundSubstitutionRewriter
     private BoundNewExpression VisitNewExpression(BoundNewExpression node)
     {
         var newType = _map.SubstituteType(node.Type, _specializationContext);
-        var newConstructor = LookupMatchingMember(newType, node.Constructor);
+        var newConstructor = LookupMatchingMember(newType, node.Type, node.Constructor);
         var newArguments = VisitExpressions(node.Arguments);
         var newInitializers = VisitFieldInitializers(newType, node.Initializers);
         if (
@@ -583,7 +595,7 @@ internal sealed class BoundSubstitutionRewriter
 
     private BoundFieldInitializer VisitFieldInitializer(TypeSymbol newType, BoundFieldInitializer node)
     {
-        var newField = LookupMatchingMember(newType, node.Field);
+        var newField = LookupMatchingMember(newType, node.Field.ContainingType!, node.Field);
         var newValue = VisitExpression(node.Value);
         return new BoundFieldInitializer(newField, newValue);
     }
@@ -616,18 +628,28 @@ internal sealed class BoundSubstitutionRewriter
         return !ReferenceEquals(node.Type, newType) ? node with { Type = newType } : node;
     }
 
-    private static TSymbol LookupMatchingMember<TSymbol>(TypeSymbol type, TSymbol symbol)
+    private static TSymbol LookupMatchingMember<TSymbol>(TypeSymbol type, TypeSymbol accessedThrough, TSymbol symbol)
         where TSymbol : Symbol
     {
         // TODO: We may want to shift this to the context or apply some other kind of caching, but for now this will do.
 
         var containingType = symbol.ContainingType;
         Debug.Assert(containingType is not null);
-        return containingType == type
-            ? symbol
-            : type.GetMembers(symbol.Name)
-                .OfType<TSymbol>()
-                .Single(m => m.ContainingType?.OriginalDefinition == containingType.OriginalDefinition);
+
+        if (containingType == type)
+            return symbol;
+
+        if (
+            accessedThrough is TypeParameterSymbol
+            && containingType.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept
+        )
+        {
+            return type.FindImplementingMember(symbol).RequireNonNull();
+        }
+
+        return type.GetMembers(symbol.Name)
+            .OfType<TSymbol>()
+            .Single(m => m.ContainingType?.OriginalDefinition == containingType.OriginalDefinition);
     }
 
     private FunctionBodyAnalysis VisitFunctionBodyAnalysis(FunctionBodyAnalysis analysis)

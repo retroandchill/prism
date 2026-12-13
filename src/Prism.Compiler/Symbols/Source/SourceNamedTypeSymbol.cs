@@ -35,6 +35,8 @@ internal sealed class SourceNamedTypeSymbol
         public required TypeSymbol? Base { get; init; }
 
         public required ImmutableArray<TypeSymbol> Concepts { get; init; }
+
+        public static readonly DeclaredBases Empty = new() { Base = null, Concepts = ImmutableArray<TypeSymbol>.Empty };
     }
 
     private sealed class DeclaredMembers
@@ -637,6 +639,9 @@ internal sealed class SourceNamedTypeSymbol
 
     private DeclaredBases CreateDeclaredBases(BindingContext context)
     {
+        if (Kind == NamedTypeKind.Attribute)
+            return DeclaredBases.Empty;
+
         TypeSymbol? baseType = null;
         var seenConcepts = new HashSet<TypeSymbol>();
         var concepts = ImmutableArray.CreateBuilder<TypeSymbol>();
@@ -1042,7 +1047,7 @@ internal sealed class SourceNamedTypeSymbol
             .SelectMany(x =>
             {
                 var semanticModel = compilation.GetSemanticModel(x.SyntaxReference.SyntaxTree);
-                var typeSyntax = (TypeDeclarationSyntax)x.SyntaxReference.Syntax;
+                var typeSyntax = (BaseTypeDeclarationSyntax)x.SyntaxReference.Syntax;
                 var binder = semanticModel.GetBinder(typeSyntax);
                 return binder.BindAttributes(typeSyntax.Attributes, context).AsValueEnumerable();
             })

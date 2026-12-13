@@ -380,7 +380,7 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
     {
         return layout switch
         {
-            EmptyLayout => _context.VoidType,
+            EmptyLayout => _context.GetStructType([], false),
             IntegerLayout integer => _context.GetIntType((uint)integer.BitWidth),
             FloatLayout floating => floating.Kind switch
             {

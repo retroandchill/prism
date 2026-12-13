@@ -291,6 +291,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 LookupMembersInNamespace(result, name, arity, ns, options, originalBinder, diagnose);
                 break;
             case TypeSymbol type:
+                result.AccessThroughType = type;
                 LookupMembersInType(result, name, arity, type, options, originalBinder, diagnose);
                 break;
         }
@@ -356,6 +357,7 @@ internal abstract class Binder : IOverloadResolutionHost
             arity,
             options,
             originalBinder,
+            type,
             diagnose
         );
     }
@@ -371,7 +373,7 @@ internal abstract class Binder : IOverloadResolutionHost
     )
     {
         Debug.Assert(type.Kind is NamedTypeKind.Interface or NamedTypeKind.Concept);
-        LookupMembersWithoutInheritance(result, type, name, arity, options, originalBinder, diagnose);
+        LookupMembersWithoutInheritance(result, type, name, arity, options, originalBinder, type, diagnose);
 
         var considersValueLikeMembers = options.Considers(LookupCandidateKinds.ValueOrCallable);
         var foundNestedTypeInCurrentInterface =
@@ -385,6 +387,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 arity,
                 options,
                 originalBinder,
+                type,
                 diagnose
             );
         }
@@ -400,10 +403,24 @@ internal abstract class Binder : IOverloadResolutionHost
         bool diagnose = true
     )
     {
+        LookupMembersInClass(result, name, arity, type, type, options, originalBinder, diagnose);
+    }
+
+    private static void LookupMembersInClass(
+        LookupResult result,
+        string name,
+        int arity,
+        TypeSymbol type,
+        TypeSymbol accessThroughType,
+        LookupOptions options,
+        Binder originalBinder,
+        bool diagnose = true
+    )
+    {
         // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
         foreach (var member in GetCandidateMembers(type, name, options))
         {
-            var resultOrMember = originalBinder.CheckViability(member, arity, options, null, diagnose);
+            var resultOrMember = originalBinder.CheckViability(member, arity, options, accessThroughType, diagnose);
             result.MergeEqual(resultOrMember);
         }
     }
@@ -415,13 +432,14 @@ internal abstract class Binder : IOverloadResolutionHost
         int arity,
         LookupOptions options,
         Binder originalBinder,
+        TypeSymbol accessThroughType,
         bool diagnose = true
     )
     {
         // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
         foreach (var member in GetCandidateMembers(type, name, options))
         {
-            var resultOrMember = originalBinder.CheckViability(member, arity, options, null, diagnose);
+            var resultOrMember = originalBinder.CheckViability(member, arity, options, accessThroughType, diagnose);
             result.MergeEqual(resultOrMember);
         }
     }
@@ -433,6 +451,7 @@ internal abstract class Binder : IOverloadResolutionHost
         int arity,
         LookupOptions options,
         Binder originalBinder,
+        TypeSymbol accessThroughType,
         bool diagnose = true
     )
     {
@@ -451,7 +470,16 @@ internal abstract class Binder : IOverloadResolutionHost
             if (seenInterfaces?.Add(baseInterface) is false)
                 continue;
 
-            LookupMembersWithoutInheritance(temp, baseInterface, name, arity, options, originalBinder, diagnose);
+            LookupMembersWithoutInheritance(
+                temp,
+                baseInterface,
+                name,
+                arity,
+                options,
+                originalBinder,
+                accessThroughType,
+                diagnose
+            );
             MergeHidingLookupResults(result, temp);
             temp.Clear();
         }
@@ -1558,19 +1586,24 @@ internal abstract class Binder : IOverloadResolutionHost
         LookupFromSyntax(result, syntax.Value, LookupOptions.ValuesOnly());
         if (result.IsSingleViable)
         {
-            return CreateBoundIdentifierExpression(syntax, result.SingleSymbol, context);
+            return CreateBoundIdentifierExpression(syntax, result.AccessThroughType, result.SingleSymbol, context);
         }
 
         result.AddErrorIfExists(syntax.Value, syntax.Value.UnqualifiedName, context);
         return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
     }
 
-    private BoundExpression CreateBoundIdentifierExpression(SyntaxNode syntax, Symbol symbol, BindingContext context)
+    private BoundExpression CreateBoundIdentifierExpression(
+        SyntaxNode syntax,
+        TypeSymbol? accessThroughType,
+        Symbol symbol,
+        BindingContext context
+    )
     {
         return symbol switch
         {
             VariableSymbol v => BindVariableAccess(syntax, v, context),
-            PropertySymbol p => BindPropertyAccess(syntax, p, context),
+            PropertySymbol p => BindPropertyAccess(syntax, accessThroughType, p, context),
             ParameterSymbol p => new BoundParameterAccess(Compilation, syntax, p),
             EnumOrdinalSymbol o => new BoundLiteral(Compilation, syntax, o.ContainingType.RequireNonNull(), o.Value),
             ConstantParameterSymbol c => new BoundGenericConstant(Compilation, syntax, c),
@@ -1595,7 +1628,12 @@ internal abstract class Binder : IOverloadResolutionHost
         return new BoundVariableAccess(Compilation, syntax, symbol);
     }
 
-    private BoundPropertyAccess BindPropertyAccess(SyntaxNode syntax, PropertySymbol symbol, BindingContext context)
+    private BoundPropertyAccess BindPropertyAccess(
+        SyntaxNode syntax,
+        TypeSymbol? accessThroughType,
+        PropertySymbol symbol,
+        BindingContext context
+    )
     {
         if (symbol.IsStatic)
         {
@@ -1603,6 +1641,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 Compilation,
                 syntax,
                 symbol,
+                accessThroughType,
                 symbol.GetMethods.FirstOrDefault(),
                 symbol.SetMethod
             );
@@ -1613,7 +1652,7 @@ internal abstract class Binder : IOverloadResolutionHost
         {
             var owner = AutoDereferenceIfNecessary(receiver);
             var (getter, setter) = OverloadResolver.ResolvePropertyAccess(symbol, owner);
-            return new BoundPropertyAccess(Compilation, syntax, owner, symbol, getter, setter);
+            return new BoundPropertyAccess(Compilation, syntax, owner, symbol, accessThroughType, getter, setter);
         }
 
         context.ReportDiagnostic(Diagnostic.InvalidThisAccess(syntax.Location));
@@ -1621,6 +1660,7 @@ internal abstract class Binder : IOverloadResolutionHost
             Compilation,
             syntax,
             symbol,
+            accessThroughType,
             symbol.GetMethods.FirstOrDefault(),
             symbol.SetMethod
         );
@@ -2006,6 +2046,7 @@ internal abstract class Binder : IOverloadResolutionHost
             syntax,
             ErrorFunctionSymbol.Unnamed.PublicSymbol,
             null,
+            null,
             ImmutableCollectionsMarshal.AsImmutableArray(unknownArguments)
         );
     }
@@ -2044,7 +2085,7 @@ internal abstract class Binder : IOverloadResolutionHost
             return lookupResult.SingleSymbol switch
             {
                 TypeSymbol t => t,
-                var s => CreateBoundIdentifierExpression(name, s, context),
+                var s => CreateBoundIdentifierExpression(name, lookupResult.AccessThroughType, s, context),
             };
         }
     }
@@ -2079,7 +2120,7 @@ internal abstract class Binder : IOverloadResolutionHost
             syntax.Callee,
             context
         );
-        return new BoundInvocation(Compilation, syntax, overload, receiver, realArgs);
+        return new BoundInvocation(Compilation, syntax, overload, overloads.AccessThroughType, receiver, realArgs);
     }
 
     private ImmutableArray<CallArgument> GetCallArguments(
@@ -2144,7 +2185,15 @@ internal abstract class Binder : IOverloadResolutionHost
         BoundPropertyAccess CreatePropertyAccess(PropertySymbol propertySymbol)
         {
             var (getter, setter) = OverloadResolver.ResolvePropertyAccess(propertySymbol, owner);
-            return new BoundPropertyAccess(Compilation, syntax, owner, propertySymbol, getter, setter);
+            return new BoundPropertyAccess(
+                Compilation,
+                syntax,
+                owner,
+                propertySymbol,
+                result.AccessThroughType,
+                getter,
+                setter
+            );
         }
     }
 

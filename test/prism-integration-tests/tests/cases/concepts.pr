@@ -1,0 +1,29 @@
+﻿using std::io;
+
+public concept Animal {
+    func speak();
+}
+
+public class Dog : Animal {
+    public func speak() {
+        print("Woof!\n");
+    }
+}
+
+public class Cat : Animal {
+    public func speak() {
+        print("Meow!\n");
+    }
+}
+
+public func pet<T>(p: T&) where T : Animal {
+    p.speak();
+}
+
+public func main() {
+    var d = Dog();
+    var c = Cat();
+
+    pet(&d);
+    pet(&c);
+}

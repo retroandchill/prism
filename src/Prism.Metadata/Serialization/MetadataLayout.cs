@@ -424,6 +424,14 @@ internal partial struct MetadataLayout
             );
             WriteRows(
                 ref tempWriter,
+                value.TypeParameterConstraints,
+                sectionHeaders,
+                Section.TypeParameterConstraints,
+                ref currentSection,
+                ref currentOffset
+            );
+            WriteRows(
+                ref tempWriter,
                 value.VariableReferences,
                 sectionHeaders,
                 Section.VariableRefs,
@@ -628,6 +636,9 @@ internal partial struct MetadataLayout
                 break;
             case Section.PropertyImplementations:
                 value.PropertyImplementations = ReadMetadataRows<PropertyImplementationRow>(ref reader, header.Count);
+                break;
+            case Section.TypeParameterConstraints:
+                value.TypeParameterConstraints = ReadMetadataRows<TypeParameterConstraintRow>(ref reader, header.Count);
                 break;
             case Section.VariableRefs:
                 value.VariableReferences = ReadMetadataRows<VariableReferenceRow>(ref reader, header.Count);

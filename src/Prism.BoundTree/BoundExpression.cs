@@ -331,12 +331,14 @@ internal sealed record BoundPropertyAccess : BoundExpression
         ISemanticContext semanticContext,
         IBoundSource syntax,
         PropertySymbol symbol,
+        TypeSymbol? accessThroughType,
         FunctionSymbol? selectedGetter,
         FunctionSymbol? selectedSetter
     )
         : base(semanticContext, syntax, symbol.Type)
     {
         _symbol = symbol;
+        AccessThroughType = accessThroughType;
         SelectedGetter = selectedGetter;
         SelectedSetter = selectedSetter;
     }
@@ -347,6 +349,7 @@ internal sealed record BoundPropertyAccess : BoundExpression
         IBoundSource syntax,
         BoundExpression? owner,
         PropertySymbol symbol,
+        TypeSymbol? accessThroughType,
         FunctionSymbol? selectedGetter,
         FunctionSymbol? selectedSetter
     )
@@ -354,6 +357,7 @@ internal sealed record BoundPropertyAccess : BoundExpression
     {
         Owner = owner;
         _symbol = symbol;
+        AccessThroughType = accessThroughType;
         SelectedGetter = selectedGetter;
         SelectedSetter = selectedSetter;
     }
@@ -369,6 +373,8 @@ internal sealed record BoundPropertyAccess : BoundExpression
             Type = value.Type;
         }
     }
+
+    public TypeSymbol? AccessThroughType { get; init; }
 
     public FunctionSymbol? SelectedGetter { get; init; }
     public FunctionSymbol? SelectedSetter { get; init; }
@@ -645,6 +651,7 @@ internal sealed record BoundInvocation : BoundExpression
         ISemanticContext semanticContext,
         IBoundSource syntax,
         FunctionSymbol function,
+        TypeSymbol? accessThroughType,
         BoundExpression? receiver,
         ImmutableArray<BoundExpression> arguments
     )
@@ -652,6 +659,7 @@ internal sealed record BoundInvocation : BoundExpression
     {
         _function = function;
         Receiver = receiver;
+        AccessThroughType = accessThroughType;
         Arguments = arguments;
     }
 
@@ -664,6 +672,8 @@ internal sealed record BoundInvocation : BoundExpression
             Type = value.ReturnType;
         }
     }
+
+    public TypeSymbol? AccessThroughType { get; init; }
 
     public BoundExpression? Receiver
     {

@@ -295,7 +295,7 @@ internal sealed class SourceFunctionSymbol(
                 IsExtern: false,
                 Syntax.Body: null,
                 PublicSymbol.IsIntrinsic: false,
-                ContainingType.Kind: not NamedTypeKind.Interface and not NamedTypeKind.Concept
+                ContainingType: not { Kind: NamedTypeKind.Interface or NamedTypeKind.Concept }
             }:
                 context.ReportDiagnostic(Diagnostic.FunctionWithoutBody(Syntax.Location, Name));
                 break;

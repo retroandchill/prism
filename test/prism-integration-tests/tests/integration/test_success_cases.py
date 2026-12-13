@@ -89,6 +89,12 @@ from tests.compiler_runner import (
             None,
             id="simple_generics",
         ),
+        pytest.param(
+            "concepts",
+            0,
+            "Woof!\nMeow!\n",
+            id="concepts",
+        ),
     ],
 )
 def test_success_case(

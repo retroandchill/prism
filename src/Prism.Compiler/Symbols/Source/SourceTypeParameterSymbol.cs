@@ -50,6 +50,7 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
             static (@this, context) =>
             {
                 @this.AddDeclarationDiagnostics(context);
+                @this.CompletionState.MarkPartComplete(CompletionPart.GenericConstraints);
             }
         );
     }

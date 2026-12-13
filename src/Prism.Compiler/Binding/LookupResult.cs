@@ -31,6 +31,8 @@ internal sealed class LookupResult : IDisposable
 
     public Symbol? SingleSymbol => Symbols.Count == 1 ? Symbols[0] : null;
 
+    public TypeSymbol? AccessThroughType { get; set; }
+
     public DiagnosticInfo? Error { get; private set; }
 
     public bool IsClear => Kind == LookupResultKind.Empty && Symbols.Count == 0 && Error == null;
@@ -39,6 +41,7 @@ internal sealed class LookupResult : IDisposable
     {
         Kind = LookupResultKind.Empty;
         Symbols.Clear();
+        AccessThroughType = null;
         Error = null;
     }
 

@@ -96,6 +96,7 @@ internal sealed partial class MetadataPropertyAccessEntry : MetadataExpressionEn
         TypeHandle type,
         MetadataExpressionEntry? owner,
         PropertyDescriptorHandle symbol,
+        TypeHandle accessThroughType,
         FunctionDescriptorHandle selectedGetter,
         FunctionDescriptorHandle selectedSetter
     )
@@ -103,6 +104,7 @@ internal sealed partial class MetadataPropertyAccessEntry : MetadataExpressionEn
     {
         Symbol = symbol;
         Owner = owner;
+        AccessThroughType = accessThroughType;
         SelectedGetter = selectedGetter;
         SelectedSetter = selectedSetter;
     }
@@ -110,6 +112,8 @@ internal sealed partial class MetadataPropertyAccessEntry : MetadataExpressionEn
     public MetadataExpressionEntry? Owner { get; }
 
     public PropertyDescriptorHandle Symbol { get; }
+
+    public TypeHandle AccessThroughType { get; }
 
     public FunctionDescriptorHandle SelectedGetter { get; }
     public FunctionDescriptorHandle SelectedSetter { get; }
@@ -215,6 +219,7 @@ internal sealed partial class MetadataInvocationEntry : MetadataExpressionEntry
         TypeHandle type,
         FunctionDescriptorHandle function,
         MetadataExpressionEntry? receiver,
+        TypeHandle accessThroughType,
         ImmutableArray<MetadataExpressionEntry> arguments
     )
         : base(location, type)
@@ -222,11 +227,14 @@ internal sealed partial class MetadataInvocationEntry : MetadataExpressionEntry
         Function = function;
         Receiver = receiver;
         Arguments = arguments;
+        AccessThroughType = accessThroughType;
     }
 
     public FunctionDescriptorHandle Function { get; }
 
     public MetadataExpressionEntry? Receiver { get; }
+
+    public TypeHandle AccessThroughType { get; }
 
     public ImmutableArray<MetadataExpressionEntry> Arguments { get; }
 }

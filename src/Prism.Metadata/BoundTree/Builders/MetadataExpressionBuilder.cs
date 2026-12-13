@@ -58,6 +58,7 @@ public sealed class MetadataPropertyAccessBuilder(
     TypeDescriptorBuilder type,
     MetadataExpressionBuilder? owner,
     PropertyDescriptorBuilder symbol,
+    TypeDescriptorBuilder? accessThroughType,
     FunctionDescriptorBuilder? selectedGetter,
     FunctionDescriptorBuilder? selectedSetter
 ) : MetadataExpressionBuilder(location, type)
@@ -65,6 +66,8 @@ public sealed class MetadataPropertyAccessBuilder(
     public MetadataExpressionBuilder? Owner { get; } = owner;
 
     public PropertyDescriptorBuilder Symbol { get; } = symbol;
+
+    public TypeDescriptorBuilder? AccessThroughType { get; } = accessThroughType;
 
     public FunctionDescriptorBuilder? SelectedGetter { get; } = selectedGetter;
     public FunctionDescriptorBuilder? SelectedSetter { get; } = selectedSetter;
@@ -132,12 +135,15 @@ public sealed class MetadataInvocationBuilder(
     TypeDescriptorBuilder type,
     FunctionDescriptorBuilder function,
     MetadataExpressionBuilder? receiver,
+    TypeDescriptorBuilder? accessThroughType,
     ImmutableArray<MetadataExpressionBuilder> arguments
 ) : MetadataExpressionBuilder(location, type)
 {
     public FunctionDescriptorBuilder Function { get; } = function;
 
     public MetadataExpressionBuilder? Receiver { get; } = receiver;
+
+    public TypeDescriptorBuilder? AccessThroughType { get; } = accessThroughType;
 
     public ImmutableArray<MetadataExpressionBuilder> Arguments { get; } = arguments;
 }

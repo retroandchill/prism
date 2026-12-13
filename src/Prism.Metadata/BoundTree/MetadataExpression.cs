@@ -73,8 +73,9 @@ public sealed class MetadataPropertyAccess : MetadataExpression
     internal MetadataPropertyAccess(
         SyntaxLocation location,
         TypeDescriptor type,
-        MetadataExpression owner,
+        MetadataExpression? owner,
         PropertyDescriptor symbol,
+        TypeDescriptor? accessThroughType,
         FunctionDescriptor? selectedGetter,
         FunctionDescriptor? selectedSetter
     )
@@ -82,6 +83,7 @@ public sealed class MetadataPropertyAccess : MetadataExpression
     {
         Symbol = symbol;
         Owner = owner;
+        AccessThroughType = accessThroughType;
         SelectedGetter = selectedGetter;
         SelectedSetter = selectedSetter;
     }
@@ -89,6 +91,8 @@ public sealed class MetadataPropertyAccess : MetadataExpression
     public MetadataExpression? Owner { get; }
 
     public PropertyDescriptor Symbol { get; }
+
+    public TypeDescriptor? AccessThroughType { get; }
 
     public FunctionDescriptor? SelectedGetter { get; }
     public FunctionDescriptor? SelectedSetter { get; }
@@ -189,18 +193,22 @@ public sealed class MetadataInvocation : MetadataExpression
         TypeDescriptor type,
         FunctionDescriptor function,
         MetadataExpression? receiver,
+        TypeDescriptor? accessThroughType,
         ImmutableArray<MetadataExpression> arguments
     )
         : base(location, type)
     {
         Function = function;
         Receiver = receiver;
+        AccessThroughType = accessThroughType;
         Arguments = arguments;
     }
 
     public FunctionDescriptor Function { get; }
 
     public MetadataExpression? Receiver { get; }
+
+    public TypeDescriptor? AccessThroughType { get; }
 
     public ImmutableArray<MetadataExpression> Arguments { get; }
 }

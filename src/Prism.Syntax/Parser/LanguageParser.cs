@@ -432,7 +432,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     private GreenSeparatedList<TNode> ParseSeparatedSyntaxList<TNode>(
         ref GreenToken openToken,
         SyntaxKind separatorKind,
-        SyntaxKind closeTokenKind,
+        ReadOnlySpan<SyntaxKind> closeTokenKinds,
         Func<LanguageParser, bool> isPossibleElement,
         Func<LanguageParser, TNode> parseElement,
         SkipBadTokens<TNode> skipBadTokens,
@@ -445,7 +445,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         return ParseSeparatedSyntaxList(
             ref openToken,
             separatorKind,
-            [closeTokenKind],
+            closeTokenKinds,
             isPossibleElement,
             parseElement,
             null,
@@ -519,7 +519,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                     }
 
                     if (
-                        skipBadTokens(this, ref openToken, nodes, SyntaxKind.CommaToken, closeTokenKinds)
+                        skipBadTokens(this, ref openToken, nodes, separatorKind, closeTokenKinds)
                         == PostSkipAction.Abort
                     )
                     {
@@ -1176,7 +1176,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         var constraints = ParseSeparatedSyntaxList(
             ref colon,
             SyntaxKind.PlusToken,
-            SyntaxKind.CommaToken,
+            [SyntaxKind.OpenBraceToken, SyntaxKind.ArrowToken, SyntaxKind.SemicolonToken, SyntaxKind.CommaToken],
             static p => p.IsPossibleTypeParamConstraint(),
             static p => p.ParseTypeParamConstraint(),
             SkipBadConstraintTokens,
@@ -1397,7 +1397,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 ref colon,
                 builder,
                 static p => p.CurrentToken.Kind != SyntaxKind.CommaToken && !p.IsPossibleAttribute(),
-                static (p, _) => p.CurrentToken.Kind == SyntaxKind.OpenBraceToken,
+                static (p, _) => p.CurrentToken.Kind is SyntaxKind.OpenBraceToken or SyntaxKind.SemicolonToken,
                 SyntaxKind.CommaToken
             );
         }
