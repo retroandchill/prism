@@ -147,6 +147,11 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
         };
     }
 
+    protected override ImmutableArray<AttributeData> ComputeAttributes(BindingContext context)
+    {
+        return Syntax is AccessorDeclarationSyntax ? base.ComputeAttributes(context) : [];
+    }
+
     protected override BoundStatement? GenerateStatementBody(
         BindingContext context,
         CancellationToken cancellationToken

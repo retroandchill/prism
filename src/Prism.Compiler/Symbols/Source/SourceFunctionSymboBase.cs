@@ -258,7 +258,7 @@ internal closed class SourceFunctionSymbolBase
         return _attributes;
     }
 
-    private ImmutableArray<AttributeData> ComputeAttributes(BindingContext context)
+    protected virtual ImmutableArray<AttributeData> ComputeAttributes(BindingContext context)
     {
         var compilation = DeclaringCompilation;
         Debug.Assert(compilation is not null);
