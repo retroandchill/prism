@@ -1946,14 +1946,33 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
 
         GreenToken GetAmpStartedToken()
         {
-            if (CurrentToken is not { Kind: SyntaxKind.AmpToken } token2 || !NoTriviaBetween(token1, token2))
-                return token1;
-
-            ConsumeToken();
-            return GreenToken
-                .From(SyntaxKind.AmpAmpToken)
-                .RequireNonNull()
-                .Update(token1.LeadingTrivia, token2.TrailingTrivia);
+            switch (CurrentToken)
+            {
+                case { Kind: SyntaxKind.AmpToken } token2 when NoTriviaBetween(token1, token2):
+                    ConsumeToken();
+                    switch (CurrentToken)
+                    {
+                        case { Kind: SyntaxKind.EqualToken } token3 when NoTriviaBetween(token2, token3):
+                            ConsumeToken();
+                            return GreenToken
+                                .From(SyntaxKind.AmpAmpEqualToken)
+                                .RequireNonNull()
+                                .Update(token1.LeadingTrivia, token3.TrailingTrivia);
+                        default:
+                            return GreenToken
+                                .From(SyntaxKind.AmpAmpToken)
+                                .RequireNonNull()
+                                .Update(token1.LeadingTrivia, token2.TrailingTrivia);
+                    }
+                case { Kind: SyntaxKind.EqualEqualToken } token2 when NoTriviaBetween(token1, token2):
+                    ConsumeToken();
+                    return GreenToken
+                        .From(SyntaxKind.AmpEqualToken)
+                        .RequireNonNull()
+                        .Update(token1.LeadingTrivia, token2.TrailingTrivia);
+                default:
+                    return token1;
+            }
         }
     }
 

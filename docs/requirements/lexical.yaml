@@ -1,0 +1,1343 @@
+﻿version: 1
+
+document:
+  id: lexical-structure
+  title: Lexical Structure
+  source: docs/spec/03-lexical-structure.md
+  derived_from:
+    - docs/spec/02-notation-and-terminology.md
+  status: draft
+
+requirements:
+  - id: LEX-SRC-001
+    section: "3.1"
+    title: Source text is Unicode code points
+    area: source-text
+    kind: positive
+    statement: >
+      Source text shall be defined as a sequence of Unicode code points.
+    status: active
+    testability: lexer
+    tags: [source-text, unicode]
+
+  - id: LEX-SRC-002
+    section: "3.1"
+    title: Source files are interpreted as UTF-8
+    area: source-text
+    kind: positive
+    statement: >
+      A source file stored on disk shall be interpreted as UTF-8 encoded
+      Unicode code points.
+    status: active
+    testability: lexer
+    tags: [source-text, utf8, encoding]
+
+  - id: LEX-SRC-003
+    section: "3.1"
+    title: Generated source text is permitted
+    area: source-text
+    kind: permissive
+    statement: >
+      Compilers and build systems may allow user-created programs to generate
+      additional source files.
+    status: active
+    testability: non-testable
+    tags: [source-text, generation, implementation]
+
+  - id: LEX-SRC-004
+    section: "3.1"
+    title: Generated source text contains Unicode code points
+    area: source-text
+    kind: positive
+    statement: >
+      Additional generated source text shall encode Unicode code points in
+      whatever format the implementing compiler uses internally.
+    status: active
+    testability: implementation
+    tags: [source-text, unicode, generation, implementation]
+
+  - id: LEX-SRC-005
+    section: "3.1"
+    title: Serialized source text uses UTF-8
+    area: source-text
+    kind: positive
+    statement: >
+      Any source text later saved back to disk or otherwise serialized into a
+      binary format shall use UTF-8 encoding as the outbound result.
+    status: active
+    testability: implementation
+    tags: [source-text, utf8, serialization]
+
+  - id: LEX-TRIVIA-001
+    section: "3.2"
+    title: Space is whitespace
+    area: trivia
+    kind: positive
+    statement: >
+      A space character shall be recognized as whitespace.
+    status: active
+    testability: lexer
+    tags: [trivia, whitespace]
+
+  - id: LEX-TRIVIA-002
+    section: "3.2"
+    title: Tab is whitespace
+    area: trivia
+    kind: positive
+    statement: >
+      A tab character shall be recognized as whitespace.
+    status: active
+    testability: lexer
+    tags: [trivia, whitespace]
+
+  - id: LEX-TRIVIA-003
+    section: "3.2"
+    title: Newline is whitespace
+    area: trivia
+    kind: positive
+    statement: >
+      A newline character shall be recognized as whitespace.
+    status: active
+    testability: lexer
+    tags: [trivia, whitespace]
+
+  - id: LEX-TRIVIA-004
+    section: "3.2"
+    title: Whitespace separates tokens
+    area: trivia
+    kind: positive
+    statement: >
+      Whitespace shall be usable to separate tokens.
+    status: active
+    testability: lexer
+    tags: [trivia, whitespace, tokenization]
+
+  - id: LEX-TRIVIA-005
+    section: "3.2"
+    title: Whitespace improves readability
+    area: trivia
+    kind: explanatory
+    statement: >
+      Whitespace may be used to improve readability.
+    status: active
+    testability: non-testable
+    tags: [trivia, whitespace]
+
+  - id: LEX-COMMENT-001
+    section: "3.2"
+    title: Single-line comments begin with double slash
+    area: comments
+    kind: positive
+    statement: >
+      A single-line comment shall begin with '//'.
+    status: active
+    testability: lexer
+    tags: [comments, trivia, single-line-comment]
+
+  - id: LEX-COMMENT-002
+    section: "3.2"
+    title: Single-line comments continue to end of line
+    area: comments
+    kind: positive
+    statement: >
+      A single-line comment shall continue until the end of the line.
+    status: active
+    testability: lexer
+    tags: [comments, trivia, single-line-comment]
+
+  - id: LEX-COMMENT-003
+    section: "3.2"
+    title: Multi-line comments begin with slash-star
+    area: comments
+    kind: positive
+    statement: >
+      A multi-line comment shall begin with '/*'.
+    status: active
+    testability: lexer
+    tags: [comments, trivia, multi-line-comment]
+
+  - id: LEX-COMMENT-004
+    section: "3.2"
+    title: Multi-line comments end with star-slash
+    area: comments
+    kind: positive
+    statement: >
+      A multi-line comment shall end with '*/'.
+    status: active
+    testability: lexer
+    tags: [comments, trivia, multi-line-comment]
+
+  - id: LEX-COMMENT-005
+    section: "3.2"
+    title: Multi-line comments that start and end in the same line
+    area: comments
+    kind: positive
+    statement: >
+      A multi-line comment that starts and ends in the same line shall end shall allow the rest of the line to be lexed
+    status: active
+    testability: lexer
+    tags: [ comments, trivia, multi-line-comment ]
+
+  - id: LEX-COMMENT-006
+    section: "3.2"
+    title: Unterminated multi-line comments produce a diagnostic
+    area: comments
+    kind: positive
+    statement: >
+      A multi-line comment that does not end with '*/' shall produce a diagnostic
+    status: active
+    testability: lexer
+    tags: [ comments, trivia, multi-line-comment ]
+
+  - id: LEX-COMMENT-007
+    section: "3.2"
+    title: Comments are ignored semantically
+    area: comments
+    kind: positive
+    statement: >
+      Comments shall be ignored by the compiler for the behavior of the
+      resulting program.
+    status: active
+    testability: parser-or-semantic
+    tags: [comments, trivia, semantics]
+
+  - id: LEX-COMMENT-008
+    section: "3.2"
+    title: Documentation comments use slash-star-star
+    area: comments
+    kind: permissive
+    statement: >
+      A multi-line comment beginning with '/**' may be interpreted as a
+      documentation comment.
+    status: active
+    testability: implementation
+    tags: [comments, documentation-comment]
+
+  - id: LEX-COMMENT-009
+    section: "3.2"
+    title: Documentation comments do not affect behavior
+    area: comments
+    kind: positive
+    statement: >
+      Documentation comments shall have no bearing on the behavior of the
+      resulting program.
+    status: active
+    testability: parser-or-semantic
+    tags: [comments, documentation-comment, semantics]
+
+  - id: LEX-TOKEN-001
+    section: "3.3"
+    title: Tokens are smallest units of meaning
+    area: tokens
+    kind: positive
+    statement: >
+      Tokens shall be the smallest units of meaning in the source text.
+    status: active
+    testability: non-testable
+    tags: [tokens, lexical]
+
+  - id: LEX-TOKEN-002
+    section: "3.3"
+    title: Tokens construct the AST
+    area: tokens
+    kind: explanatory
+    statement: >
+      Tokens shall be used to construct the abstract syntax tree of the
+      program.
+    status: active
+    testability: parser-or-semantic
+    tags: [tokens, ast]
+
+  - id: LEX-TOKEN-003
+    section: "3.3"
+    title: Token categories
+    area: tokens
+    kind: positive
+    statement: >
+      Token categories shall include keywords, identifiers, literals,
+      operators, and punctuation.
+    status: active
+    testability: lexer
+    tags: [tokens, lexical, categories]
+
+  - id: LEX-KEY-001
+    section: "3.4"
+    title: Reserved keywords are recognized as keywords
+    area: keywords
+    kind: positive
+    statement: >
+      Each reserved word listed in section 3.4 shall be recognized as a
+      keyword token.
+    status: active
+    testability: lexer
+    tags: [keywords, reserved-keywords]
+    values:
+      - namespace
+      - using
+      - public
+      - internal
+      - private
+      - var
+      - const
+      - sizeof
+      - func
+      - attribute
+      - class
+      - interface
+      - concept
+      - enum
+      - variant
+      - type
+      - extern
+      - return
+      - ref
+      - mut
+      - as
+      - if
+      - else
+      - while
+      - loop
+      - for
+      - break
+      - continue
+      - this
+      - null
+      - "true"
+      - "false"
+      - void
+      - bool
+      - i8
+      - i16
+      - i32
+      - i64
+      - i128
+      - isize
+      - u8
+      - u16
+      - u32
+      - u64
+      - u128
+      - usize
+      - f32
+      - f64
+      - char
+      - char16
+      - rune
+      - str
+      - default
+      - open
+      - virtual
+      - abstract
+      - override
+      - final
+      - new
+      - delete
+
+  - id: LEX-KEY-002
+    section: "3.4"
+    title: Reserved keywords cannot be used as identifiers unescaped
+    area: keywords
+    kind: negative
+    statement: >
+      A reserved keyword shall not be used as an identifier unless escaped.
+    status: active
+    testability: lexer
+    tags: [keywords, identifiers, reserved-keywords]
+
+  - id: LEX-KEY-003
+    section: "3.4"
+    title: Keywords are case-sensitive
+    area: keywords
+    kind: positive
+    statement: >
+      Keywords shall be case-sensitive.
+    status: active
+    testability: lexer
+    tags: [keywords, case-sensitivity]
+
+  - id: LEX-CKEY-001
+    section: "3.4.1"
+    title: Contextual keywords are recognized only in listed contexts
+    area: contextual-keywords
+    kind: positive
+    statement: >
+      A contextual keyword shall be treated as a keyword only in the context
+      or contexts specified for it.
+    status: active
+    testability: parser-or-contextual-lexer
+    tags: [contextual-keywords, contexts]
+    values:
+      - keyword: file
+        contexts: [declaration modifiers]
+      - keyword: value
+        contexts: [reference qualifier]
+      - keyword: constructor
+        contexts: [declarations]
+      - keyword: expr
+        contexts: [generic arguments]
+      - keyword: get
+        contexts: [property accessor declaration]
+      - keyword: take
+        contexts: [property accessor declaration]
+      - keyword: set
+        contexts: [property accessor declaration]
+      - keyword: field
+        contexts: [property accessor body]
+      - keyword: flags
+        contexts: [declaration modifiers]
+      - keyword: partial
+        contexts: [declaration modifiers]
+      - keyword: closed
+        contexts: [declaration modifiers]
+      - keyword: where
+        contexts: [generic constraints]
+
+  - id: LEX-CKEY-002
+    section: "3.4.1"
+    title: Contextual keywords are identifiers outside their contexts
+    area: contextual-keywords
+    kind: positive
+    statement: >
+      A contextual keyword shall be usable as an identifier outside the
+      context or contexts where it is treated as a keyword.
+    status: active
+    testability: parser-or-contextual-lexer
+    tags: [contextual-keywords, identifiers]
+
+  - id: LEX-CKEY-003
+    section: "3.4.1"
+    title: Contextual keywords are not globally reserved
+    area: contextual-keywords
+    kind: positive
+    statement: >
+      Contextual keywords shall not be reserved in all contexts.
+    status: active
+    testability: parser-or-contextual-lexer
+    tags: [contextual-keywords]
+
+  - id: LEX-ID-001
+    section: "3.5"
+    title: Identifier consists of one or more characters
+    area: identifiers
+    kind: positive
+    statement: >
+      An identifier shall be a sequence of one or more characters.
+    status: active
+    testability: lexer
+    tags: [identifiers]
+
+  - id: LEX-ID-002
+    section: "3.5"
+    title: Identifier initial character
+    area: identifiers
+    kind: positive
+    statement: >
+      An identifier shall begin with either a letter or an underscore.
+    status: active
+    testability: lexer
+    tags: [identifiers]
+
+  - id: LEX-ID-003
+    section: "3.5"
+    title: Identifier continuation characters
+    area: identifiers
+    kind: positive
+    statement: >
+      After the first character, an identifier may contain letters, digits,
+      or underscores.
+    status: active
+    testability: lexer
+    tags: [identifiers]
+
+  - id: LEX-ID-004
+    section: "3.5"
+    title: Escaped identifiers use leading at-sign
+    area: identifiers
+    kind: positive
+    statement: >
+      An identifier may be escaped with a single leading '@'.
+    status: active
+    testability: lexer
+    tags: [identifiers, escaped-identifiers]
+
+  - id: LEX-ID-005
+    section: "3.5"
+    title: Escaped keyword is treated as identifier
+    area: identifiers
+    kind: positive
+    statement: >
+      An escaped identifier shall be treated as an identifier even when its
+      text matches a reserved keyword.
+    status: active
+    testability: lexer
+    tags: [identifiers, escaped-identifiers, keywords]
+
+  - id: LEX-ID-006
+    section: "3.5"
+    title: Escaped contextual keyword is treated as identifier
+    area: identifiers
+    kind: positive
+    statement: >
+      An escaped identifier shall be treated as an identifier even when its
+      text matches a contextual keyword.
+    status: active
+    testability: lexer
+    tags: [identifiers, escaped-identifiers, contextual-keywords]
+
+  - id: LEX-ID-007
+    section: "3.5"
+    title: Escaping a non-keyword is allowed
+    area: identifiers
+    kind: positive
+    statement: >
+      Escaping an identifier that is not a keyword or contextual keyword
+      shall not be erroneous.
+    status: active
+    testability: lexer
+    tags: [identifiers, escaped-identifiers]
+
+  - id: LEX-ID-008
+    section: "3.5"
+    title: Contextual keyword outside keyword context need not be escaped
+    area: identifiers
+    kind: positive
+    statement: >
+      An identifier whose text matches a contextual keyword need not be
+      escaped when used outside a context where that contextual keyword is
+      treated as a keyword.
+    status: active
+    testability: parser-or-contextual-lexer
+    tags: [identifiers, contextual-keywords]
+
+  - id: LEX-ID-009
+    section: "3.5"
+    title: Identifier starting with digit is ill-formed
+    area: identifiers
+    kind: negative
+    statement: >
+      An identifier shall be ill-formed if it begins with a digit.
+    status: active
+    testability: lexer
+    tags: [identifiers, diagnostics]
+
+  - id: LEX-ID-010
+    section: "3.5"
+    title: Identifier with invalid character is ill-formed
+    area: identifiers
+    kind: negative
+    statement: >
+      An identifier shall be ill-formed if it contains a character outside
+      the allowed identifier character set.
+    status: active
+    testability: lexer
+    tags: [identifiers, diagnostics]
+
+  - id: LEX-ID-011
+    section: "3.5"
+    title: Escaped identifier must still satisfy identifier rules
+    area: identifiers
+    kind: positive
+    statement: >
+      An escaped identifier shall satisfy the identifier formation rules
+      after the leading '@'.
+    status: active
+    testability: lexer
+    tags: [identifiers, escaped-identifiers]
+
+  - id: LEX-ID-012
+    section: "3.5"
+    title: Escaped identifier cannot start with digit after at-sign
+    area: identifiers
+    kind: negative
+    statement: >
+      An escaped identifier shall be ill-formed if the first character after
+      the leading '@' is a digit.
+    status: active
+    testability: lexer
+    tags: [identifiers, escaped-identifiers, diagnostics]
+
+  - id: LEX-ID-013
+    section: "3.5"
+    title: Multiple leading at-signs are ill-formed
+    area: identifiers
+    kind: negative
+    statement: >
+      An identifier shall be ill-formed if it begins with more than one
+      leading '@'.
+    status: active
+    testability: lexer
+    tags: [identifiers, escaped-identifiers, diagnostics]
+
+  - id: LEX-NUM-001
+    section: "3.6.1"
+    title: Decimal numeric literals are sequences of decimal digits
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A decimal numeric literal shall be recognized as a sequence of decimal
+      digits.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, decimal]
+
+  - id: LEX-NUM-002
+    section: "3.6.1"
+    title: Hexadecimal numeric literals use 0x or 0X prefix
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A hexadecimal numeric literal shall be recognized when prefixed with
+      '0x' or '0X'.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, hexadecimal]
+
+  - id: LEX-NUM-003
+    section: "3.6.1"
+    title: Binary numeric literals use 0b or 0B prefix
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A binary numeric literal shall be recognized when prefixed with '0b'
+      or '0B'.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, binary]
+
+  - id: LEX-NUM-004
+    section: "3.6.1"
+    title: Hexadecimal digits are 0-9 and A-F
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A hexadecimal numeric literal shall contain only digits in the ranges
+      0-9 and A-F or a-f after its prefix.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, hexadecimal]
+
+  - id: LEX-NUM-005
+    section: "3.6.1"
+    title: Binary digits are 0 or 1
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A binary numeric literal shall contain only the digits 0 or 1 after
+      its prefix.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, binary]
+
+  - id: LEX-NUM-006
+    section: "3.6.1"
+    title: Numeric literals may use underscores as separators
+    area: numeric-literals
+    kind: permissive
+    statement: >
+      Digits in a numeric literal may be separated using underscores.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, separators, underscores]
+
+  - id: LEX-NUM-007
+    section: "3.6.1"
+    title: Leading and trailing underscores are invalid
+    area: numeric-literals
+    kind: negative
+    statement: >
+      A numeric literal shall not contain leading or trailing underscores.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, separators, underscores, diagnostics]
+
+  - id: LEX-NUM-008
+    section: "3.6.1"
+    title: Numeric literals may contain one decimal point
+    area: numeric-literals
+    kind: permissive
+    statement: >
+      A numeric literal may contain at most one decimal point to separate
+      the whole-number part from the fractional part.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, floating-point]
+
+  - id: LEX-NUM-009
+    section: "3.6.1"
+    title: Floating-point literals are numeric literals with decimal point
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A numeric literal containing a decimal point shall be recognized as a
+      floating-point literal.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, floating-point]
+
+  - id: LEX-NUM-010
+    section: "3.6.1"
+    title: Floating-point literals may omit leading digits
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A floating-point literal shall not require digits before the decimal
+      point.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, floating-point]
+
+  - id: LEX-NUM-011
+    section: "3.6.1"
+    title: Floating-point literals use decimal digits only
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A floating-point literal shall contain only decimal digits aside from
+      the decimal point and any permitted suffix.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, floating-point]
+
+  - id: LEX-NUM-012
+    section: "3.6.1"
+    title: Hexadecimal prefix is incompatible with floating-point literals
+    area: numeric-literals
+    kind: negative
+    statement: >
+      A hexadecimal prefix shall be incompatible with a floating-point
+      literal.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, floating-point, hexadecimal]
+
+  - id: LEX-NUM-013
+    section: "3.6.1"
+    title: Binary prefix is incompatible with floating-point literals
+    area: numeric-literals
+    kind: negative
+    statement: >
+      A binary prefix shall be incompatible with a floating-point literal.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, floating-point, binary]
+
+  - id: LEX-NUM-014
+    section: "3.6.1"
+    title: Numeric literals may include type suffixes
+    area: numeric-literals
+    kind: permissive
+    statement: >
+      A numeric literal may include a suffix indicating the specific numeric
+      type of the literal.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, suffixes]
+
+  - id: LEX-NUM-015
+    section: "3.6.1"
+    title: Standard numeric suffix names match type names
+    area: numeric-literals
+    kind: positive
+    statement: >
+      Numeric literal suffixes shall use the same text as their underlying
+      numeric types, except where explicitly specified otherwise.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, suffixes]
+
+  - id: LEX-NUM-016
+    section: "3.6.1"
+    title: isize suffix is iz
+    area: numeric-literals
+    kind: positive
+    statement: >
+      The suffix for the isize numeric type shall be 'iz'.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, suffixes]
+
+  - id: LEX-NUM-017
+    section: "3.6.1"
+    title: usize suffix is uz
+    area: numeric-literals
+    kind: positive
+    statement: >
+      The suffix for the usize numeric type shall be 'uz'.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, suffixes]
+
+  - id: LEX-NUM-018
+    section: "3.6.1"
+    title: Floating-point literals accept only floating-point suffixes
+    area: numeric-literals
+    kind: negative
+    statement: >
+      A floating-point literal shall use only suffixes associated with
+      floating-point types.
+    status: active
+    testability: lexer
+    tags: [numeric-literals, floating-point, suffixes, diagnostics]
+
+  - id: LEX-CHAR-001
+    section: "3.6.2"
+    title: Character literals are enclosed in single quotes
+    area: character-literals
+    kind: positive
+    statement: >
+      A character literal shall be written as content enclosed in single
+      quotes.
+    status: active
+    testability: lexer
+    tags: [character-literals]
+
+  - id: LEX-CHAR-002
+    section: "3.6.2"
+    title: Character literal represents a single encoding unit
+    area: character-literals
+    kind: positive
+    statement: >
+      A character literal shall represent a single encoding unit of text.
+    status: active
+    testability: lexer
+    tags: [character-literals, encoding]
+
+  - id: LEX-CHAR-003
+    section: "3.6.2"
+    title: Character literal with one character is valid
+    area: character-literals
+    kind: positive
+    statement: >
+      A character literal containing exactly one character shall be valid,
+      subject to encoding constraints.
+    status: active
+    testability: lexer
+    tags: [character-literals]
+
+  - id: LEX-CHAR-004
+    section: "3.6.2"
+    title: Character literal may contain valid escape sequence
+    area: character-literals
+    kind: positive
+    statement: >
+      A character literal may contain a valid escape sequence prefixed by
+      '\'.
+    status: active
+    testability: lexer
+    tags: [character-literals, escape-sequences]
+
+  - id: LEX-CHAR-005
+    section: "3.6.2"
+    title: Character literal cannot be empty
+    area: character-literals
+    kind: negative
+    statement: >
+      A character literal shall be malformed if it contains no character or
+      escape sequence.
+    status: active
+    testability: lexer
+    tags: [character-literals, diagnostics]
+
+  - id: LEX-CHAR-006
+    section: "3.6.2"
+    title: Character literal cannot contain more than one character
+    area: character-literals
+    kind: negative
+    statement: >
+      A character literal shall be malformed if it contains more than one
+      character or more than one encoding unit.
+    status: active
+    testability: lexer
+    tags: [character-literals, diagnostics]
+
+  - id: LEX-CHAR-007
+    section: "3.6.2"
+    title: Unprefixed character literal is UTF-8
+    area: character-literals
+    kind: positive
+    statement: >
+      A character literal with no encoding prefix shall be treated as a
+      UTF-8 unit.
+    status: active
+    testability: lexer
+    tags: [character-literals, utf8, encoding]
+
+  - id: LEX-CHAR-008
+    section: "3.6.2"
+    title: u-prefixed character literal is UTF-16
+    area: character-literals
+    kind: positive
+    statement: >
+      A character literal prefixed with 'u' shall be treated as a UTF-16
+      unit.
+    status: active
+    testability: lexer
+    tags: [character-literals, utf16, encoding]
+
+  - id: LEX-CHAR-009
+    section: "3.6.2"
+    title: U-prefixed character literal is UTF-32
+    area: character-literals
+    kind: positive
+    statement: >
+      A character literal prefixed with 'U' shall be treated as a UTF-32
+      unit.
+    status: active
+    testability: lexer
+    tags: [character-literals, utf32, encoding]
+
+  - id: LEX-CHAR-010
+    section: "3.6.2"
+    title: Character literal must contain valid encoding unit
+    area: character-literals
+    kind: positive
+    statement: >
+      A character literal shall contain a valid encoding unit of text for
+      its effective encoding.
+    status: active
+    testability: lexer
+    tags: [character-literals, encoding]
+
+  - id: LEX-CHAR-011
+    section: "3.6.2"
+    title: Character literal must fit in one encoding unit
+    area: character-literals
+    kind: negative
+    statement: >
+      A character literal shall be malformed if its character or escape
+      sequence does not fit within a single unit of its effective encoding.
+    status: active
+    testability: lexer
+    tags: [character-literals, encoding, diagnostics]
+
+  - id: LEX-CHAR-012
+    section: "3.6.2"
+    title: Example invalid UTF-8 character literal
+    area: character-literals
+    kind: negative
+    statement: >
+      The character literal 'é' shall be malformed without an encoding
+      prefix because the character does not fit within a single UTF-8 unit.
+    status: active
+    testability: lexer
+    tags: [character-literals, utf8, examples, diagnostics]
+
+  - id: LEX-CHAR-013
+    section: "3.6.2"
+    title: Example valid UTF-16 character literal
+    area: character-literals
+    kind: positive
+    statement: >
+      The character literal u'é' shall be valid if the character fits within
+      a single UTF-16 unit.
+    status: active
+    testability: lexer
+    tags: [character-literals, utf16, examples]
+
+  - id: LEX-CHAR-014
+    section: "3.6.2"
+    title: Example valid UTF-32 character literal
+    area: character-literals
+    kind: positive
+    statement: >
+      The character literal U'é' shall be valid if the character fits within
+      a single UTF-32 unit.
+    status: active
+    testability: lexer
+    tags: [character-literals, utf32, examples]
+
+  - id: LEX-ESC-001
+    section: "3.6.2.1"
+    title: Newline escape sequence is valid
+    area: escape-sequences
+    kind: positive
+    statement: >
+      The escape sequence '\n' shall be valid.
+    status: active
+    testability: lexer
+    tags: [escape-sequences]
+
+  - id: LEX-ESC-002
+    section: "3.6.2.1"
+    title: Tab escape sequence is valid
+    area: escape-sequences
+    kind: positive
+    statement: >
+      The escape sequence '\t' shall be valid.
+    status: active
+    testability: lexer
+    tags: [escape-sequences]
+
+  - id: LEX-ESC-003
+    section: "3.6.2.1"
+    title: Carriage return escape sequence is valid
+    area: escape-sequences
+    kind: positive
+    statement: >
+      The escape sequence '\r' shall be valid.
+    status: active
+    testability: lexer
+    tags: [escape-sequences]
+
+  - id: LEX-ESC-004
+    section: "3.6.2.1"
+    title: Backslash escape sequence is valid
+    area: escape-sequences
+    kind: positive
+    statement: >
+      The escape sequence '\\' shall be valid.
+    status: active
+    testability: lexer
+    tags: [escape-sequences]
+
+  - id: LEX-ESC-005
+    section: "3.6.2.1"
+    title: Single quote escape sequence is valid
+    area: escape-sequences
+    kind: positive
+    statement: >
+      The escape sequence '\'' shall be valid.
+    status: active
+    testability: lexer
+    tags: [escape-sequences]
+
+  - id: LEX-ESC-006
+    section: "3.6.2.1"
+    title: Double quote escape sequence is valid
+    area: escape-sequences
+    kind: positive
+    statement: >
+      The escape sequence '\"' shall be valid.
+    status: active
+    testability: lexer
+    tags: [escape-sequences]
+
+  - id: LEX-ESC-007
+    section: "3.6.2.1"
+    title: Backspace escape sequence is valid
+    area: escape-sequences
+    kind: positive
+    statement: >
+      The escape sequence '\b' shall be valid.
+    status: active
+    testability: lexer
+    tags: [escape-sequences]
+
+  - id: LEX-ESC-008
+    section: "3.6.2.1"
+    title: Vertical tab escape sequence is valid
+    area: escape-sequences
+    kind: positive
+    statement: >
+      The escape sequence '\v' shall be valid.
+    status: active
+    testability: lexer
+    tags: [escape-sequences]
+
+  - id: LEX-ESC-009
+    section: "3.6.2.1"
+    title: Null terminator escape sequence is valid
+    area: escape-sequences
+    kind: positive
+    statement: >
+      The escape sequence '\0' shall be valid.
+    status: active
+    testability: lexer
+    tags: [escape-sequences]
+
+  - id: LEX-ESC-010
+    section: "3.6.2.1"
+    title: Invalid escape sequences are rejected
+    area: escape-sequences
+    kind: negative
+    statement: >
+      An escape sequence not listed in section 3.6.2.1 shall be invalid,
+      and the compiler shall emit an error if such an escape sequence is
+      encountered.
+    status: active
+    testability: lexer
+    tags: [escape-sequences, diagnostics]
+
+  - id: LEX-ESC-011
+    section: "3.6.2.1"
+    title: Escape sequence must be representable in selected encoding
+    area: escape-sequences
+    kind: negative
+    statement: >
+      If a valid escape sequence cannot be represented in the encoding of a
+      character literal, the compiler shall emit an error.
+    status: active
+    testability: lexer
+    tags: [escape-sequences, encoding, diagnostics]
+
+  - id: LEX-STR-001
+    section: "3.6.3"
+    title: String literals are enclosed in double quotes
+    area: string-literals
+    kind: positive
+    statement: >
+      A string literal shall be contained within two double quote
+      characters.
+    status: active
+    testability: lexer
+    tags: [string-literals]
+
+  - id: LEX-STR-002
+    section: "3.6.3"
+    title: String literal contains valid encoding units
+    area: string-literals
+    kind: positive
+    statement: >
+      A string literal shall contain a valid sequence of encoding units of
+      text.
+    status: active
+    testability: lexer
+    tags: [string-literals, encoding]
+
+  - id: LEX-STR-003
+    section: "3.6.3"
+    title: String literals represent UTF-8 units
+    area: string-literals
+    kind: positive
+    statement: >
+      A string literal shall represent a sequence of UTF-8 units.
+    status: active
+    testability: lexer
+    tags: [string-literals, utf8, encoding]
+
+  - id: LEX-STR-004
+    section: "3.6.3"
+    title: Compiler treats string literals as UTF-8 regardless of host storage
+    area: string-literals
+    kind: positive
+    statement: >
+      A conforming compiler shall treat string literals as UTF-8 encoded
+      text regardless of how the underlying implementation stores text.
+    status: active
+    testability: implementation
+    tags: [string-literals, utf8, implementation]
+
+  - id: LEX-STR-005
+    section: "3.6.3"
+    title: String literals allow valid escape sequences
+    area: string-literals
+    kind: positive
+    statement: >
+      A string literal shall allow any valid escape sequence listed for
+      character literals.
+    status: active
+    testability: lexer
+    tags: [string-literals, escape-sequences]
+
+  - id: LEX-STR-006
+    section: "3.6.3"
+    title: Invalid string escape sequences are rejected
+    area: string-literals
+    kind: negative
+    statement: >
+      An escape sequence not listed in section 3.6.2.1 shall be invalid in a
+      string literal, and the compiler shall emit an error if such an escape
+      sequence is encountered.
+    status: active
+    testability: lexer
+    tags: [string-literals, escape-sequences, diagnostics]
+
+  - id: LEX-STR-007
+    section: "3.6.3"
+    title: Multi-byte UTF-8 content is accepted in strings
+    area: string-literals
+    kind: positive
+    statement: >
+      If a character or escape sequence in a string literal requires more
+      than one UTF-8 byte to represent, the compiler shall accept the
+      program and split the content into its corresponding code points.
+    status: active
+    testability: lexer
+    tags: [string-literals, utf8, unicode]
+
+  - id: LEX-STR-008
+    section: "3.6.3"
+    title: String literal serialization uses UTF-8 semantics
+    area: string-literals
+    kind: positive
+    statement: >
+      When serializing the value of a string literal, a conforming compiler
+      shall use UTF-8.
+    status: active
+    testability: implementation
+    tags: [string-literals, utf8, serialization]
+
+  - id: LEX-STR-009
+    section: "3.6.3"
+    title: String literal length uses UTF-8
+    area: string-literals
+    kind: positive
+    statement: >
+      If the length of a string literal is requested, the result shall be in
+      UTF-8.
+    status: active
+    testability: semantic-or-runtime
+    tags: [string-literals, utf8, length]
+
+  - id: LEX-PUNC-001
+    section: "3.7.1"
+    title: Primitive operator and punctuator tokens are recognized
+    area: operators-and-punctuation
+    kind: positive
+    statement: >
+      Each primitive token listed in section 3.7.1 shall be recognized by
+      the lexical grammar as a primitive operator or punctuator token.
+    status: active
+    testability: lexer
+    tags: [operators, punctuation, primitive-tokens]
+    values:
+      - "["
+      - "]"
+      - "("
+      - ")"
+      - "{"
+      - "}"
+      - "."
+      - "..."
+      - "&"
+      - "*"
+      - "*="
+      - "+"
+      - "++"
+      - "+="
+      - "-"
+      - "--"
+      - "-="
+      - "~"
+      - "!"
+      - "!="
+      - "/"
+      - "/="
+      - "%"
+      - "%="
+      - "<"
+      - "<<"
+      - "<<="
+      - "<=>"
+      - ">"
+      - "^"
+      - "^="
+      - "|"
+      - "||"
+      - "|="
+      - "||="
+      - "?"
+      - "??"
+      - "??="
+      - "?."
+      - ":"
+      - "::"
+      - ";"
+      - "="
+      - "=>"
+      - "=="
+      - ","
+
+  - id: LEX-COMP-001
+    section: "3.7.2"
+    title: Composite tokens are formed from adjacent primitives
+    area: operators-and-punctuation
+    kind: positive
+    statement: >
+      A composite token listed in section 3.7.2 shall be formed from
+      adjacent primitive tokens when in a context where that composite token
+      is requested.
+    status: active
+    testability: parser-or-contextual-lexer
+    tags: [operators, punctuation, composite-tokens]
+    values:
+      - "&&"
+      - "&="
+      - "&&="
+      - ">>"
+      - ">>>"
+      - ">="
+      - ">>="
+      - ">>>="
+
+  - id: LEX-COMP-002
+    section: "3.7.2"
+    title: Composite tokens require adjacency
+    area: operators-and-punctuation
+    kind: negative
+    statement: >
+      The primitive tokens forming a composite token shall not contain trivia
+      between them.
+    status: active
+    testability: lexer
+    tags: [operators, punctuation, composite-tokens, trivia]
+
+  - id: LEX-COMP-003
+    section: "3.7.2"
+    title: Composite token formation is context-dependent
+    area: operators-and-punctuation
+    kind: positive
+    statement: >
+      A composite token listed in section 3.7.2 shall be formed only within
+      contexts where that token is requested.
+    status: active
+    testability: parser-or-contextual-lexer
+    tags: [operators, punctuation, composite-tokens, contexts]
+
+derived_diagnostics:
+  - id: LEX-DIAG-001
+    section: "3.2"
+    title: Unterminated multi-line comment is an error
+    area: comments
+    kind: derived-diagnostic
+    statement: >
+      A multi-line comment without a terminating '*/' should produce a
+      diagnostic.
+    status: proposed
+    testability: lexer
+    tags: [comments, diagnostics, derived]
+    basis: >
+      Derived from the requirement that multi-line comments begin with '/*'
+      and end with '*/'. The lexical structure document does not currently
+      state this explicitly.
+
+  - id: LEX-DIAG-002
+    section: "3.6.2"
+    title: Unterminated character literal is an error
+    area: character-literals
+    kind: derived-diagnostic
+    statement: >
+      A character literal without a closing single quote should produce a
+      diagnostic.
+    status: proposed
+    testability: lexer
+    tags: [character-literals, diagnostics, derived]
+    basis: >
+      Derived from the requirement that character literals are enclosed in
+      single quotes. The lexical structure document does not currently state
+      this explicitly.
+
+  - id: LEX-DIAG-003
+    section: "3.6.3"
+    title: Unterminated string literal is an error
+    area: string-literals
+    kind: derived-diagnostic
+    statement: >
+      A string literal without a closing double quote should produce a
+      diagnostic.
+    status: proposed
+    testability: lexer
+    tags: [string-literals, diagnostics, derived]
+    basis: >
+      Derived from the requirement that string literals are enclosed in
+      double quotes. The lexical structure document does not currently state
+      this explicitly.
+
+ambiguities:
+  - id: LEX-AMB-001
+    section: "3.6.1"
+    title: Exact accepted numeric suffix set
+    statement: >
+      The specification states that suffixes share the names of their
+      underlying types except for 'iz' and 'uz', but it does not explicitly
+      enumerate the accepted suffix set.

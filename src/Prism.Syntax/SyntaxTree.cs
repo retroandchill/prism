@@ -131,7 +131,8 @@ public sealed class SyntaxTree : ISourceDocument
             yield break;
         }
 
-        var stack = new List<NodeIteration> { new(root) };
+        var stack = new List<NodeIteration>();
+        PushNodeOrToken(root);
 
         var fullTreeLength = Root.FullSpan.Length;
         while (stack.Count > 0)
@@ -156,37 +157,66 @@ public sealed class SyntaxTree : ISourceDocument
                 stack[topIndex] = frame with { ProcessedDiagnostics = true };
             }
 
-            ProcessNode(frame.Node, ref position, stack);
+            ProcessNode(frame.Node);
         }
-    }
 
-    private static void ProcessNode(GreenNode node, ref int position, List<NodeIteration> stack)
-    {
-        if (node.SlotCount == 0)
+        yield break;
+
+        void ProcessNode(GreenNode node)
         {
-            position += node.Width;
-        }
-        else
-        {
-            Debug.Assert(stack.Count > 0, "Stack is empty");
-            for (var nextSlotIndex = stack[^1].SlotIndex + 1; nextSlotIndex < node.SlotCount; nextSlotIndex++)
+            if (node.SlotCount == 0)
             {
-                var child = node.GetSlot(nextSlotIndex);
-                if (child is null)
-                    continue;
-
-                if (!child.ContainsDiagnostics)
+                position += node.Width;
+            }
+            else
+            {
+                Debug.Assert(stack.Count > 0, "Stack is empty");
+                for (var nextSlotIndex = stack[^1].SlotIndex + 1; nextSlotIndex < node.SlotCount; nextSlotIndex++)
                 {
-                    position += child.FullWidth;
-                    continue;
-                }
+                    var child = node.GetSlot(nextSlotIndex);
+                    if (child is null)
+                        continue;
 
-                stack[^1] = stack[^1] with { SlotIndex = nextSlotIndex };
-                stack.Add(new NodeIteration(child));
-                return;
+                    if (!child.ContainsDiagnostics)
+                    {
+                        position += child.FullWidth;
+                        continue;
+                    }
+
+                    stack[^1] = stack[^1] with { SlotIndex = nextSlotIndex };
+                    PushNodeOrToken(child);
+                    return;
+                }
+            }
+
+            stack.RemoveAt(stack.Count - 1);
+        }
+
+        void PushNodeOrToken(GreenNode node)
+        {
+            if (node is GreenToken token)
+            {
+                PushToken(token);
+            }
+            else
+            {
+                Push(node);
             }
         }
 
-        stack.RemoveAt(stack.Count - 1);
+        void PushToken(GreenToken token)
+        {
+            Push(token.LeadingTrivia);
+            Push(token);
+            Push(token.TrailingTrivia);
+        }
+
+        void Push(GreenNode? node)
+        {
+            if (node is null)
+                return;
+
+            stack.Add(new NodeIteration(node));
+        }
     }
 }

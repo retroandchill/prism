@@ -1,10 +1,10 @@
-﻿# Overview
+﻿# 1. Overview
 
-## Purpose and Scope
+## 1.1 Purpose and Scope
 
 This specification defines the core rules that govern the behavior of the programming language. This document is interested only in the high-level aspects of the language, such as syntax, semantics, and type system. It does not cover implementation details for the compiler, not does it detail the public API for compiler libraries.
 
-## Design Philosophy
+## 1.2 Design Philosophy
 
 As a low-level language, Prism is designed to be compiled to native machine code, with no need for any external runtime in order to execute programs. In terms of semantics, the language will be designed to be the most similar to languages like C++ and Rust. This means that the user will be mostly able to avoid needing to manually manage memory, relying on deterministic cleanup of memory and other resources, instead of relying on automated garbage collection. However, the ability to manually manage memory will still be available for usage in performance critical contexts.
 

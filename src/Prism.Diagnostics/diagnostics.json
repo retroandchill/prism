@@ -11,6 +11,11 @@
           "format": "Expected EOF"
         },
         {
+          "name": "TrailingDigitSeparator",
+          "severity": "Error",
+          "format": "Digit separator cannot be used in a position where it is not separating digits"
+        },
+        {
           "name": "UnexpectedToken",
           "severity": "Error",
           "format": "Expected {Token}",

@@ -371,11 +371,13 @@
       },
       {
         "name": "AmpEqualToken",
-        "text": "&="
+        "text": "&=",
+        "contextual": true
       },
       {
         "name": "AmpAmpEqualToken",
-        "text": "&&="
+        "text": "&&=",
+        "contextual": true
       },
       {
         "name": "StarToken",

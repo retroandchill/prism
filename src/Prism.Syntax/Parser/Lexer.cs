@@ -168,9 +168,10 @@ internal sealed class Lexer(string text)
         var isFloat = false;
         var exponent = 0;
         var @base = IntegerBase.Decimal;
+        SyntaxDiagnosticInfo? info;
         if (remainder.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
         {
-            if (!HandleHexLiteral(ref value))
+            if (!HandleHexLiteral(ref value, out info))
             {
                 // If we fail to parse just grab the leading 0 as the literal
                 _cursor.Advance();
@@ -182,7 +183,7 @@ internal sealed class Lexer(string text)
         }
         else if (remainder.StartsWith("0b", StringComparison.OrdinalIgnoreCase))
         {
-            if (!HandleBinaryLiteral(ref value))
+            if (!HandleBinaryLiteral(ref value, out info))
             {
                 _cursor.Advance();
             }
@@ -193,11 +194,18 @@ internal sealed class Lexer(string text)
         }
         else
         {
-            var foundDigits = ConsumeDigitSequence(ref value, ref exponent, char.IsDigit, (c, ref v, ref _) =>
-            {
-                var digit = c - '0';
-                v = v * 10 + digit;
-            });
+            var foundDigits = ConsumeDigitSequence(
+                ref value,
+                ref exponent,
+                char.IsDigit,
+                (c, ref v, ref _) =>
+                {
+                    var digit = c - '0';
+                    v = v * 10 + digit;
+                },
+                out info,
+                allowLeadingUnderscores: false
+            );
 
             if (foundDigits && _cursor.AtEnd)
             {
@@ -209,16 +217,25 @@ internal sealed class Lexer(string text)
                 );
             }
 
-            if (_cursor is { AtEnd: false, Current: '.' } && char.IsDigit(_cursor.Peek(1)))
+            if (_cursor is { AtEnd: false, Current: '.' } && char.IsDigit(_cursor.Peek()))
             {
                 _cursor.Advance();
                 isFloat = true;
-                if (!ConsumeDigitSequence(ref value, ref exponent, char.IsDigit, (c, ref v, ref e) =>
-                    {
-                        var digit = c - '0';
-                        v = v * 10 + digit;
-                        e--;
-                    }))
+                if (
+                    !ConsumeDigitSequence(
+                        ref value,
+                        ref exponent,
+                        char.IsDigit,
+                        (c, ref v, ref e) =>
+                        {
+                            var digit = c - '0';
+                            v = v * 10 + digit;
+                            e--;
+                        },
+                        out info,
+                        allowLeadingUnderscores: false
+                    )
+                )
                 {
                     return null;
                 }
@@ -229,38 +246,50 @@ internal sealed class Lexer(string text)
             }
         }
 
-        if (isFloat)
+        var result = GetBaseResult();
+
+        if (info is { } diagnosticInfo)
         {
-            var floatSuffix = ConsumeFloatSuffix();
-            var text = _cursor.Since(start);
-            return GreenValueToken.Create(
-                new FloatLiteralData(text.ToString(), value, exponent, floatSuffix),
-                leadingTrivia,
-                CollectTrivia()
-            );
+            result = result.WithDiagnostics(result.Diagnostics.Add(diagnosticInfo));
         }
 
-        if (@base == IntegerBase.Decimal)
+        return result;
+
+        GreenToken GetBaseResult()
         {
-            var floatSuffix = ConsumeFloatSuffix();
-            if (floatSuffix != FloatSuffix.None)
+            if (isFloat)
             {
+                var floatSuffix = ConsumeFloatSuffix();
                 var text = _cursor.Since(start);
                 return GreenValueToken.Create(
-                    new FloatLiteralData(text.ToString(), value, Suffix: floatSuffix),
+                    new FloatLiteralData(text.ToString(), value, exponent, floatSuffix),
                     leadingTrivia,
                     CollectTrivia()
                 );
             }
-        }
 
-        var suffix = ConsumeIntegerSuffix();
-        var fullText = _cursor.Since(start);
-        return GreenValueToken.Create(
-            new IntegerLiteralData(fullText.ToString(), value, @base, suffix),
-            leadingTrivia,
-            CollectTrivia()
-        );
+            if (@base == IntegerBase.Decimal)
+            {
+                var floatSuffix = ConsumeFloatSuffix();
+                if (floatSuffix != FloatSuffix.None)
+                {
+                    var text = _cursor.Since(start);
+                    return GreenValueToken.Create(
+                        new FloatLiteralData(text.ToString(), value, Suffix: floatSuffix),
+                        leadingTrivia,
+                        CollectTrivia()
+                    );
+                }
+            }
+
+            var suffix = ConsumeIntegerSuffix();
+            var fullText = _cursor.Since(start);
+            return GreenValueToken.Create(
+                new IntegerLiteralData(fullText.ToString(), value, @base, suffix),
+                leadingTrivia,
+                CollectTrivia()
+            );
+        }
     }
 
     private GreenToken? MatchPunctuation(GreenSyntaxList<GreenTrivia> leadingTrivia)
@@ -476,33 +505,53 @@ internal sealed class Lexer(string text)
         return GreenValueToken.Create(new IdentifierData(identifier.ToString()), leadingTrivia, CollectTrivia());
     }
 
-    private bool HandleHexLiteral(scoped ref BigInteger value)
+    private bool HandleHexLiteral(scoped ref BigInteger value, out SyntaxDiagnosticInfo? diagnosticInfo)
     {
-        if (!char.IsAsciiHexDigit(_cursor.Peek(3)))
+        var next = _cursor.Peek(3);
+        if (!char.IsAsciiHexDigit(next) && next != '_')
+        {
+            diagnosticInfo = null;
             return false;
+        }
 
         var exponent = 0;
         _cursor.Advance(2);
-        ConsumeDigitSequence(ref value, ref exponent, char.IsAsciiHexDigit, static (c, ref v, ref _) =>
-        {
-            var hexDigit = char.HexDigitValue(c);
-            v = v * 16 + hexDigit;
-        });
+        ConsumeDigitSequence(
+            ref value,
+            ref exponent,
+            char.IsAsciiHexDigit,
+            static (c, ref v, ref _) =>
+            {
+                var hexDigit = char.HexDigitValue(c);
+                v = v * 16 + hexDigit;
+            },
+            out diagnosticInfo
+        );
         return true;
     }
 
-    private bool HandleBinaryLiteral(scoped ref BigInteger value)
+    private bool HandleBinaryLiteral(scoped ref BigInteger value, out SyntaxDiagnosticInfo? diagnosticInfo)
     {
-        if (!char.IsBinaryDigit(_cursor.Peek(3)))
+        var next = _cursor.Peek(3);
+        if (!char.IsBinaryDigit(next) && next != '_')
+        {
+            diagnosticInfo = null;
             return false;
+        }
 
         var exponent = 0;
         _cursor.Advance(2);
-        ConsumeDigitSequence(ref value, ref exponent, char.IsBinaryDigit, static (c, ref v, ref _) =>
-        {
-            var digit = c == '1' ? 1 : 0;
-            v = v * 2 + digit;
-        });
+        ConsumeDigitSequence(
+            ref value,
+            ref exponent,
+            char.IsBinaryDigit,
+            static (c, ref v, ref _) =>
+            {
+                var digit = c == '1' ? 1 : 0;
+                v = v * 2 + digit;
+            },
+            out diagnosticInfo
+        );
         return true;
     }
 
@@ -562,26 +611,38 @@ internal sealed class Lexer(string text)
         scoped ref BigInteger value,
         scoped ref int exponent,
         Predicate<char> predicate,
-        HandleDigit onDigit
+        HandleDigit onDigit,
+        out SyntaxDiagnosticInfo? diagnosticInfo,
+        bool allowLeadingUnderscores = true
     )
     {
-        if (_cursor.AtEnd || !predicate(_cursor.Current))
+        diagnosticInfo = null;
+        if (_cursor.AtEnd)
             return false;
+
+        if (!predicate(_cursor.Current))
+        {
+            if (!allowLeadingUnderscores || _cursor.Current != '_')
+                return false;
+        }
 
         while (!_cursor.AtEnd)
         {
             var current = _cursor.Current;
+            var foundUnderscores = false;
+            var underscoreStart = _cursor.Position;
             if (current == '_')
             {
-                if (LookAheadForDigits(_cursor, predicate) is { } underscores)
+                var underscores = LookAheadForDigits(_cursor);
+                _cursor.Advance(underscores);
+                if (_cursor.AtEnd)
                 {
-                    _cursor.Advance(underscores);
-                    current = _cursor.Current;
-                }
-                else
-                {
+                    var info = DiagnosticInfo.TrailingDigitSeparator();
+                    diagnosticInfo = new SyntaxDiagnosticInfo(info, underscoreStart);
                     break;
                 }
+                current = _cursor.Current;
+                foundUnderscores = true;
             }
 
             if (predicate(current))
@@ -591,13 +652,18 @@ internal sealed class Lexer(string text)
             }
             else
             {
+                if (foundUnderscores)
+                {
+                    var info = DiagnosticInfo.TrailingDigitSeparator();
+                    diagnosticInfo = new SyntaxDiagnosticInfo(info, underscoreStart);
+                }
                 break;
             }
         }
 
         return true;
 
-        static int? LookAheadForDigits(TextCursor cursor, Predicate<char> pred)
+        static int LookAheadForDigits(TextCursor cursor)
         {
             var lookahead = 1;
             while (true)
@@ -607,13 +673,9 @@ internal sealed class Lexer(string text)
                 {
                     lookahead++;
                 }
-                else if (pred(c))
-                {
-                    return lookahead;
-                }
                 else
                 {
-                    return null;
+                    return lookahead;
                 }
             }
         }

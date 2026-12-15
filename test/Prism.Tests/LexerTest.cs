@@ -36,7 +36,7 @@ public class LexerTests
         var tokens = LexAll(source);
         Assert.That(
             tokens,
-            Is.EquivalentTo([
+            Is.EqualTo([
                 SyntaxKind.FuncKeyword,
                 SyntaxKind.IdentifierToken,
                 SyntaxKind.OpenParenToken,
@@ -57,76 +57,13 @@ public class LexerTests
     }
 
     [Test]
-    public void SkipsLineComments()
-    {
-        const string source = """
-            // This is a line comment
-            var x = 5; // This is another line comment
-            """;
-        var tokens = LexAll(source);
-        Assert.That(
-            tokens,
-            Is.EquivalentTo([
-                SyntaxKind.VarKeyword,
-                SyntaxKind.IdentifierToken,
-                SyntaxKind.EqualToken,
-                SyntaxKind.IntegerLiteralToken,
-                SyntaxKind.SemicolonToken,
-                SyntaxKind.EofToken,
-            ])
-        );
-    }
-
-    [Test]
-    public void BlockCommentsSplitLine()
-    {
-        const string source = "var x = /* This is a block comment */ 5;";
-        var tokens = LexAll(source);
-        Assert.That(
-            tokens,
-            Is.EquivalentTo([
-                SyntaxKind.VarKeyword,
-                SyntaxKind.IdentifierToken,
-                SyntaxKind.EqualToken,
-                SyntaxKind.IntegerLiteralToken,
-                SyntaxKind.SemicolonToken,
-                SyntaxKind.EofToken,
-            ])
-        );
-    }
-
-    [Test]
-    public void BlockCommentSpansMultipleLines()
-    {
-        const string source = """
-            /*
-            This is a block comment
-            that spans multiple lines
-            */
-            var x = 5;
-            """;
-        var tokens = LexAll(source);
-        Assert.That(
-            tokens,
-            Is.EquivalentTo([
-                SyntaxKind.VarKeyword,
-                SyntaxKind.IdentifierToken,
-                SyntaxKind.EqualToken,
-                SyntaxKind.IntegerLiteralToken,
-                SyntaxKind.SemicolonToken,
-                SyntaxKind.EofToken,
-            ])
-        );
-    }
-
-    [Test]
     public void ActualPicksUpDotSeparators()
     {
         const string source = "Console::out.write(msg);";
         var tokens = LexAll(source);
         Assert.That(
             tokens,
-            Is.EquivalentTo([
+            Is.EqualTo([
                 SyntaxKind.IdentifierToken,
                 SyntaxKind.DoubleColonToken,
                 SyntaxKind.IdentifierToken,

@@ -89,14 +89,24 @@ internal sealed class GreenListNode : GreenNode
             _children.Clear();
         }
 
-        public GreenListNode? Build()
+        public GreenNode? Build()
         {
-            return _children.Count > 0 ? new GreenListNode(_children.ToImmutable()) : null;
+            return _children.Count switch
+            {
+                0 => null,
+                1 => _children[0],
+                _ => new GreenListNode(_children.ToImmutable()),
+            };
         }
 
-        public GreenListNode? BuildAndClear()
+        public GreenNode? BuildAndClear()
         {
-            return _children.Count > 0 ? new GreenListNode(_children.DrainToImmutable()) : null;
+            return _children.Count switch
+            {
+                0 => null,
+                1 => _children[0],
+                _ => new GreenListNode(_children.DrainToImmutable()),
+            };
         }
     }
 }
