@@ -9,7 +9,6 @@ using Prism.Syntax;
 using Prism.Syntax.Parser;
 using Prism.Tests.Helpers;
 using Prism.Utils;
-using Singulink.Numerics;
 
 namespace Prism.Tests.Requirements.LexicalStructure;
 
@@ -128,12 +127,30 @@ public class NumberTest
         }
     }
 
+    private static IEnumerable UnderscoreTestCases()
+    {
+        yield return new TestCaseData<string, decimal, SyntaxKind>("3_000", 3000, SyntaxKind.IntegerLiteralToken);
+        yield return new TestCaseData<string, decimal, SyntaxKind>("0xAB__CD", 0xABCD, SyntaxKind.IntegerLiteralToken);
+        yield return new TestCaseData<string, decimal, SyntaxKind>(
+            "0b0011___1110",
+            0b00111110,
+            SyntaxKind.IntegerLiteralToken
+        );
+        yield return new TestCaseData<string, decimal, SyntaxKind>("0x_123", 0x123, SyntaxKind.IntegerLiteralToken);
+        yield return new TestCaseData<string, decimal, SyntaxKind>(
+            "0b_00111110",
+            0b00111110,
+            SyntaxKind.IntegerLiteralToken
+        );
+        yield return new TestCaseData<string, decimal, SyntaxKind>(
+            "0.555_555",
+            0.555555m,
+            SyntaxKind.FloatingPointLiteralToken
+        );
+    }
+
     [Test]
-    [TestCase("3_000", 3000, SyntaxKind.IntegerLiteralToken)]
-    [TestCase("0xAB__CD", 0xABCD, SyntaxKind.IntegerLiteralToken)]
-    [TestCase("0b0011___1110", 0b00111110, SyntaxKind.IntegerLiteralToken)]
-    [TestCase("0x_123", 0x123, SyntaxKind.IntegerLiteralToken)]
-    [TestCase("0b_00111110", 0b00111110, SyntaxKind.IntegerLiteralToken)]
+    [TestCaseSource(nameof(UnderscoreTestCases))]
     [TestsRequirements("LEX-NUM-007")]
     public void UnderscoresAsSeparators(string number, decimal value, SyntaxKind expectedKind)
     {
@@ -152,6 +169,12 @@ public class NumberTest
             case SyntaxKind.FloatingPointLiteralToken:
             {
                 var data = token.GetValue<FloatLiteralData>();
+                var (significand, exponent) = GetSignificandAndExponent(value);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(data.Significand, Is.EqualTo(significand));
+                    Assert.That(data.Exponent10, Is.EqualTo(exponent));
+                }
                 break;
             }
             default:
@@ -189,12 +212,29 @@ public class NumberTest
         yield return new TestCaseData<string, decimal?>("4.505", 4.505m);
         yield return new TestCaseData<string, decimal?>("6.000", 6.000m);
         yield return new TestCaseData<string, decimal?>("0.5.5", null);
+        yield return new TestCaseData<string, decimal?>("0.5ef", null);
+        yield return new TestCaseData<string, decimal?>("0r.5", null);
+        yield return new TestCaseData<string, decimal?>("0x532.F", null);
+        yield return new TestCaseData<string, decimal?>("0b10101.0101", null);
+        yield return new TestCaseData<string, decimal?>("1.234e4", 1.234e4m);
+        yield return new TestCaseData<string, decimal?>("1.234e+21", 1.234e+21m);
+        yield return new TestCaseData<string, decimal?>("1.234e-21", 1.234e-21m);
+        yield return new TestCaseData<string, decimal?>("12e3", 12e3m);
+        yield return new TestCaseData<string, decimal?>("12.1e3", 12.1e3m);
     }
 
     [Test]
     [TestCaseSource(nameof(FloatParseCases))]
-    [TestsRequirements("LEX-NUM-008", "LEX-NUM-009")]
-    public void AtMostOneDecimalPoint(string number, decimal? value)
+    [TestsRequirements(
+        "LEX-NUM-008",
+        "LEX-NUM-009",
+        "LEX-NUM-012",
+        "LEX-NUM-013",
+        "LEX-NUM-014",
+        "LEX-NUM-020",
+        "LEX-NUM-021"
+    )]
+    public void ValidFloatLiterals(string number, decimal? value)
     {
         if (value is not null)
         {
@@ -221,13 +261,6 @@ public class NumberTest
         ParseFloatLiteral(number, value, FloatSuffix.None);
     }
 
-    private static IEnumerable TrailingDecimalPlaceCases()
-    {
-        yield return new TestCaseData<string, decimal>("5.", 5m);
-        yield return new TestCaseData<string, decimal>("0.", 0m);
-        yield return new TestCaseData<string, decimal>("1223.", 1223m);
-    }
-
     [Test]
     [TestCase("5.")]
     [TestCase("0.")]
@@ -236,5 +269,58 @@ public class NumberTest
     public void TrailingDecimalPlace(string number)
     {
         ParseInvalidLiteral(number);
+    }
+
+    [Test]
+    [TestCase("3i8", 3, IntegerBase.Decimal, IntegerSuffix.I8)]
+    [TestCase("54i16", 54, IntegerBase.Decimal, IntegerSuffix.I16)]
+    [TestCase("0x43i32", 0x43, IntegerBase.Hex, IntegerSuffix.I32)]
+    [TestCase("0b0111101i64", 0b0111101, IntegerBase.Binary, IntegerSuffix.I64)]
+    [TestCase("33i128", 33, IntegerBase.Decimal, IntegerSuffix.I128)]
+    [TestCase("54iz", 54, IntegerBase.Decimal, IntegerSuffix.ISize)]
+    [TestCase("3u8", 3, IntegerBase.Decimal, IntegerSuffix.U8)]
+    [TestCase("54u16", 54, IntegerBase.Decimal, IntegerSuffix.U16)]
+    [TestCase("0x43u32", 0x43, IntegerBase.Hex, IntegerSuffix.U32)]
+    [TestCase("0b0111101u64", 0b0111101, IntegerBase.Binary, IntegerSuffix.U64)]
+    [TestCase("33u128", 33, IntegerBase.Decimal, IntegerSuffix.U128)]
+    [TestCase("54uz", 54, IntegerBase.Decimal, IntegerSuffix.USize)]
+    [TestsRequirements("LEX-NUM-015", "LEX-NUM-016", "LEX-NUM-017", "LEX-NUM-018")]
+    public void IntegerLiteralSuffix(string number, int value, IntegerBase @base, IntegerSuffix suffix)
+    {
+        ParseIntegerLiteral(number, value, @base, suffix);
+    }
+
+    private static IEnumerable FloatSuffixCases()
+    {
+        yield return new TestCaseData<string, decimal, FloatSuffix>(".5f32", .5m, FloatSuffix.F32);
+        yield return new TestCaseData<string, decimal, FloatSuffix>("43f32", 43m, FloatSuffix.F32);
+        yield return new TestCaseData<string, decimal, FloatSuffix>(".5f64", .5m, FloatSuffix.F64);
+        yield return new TestCaseData<string, decimal, FloatSuffix>("43f64", 43m, FloatSuffix.F64);
+        yield return new TestCaseData<string, decimal, FloatSuffix>("1.234e4f32", 1.234e4m, FloatSuffix.F32);
+    }
+
+    [Test]
+    [TestCaseSource(nameof(FloatSuffixCases))]
+    [TestsRequirements("LEX-NUM-019", "LEX-NUM-022")]
+    public void FloatLiteralSuffix(string number, decimal value, FloatSuffix suffix)
+    {
+        ParseFloatLiteral(number, value, suffix);
+    }
+
+    [Test]
+    [TestCase("1.234e")]
+    [TestCase("1.234e+")]
+    [TestCase("1.234e-")]
+    [TestCase("1.234e_")]
+    [TestsRequirements("LEX-NUM-023")]
+    public void FloatLiteralExponentMustSupplyNumber(string number)
+    {
+        var lexer = new Lexer(number);
+        var token = lexer.Next();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(token.Kind, Is.EqualTo(SyntaxKind.FloatingPointLiteralToken));
+            Assert.That(token.ContainsDiagnostics, Is.True);
+        }
     }
 }

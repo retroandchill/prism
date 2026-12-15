@@ -688,17 +688,28 @@ requirements:
 
   - id: LEX-NUM-011
     section: "3.6.1"
-    title: Floating-point literals use decimal digits only
+    title: Floating-point literals may not use trailing decimal points
     area: numeric-literals
-    kind: positive
+    kind: negative
     statement: >
-      A floating-point literal shall contain only decimal digits aside from
-      the decimal point and any permitted suffix.
+      A floating-point shall not be terminated by a decimal point without a fractional part.
     status: active
     testability: lexer
     tags: [numeric-literals, floating-point]
 
   - id: LEX-NUM-012
+    section: "3.6.1"
+    title: Floating-point literals use decimal digits only
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A floating-point literal shall contain only decimal digits  aside from
+      the decimal point, separators, and any permitted suffix.
+    status: active
+    testability: lexer
+    tags: [ numeric-literals, floating-point ]
+
+  - id: LEX-NUM-013
     section: "3.6.1"
     title: Hexadecimal prefix is incompatible with floating-point literals
     area: numeric-literals
@@ -710,7 +721,7 @@ requirements:
     testability: lexer
     tags: [numeric-literals, floating-point, hexadecimal]
 
-  - id: LEX-NUM-013
+  - id: LEX-NUM-014
     section: "3.6.1"
     title: Binary prefix is incompatible with floating-point literals
     area: numeric-literals
@@ -721,7 +732,7 @@ requirements:
     testability: lexer
     tags: [numeric-literals, floating-point, binary]
 
-  - id: LEX-NUM-014
+  - id: LEX-NUM-015
     section: "3.6.1"
     title: Numeric literals may include type suffixes
     area: numeric-literals
@@ -733,7 +744,7 @@ requirements:
     testability: lexer
     tags: [numeric-literals, suffixes]
 
-  - id: LEX-NUM-015
+  - id: LEX-NUM-016
     section: "3.6.1"
     title: Standard numeric suffix names match type names
     area: numeric-literals
@@ -745,7 +756,7 @@ requirements:
     testability: lexer
     tags: [numeric-literals, suffixes]
 
-  - id: LEX-NUM-016
+  - id: LEX-NUM-017
     section: "3.6.1"
     title: isize suffix is iz
     area: numeric-literals
@@ -756,7 +767,7 @@ requirements:
     testability: lexer
     tags: [numeric-literals, suffixes]
 
-  - id: LEX-NUM-017
+  - id: LEX-NUM-018
     section: "3.6.1"
     title: usize suffix is uz
     area: numeric-literals
@@ -767,7 +778,7 @@ requirements:
     testability: lexer
     tags: [numeric-literals, suffixes]
 
-  - id: LEX-NUM-018
+  - id: LEX-NUM-019
     section: "3.6.1"
     title: Floating-point literals accept only floating-point suffixes
     area: numeric-literals
@@ -778,6 +789,50 @@ requirements:
     status: active
     testability: lexer
     tags: [numeric-literals, floating-point, suffixes, diagnostics]
+
+  - id: LEX-NUM-020
+    section: "3.6.1"
+    title: Floating-point literals may specify an exponent
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A floating-point literal may also specify an exponent, using the `e` or `E` character.
+    status: active
+    testability: lexer
+    tags: [ numeric-literals, floating-point, suffixes, diagnostics ]
+
+  - id: LEX-NUM-021
+    section: "3.6.1"
+    title: Floating-point exponents may have signs
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A floating-point literal can use either a positive or negative sign before the exponent.
+    status: active
+    testability: lexer
+    tags: [ numeric-literals, floating-point, suffixes, diagnostics ]
+
+  - id: LEX-NUM-022
+    section: "3.6.1"
+    title: Floating-point exponents may be paired with explicit type specifiers.
+    area: numeric-literals
+    kind: positive
+    statement: >
+      A floating-point may be paired with an explicit type specifier.
+    status: active
+    testability: lexer
+    tags: [ numeric-literals, floating-point, suffixes, diagnostics ]
+
+  - id: LEX-NUM-023
+    section: "3.6.1"
+    title: Floating-point exponents must supply a number
+    area: numeric-literals
+    kind: negative
+    statement: >
+      A floating-point exponent that fails to supply a number is malformed.
+    status: active
+    testability: lexer
+    tags: [ numeric-literals, floating-point, suffixes, diagnostics ]
 
   - id: LEX-CHAR-001
     section: "3.6.2"

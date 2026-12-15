@@ -16,6 +16,11 @@
           "format": "Digit separator cannot be used in a position where it is not separating digits"
         },
         {
+          "name": "InvalidFloatLiteral",
+          "severity": "Error",
+          "format": "Invalid floating point literal"
+        },
+        {
           "name": "UnexpectedToken",
           "severity": "Error",
           "format": "Expected {Token}",

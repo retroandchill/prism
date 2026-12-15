@@ -168,10 +168,10 @@ internal sealed class Lexer(string text)
         var isFloat = false;
         var exponent = 0;
         var @base = IntegerBase.Decimal;
-        SyntaxDiagnosticInfo? info;
+        ImmutableArray<SyntaxDiagnosticInfo> diagnostics = [];
         if (remainder.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
         {
-            if (!HandleHexLiteral(ref value, out info))
+            if (!HandleHexLiteral(ref value, ref diagnostics))
             {
                 // If we fail to parse just grab the leading 0 as the literal
                 _cursor.Advance();
@@ -183,7 +183,7 @@ internal sealed class Lexer(string text)
         }
         else if (remainder.StartsWith("0b", StringComparison.OrdinalIgnoreCase))
         {
-            if (!HandleBinaryLiteral(ref value, out info))
+            if (!HandleBinaryLiteral(ref value, ref diagnostics))
             {
                 _cursor.Advance();
             }
@@ -203,7 +203,7 @@ internal sealed class Lexer(string text)
                     var digit = c - '0';
                     v = v * 10 + digit;
                 },
-                out info,
+                ref diagnostics,
                 allowLeadingUnderscores: false
             );
 
@@ -232,7 +232,7 @@ internal sealed class Lexer(string text)
                             v = v * 10 + digit;
                             e--;
                         },
-                        out info,
+                        ref diagnostics,
                         allowLeadingUnderscores: false
                     )
                 )
@@ -244,16 +244,59 @@ internal sealed class Lexer(string text)
             {
                 return null;
             }
+
+            if (_cursor is { AtEnd: false, Current: 'e' or 'E' })
+            {
+                isFloat = true;
+                _cursor.Advance();
+                bool isNegative;
+                if (_cursor is { AtEnd: false, Current: '+' or '-' })
+                {
+                    isNegative = _cursor.Current == '-';
+                    _cursor.Advance();
+                }
+                else
+                {
+                    isNegative = false;
+                }
+
+                var exponentAdjustment = 0;
+                if (
+                    !ConsumeDigitSequence(
+                        ref value,
+                        ref exponentAdjustment,
+                        char.IsDigit,
+                        (c, ref _, ref e) =>
+                        {
+                            var digit = c - '0';
+                            e = e * 10 + digit;
+                        },
+                        ref diagnostics,
+                        allowLeadingUnderscores: false
+                    )
+                )
+                {
+                    diagnostics = diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.InvalidFloatLiteral()));
+                }
+
+                if (isNegative)
+                {
+                    exponentAdjustment = -exponentAdjustment;
+                }
+
+                exponent += exponentAdjustment;
+
+                // We need to normalize the exponent down so that it's not positive
+                while (exponent > 0)
+                {
+                    value *= 10;
+                    exponent--;
+                }
+            }
         }
 
         var result = GetBaseResult();
-
-        if (info is { } diagnosticInfo)
-        {
-            result = result.WithDiagnostics(result.Diagnostics.Add(diagnosticInfo));
-        }
-
-        return result;
+        return result.WithDiagnostics(result.Diagnostics.AddRange(diagnostics));
 
         GreenToken GetBaseResult()
         {
@@ -505,12 +548,11 @@ internal sealed class Lexer(string text)
         return GreenValueToken.Create(new IdentifierData(identifier.ToString()), leadingTrivia, CollectTrivia());
     }
 
-    private bool HandleHexLiteral(scoped ref BigInteger value, out SyntaxDiagnosticInfo? diagnosticInfo)
+    private bool HandleHexLiteral(scoped ref BigInteger value, ref ImmutableArray<SyntaxDiagnosticInfo> diagnostics)
     {
         var next = _cursor.Peek(3);
         if (!char.IsAsciiHexDigit(next) && next != '_')
         {
-            diagnosticInfo = null;
             return false;
         }
 
@@ -525,17 +567,16 @@ internal sealed class Lexer(string text)
                 var hexDigit = char.HexDigitValue(c);
                 v = v * 16 + hexDigit;
             },
-            out diagnosticInfo
+            ref diagnostics
         );
         return true;
     }
 
-    private bool HandleBinaryLiteral(scoped ref BigInteger value, out SyntaxDiagnosticInfo? diagnosticInfo)
+    private bool HandleBinaryLiteral(scoped ref BigInteger value, ref ImmutableArray<SyntaxDiagnosticInfo> diagnostics)
     {
         var next = _cursor.Peek(3);
         if (!char.IsBinaryDigit(next) && next != '_')
         {
-            diagnosticInfo = null;
             return false;
         }
 
@@ -550,7 +591,7 @@ internal sealed class Lexer(string text)
                 var digit = c == '1' ? 1 : 0;
                 v = v * 2 + digit;
             },
-            out diagnosticInfo
+            ref diagnostics
         );
         return true;
     }
@@ -612,11 +653,10 @@ internal sealed class Lexer(string text)
         scoped ref int exponent,
         Predicate<char> predicate,
         HandleDigit onDigit,
-        out SyntaxDiagnosticInfo? diagnosticInfo,
+        ref ImmutableArray<SyntaxDiagnosticInfo> diagnostics,
         bool allowLeadingUnderscores = true
     )
     {
-        diagnosticInfo = null;
         if (_cursor.AtEnd)
             return false;
 
@@ -638,7 +678,7 @@ internal sealed class Lexer(string text)
                 if (_cursor.AtEnd)
                 {
                     var info = DiagnosticInfo.TrailingDigitSeparator();
-                    diagnosticInfo = new SyntaxDiagnosticInfo(info, underscoreStart);
+                    diagnostics = diagnostics.Add(new SyntaxDiagnosticInfo(info, underscoreStart));
                     break;
                 }
                 current = _cursor.Current;
@@ -655,7 +695,7 @@ internal sealed class Lexer(string text)
                 if (foundUnderscores)
                 {
                     var info = DiagnosticInfo.TrailingDigitSeparator();
-                    diagnosticInfo = new SyntaxDiagnosticInfo(info, underscoreStart);
+                    diagnostics = diagnostics.Add(new SyntaxDiagnosticInfo(info, underscoreStart));
                 }
                 break;
             }
