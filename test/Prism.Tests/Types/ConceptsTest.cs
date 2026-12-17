@@ -1,0 +1,212 @@
+﻿// @file ConceptsTest.cs
+//
+// @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+
+using Prism.Compiler;
+using Prism.Semantic.Symbols;
+using Prism.Syntax;
+using Prism.Tests.Helpers;
+
+namespace Prism.Tests.Types;
+
+public class ConceptsTest
+{
+    private CompilationContext _context;
+
+    [SetUp]
+    public void CreateContext()
+    {
+        _context = CompilationContext.CreateTestContext();
+    }
+
+    [TearDown]
+    public void DisposeContext()
+    {
+        _context.Dispose();
+    }
+
+    [Test]
+    public void ImplementingMemberLookup()
+    {
+        var tree = SyntaxTree.Parse(
+            """
+            extern func print(msg: str&) {}
+
+            concept Animal {
+                cuteness: i32 { get; }
+                func speak();
+            }
+
+            class Dog : Animal {
+                public cuteness: i32 => 100;
+
+                public func speak() {
+                    print("Woof!");
+                }
+            }
+
+            class Cat : Animal {
+                public cuteness: i32 => 80;
+
+                public func speak() {
+                    print("Meow!");
+                }
+            }
+            """
+        );
+
+        const string assemblyName = "test";
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
+
+        var animal = compilation.GlobalNamespace.GetMembers<NamedTypeSymbol>("Animal").FirstOrDefault();
+        var dog = compilation.GlobalNamespace.GetMembers<NamedTypeSymbol>("Dog").FirstOrDefault();
+        var cat = compilation.GlobalNamespace.GetMembers<NamedTypeSymbol>("Cat").FirstOrDefault();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(animal, Is.Not.Null);
+            Assert.That(dog, Is.Not.Null);
+            Assert.That(cat, Is.Not.Null);
+        }
+
+        var animalCuteness = animal.GetMembers<PropertySymbol>("cuteness").FirstOrDefault()!;
+        var animalSpeak = animal.GetMembers<FunctionSymbol>("speak").FirstOrDefault()!;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(animalCuteness, Is.Not.Null);
+            Assert.That(animalSpeak, Is.Not.Null);
+        }
+
+        var dogCuteness = dog.FindImplementingMember(animalCuteness);
+        var catCuteness = cat.FindImplementingMember(animalCuteness);
+        var dogSpeak = dog.FindImplementingMember(animalSpeak);
+        var catSpeak = cat.FindImplementingMember(animalSpeak);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(dogSpeak, Is.Not.Null);
+            Assert.That(catSpeak, Is.Not.Null);
+            Assert.That(dogCuteness, Is.Not.Null);
+            Assert.That(catCuteness, Is.Not.Null);
+        }
+    }
+
+    [Test]
+    public void MissingMethodResultsInDiagnostic()
+    {
+        var compilation = TestHelpers.CreateSingleFileCompilation(
+            """
+            public concept Animal {
+                func speak();
+            }
+
+            public class Dog : Animal {
+
+            }
+            """,
+            _context
+        );
+
+        compilation.CheckDiagnostics(new DiagnosticFinding("MissingMember", 1));
+    }
+
+    [Test]
+    public void MissingPropertyResultsInDiagnostic()
+    {
+        var compilation = TestHelpers.CreateSingleFileCompilation(
+            """
+            public concept Animal {
+                cuteness: i32 { get; set; }
+            }
+
+            public class Dog : Animal {
+
+            }
+            """,
+            _context
+        );
+
+        compilation.CheckDiagnostics(new DiagnosticFinding("MissingMember", 1));
+    }
+
+    [Test]
+    public void MissingGetterResultsInDiagnostic()
+    {
+        var compilation = TestHelpers.CreateSingleFileCompilation(
+            """
+            public concept Animal {
+                cuteness: i32 { get; set; }
+            }
+
+            public class Dog : Animal {
+                public cuteness: i32 { set; }
+            }
+            """,
+            _context
+        );
+
+        compilation.CheckDiagnostics(new DiagnosticFinding("MissingGetter", 1));
+    }
+
+    [Test]
+    public void MissingSetterResultsInDiagnostic()
+    {
+        var compilation = TestHelpers.CreateSingleFileCompilation(
+            """
+            public concept Animal {
+                cuteness: i32 { get; set; }
+            }
+
+            public class Dog : Animal {
+                public cuteness: i32 { get; }
+            }
+            """,
+            _context
+        );
+
+        compilation.CheckDiagnostics(new DiagnosticFinding("MissingSetter", 1));
+    }
+
+    [Test]
+    public void ImplicitImplementationsMustBePublic()
+    {
+        var compilation = TestHelpers.CreateSingleFileCompilation(
+            """
+            public concept Animal {
+                cuteness: i32 { get; }
+                func speak();
+            }
+
+            public class Dog : Animal {
+                private cuteness: i32 { get; }
+                private func speak() {
+
+                }
+            }
+            """,
+            _context
+        );
+
+        compilation.CheckDiagnostics(new DiagnosticFinding("ImplicitImplementationsMustBePublic", 2));
+    }
+
+    [Test]
+    public void CannotHaveAccessGatedAccessors()
+    {
+        var compilation = TestHelpers.CreateSingleFileCompilation(
+            """
+            public concept Foo {
+                prop1: i32 { get; set; }
+                prop2: i32 { get; set; }
+            }
+
+            public class Bar : Foo {
+                public prop1: i32 { get; private set; }
+                public prop2: i32 { private get; set; }
+            }
+            """,
+            _context
+        );
+
+        compilation.CheckDiagnostics(new DiagnosticFinding("ImplicitImplementationsAccessorsMustBePublic", 2));
+    }
+}

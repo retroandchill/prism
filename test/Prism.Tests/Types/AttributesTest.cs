@@ -8,7 +8,7 @@ using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Prism.Tests.Helpers;
 
-namespace Prism.Tests;
+namespace Prism.Tests.Types;
 
 public class AttributesTest
 {

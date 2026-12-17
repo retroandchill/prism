@@ -1153,7 +1153,7 @@ internal sealed class SourceNamedTypeSymbol
             ref _conceptImplementations,
             this,
             static (t, context) => t.ComputeConceptImplementations(context),
-            static (t, context) => t.ComputeConceptImplementations(context)
+            static (t, context) => t.AddDeclarationDiagnostics(context)
         );
     }
 
@@ -1251,6 +1251,18 @@ internal sealed class SourceNamedTypeSymbol
                     Diagnostic.ReturnTypeMismatch(candidate.FirstLocation(), PublicSymbol, name, concept)
                 );
             }
+
+            if (candidate.DeclaredVisibility != DeclaredVisibility.Public)
+            {
+                context.ReportDiagnostic(
+                    Diagnostic.ImplicitImplementationsMustBePublic(
+                        candidate.FirstLocation(),
+                        PublicSymbol,
+                        name,
+                        concept
+                    )
+                );
+            }
         }
 
         void CheckProperty(string name, PropertySymbol requirement, PropertySymbol candidate, NamedTypeSymbol concept)
@@ -1263,41 +1275,83 @@ internal sealed class SourceNamedTypeSymbol
                 );
             }
 
-            if (requirement.SetMethod is not null && candidate.SetMethod is null)
+            var checkedAccessibility = false;
+            if (candidate.DeclaredVisibility != DeclaredVisibility.Public)
             {
                 context.ReportDiagnostic(
-                    Diagnostic.MissingSetter(candidate.FirstLocation(), PublicSymbol, name, concept)
+                    Diagnostic.ImplicitImplementationsMustBePublic(
+                        candidate.FirstLocation(),
+                        PublicSymbol,
+                        name,
+                        concept
+                    )
                 );
+                checkedAccessibility = true;
+            }
+
+            if (requirement.SetMethod is not null)
+            {
+                if (candidate.SetMethod is null)
+                {
+                    context.ReportDiagnostic(
+                        Diagnostic.MissingSetter(candidate.FirstLocation(), PublicSymbol, name, concept)
+                    );
+                }
+                else if (!checkedAccessibility && candidate.SetMethod.DeclaredVisibility != DeclaredVisibility.Public)
+                {
+                    context.ReportDiagnostic(
+                        Diagnostic.ImplicitImplementationsAccessorsMustBePublic(
+                            candidate.FirstLocation(),
+                            PublicSymbol,
+                            name,
+                            "set",
+                            concept
+                        )
+                    );
+                }
             }
 
             foreach (var requiredGetter in requirement.GetMethods)
             {
-                if (candidate.GetMethods.Any(c => c.Kind == requiredGetter.Kind))
-                    continue;
-
-                context.ReportDiagnostic(
-                    Diagnostic.MissingGetter(
-                        candidate.FirstLocation(),
-                        PublicSymbol,
-                        name,
-                        GetterName(requiredGetter.Kind),
-                        concept
-                    )
-                );
+                var match = candidate.GetMethods.FirstOrDefault(c => c.Kind == requiredGetter.Kind);
+                if (match is null)
+                {
+                    context.ReportDiagnostic(
+                        Diagnostic.MissingGetter(
+                            candidate.FirstLocation(),
+                            PublicSymbol,
+                            name,
+                            GetterName(requiredGetter.Kind),
+                            concept
+                        )
+                    );
+                }
+                else if (!checkedAccessibility && match.DeclaredVisibility != DeclaredVisibility.Public)
+                {
+                    context.ReportDiagnostic(
+                        Diagnostic.ImplicitImplementationsAccessorsMustBePublic(
+                            candidate.FirstLocation(),
+                            PublicSymbol,
+                            name,
+                            GetterName(match.Kind),
+                            concept
+                        )
+                    );
+                }
             }
         }
+    }
 
-        static string GetterName(FunctionKind kind)
+    private static string GetterName(FunctionKind kind)
+    {
+        return kind switch
         {
-            return kind switch
-            {
-                FunctionKind.PropertyGet => "get",
-                FunctionKind.PropertyGetRef => " get ref",
-                FunctionKind.PropertyGetMut => "get mut",
-                FunctionKind.PropertyTake => "take",
-                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-            };
-        }
+            FunctionKind.PropertyGet => "get",
+            FunctionKind.PropertyGetRef => " get ref",
+            FunctionKind.PropertyGetMut => "get mut",
+            FunctionKind.PropertyTake => "take",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
     }
 
     private readonly struct ConceptRequirementIndex
@@ -1315,6 +1369,17 @@ internal sealed class SourceNamedTypeSymbol
         {
             foreach (var method in concept.GetMembers<FunctionSymbol>())
             {
+                // We want to skip property getters and setters, as we check on the satisfied property instead.
+                if (
+                    method.Kind
+                    is FunctionKind.PropertyGet
+                        or FunctionKind.PropertyGetMut
+                        or FunctionKind.PropertyGetRef
+                        or FunctionKind.PropertyTake
+                        or FunctionKind.PropertySet
+                )
+                    continue;
+
                 var builder = methods.GetOrAdd(method.Name, ImmutableArray.CreateBuilder<FunctionSymbol>);
                 builder.Add(method);
             }

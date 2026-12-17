@@ -1165,6 +1165,48 @@
           ]
         },
         {
+          "name": "ImplicitImplementationsMustBePublic",
+          "severity": "Error",
+          "format": "'{Type}' {Method} must be public due to implicitly implementing concept '{Concept}'",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            },
+            {
+              "name": "Method",
+              "type": "String"
+            },
+            {
+              "name": "Concept",
+              "type": "Object"
+            }
+          ]
+        },
+        {
+          "name": "ImplicitImplementationsAccessorsMustBePublic",
+          "severity": "Error",
+          "format": "'{Type}' {Property} {Accessor} accessor must be public due to implicitly implementing concept '{Concept}'",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            },
+            {
+              "name": "Property",
+              "type": "String"
+            },
+            {
+              "name": "Accessor",
+              "type": "String"
+            },
+            {
+              "name": "Concept",
+              "type": "Object"
+            }
+          ]
+        },
+        {
           "name": "MultipleConstraintsForTheSameType",
           "severity": "Error",
           "format": "Type parameter '{Name}' has multiple constraint clauses",
