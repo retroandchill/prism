@@ -1,7 +1,5 @@
 from typing import Optional
 
-import pytest
-
 from tests.compiler_runner import (
     assert_success,
     CompilerConfig,
@@ -11,93 +9,7 @@ from tests.compiler_runner import (
 )
 
 
-@pytest.mark.parametrize(
-    ("case_name", "expected_exit_code", "expected_stdout"),
-    [
-        pytest.param("hello_world", 0, "Hello world!", id="hello_world"),
-        pytest.param("wrapper_classes", 42, None, id="wrapper_classes"),
-        pytest.param("method_access", 59, None, id="method_access"),
-        pytest.param(
-            "prefer_reference_overloads",
-            39,
-            None,
-            id="prefer_reference_overloads",
-        ),
-        pytest.param(
-            "rvalues_use_const_ref_overloads",
-            50,
-            None,
-            id="rvalues_use_const_ref_overloads",
-        ),
-        pytest.param(
-            "lvalues_can_use_value_overloads",
-            210,
-            None,
-            id="lvalues_can_use_value_overloads",
-        ),
-        pytest.param(
-            "value_property_getter",
-            210,
-            None,
-            id="value_property_getter",
-        ),
-        pytest.param(
-            "property_accessors",
-            36,
-            None,
-            id="property_accessors",
-        ),
-        pytest.param(
-            "conditional",
-            31,
-            None,
-            id="conditional",
-        ),
-        pytest.param(
-            "loops",
-            4294967233,
-            None,
-            id="loops",
-        ),
-        pytest.param(
-            "references",
-            14,
-            None,
-            id="loops",
-        ),
-        pytest.param(
-            "print_char_arrays",
-            0,
-            "Hello World",
-            id="print_char_arrays",
-        ),
-        pytest.param(
-            "indexing",
-            9,
-            None,
-            id="indexing",
-        ),
-        pytest.param(
-            "nullables",
-            5,
-            "null",
-            id="nullables",
-        ),
-        pytest.param(
-            "simple_generics",
-            4,
-            None,
-            id="simple_generics",
-        ),
-        pytest.param(
-            "concepts",
-            0,
-            "Woof!\nMeow!\n",
-            id="concepts",
-        ),
-    ],
-)
-def test_success_case(
+def _success_case(
     compiler_config: CompilerConfig,
     case_name: str,
     expected_exit_code: Optional[int],
@@ -114,3 +26,67 @@ def test_success_case(
 
     if expected_exit_code is not None:
         assert_exit_code(result, expected_exit_code)
+
+
+def test_hello_world(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "hello_world", 0, "Hello world!")
+
+
+def test_wrapper_classes(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "wrapper_classes", 42, None)
+
+
+def test_method_access(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "method_access", 59, None)
+
+
+def test_prefer_reference_overloads(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "prefer_reference_overloads", 39, None)
+
+
+def test_rvalues_use_const_ref_overloads(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "rvalues_use_const_ref_overloads", 50, None)
+
+
+def test_lvalues_can_use_value_overloads(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "lvalues_can_use_value_overloads", 210, None)
+
+
+def test_value_property_getter(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "value_property_getter", 210, None)
+
+
+def test_property_accessors(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "property_accessors", 36, None)
+
+
+def test_conditional(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "conditional", 31, None)
+
+
+def test_loops(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "loops", 4294967233, None)
+
+
+def test_references(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "references", 14, None)
+
+
+def test_print_char_arrays(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "print_char_arrays", 0, "Hello World")
+
+
+def test_indexing(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "indexing", 9, None)
+
+
+def test_nullables(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "nullables", 5, "null")
+
+
+def test_simple_generics(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "simple_generics", 4, None)
+
+
+def test_concepts(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "concepts", 0, "Woof!\nMeow!\n")
