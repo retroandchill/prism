@@ -64,7 +64,7 @@ public readonly partial record struct FloatConstant : IUnion
     {
         return kind switch
         {
-            FloatKind.F32 => 0.0f,
+            FloatKind.F32 => (FloatConstant)0.0f,
             FloatKind.F64 => 0.0d,
             _ => throw new InvalidOperationException("Invalid float kind"),
         };
@@ -94,7 +94,7 @@ public readonly partial record struct FloatConstant : IUnion
         {
             return Kind switch
             {
-                FloatKind.F32 => _rawValue.F32,
+                FloatKind.F32 => (object)_rawValue.F32,
                 FloatKind.F64 => _rawValue.F64,
                 _ => throw new InvalidOperationException("Invalid float kind"),
             };
@@ -129,7 +129,7 @@ public readonly partial record struct FloatConstant : IUnion
     {
         return value.Kind switch
         {
-            FloatKind.F32 => -value._rawValue.F32,
+            FloatKind.F32 => (FloatConstant)(-value._rawValue.F32),
             FloatKind.F64 => -value._rawValue.F64,
             _ => throw new InvalidOperationException("Invalid float kind"),
         };
@@ -178,7 +178,7 @@ public readonly partial record struct FloatConstant : IUnion
 
         return common switch
         {
-            FloatKind.F32 => BinaryOp(commonThis._rawValue.F32, commonOther._rawValue.F64, operation),
+            FloatKind.F32 => (FloatConstant)BinaryOp(commonThis._rawValue.F32, commonOther._rawValue.F32, operation),
             FloatKind.F64 => BinaryOp(commonThis._rawValue.F64, commonOther._rawValue.F64, operation),
             _ => throw new InvalidOperationException("Invalid float kind"),
         };
@@ -307,7 +307,7 @@ public readonly partial record struct FloatConstant : IUnion
 
         return kind switch
         {
-            FloatKind.F32 => (float)_rawValue.F64,
+            FloatKind.F32 => (FloatConstant)(float)_rawValue.F64,
             FloatKind.F64 => (double)_rawValue.F32,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };

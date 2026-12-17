@@ -15,5 +15,6 @@
         <InternalsVisibleTo Include="Prism.Semantic" />
         <InternalsVisibleTo Include="Prism.Compiler" />
         <InternalsVisibleTo Include="Prism.Codegen" />
+        <InternalsVisibleTo Include="Prism.Tests" />
     </ItemGroup>
 </Project>

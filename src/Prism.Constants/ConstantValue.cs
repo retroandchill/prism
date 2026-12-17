@@ -209,7 +209,7 @@ public readonly partial struct ConstantValue
     {
         return _header.FloatKind switch
         {
-            FloatKind.F32 => _storage.FloatValue,
+            FloatKind.F32 => (FloatConstant)_storage.FloatValue,
             FloatKind.F64 => _storage.DoubleValue,
             _ => throw new InvalidOperationException("Invalid float kind"),
         };

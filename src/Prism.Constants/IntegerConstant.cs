@@ -231,7 +231,7 @@ public readonly partial record struct IntegerConstant : IUnion
             {
                 IntegerSign.Unsigned => Kind.Width switch
                 {
-                    IntegerWidth.W8 => (byte)RawValue,
+                    IntegerWidth.W8 => (object)(byte)RawValue,
                     IntegerWidth.W16 => (ushort)RawValue,
                     IntegerWidth.W32 => (uint)RawValue,
                     IntegerWidth.W64 => (ulong)RawValue,
@@ -240,7 +240,7 @@ public readonly partial record struct IntegerConstant : IUnion
                 },
                 IntegerSign.Signed => Kind.Width switch
                 {
-                    IntegerWidth.W8 => unchecked((sbyte)(byte)RawValue),
+                    IntegerWidth.W8 => (object)unchecked((sbyte)(byte)RawValue),
                     IntegerWidth.W16 => unchecked((short)(ushort)RawValue),
                     IntegerWidth.W32 => unchecked((int)(uint)RawValue),
                     IntegerWidth.W64 => unchecked((long)(ulong)RawValue),
