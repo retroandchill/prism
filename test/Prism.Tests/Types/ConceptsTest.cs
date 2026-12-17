@@ -260,4 +260,28 @@ public class ConceptsTest
 
         compilation.CheckDiagnostics(new DiagnosticFinding("MissingMember", 4));
     }
+
+    [Test]
+    public void TypeMismatches()
+    {
+        var compilation = TestHelpers.CreateSingleFileCompilation(
+            """
+            public concept Foo {
+                p: f32 { get; }
+                func f(): i32;
+            }
+
+            public class Bar : Foo {
+                public p: i32 { get; }
+
+                public func f(): f32 {
+                    return 0;
+                }
+            }
+            """,
+            _context
+        );
+
+        compilation.CheckDiagnostics(new DiagnosticFinding("ReturnTypeMismatch", 2));
+    }
 }
