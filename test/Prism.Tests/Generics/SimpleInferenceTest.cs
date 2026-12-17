@@ -9,9 +9,9 @@ using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Prism.Tests.Helpers;
 
-namespace Prism.Tests;
+namespace Prism.Tests.Generics;
 
-public class GenericBindingTest
+public class SimpleInferenceTest
 {
     private CompilationContext _context;
 

@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
+using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
@@ -221,6 +222,14 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             overloadSyntax,
             bindingContext
         );
+
+        if (analysis.ConstructedFunction.IsGeneric)
+        {
+            var diagnostics = ConstraintChecker.CheckConstraints(analysis.ConstructedFunction);
+            bindingContext.ReportDiagnostics(
+                diagnostics.Select(x => new Diagnostic(x.Diagnostic, overloadSyntax.Location))
+            );
+        }
 
         analysis.Diagnostics = bindingContext.CollectDiagnostics();
         if (analysis.Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))

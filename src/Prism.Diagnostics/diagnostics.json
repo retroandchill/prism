@@ -1196,6 +1196,29 @@
               "type": "Object"
             }
           ]
+        },
+        {
+          "name": "MustImplementConcept",
+          "severity": "Error",
+          "format": "The type {Type} must implement the concept {Concept} in order to use it as a parameter {Param} in {Target}",
+          "args": [
+            {
+              "name": "Type",
+              "type": "Object"
+            },
+            {
+              "name": "Concept",
+              "type": "Object"
+            },
+            {
+              "name": "Param",
+              "type": "Object"
+            },
+            {
+              "name": "Target",
+              "type": "Object"
+            }
+          ]
         }
       ]
     },
