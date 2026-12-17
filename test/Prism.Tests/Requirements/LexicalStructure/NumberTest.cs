@@ -76,7 +76,6 @@ public class NumberTest
     [TestCase("435353", 435353)]
     [TestCase("0003", 3)]
     [TestCase("423ni", null)]
-    [TestsRequirements("LEX-NUM-001")]
     public void ValidDecimalIntegers(string number, int? value)
     {
         if (value is not null)
@@ -97,7 +96,6 @@ public class NumberTest
     [TestCase("0Xdef", 0xdef)]
     [TestCase("0Xdefgh", null)]
     [TestCase("0xfasafasf", null)]
-    [TestsRequirements("LEX-NUM-002", "LEX-NUM-004")]
     public void ValidHexIntegers(string number, int? value)
     {
         if (value is not null)
@@ -114,7 +112,6 @@ public class NumberTest
     [TestCase("0b01011101", 0b01011101)]
     [TestCase("0B1010", 0b1010)]
     [TestCase("0b012", null)]
-    [TestsRequirements("LEX-NUM-003", "LEX-NUM-005")]
     public void ValidBinaryIntegers(string number, int? value)
     {
         if (value is not null)
@@ -151,7 +148,6 @@ public class NumberTest
 
     [Test]
     [TestCaseSource(nameof(UnderscoreTestCases))]
-    [TestsRequirements("LEX-NUM-007")]
     public void UnderscoresAsSeparators(string number, decimal value, SyntaxKind expectedKind)
     {
         var lexer = new Lexer(number);
@@ -186,7 +182,6 @@ public class NumberTest
     [Test]
     [TestCase("_200", true)]
     [TestCase("0xAB__", false)]
-    [TestsRequirements("LEX-NUM-007")]
     public void LeadingAndTrailingUnderscores(string number, bool isLeading)
     {
         var lexer = new Lexer(number);
@@ -225,15 +220,6 @@ public class NumberTest
 
     [Test]
     [TestCaseSource(nameof(FloatParseCases))]
-    [TestsRequirements(
-        "LEX-NUM-008",
-        "LEX-NUM-009",
-        "LEX-NUM-012",
-        "LEX-NUM-013",
-        "LEX-NUM-014",
-        "LEX-NUM-020",
-        "LEX-NUM-021"
-    )]
     public void ValidFloatLiterals(string number, decimal? value)
     {
         if (value is not null)
@@ -255,7 +241,6 @@ public class NumberTest
 
     [Test]
     [TestCaseSource(nameof(LeadingDecimalPlaceCases))]
-    [TestsRequirements("LEX-NUM-010")]
     public void LeadingDecimalPlace(string number, decimal value)
     {
         ParseFloatLiteral(number, value, FloatSuffix.None);
@@ -265,7 +250,6 @@ public class NumberTest
     [TestCase("5.")]
     [TestCase("0.")]
     [TestCase("123.")]
-    [TestsRequirements("LEX-NUM-011")]
     public void TrailingDecimalPlace(string number)
     {
         ParseInvalidLiteral(number);
@@ -284,7 +268,6 @@ public class NumberTest
     [TestCase("0b0111101u64", 0b0111101, IntegerBase.Binary, IntegerSuffix.U64)]
     [TestCase("33u128", 33, IntegerBase.Decimal, IntegerSuffix.U128)]
     [TestCase("54uz", 54, IntegerBase.Decimal, IntegerSuffix.USize)]
-    [TestsRequirements("LEX-NUM-015", "LEX-NUM-016", "LEX-NUM-017", "LEX-NUM-018")]
     public void IntegerLiteralSuffix(string number, int value, IntegerBase @base, IntegerSuffix suffix)
     {
         ParseIntegerLiteral(number, value, @base, suffix);
@@ -301,7 +284,6 @@ public class NumberTest
 
     [Test]
     [TestCaseSource(nameof(FloatSuffixCases))]
-    [TestsRequirements("LEX-NUM-019", "LEX-NUM-022")]
     public void FloatLiteralSuffix(string number, decimal value, FloatSuffix suffix)
     {
         ParseFloatLiteral(number, value, suffix);
@@ -312,7 +294,6 @@ public class NumberTest
     [TestCase("1.234e+")]
     [TestCase("1.234e-")]
     [TestCase("1.234e_")]
-    [TestsRequirements("LEX-NUM-023")]
     public void FloatLiteralExponentMustSupplyNumber(string number)
     {
         var lexer = new Lexer(number);

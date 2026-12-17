@@ -24,7 +24,6 @@ public class IdentifierTest
     [TestCase("A_B_C")]
     [TestCase("a__b")]
     [TestCase("___")]
-    [TestsRequirements("LEX-ID-001", "LEX-ID-002", "LEX-ID-003")]
     public void ValidIdentifiers(string identifier)
     {
         var lexer = new Lexer(identifier);
@@ -61,7 +60,6 @@ public class IdentifierTest
     [TestCase("@_temp")]
     [TestCase("@a1_b2")]
     [TestCase("@Z9")]
-    [TestsRequirements("LEX-ID-004", "LEX-ID-005", "LEX-ID-006", "LEX-ID-007", "LEX-ID-011")]
     public void EscapedIdentifiers(string identifier)
     {
         var lexer = new Lexer(identifier);
@@ -87,7 +85,6 @@ public class IdentifierTest
     [TestCase("where", SyntaxKind.WhereKeyword)]
     [TestCase("partial", SyntaxKind.PartialKeyword)]
     [TestCase("take", SyntaxKind.TakeKeyword)]
-    [TestsRequirements("LEX-ID-008")]
     public void ContextualKeywordsNeedNotBeEscaped(string identifier, SyntaxKind contextualKind)
     {
         var lexer = new Lexer(identifier);
@@ -113,7 +110,6 @@ public class IdentifierTest
     [TestCase("9")]
     [TestCase("0name")]
     [TestCase("7_var")]
-    [TestsRequirements("LEX-ID-009")]
     public void IdentifierStartingWithDigitIsIllFormed(string identifier)
     {
         var lexer = new Lexer(identifier);
@@ -128,7 +124,6 @@ public class IdentifierTest
     [TestCase("name?")]
     [TestCase("x.y")]
     [TestCase("a b")]
-    [TestsRequirements("LEX-ID-010")]
     public void IdentifierWithInvalidCharacterIsIllFormed(string identifier)
     {
         var lexer = new Lexer(identifier);
@@ -144,7 +139,6 @@ public class IdentifierTest
     [TestCase("@9abc")]
     [TestCase("@0name")]
     [TestCase("@7_var")]
-    [TestsRequirements("LEX-ID-012")]
     public void EscapedIdentifierCannotStartWithDigit(string identifier)
     {
         var lexer = new Lexer(identifier);
@@ -158,7 +152,6 @@ public class IdentifierTest
     [TestCase("@@get")]
     [TestCase("@@_tmp")]
     [TestCase("@@1")]
-    [TestsRequirements("LEX-ID-012")]
     public void MultipleLeadingAtSignsAreIllFormed(string identifier)
     {
         var lexer = new Lexer(identifier);

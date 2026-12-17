@@ -100,6 +100,8 @@ public static class CSharpEmitter
                 writer.WriteLine();
                 writer.EmitIsContextualKeywordProperty(model);
                 writer.WriteLine();
+                writer.EmitIsCompoundOperatorProperty(model);
+                writer.WriteLine();
                 writer.EmitKeywordLookup(model);
                 writer.WriteLine();
                 writer.EmitPunctuationTrie(model);
@@ -144,6 +146,25 @@ public static class CSharpEmitter
                     writer.Write(" or ");
 
                 writer.Write($"SyntaxKind.{keyword.Name}");
+            }
+            writer.WriteLine(';');
+        }
+
+        private void EmitIsCompoundOperatorProperty(CSharpSyntaxModel model)
+        {
+            writer.Write("public bool IsCompoundOperator => kind is ");
+
+            foreach (
+                var (i, op) in model
+                    .Tokens.AsValueEnumerable()
+                    .Where(t => t.Category == TokenCategory.Punctuation && t.Contextual)
+                    .Index()
+            )
+            {
+                if (i > 0)
+                    writer.Write(" or ");
+
+                writer.Write($"SyntaxKind.{op.Name}");
             }
             writer.WriteLine(';');
         }

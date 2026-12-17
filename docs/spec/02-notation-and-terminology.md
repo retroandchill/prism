@@ -31,7 +31,7 @@ Terminal symbols are written in fixed-width text. Nonterminal symbols are writte
 
 For example, the production
 
-<pre><code>variable-declaration = var identifier [ : <i>type</i> ] [ "=" <i>expression</i> ] ";"</code></pre>
+<pre><code>variable-declaration = "var" identifier [ ":" <i>type</i> ] [ "=" <i>expression</i> ] ";"</code></pre>
 
 states that a variable declaration consists of a the var keyword, followed by an identifier, optionally followed by a type specifier and/or an initializer, and terminated by a semicolon.
 

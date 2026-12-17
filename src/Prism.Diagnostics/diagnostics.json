@@ -39,13 +39,7 @@
         {
           "name": "UnexpectedEscape",
           "severity": "Error",
-          "format": "Unexpected escape sequence: '{Sequence}'",
-          "args": [
-            {
-              "name": "Sequence",
-              "type": "String"
-            }
-          ]
+          "format": "Unexpected escape sequence"
         },
         {
           "name": "UnterminatedStringLiteral",
@@ -56,6 +50,11 @@
           "name": "UnterminatedCharacterLiteral",
           "severity": "Error",
           "format": "Unterminated character literal"
+        },
+        {
+          "name": "DoesNotFitInCharacterEncoding",
+          "severity": "Error",
+          "format": "The supplied character does not fit in the character encoding"
         },
         {
           "name": "UnterminatedBlockComment",

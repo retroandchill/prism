@@ -17,7 +17,6 @@ public class TriviaTest
     [TestCase("var\nx")]
     [TestCase("var\rx")]
     [TestCase("var\r\nx")]
-    [TestsRequirements("LEX-TRIVIA-001", "LEX-TRIVIA-002", "LEX-TRIVIA-003", "LEX-TRIVIA-004")]
     public void WhitespaceBetweenTokensIsIgnored(string source)
     {
         var tokens = LexerHelpers.LexAll(source);
@@ -27,7 +26,6 @@ public class TriviaTest
     }
 
     [Test]
-    [TestsRequirements("LEX-TRIVIA-004")]
     public void WhitespaceSeparatesTokens()
     {
         var tokens = LexerHelpers.LexAll("varx");
@@ -37,7 +35,6 @@ public class TriviaTest
     }
 
     [Test]
-    [TestsRequirements("LEX-COMMENT-001")]
     public void SkipsLineComments()
     {
         const string source = """
@@ -59,7 +56,6 @@ public class TriviaTest
     }
 
     [Test]
-    [TestsRequirements("LEX-COMMENT-003", "LEX-COMMENT-004")]
     public void BlockCommentSpansMultipleLines()
     {
         const string source = """
@@ -84,7 +80,6 @@ public class TriviaTest
     }
 
     [Test]
-    [TestsRequirements("LEX-COMMENT-005")]
     public void BlockCommentsSplitLine()
     {
         const string source = "var x = /* This is a block comment */ 5;";
@@ -103,7 +98,6 @@ public class TriviaTest
     }
 
     [Test]
-    [TestsRequirements("LEX-COMMENT-006")]
     public void UnterminatedBlockComment()
     {
         const string source = """

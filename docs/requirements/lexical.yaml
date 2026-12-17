@@ -965,42 +965,6 @@ requirements:
     testability: lexer
     tags: [character-literals, encoding, diagnostics]
 
-  - id: LEX-CHAR-012
-    section: "3.6.2"
-    title: Example invalid UTF-8 character literal
-    area: character-literals
-    kind: negative
-    statement: >
-      The character literal 'é' shall be malformed without an encoding
-      prefix because the character does not fit within a single UTF-8 unit.
-    status: active
-    testability: lexer
-    tags: [character-literals, utf8, examples, diagnostics]
-
-  - id: LEX-CHAR-013
-    section: "3.6.2"
-    title: Example valid UTF-16 character literal
-    area: character-literals
-    kind: positive
-    statement: >
-      The character literal u'é' shall be valid if the character fits within
-      a single UTF-16 unit.
-    status: active
-    testability: lexer
-    tags: [character-literals, utf16, examples]
-
-  - id: LEX-CHAR-014
-    section: "3.6.2"
-    title: Example valid UTF-32 character literal
-    area: character-literals
-    kind: positive
-    statement: >
-      The character literal U'é' shall be valid if the character fits within
-      a single UTF-32 unit.
-    status: active
-    testability: lexer
-    tags: [character-literals, utf32, examples]
-
   - id: LEX-ESC-001
     section: "3.6.2.1"
     title: Newline escape sequence is valid
@@ -1233,6 +1197,16 @@ requirements:
     status: active
     testability: semantic-or-runtime
     tags: [string-literals, utf8, length]
+  - id: LEX-STR-010
+    section: "3.6.3"
+    title: String that reaches a new line or end of file before termination is malformed
+    area: string-literals
+    kind: negative
+    statement: >
+      A string literal should be terminated before reaching a new line or end of file.
+    status: active
+    testability: lexer
+    tags: [ string-literals ]
 
   - id: LEX-PUNC-001
     section: "3.7.1"

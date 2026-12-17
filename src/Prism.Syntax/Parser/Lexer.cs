@@ -341,7 +341,7 @@ internal sealed class Lexer(string text)
         return kind is not null ? GreenToken.From(kind.Value)!.Update(leadingTrivia, CollectTrivia()) : null;
     }
 
-    private GreenToken? MatchCharacterLiteral(GreenSyntaxList<GreenTrivia> leadingTrivia)
+    private GreenValueToken<CharacterLiteralData>? MatchCharacterLiteral(GreenSyntaxList<GreenTrivia> leadingTrivia)
     {
         var diagnostics = ImmutableArray.CreateBuilder<SyntaxDiagnosticInfo>();
         CharacterEncoding encoding;
@@ -377,8 +377,8 @@ internal sealed class Lexer(string text)
 
             if (current != '\\')
             {
-                character = new Rune(current);
-                _cursor.Advance();
+                Rune.DecodeFromUtf16(_cursor.Remaining, out character, out var charsConsumed);
+                _cursor.Advance(charsConsumed);
             }
             else if (ParseEscapeSequence(_cursor.Remaining[1..]) is var (c, len))
             {
@@ -387,22 +387,18 @@ internal sealed class Lexer(string text)
             }
             else
             {
-                character = new Rune(_cursor.Peek());
+                Rune.DecodeFromUtf16(_cursor.Remaining[1..], out character, out var charsConsumed);
                 if (character != new Rune('\0'))
                 {
                     diagnostics.Add(
-                        new SyntaxDiagnosticInfo(
-                            DiagnosticInfo.UnexpectedEscape(character.ToString()),
-                            _cursor.Position - start,
-                            1
-                        )
+                        new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedEscape(), _cursor.Position - start, 1)
                     );
-                    _cursor.Advance();
+                    _cursor.Advance(charsConsumed);
                 }
                 else
                 {
                     diagnostics.Add(
-                        new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedEscape(""), _cursor.Position - start, 1)
+                        new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedEscape(), _cursor.Position - start, 1)
                     );
                     _cursor.Advance(2);
                 }
@@ -421,6 +417,10 @@ internal sealed class Lexer(string text)
                 new SyntaxDiagnosticInfo(DiagnosticInfo.UnterminatedCharacterLiteral(), _cursor.Position - start)
             );
         }
+        else if (!FitsInEncoding())
+        {
+            diagnostics.Add(new SyntaxDiagnosticInfo(DiagnosticInfo.DoesNotFitInCharacterEncoding()));
+        }
 
         return GreenValueToken.Create(
             new CharacterLiteralData(_cursor.Since(start).ToString(), character, encoding),
@@ -428,6 +428,17 @@ internal sealed class Lexer(string text)
             CollectTrivia(),
             diagnostics.DrainToImmutable()
         );
+
+        bool FitsInEncoding()
+        {
+            return encoding switch
+            {
+                CharacterEncoding.Utf8 => character.Utf8SequenceLength == 1,
+                CharacterEncoding.Utf16 => character.Utf16SequenceLength == 1,
+                CharacterEncoding.Utf32 => true,
+                _ => throw new InvalidOperationException("Unknown encoding"),
+            };
+        }
     }
 
     private GreenToken? MatchStringLiteral(GreenSyntaxList<GreenTrivia> leadingTrivia)
@@ -443,6 +454,9 @@ internal sealed class Lexer(string text)
         while (!_cursor.AtEnd)
         {
             _cursor.Advance();
+            if (_cursor.AtEnd)
+                break;
+
             var current = _cursor.Current;
             if (current == '"')
             {
@@ -474,20 +488,11 @@ internal sealed class Lexer(string text)
                 if (next != '\0')
                 {
                     builder.Append(next);
-                    diagnostics.Add(
-                        new SyntaxDiagnosticInfo(
-                            DiagnosticInfo.UnexpectedEscape(next.ToString()),
-                            _cursor.Position - start,
-                            1
-                        )
-                    );
                 }
-                else
-                {
-                    diagnostics.Add(
-                        new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedEscape(""), _cursor.Position - start, 1)
-                    );
-                }
+
+                diagnostics.Add(
+                    new SyntaxDiagnosticInfo(DiagnosticInfo.UnexpectedEscape(), _cursor.Position - start, 1)
+                );
             }
         }
 

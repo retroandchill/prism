@@ -50,7 +50,6 @@ public class KeywordTest
 
     [Test]
     [TestCaseSource(nameof(GetKeywords))]
-    [TestsRequirements("LEX-KEY-001", "LEX-KEY-002")]
     public void ReservedWordsAreRecognizedAsKeywords(string keyword, SyntaxKind kind)
     {
         var tokens = LexerHelpers.LexAll(keyword).Select(x => x.Kind).ToImmutableArray();
@@ -59,7 +58,6 @@ public class KeywordTest
 
     [Test]
     [TestCaseSource(nameof(GetCaseSwappedKeywords))]
-    [TestsRequirements("LEX-KEY-003")]
     public void KeywordsAreCaseSensitive(string keyword)
     {
         var tokens = LexerHelpers.LexAll(keyword);
@@ -81,7 +79,6 @@ public class KeywordTest
 
     [Test]
     [TestCaseSource(nameof(GetContextualKeywords))]
-    [TestsRequirements("LEX-CKEY-003")]
     public void ContextualKeywordsAreNotGloballyReserved(string keyword, SyntaxKind kind)
     {
         var tokens = LexerHelpers.LexAll(keyword);
