@@ -1211,7 +1211,8 @@ internal sealed class SourceNamedTypeSymbol
                 foreach (var candidate in targetProperties)
                 {
                     if (
-                        candidate.IsIndexer != requirement.IsIndexer
+                        candidate.IsStatic != requirement.IsStatic
+                        || candidate.IsIndexer != requirement.IsIndexer
                         || !candidate.ParameterTypes.SequenceEqual(requirement.ParameterTypes)
                     )
                         continue;

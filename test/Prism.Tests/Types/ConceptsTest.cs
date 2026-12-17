@@ -209,4 +209,55 @@ public class ConceptsTest
 
         compilation.CheckDiagnostics(new DiagnosticFinding("ImplicitImplementationsAccessorsMustBePublic", 2));
     }
+
+    [Test]
+    public void BindsStaticMethodsCorrectly()
+    {
+        var compilation = TestHelpers.CreateSingleFileCompilation(
+            """
+            public concept Foo {
+                static func create() { }
+            }
+
+            public class Bar : Foo {
+                public static func create() {
+
+                }
+            }
+            """,
+            _context
+        );
+
+        compilation.CheckDiagnostics();
+    }
+
+    [Test]
+    public void StaticInstanceMismatch()
+    {
+        var compilation = TestHelpers.CreateSingleFileCompilation(
+            """
+            public concept Foo {
+                static prop1: i32 { get; }
+                prop2: i32 { get; }
+
+                static func create() { }
+                func non_static() { }
+            }
+
+            public class Bar : Foo {
+                public prop1: i32 { get; }
+                public static prop2: i32 { get; }
+
+                public func create() {
+
+                }
+
+                public static func non_static() { }
+            }
+            """,
+            _context
+        );
+
+        compilation.CheckDiagnostics(new DiagnosticFinding("MissingMember", 4));
+    }
 }

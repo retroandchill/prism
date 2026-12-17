@@ -191,11 +191,12 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
             return null;
 
         var receiver = ReceiverType;
-        Debug.Assert(receiver is not null);
-        BoundExpression implicitThis = new BoundThisExpression(DeclaringCompilation, syntax, receiver);
+        BoundExpression? implicitThis = receiver is not null
+            ? new BoundThisExpression(DeclaringCompilation, syntax, receiver)
+            : null;
 
         // TODO: We need to do the automatic dereference a bit differently
-        if (_accessorKind != AccessorKind.Take)
+        if (implicitThis is not null && _accessorKind != AccessorKind.Take)
         {
             implicitThis = new BoundDereference(
                 DeclaringCompilation,
