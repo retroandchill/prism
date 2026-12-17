@@ -43,7 +43,7 @@ public readonly partial record struct IntegerKind
     public static IntegerKind I64 => Create(IntegerWidth.W64, IntegerSign.Signed);
     public static IntegerKind I128 => Create(IntegerWidth.W128, IntegerSign.Signed);
 
-    public static IntegerKind U8 => Create(IntegerWidth.W8, IntegerSign.Signed);
+    public static IntegerKind U8 => Create(IntegerWidth.W8, IntegerSign.Unsigned);
     public static IntegerKind U16 => Create(IntegerWidth.W16, IntegerSign.Unsigned);
     public static IntegerKind U32 => Create(IntegerWidth.W32, IntegerSign.Unsigned);
     public static IntegerKind U64 => Create(IntegerWidth.W64, IntegerSign.Unsigned);
@@ -457,12 +457,12 @@ public readonly partial record struct IntegerConstant : IUnion
 
     public IntegerConstant? TryDivide(IntegerConstant other)
     {
-        return TryBinary(other, static (a, b) => a / b);
+        return TryArithmeticBinary(other, static (a, b) => a / b, static (a, b) => a / b);
     }
 
     public IntegerConstant? TryMod(IntegerConstant other)
     {
-        return TryBinary(other, static (a, b) => a % b);
+        return TryArithmeticBinary(other, static (a, b) => a % b, static (a, b) => a % b);
     }
 
     public IntegerConstant? TryBitwiseAnd(IntegerConstant other)
@@ -490,6 +490,29 @@ public readonly partial record struct IntegerConstant : IUnion
         var commonOther = other.ConvertTo(commonKind);
 
         var result = operation(commonThis.RawValue, commonOther.RawValue);
+        return new IntegerConstant(commonKind, Truncate(commonKind.Width, result));
+    }
+
+    private IntegerConstant? TryArithmeticBinary(
+        IntegerConstant other,
+        Func<UInt128, UInt128, UInt128> unsignedOperation,
+        Func<Int128, Int128, Int128> signedOperation
+    )
+    {
+        if (IntegerKind.TryFindCommon(Kind, other.Kind) is not { } commonKind)
+            return null;
+
+        var commonThis = ConvertTo(commonKind);
+        var commonOther = other.ConvertTo(commonKind);
+        var result = commonKind.Sign switch
+        {
+            IntegerSign.Unsigned => unsignedOperation(commonThis.RawValue, commonOther.RawValue),
+            IntegerSign.Signed => unchecked(
+                (UInt128)signedOperation(commonThis.GetSignedValue(), commonOther.GetSignedValue())
+            ),
+            _ => throw new InvalidOperationException("Unknown sign"),
+        };
+
         return new IntegerConstant(commonKind, Truncate(commonKind.Width, result));
     }
 

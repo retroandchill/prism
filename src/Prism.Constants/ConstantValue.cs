@@ -315,7 +315,7 @@ public readonly partial struct ConstantValue
             ConstantBinaryOperation.Multiplication => FromNullable(left.TryMultiply(right)),
             ConstantBinaryOperation.Division => FromNullable(left.TryDivide(right)),
             ConstantBinaryOperation.Modulo => FromNullable(left.TryMod(right)),
-            ConstantBinaryOperation.BitwiseAnd => FromNullable(left.TryBitwiseAnd(left)),
+            ConstantBinaryOperation.BitwiseAnd => FromNullable(left.TryBitwiseAnd(right)),
             ConstantBinaryOperation.BitwiseOr => FromNullable(left.TryBitwiseOr(right)),
             ConstantBinaryOperation.BitwiseXor => FromNullable(left.TryBitwiseXor(right)),
             ConstantBinaryOperation.ShiftLeft => FromNullable(left.TryShiftLeft(right)),
