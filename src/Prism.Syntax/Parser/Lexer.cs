@@ -154,10 +154,11 @@ internal sealed class Lexer(string text)
         return GreenToken.EOF.WithLeadingTrivia(leadingTrivia);
     }
 
-    private GreenToken MakeBadToken(GreenSyntaxList<GreenTrivia> leadingTrivia)
+    private GreenBadToken MakeBadToken(GreenSyntaxList<GreenTrivia> leadingTrivia)
     {
-        _cursor.Advance();
-        return GreenToken.BadToken.Update(leadingTrivia, CollectTrivia());
+        Rune.DecodeFromUtf16(_cursor.Remaining, out var rune, out var charsConsumed);
+        _cursor.Advance(charsConsumed);
+        return new GreenBadToken(rune, leadingTrivia.Node, CollectTrivia().Node);
     }
 
     private GreenToken? MatchNumber(GreenSyntaxList<GreenTrivia> leadingTrivia)
