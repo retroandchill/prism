@@ -8,7 +8,7 @@ using System.Text;
 using Prism.Syntax;
 using Prism.Syntax.Parser;
 
-namespace Prism.Tests.Requirements.LexicalStructure;
+namespace Prism.Tests.Lexical;
 
 public class CharacterTest
 {

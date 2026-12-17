@@ -7,7 +7,7 @@ using System.Collections.Immutable;
 using Prism.Syntax;
 using Prism.Tests.Helpers;
 
-namespace Prism.Tests.Requirements.LexicalStructure;
+namespace Prism.Tests.Lexical;
 
 public class TriviaTest
 {

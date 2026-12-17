@@ -10,7 +10,7 @@ using Prism.Syntax.Parser;
 using Prism.Tests.Helpers;
 using Prism.Utils;
 
-namespace Prism.Tests.Requirements.LexicalStructure;
+namespace Prism.Tests.Lexical;
 
 public class NumberTest
 {
