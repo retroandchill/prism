@@ -72,13 +72,7 @@ internal sealed class BoundSubstitutionRewriter
     private BoundBlock VisitBlock(BoundBlock node)
     {
         var newStatements = VisitStatements(node.Statements);
-        if (newStatements == node.Statements)
-            return node;
-
-        return node with
-        {
-            Statements = newStatements,
-        };
+        return node.Update(newStatements);
     }
 
     private ImmutableArray<BoundStatement> VisitStatements(ImmutableArray<BoundStatement> nodes)
@@ -99,38 +93,19 @@ internal sealed class BoundSubstitutionRewriter
 
         var newVariable = _specializationContext.GetRemappedSymbolOrSelf(node.Variable);
         var newInitializer = VisitExpression(node.Initializer);
-        if (ReferenceEquals(newVariable, node.Variable) && ReferenceEquals(newInitializer, node.Initializer))
-            return node;
-
-        return node with
-        {
-            Variable = newVariable,
-            Initializer = newInitializer,
-        };
+        return node.Update(newVariable, newInitializer);
     }
 
     private BoundExpressionStatement VisitExpressionStatement(BoundExpressionStatement node)
     {
         var newExpression = VisitExpression(node.Expression);
-        if (ReferenceEquals(newExpression, node.Expression))
-            return node;
-
-        return node with
-        {
-            Expression = newExpression,
-        };
+        return node.Update(newExpression);
     }
 
     private BoundReturnStatement VisitReturnStatement(BoundReturnStatement node)
     {
         var newExpression = VisitExpression(node.Expression);
-        if (ReferenceEquals(newExpression, node.Expression))
-            return node;
-
-        return node with
-        {
-            Expression = newExpression,
-        };
+        return node.Update(newExpression);
     }
 
     private BoundIfStatement VisitIfStatement(BoundIfStatement node)
@@ -138,19 +113,7 @@ internal sealed class BoundSubstitutionRewriter
         var newCondition = VisitExpression(node.Condition);
         var newThenStatement = VisitStatement(node.ThenStatement);
         var newElseStatement = VisitStatement(node.ElseStatement);
-        if (
-            ReferenceEquals(newCondition, node.Condition)
-            && ReferenceEquals(newThenStatement, node.ThenStatement)
-            && ReferenceEquals(newElseStatement, node.ElseStatement)
-        )
-            return node;
-
-        return node with
-        {
-            Condition = newCondition,
-            ThenStatement = newThenStatement,
-            ElseStatement = newElseStatement,
-        };
+        return node.Update(newCondition, newThenStatement, newElseStatement);
     }
 
     private BoundWhileStatement VisitWhileStatement(BoundWhileStatement node)
@@ -158,33 +121,14 @@ internal sealed class BoundSubstitutionRewriter
         var newLabel = _specializationContext.GetRemappedSymbolOrSelf(node.Label);
         var newCondition = VisitExpression(node.Condition);
         var newBody = VisitStatement(node.Body);
-        if (
-            ReferenceEquals(newLabel, node.Label)
-            && ReferenceEquals(newCondition, node.Condition)
-            && ReferenceEquals(newBody, node.Body)
-        )
-            return node;
-
-        return node with
-        {
-            Label = newLabel,
-            Condition = newCondition,
-            Body = newBody,
-        };
+        return node.Update(newCondition, newBody, newLabel);
     }
 
     private BoundLoopStatement VisitLoopStatement(BoundLoopStatement node)
     {
         var newLabel = _specializationContext.GetRemappedSymbolOrSelf(node.Label);
         var newBody = VisitStatement(node.Body);
-        if (ReferenceEquals(newLabel, node.Label) && ReferenceEquals(newBody, node.Body))
-            return node;
-
-        return node with
-        {
-            Label = newLabel,
-            Body = newBody,
-        };
+        return node.Update(newBody, newLabel);
     }
 
     private BoundForStatement VisitForStatement(BoundForStatement node)
@@ -195,49 +139,19 @@ internal sealed class BoundSubstitutionRewriter
         var newCondition = VisitExpression(node.Condition);
         var newIncrementors = VisitExpressions(node.Incrementors);
         var newBody = VisitStatement(node.Body);
-        if (
-            ReferenceEquals(newLabel, node.Label)
-            && ReferenceEquals(newVariable, node.Variable)
-            && newInitializers == node.Initializers
-            && ReferenceEquals(newCondition, node.Condition)
-            && newIncrementors == node.Incrementors
-            && ReferenceEquals(newBody, node.Body)
-        )
-            return node;
-
-        return node with
-        {
-            Label = newLabel,
-            Variable = newVariable,
-            Initializers = newInitializers,
-            Condition = newCondition,
-            Incrementors = newIncrementors,
-            Body = newBody,
-        };
+        return node.Update(newVariable, newInitializers, newCondition, newIncrementors, newBody, newLabel);
     }
 
     private BoundBreakStatement VisitBreakStatement(BoundBreakStatement node)
     {
         var newLabel = _specializationContext.GetRemappedSymbolOrSelf(node.Label);
-        if (ReferenceEquals(newLabel, node.Label))
-            return node;
-
-        return node with
-        {
-            Label = newLabel,
-        };
+        return node.Update(newLabel);
     }
 
     private BoundContinueStatement VisitContinueStatement(BoundContinueStatement node)
     {
         var newLabel = _specializationContext.GetRemappedSymbolOrSelf(node.Label);
-        if (ReferenceEquals(newLabel, node.Label))
-            return node;
-
-        return node with
-        {
-            Label = newLabel,
-        };
+        return node.Update(newLabel);
     }
 
     [return: NotNullIfNotNull(nameof(node))]
@@ -270,19 +184,13 @@ internal sealed class BoundSubstitutionRewriter
     private BoundTypeSize VisitTypeSize(BoundTypeSize node)
     {
         var newTargetType = _map.SubstituteType(node.TargetType, _specializationContext);
-        return !ReferenceEquals(node.TargetType, newTargetType) ? node with { TargetType = newTargetType } : node;
+        return node.Update(newTargetType);
     }
 
     private BoundParameterAccess VisitParameterAccess(BoundParameterAccess access)
     {
         var parameter = _specializationContext.GetRemappedSymbolOrSelf(access.Symbol);
-        if (ReferenceEquals(access.Symbol, parameter))
-            return access;
-
-        return access with
-        {
-            Symbol = parameter,
-        };
+        return access.Update(parameter);
     }
 
     private BoundPropertyAccess VisitPropertyAccess(BoundPropertyAccess access)
@@ -294,25 +202,14 @@ internal sealed class BoundSubstitutionRewriter
         var property = accessThroughType is not null
             ? LookupMatchingMember(accessThroughType, accessThroughType, access.Symbol)
             : access.Symbol;
-        if (
-            ReferenceEquals(access.Owner, newOwner)
-            && ReferenceEquals(access.Symbol, property)
-            && ReferenceEquals(access.AccessThroughType, accessThroughType)
-        )
-            return access;
+        var selectedGetter = access.SelectedGetter is not null
+            ? _specializationContext.GetRemappedSymbolOrSelf(access.SelectedGetter)
+            : null;
+        var selectedSetter = access.SelectedSetter is not null
+            ? _specializationContext.GetRemappedSymbolOrSelf(access.SelectedSetter)
+            : null;
 
-        return access with
-        {
-            Symbol = property,
-            Owner = newOwner,
-            AccessThroughType = accessThroughType,
-            SelectedGetter = access.SelectedGetter is not null
-                ? _specializationContext.GetRemappedSymbolOrSelf(access.SelectedGetter)
-                : null,
-            SelectedSetter = access.SelectedSetter is not null
-                ? _specializationContext.GetRemappedSymbolOrSelf(access.SelectedSetter)
-                : null,
-        };
+        return access.Update(newOwner, property, accessThroughType, selectedGetter, selectedSetter);
     }
 
     private BoundVariableAccess VisitVariableAccess(BoundVariableAccess access)
@@ -322,28 +219,14 @@ internal sealed class BoundSubstitutionRewriter
             ? LookupMatchingMember(newOwner.Type, access.Owner!.Type, access.Symbol)
             : _specializationContext.GetRemappedSymbolOrSelf(access.Symbol);
 
-        if (ReferenceEquals(access.Symbol, newVariable) && ReferenceEquals(access.Owner, newOwner))
-            return access;
-
-        return access with
-        {
-            Symbol = newVariable,
-            Owner = newOwner,
-        };
+        return access.Update(newOwner, newVariable);
     }
 
     private BoundUnaryOperation VisitUnaryOperation(BoundUnaryOperation node)
     {
         var newOperand = VisitExpression(node.Operand);
         var newType = _map.SubstituteType(node.Type, _specializationContext);
-        if (ReferenceEquals(node.Operand, newOperand) && ReferenceEquals(node.Type, newType))
-            return node;
-
-        return node with
-        {
-            Type = newType,
-            Operand = newOperand,
-        };
+        return node.Update(newType, newOperand, node.Operation);
     }
 
     private BoundBinaryOperation VisitBinaryOperation(BoundBinaryOperation node)
@@ -351,33 +234,14 @@ internal sealed class BoundSubstitutionRewriter
         var left = VisitExpression(node.Left);
         var right = VisitExpression(node.Right);
         var newType = _map.SubstituteType(node.Type, _specializationContext);
-        if (
-            ReferenceEquals(left, node.Left)
-            && ReferenceEquals(right, node.Right)
-            && ReferenceEquals(newType, node.Type)
-        )
-            return node;
-
-        return node with
-        {
-            Type = newType,
-            Left = left,
-            Right = right,
-        };
+        return node.Update(newType, left, right, node.Operation);
     }
 
     private BoundAssignmentOperation VisitAssignment(BoundAssignmentOperation node)
     {
         var left = VisitExpression(node.Left);
         var right = VisitExpression(node.Right);
-        if (ReferenceEquals(left, node.Left) && ReferenceEquals(right, node.Right))
-            return node;
-
-        return node with
-        {
-            Left = left,
-            Right = right,
-        };
+        return node.Update(left, right, node.Operation);
     }
 
     private BoundInvocation VisitInvocation(BoundInvocation invocation)
@@ -400,23 +264,7 @@ internal sealed class BoundSubstitutionRewriter
 
         var arguments = VisitExpressions(invocation.Arguments);
 
-        if (
-            ReferenceEquals(receiver, invocation.Receiver)
-            && ReferenceEquals(function, invocation.Function)
-            && ReferenceEquals(accessThroughType, invocation.AccessThroughType)
-            && arguments == invocation.Arguments
-        )
-        {
-            return invocation;
-        }
-
-        return invocation with
-        {
-            Receiver = receiver,
-            Function = function,
-            AccessThroughType = accessThroughType,
-            Arguments = arguments,
-        };
+        return invocation.Update(function, accessThroughType, receiver, arguments);
     }
 
     private ImmutableArray<BoundExpression> VisitExpressions(ImmutableArray<BoundExpression> expressions)
@@ -464,64 +312,31 @@ internal sealed class BoundSubstitutionRewriter
         var newWhenTrue = VisitExpression(conditional.WhenTrue);
         var newWhenFalse = VisitExpression(conditional.WhenFalse);
 
-        if (
-            ReferenceEquals(conditional.Condition, newCondition)
-            && ReferenceEquals(conditional.WhenTrue, newWhenTrue)
-            && ReferenceEquals(conditional.WhenFalse, newWhenFalse)
-        )
-            return conditional;
-
         Debug.Assert(ReferenceEquals(newWhenTrue.Type, newWhenFalse.Type));
 
-        return conditional with
-        {
-            Type = newWhenTrue.Type,
-            Condition = newCondition,
-            WhenTrue = newWhenTrue,
-            WhenFalse = newWhenFalse,
-        };
+        return conditional.Update(newWhenTrue.Type, newCondition, newWhenTrue, newWhenFalse);
     }
 
     private BoundConversion VisitConversion(BoundConversion node)
     {
         var newOperand = VisitExpression(node.Operand);
         var newType = _map.SubstituteType(node.Type, _specializationContext);
-        if (ReferenceEquals(node.Operand, newOperand) && ReferenceEquals(node.Type, newType))
-            return node;
 
-        return node with
-        {
-            Operand = newOperand,
-            Type = newType,
-        };
+        return node.Update(newType, newOperand, node.Conversion);
     }
 
     private BoundAddressOf VisitAddressOf(BoundAddressOf node)
     {
         var newOperand = VisitExpression(node.Operand);
         var newType = _map.SubstituteType(node.Type, _specializationContext);
-        if (ReferenceEquals(node.Operand, newOperand) && ReferenceEquals(node.Type, newType))
-            return node;
-
-        return node with
-        {
-            Operand = newOperand,
-            Type = newType,
-        };
+        return node.Update(newOperand, newType, node.IsMutable);
     }
 
     private BoundDereference VisitDereference(BoundDereference node)
     {
         var newOperand = VisitExpression(node.Operand);
         var newType = _map.SubstituteType(node.Type, _specializationContext);
-        if (ReferenceEquals(node.Operand, newOperand) && ReferenceEquals(node.Type, newType))
-            return node;
-
-        return node with
-        {
-            Operand = newOperand,
-            Type = newType,
-        };
+        return node.Update(newOperand, newType, node.IsAssignable);
     }
 
     private BoundIndex VisitIndex(BoundIndex node)
@@ -529,33 +344,14 @@ internal sealed class BoundSubstitutionRewriter
         var newOperand = VisitExpression(node.Operand);
         var newIndex = VisitExpression(node.Index);
         var newType = _map.SubstituteType(node.Type, _specializationContext);
-        if (
-            ReferenceEquals(node.Operand, newOperand)
-            && ReferenceEquals(node.Index, newIndex)
-            && ReferenceEquals(node.Type, newType)
-        )
-            return node;
-
-        return node with
-        {
-            Operand = newOperand,
-            Index = newIndex,
-            Type = newType,
-        };
+        return node.Update(newOperand, newIndex, newType);
     }
 
     private BoundCollectionExpression VisitCollectionExpression(BoundCollectionExpression node)
     {
         var newExpressions = VisitExpressions(node.Expressions);
         var newType = _map.SubstituteType(node.Type, _specializationContext);
-        if (node.Expressions == newExpressions && ReferenceEquals(node.Type, newType))
-            return node;
-
-        return node with
-        {
-            Expressions = newExpressions,
-            Type = newType,
-        };
+        return node.Update(newType, newExpressions);
     }
 
     private BoundNewExpression VisitNewExpression(BoundNewExpression node)
@@ -564,23 +360,7 @@ internal sealed class BoundSubstitutionRewriter
         var newConstructor = LookupMatchingMember(newType, node.Type, node.Constructor);
         var newArguments = VisitExpressions(node.Arguments);
         var newInitializers = VisitFieldInitializers(newType, node.Initializers);
-        if (
-            ReferenceEquals(newType, node.Type)
-            && ReferenceEquals(newConstructor, node.Constructor)
-            && newArguments == node.Arguments
-            && newInitializers == node.Initializers
-        )
-        {
-            return node;
-        }
-
-        return node with
-        {
-            Type = newType,
-            Constructor = newConstructor,
-            Arguments = newArguments,
-            Initializers = newInitializers,
-        };
+        return node.Update(newType, newConstructor, newArguments, newInitializers);
     }
 
     private ImmutableArray<BoundFieldInitializer> VisitFieldInitializers(
@@ -612,7 +392,7 @@ internal sealed class BoundSubstitutionRewriter
                 value
             ),
             BoundExpression expression => expression,
-            ConstantParameterSymbol parameter => node with { Parameter = parameter },
+            ConstantParameterSymbol parameter => node.Update(parameter),
             _ => throw new InvalidOperationException("Unexpected unevaluated expression in substitution map"),
         };
     }
@@ -625,7 +405,7 @@ internal sealed class BoundSubstitutionRewriter
         );
         Debug.Assert(node.IsTerminal, "Non-terminal expression using the default rewrite implementation.");
         var newType = _map.SubstituteType(node.Type, _specializationContext);
-        return !ReferenceEquals(node.Type, newType) ? node with { Type = newType } : node;
+        return node.WithType(newType);
     }
 
     private static TSymbol LookupMatchingMember<TSymbol>(TypeSymbol type, TypeSymbol accessedThrough, TSymbol symbol)

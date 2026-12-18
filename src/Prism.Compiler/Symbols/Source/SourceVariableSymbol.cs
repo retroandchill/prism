@@ -136,11 +136,7 @@ internal closed class SourceVariableSymbol
         var initializer = binder.BindInitializer(PublicSymbol, Syntax.Initializer, context, cancellationToken);
         if (context.HasErrors)
         {
-            initializer = initializer with
-            {
-                HasErrors = true,
-                ContainsGenericParameters = initializer.ContainsGenericParameters,
-            };
+            initializer = initializer.WithErrors();
         }
 
         return new BoundVariableInitializer(PublicSymbol, initializer, context.CollectDiagnostics());

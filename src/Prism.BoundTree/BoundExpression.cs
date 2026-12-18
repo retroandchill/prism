@@ -19,7 +19,7 @@ internal enum ReceiverForm
     MutableReference,
 }
 
-internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
+internal closed partial class BoundExpression : BoundNode, IUnevaluatedExpression
 {
     private PublicationOnlyValue<ConstantValue?> _constantValue;
 
@@ -27,28 +27,13 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
         : base(semanticContext, syntax)
     {
         Type = type;
-    }
-
-    protected BoundExpression(BoundExpression expression)
-        : base(expression)
-    {
-        // We intentionally don't copy the constant value, as we want it to get invalidated by the copy and recompute
-        // after the with expression
-        Type = expression.Type;
-    }
-
-    public TypeSymbol Type
-    {
-        get;
-        init
+        if (type.IsOrContainsGenericParameters)
         {
-            field = value;
-            if (value.IsOrContainsGenericParameters)
-            {
-                ContainsGenericParameters = true;
-            }
+            ContainsGenericParameters = true;
         }
     }
+
+    public TypeSymbol Type { get; }
 
     ConstantExpression IUnevaluatedExpression.Substitute(AbstractSubstitutionMap map, ISpecializationContext context)
     {
@@ -107,7 +92,7 @@ internal closed record BoundExpression : BoundNode, IUnevaluatedExpression
     protected virtual ConstantValue? ComputeConstantValue() => null;
 }
 
-internal sealed record BoundBadExpression : BoundExpression
+internal sealed partial class BoundBadExpression : BoundExpression
 {
     public BoundBadExpression(ISemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
         : base(semanticContext, syntax, type)
@@ -118,7 +103,7 @@ internal sealed record BoundBadExpression : BoundExpression
     public override bool IsTerminal => true;
 }
 
-internal closed record BoundSpeculativeExpression : BoundExpression
+internal closed partial class BoundSpeculativeExpression : BoundExpression
 {
     protected BoundSpeculativeExpression(
         ISemanticContext semanticContext,
@@ -129,104 +114,78 @@ internal closed record BoundSpeculativeExpression : BoundExpression
         : base(semanticContext, syntax, type)
     {
         DefaultType = defaultType;
-    }
-
-    public TypeSymbol DefaultType
-    {
-        get;
-        private init
+        if (defaultType.IsOrContainsGenericParameters)
         {
-            field = value;
-            if (value.IsOrContainsGenericParameters)
-            {
-                ContainsGenericParameters = true;
-            }
+            ContainsGenericParameters = true;
         }
     }
+
+    public TypeSymbol DefaultType { get; }
 }
 
-internal sealed record BoundUnfixedIntegerLiteral : BoundSpeculativeExpression
+internal sealed partial class BoundUnfixedIntegerLiteral(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    RawIntegerLiteralData data,
+    TypeSymbol defaultType
+) : BoundSpeculativeExpression(semanticContext, syntax, UnfixedIntegerTypeSymbol.Instance.PublicSymbol, defaultType)
 {
-    public BoundUnfixedIntegerLiteral(
-        ISemanticContext semanticContext,
-        IBoundSource syntax,
-        RawIntegerLiteralData data,
-        TypeSymbol defaultType
-    )
-        : base(semanticContext, syntax, UnfixedIntegerTypeSymbol.Instance.PublicSymbol, defaultType)
-    {
-        Data = data;
-    }
-
-    public RawIntegerLiteralData Data { get; }
+    public RawIntegerLiteralData Data { get; } = data;
 
     public bool Negated { get; init; }
 
     public override bool IsTerminal => true;
 }
 
-internal sealed record BoundUnfixedFloatLiteral : BoundSpeculativeExpression
+internal sealed partial class BoundUnfixedFloatLiteral(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    RawFloatLiteralData data,
+    TypeSymbol defaultType
+) : BoundSpeculativeExpression(semanticContext, syntax, UnfixedFloatTypeSymbol.Instance.PublicSymbol, defaultType)
 {
-    public BoundUnfixedFloatLiteral(
-        ISemanticContext semanticContext,
-        IBoundSource syntax,
-        RawFloatLiteralData data,
-        TypeSymbol defaultType
-    )
-        : base(semanticContext, syntax, UnfixedFloatTypeSymbol.Instance.PublicSymbol, defaultType)
-    {
-        Data = data;
-    }
-
-    public RawFloatLiteralData Data { get; }
+    public RawFloatLiteralData Data { get; } = data;
 
     public bool Negated { get; init; }
 
     public override bool IsTerminal => true;
 }
 
-internal sealed record BoundLiteral : BoundExpression
+[method: MapperConstructor]
+internal sealed partial class BoundLiteral(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    TypeSymbol type,
+    ConstantValue value
+) : BoundExpression(semanticContext, syntax, type)
 {
-    [MapperConstructor]
-    public BoundLiteral(ISemanticContext semanticContext, IBoundSource syntax, TypeSymbol type, ConstantValue value)
-        : base(semanticContext, syntax, type)
-    {
-        Value = value;
-    }
-
-    public ConstantValue Value { get; }
+    public ConstantValue Value { get; } = value;
 
     protected override ConstantValue? ComputeConstantValue() => Value;
 
     public override bool IsTerminal => true;
 }
 
-internal sealed record BoundThisExpression : BoundExpression
+internal sealed partial class BoundThisExpression(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    TypeSymbol type
+) : BoundExpression(semanticContext, syntax, type)
 {
-    public BoundThisExpression(ISemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
-        : base(semanticContext, syntax, type) { }
-
     public override bool IsTerminal => true;
 }
 
-internal sealed record BoundTypeSize : BoundExpression
+internal sealed partial class BoundTypeSize : BoundExpression
 {
     public BoundTypeSize(ISemanticContext semanticContext, IBoundSource syntax, TypeSymbol targetType)
         : base(semanticContext, syntax, semanticContext.GetSpecialType(SpecialType.USize))
     {
         TargetType = targetType;
+        if (targetType.IsOrContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public TypeSymbol TargetType
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.IsOrContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public TypeSymbol TargetType { get; }
 
     protected override ConstantValue? ComputeConstantValue()
     {
@@ -245,14 +204,12 @@ internal sealed record BoundTypeSize : BoundExpression
     public override bool IsTerminal => true;
 }
 
-internal sealed record BoundVariableAccess : BoundExpression
+internal sealed partial class BoundVariableAccess : BoundExpression
 {
-    private readonly VariableSymbol _symbol;
-
     public BoundVariableAccess(ISemanticContext semanticContext, IBoundSource syntax, VariableSymbol symbol)
         : base(semanticContext, syntax, symbol.Type)
     {
-        _symbol = symbol;
+        Symbol = symbol;
     }
 
     [MapperConstructor]
@@ -265,20 +222,14 @@ internal sealed record BoundVariableAccess : BoundExpression
         : base(semanticContext, syntax, symbol.Type)
     {
         Owner = owner;
-        _symbol = symbol;
+        Symbol = symbol;
+        if (owner?.ContainsGenericParameters is true)
+            ContainsGenericParameters = true;
     }
 
     public BoundExpression? Owner { get; init; }
 
-    public VariableSymbol Symbol
-    {
-        get => _symbol;
-        init
-        {
-            _symbol = value;
-            Type = value.Type;
-        }
-    }
+    public VariableSymbol Symbol { get; }
 
     public override bool IsAddressable => true;
 
@@ -293,25 +244,13 @@ internal sealed record BoundVariableAccess : BoundExpression
         Symbol.IsMutable ? ReceiverForm.MutableReference : ReceiverForm.ImmutableReference;
 }
 
-internal sealed record BoundParameterAccess : BoundExpression
+internal sealed partial class BoundParameterAccess(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    ParameterSymbol symbol
+) : BoundExpression(semanticContext, syntax, symbol.Type)
 {
-    private readonly ParameterSymbol _symbol;
-
-    public BoundParameterAccess(ISemanticContext semanticContext, IBoundSource syntax, ParameterSymbol symbol)
-        : base(semanticContext, syntax, symbol.Type)
-    {
-        _symbol = symbol;
-    }
-
-    public ParameterSymbol Symbol
-    {
-        get => _symbol;
-        init
-        {
-            _symbol = value;
-            Type = value.Type;
-        }
-    }
+    public ParameterSymbol Symbol { get; } = symbol;
 
     public override bool IsAddressable => true;
 
@@ -323,10 +262,8 @@ internal sealed record BoundParameterAccess : BoundExpression
         Symbol.IsMutable ? ReceiverForm.MutableReference : ReceiverForm.ImmutableReference;
 }
 
-internal sealed record BoundPropertyAccess : BoundExpression
+internal sealed partial class BoundPropertyAccess : BoundExpression
 {
-    private readonly PropertySymbol _symbol;
-
     public BoundPropertyAccess(
         ISemanticContext semanticContext,
         IBoundSource syntax,
@@ -337,7 +274,7 @@ internal sealed record BoundPropertyAccess : BoundExpression
     )
         : base(semanticContext, syntax, symbol.Type)
     {
-        _symbol = symbol;
+        Symbol = symbol;
         AccessThroughType = accessThroughType;
         SelectedGetter = selectedGetter;
         SelectedSetter = selectedSetter;
@@ -356,28 +293,23 @@ internal sealed record BoundPropertyAccess : BoundExpression
         : base(semanticContext, syntax, symbol.Type)
     {
         Owner = owner;
-        _symbol = symbol;
+        Symbol = symbol;
         AccessThroughType = accessThroughType;
         SelectedGetter = selectedGetter;
         SelectedSetter = selectedSetter;
+
+        if (owner?.ContainsGenericParameters is true || accessThroughType?.IsOrContainsGenericParameters is true)
+            ContainsGenericParameters = true;
     }
 
     public BoundExpression? Owner { get; init; }
 
-    public PropertySymbol Symbol
-    {
-        get => _symbol;
-        init
-        {
-            _symbol = value;
-            Type = value.Type;
-        }
-    }
+    public PropertySymbol Symbol { get; }
 
-    public TypeSymbol? AccessThroughType { get; init; }
+    public TypeSymbol? AccessThroughType { get; }
 
-    public FunctionSymbol? SelectedGetter { get; init; }
-    public FunctionSymbol? SelectedSetter { get; init; }
+    public FunctionSymbol? SelectedGetter { get; }
+    public FunctionSymbol? SelectedSetter { get; }
 
     public override bool IsAddressable =>
         SelectedGetter?.Kind is FunctionKind.PropertyGetRef or FunctionKind.PropertyGetMut;
@@ -402,7 +334,7 @@ internal sealed record BoundPropertyAccess : BoundExpression
     public override bool IsTerminal => Owner is null;
 }
 
-internal sealed record BoundUnaryOperation : BoundExpression
+internal sealed partial class BoundUnaryOperation : BoundExpression
 {
     public BoundUnaryOperation(
         ISemanticContext semanticContext,
@@ -415,18 +347,12 @@ internal sealed record BoundUnaryOperation : BoundExpression
     {
         Operand = operand;
         Operation = operation;
+
+        if (operand.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Operand
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Operand { get; }
 
     public UnaryOperation Operation { get; }
 
@@ -445,7 +371,7 @@ internal sealed record BoundUnaryOperation : BoundExpression
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundBinaryOperation : BoundExpression
+internal sealed partial class BoundBinaryOperation : BoundExpression
 {
     public BoundBinaryOperation(
         ISemanticContext semanticContext,
@@ -460,28 +386,13 @@ internal sealed record BoundBinaryOperation : BoundExpression
         Left = left;
         Right = right;
         Operation = operation;
+
+        if (left.ContainsGenericParameters || right.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Left
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
-    public BoundExpression Right
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Left { get; }
+    public BoundExpression Right { get; }
     public BinaryOperation Operation { get; }
 
     protected override ConstantValue? ComputeConstantValue()
@@ -495,7 +406,7 @@ internal sealed record BoundBinaryOperation : BoundExpression
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundAssignmentOperation : BoundExpression
+internal sealed partial class BoundAssignmentOperation : BoundExpression
 {
     public BoundAssignmentOperation(
         ISemanticContext semanticContext,
@@ -509,34 +420,18 @@ internal sealed record BoundAssignmentOperation : BoundExpression
         Left = left;
         Right = right;
         Operation = operation;
+        if (left.ContainsGenericParameters || right.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Left
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
-    public BoundExpression Right
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Left { get; }
+    public BoundExpression Right { get; }
     public AssignmentOperation Operation { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundSpeculativeConditional : BoundSpeculativeExpression
+internal sealed partial class BoundSpeculativeConditional : BoundSpeculativeExpression
 {
     public BoundSpeculativeConditional(
         ISemanticContext semanticContext,
@@ -556,43 +451,22 @@ internal sealed record BoundSpeculativeConditional : BoundSpeculativeExpression
         Condition = condition;
         WhenTrue = whenTrue;
         WhenFalse = whenFalse;
+        if (
+            condition.ContainsGenericParameters
+            || whenTrue.ContainsGenericParameters
+            || whenFalse.ContainsGenericParameters
+        )
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Condition
-    {
-        get;
-        private init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
-    public BoundExpression WhenTrue
-    {
-        get;
-        private init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
-    public BoundExpression WhenFalse
-    {
-        get;
-        private init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Condition { get; }
+    public BoundExpression WhenTrue { get; }
+    public BoundExpression WhenFalse { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundConditional : BoundExpression
+internal sealed partial class BoundConditional : BoundExpression
 {
     public BoundConditional(
         ISemanticContext semanticContext,
@@ -607,46 +481,24 @@ internal sealed record BoundConditional : BoundExpression
         Condition = condition;
         WhenTrue = whenTrue;
         WhenFalse = whenFalse;
+
+        if (
+            condition.ContainsGenericParameters
+            || whenTrue.ContainsGenericParameters
+            || whenFalse.ContainsGenericParameters
+        )
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Condition
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
-    public BoundExpression WhenTrue
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
-    public BoundExpression WhenFalse
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Condition { get; }
+    public BoundExpression WhenTrue { get; }
+    public BoundExpression WhenFalse { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundInvocation : BoundExpression
+internal sealed partial class BoundInvocation : BoundExpression
 {
-    private readonly FunctionSymbol _function;
-
     public BoundInvocation(
         ISemanticContext semanticContext,
         IBoundSource syntax,
@@ -657,50 +509,31 @@ internal sealed record BoundInvocation : BoundExpression
     )
         : base(semanticContext, syntax, function.ReturnType)
     {
-        _function = function;
+        Function = function;
         Receiver = receiver;
         AccessThroughType = accessThroughType;
         Arguments = arguments;
+
+        if (
+            accessThroughType?.IsOrContainsGenericParameters is true
+            || Receiver?.ContainsGenericParameters is true
+            || Arguments.Any(a => a.ContainsGenericParameters)
+        )
+            ContainsGenericParameters = true;
     }
 
-    public FunctionSymbol Function
-    {
-        get => _function;
-        init
-        {
-            _function = value;
-            Type = value.ReturnType;
-        }
-    }
+    public FunctionSymbol Function { get; }
 
     public TypeSymbol? AccessThroughType { get; init; }
 
-    public BoundExpression? Receiver
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value?.ContainsGenericParameters is true)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression? Receiver { get; }
 
-    public ImmutableArray<BoundExpression> Arguments
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.Any(e => e.ContainsGenericParameters))
-                ContainsGenericParameters = true;
-        }
-    }
+    public ImmutableArray<BoundExpression> Arguments { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundConversion : BoundExpression
+internal sealed partial class BoundConversion : BoundExpression
 {
     public BoundConversion(
         ISemanticContext semanticContext,
@@ -713,18 +546,12 @@ internal sealed record BoundConversion : BoundExpression
     {
         Operand = operand;
         Conversion = conversion;
+
+        if (operand.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Operand
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Operand { get; }
 
     public Conversion Conversion { get; }
 
@@ -736,7 +563,7 @@ internal sealed record BoundConversion : BoundExpression
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundAddressOf : BoundExpression
+internal sealed partial class BoundAddressOf : BoundExpression
 {
     public BoundAddressOf(
         ISemanticContext semanticContext,
@@ -749,25 +576,19 @@ internal sealed record BoundAddressOf : BoundExpression
     {
         Operand = operand;
         IsMutable = isMutable;
+
+        if (operand.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Operand
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Operand { get; }
 
     public bool IsMutable { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundDereference : BoundExpression
+internal sealed partial class BoundDereference : BoundExpression
 {
     public BoundDereference(
         ISemanticContext semanticContext,
@@ -780,18 +601,12 @@ internal sealed record BoundDereference : BoundExpression
     {
         Operand = operand;
         IsAssignable = isAssignable;
+
+        if (operand.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Operand
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Operand { get; }
 
     public override bool IsAddressable => true;
 
@@ -803,7 +618,7 @@ internal sealed record BoundDereference : BoundExpression
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundIndex : BoundExpression
+internal sealed partial class BoundIndex : BoundExpression
 {
     public BoundIndex(
         ISemanticContext semanticContext,
@@ -816,33 +631,18 @@ internal sealed record BoundIndex : BoundExpression
     {
         Operand = operand;
         Index = index;
+
+        if (operand.ContainsGenericParameters || index.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Operand
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
-    public BoundExpression Index
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Operand { get; }
+    public BoundExpression Index { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundCollectionExpression : BoundExpression
+internal sealed partial class BoundCollectionExpression : BoundExpression
 {
     public BoundCollectionExpression(
         ISemanticContext semanticContext,
@@ -853,23 +653,17 @@ internal sealed record BoundCollectionExpression : BoundExpression
         : base(semanticContext, syntax, type)
     {
         Expressions = expressions;
+
+        if (expressions.Any(e => e.ContainsGenericParameters))
+            ContainsGenericParameters = true;
     }
 
-    public ImmutableArray<BoundExpression> Expressions
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.Any(e => e.ContainsGenericParameters))
-                ContainsGenericParameters = true;
-        }
-    }
+    public ImmutableArray<BoundExpression> Expressions { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundSpeculativeCollectionExpression : BoundSpeculativeExpression
+internal sealed partial class BoundSpeculativeCollectionExpression : BoundSpeculativeExpression
 {
     public BoundSpeculativeCollectionExpression(
         ISemanticContext semanticContext,
@@ -880,25 +674,19 @@ internal sealed record BoundSpeculativeCollectionExpression : BoundSpeculativeEx
         : base(semanticContext, syntax, UndeterminedCollectionTypeSymbol.Instance.PublicSymbol, defaultType)
     {
         Expressions = expressions;
+
+        if (expressions.Any(e => e.ContainsGenericParameters))
+            ContainsGenericParameters = true;
     }
 
-    public ImmutableArray<BoundExpression> Expressions
-    {
-        get;
-        private init
-        {
-            field = value;
-            if (value.Any(e => e.ContainsGenericParameters))
-                ContainsGenericParameters = true;
-        }
-    }
+    public ImmutableArray<BoundExpression> Expressions { get; }
 
     public override bool IsTerminal => false;
 }
 
 internal readonly record struct BoundFieldInitializer(VariableSymbol Field, BoundExpression Value);
 
-internal sealed record BoundNewExpression : BoundExpression
+internal sealed partial class BoundNewExpression : BoundExpression
 {
     public BoundNewExpression(
         ISemanticContext semanticContext,
@@ -913,49 +701,30 @@ internal sealed record BoundNewExpression : BoundExpression
         Constructor = constructor;
         Arguments = arguments;
         Initializers = initializers.NullToEmpty();
+
+        if (
+            !constructor.IsConcrete
+            || arguments.Any(e => e.ContainsGenericParameters)
+            || Initializers.Any(e => e.Value.ContainsGenericParameters)
+        )
+            ContainsGenericParameters = true;
     }
 
-    public FunctionSymbol Constructor
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.IsConcrete)
-                ContainsGenericParameters = true;
-        }
-    }
+    public FunctionSymbol Constructor { get; }
 
-    public ImmutableArray<BoundExpression> Arguments
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.Any(e => e.ContainsGenericParameters))
-                ContainsGenericParameters = true;
-        }
-    }
+    public ImmutableArray<BoundExpression> Arguments { get; }
 
-    public ImmutableArray<BoundFieldInitializer> Initializers
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.Any(e => e.Value.ContainsGenericParameters))
-                ContainsGenericParameters = true;
-        }
-    }
+    public ImmutableArray<BoundFieldInitializer> Initializers { get; }
 
     public override bool IsTerminal => Arguments.IsEmpty;
 }
 
-internal sealed record BoundDefaultExpression : BoundExpression
+internal sealed partial class BoundDefaultExpression(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    TypeSymbol type
+) : BoundExpression(semanticContext, syntax, type)
 {
-    public BoundDefaultExpression(ISemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
-        : base(semanticContext, syntax, type) { }
-
     protected override ConstantValue? ComputeConstantValue()
     {
         return Type switch
@@ -976,15 +745,16 @@ internal sealed record BoundDefaultExpression : BoundExpression
     public override bool IsTerminal => true;
 }
 
-internal sealed record BoundSpeculativeDefaultExpression : BoundSpeculativeExpression
+internal sealed partial class BoundSpeculativeDefaultExpression(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    TypeSymbol type
+) : BoundSpeculativeExpression(semanticContext, syntax, type, UndeterminedObjectTypeSymbol.Instance.PublicSymbol)
 {
-    public BoundSpeculativeDefaultExpression(ISemanticContext semanticContext, IBoundSource syntax, TypeSymbol type)
-        : base(semanticContext, syntax, type, UndeterminedObjectTypeSymbol.Instance.PublicSymbol) { }
-
     public override bool IsTerminal => true;
 }
 
-internal sealed record BoundGenericConstant : BoundExpression
+internal sealed partial class BoundGenericConstant : BoundExpression
 {
     private readonly ConstantParameterSymbol _parameter;
 
@@ -1002,11 +772,6 @@ internal sealed record BoundGenericConstant : BoundExpression
     public ConstantParameterSymbol Parameter
     {
         get => _parameter;
-        init
-        {
-            _parameter = value;
-            Type = value.Type;
-        }
     }
 
     protected override ConstantExpression ToConstantExpressionCore()

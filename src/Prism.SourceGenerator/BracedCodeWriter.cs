@@ -15,11 +15,5 @@ public static class BracedCodeWriter
         {
             return writer.EnterIndentationScope(blockOpen: "{", blockClose: needsSemicolon ? "};" : "}");
         }
-
-        public CodeWriter.IndentationScope EnterNamespaceScope(ReadOnlySpan<char> name)
-        {
-            writer.WriteLine($"namespace {name}");
-            return writer.EnterBlockScope();
-        }
     }
 }

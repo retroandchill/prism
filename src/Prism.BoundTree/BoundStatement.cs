@@ -4,35 +4,28 @@ using Prism.Semantic.Symbols;
 
 namespace Prism.BoundTree;
 
-internal closed record BoundStatement : BoundNode
+internal closed partial class BoundStatement : BoundNode
 {
     protected BoundStatement(ISemanticContext semanticContext, IBoundSource syntax)
         : base(semanticContext, syntax) { }
 }
 
-internal sealed record BoundBlock : BoundStatement
+internal sealed partial class BoundBlock : BoundStatement
 {
     public BoundBlock(ISemanticContext semanticContext, IBoundSource syntax, ImmutableArray<BoundStatement> statements)
         : base(semanticContext, syntax)
     {
         Statements = statements;
+        if (statements.Any(e => e.ContainsGenericParameters))
+            ContainsGenericParameters = true;
     }
 
-    public ImmutableArray<BoundStatement> Statements
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.Any(e => e.ContainsGenericParameters))
-                ContainsGenericParameters = true;
-        }
-    }
+    public ImmutableArray<BoundStatement> Statements { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundVariableDeclaration : BoundStatement
+internal sealed partial class BoundVariableDeclaration : BoundStatement
 {
     public BoundVariableDeclaration(
         ISemanticContext semanticContext,
@@ -44,69 +37,48 @@ internal sealed record BoundVariableDeclaration : BoundStatement
     {
         Variable = variable;
         Initializer = initializer;
+        if (variable.Type.IsOrContainsGenericParameters || initializer?.ContainsGenericParameters is true)
+            ContainsGenericParameters = true;
     }
 
-    public VariableSymbol Variable
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.Type.IsOrContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public VariableSymbol Variable { get; }
 
-    public BoundExpression? Initializer
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value?.ContainsGenericParameters is true)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression? Initializer { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundExpressionStatement : BoundStatement
+internal sealed partial class BoundExpressionStatement : BoundStatement
 {
     public BoundExpressionStatement(ISemanticContext semanticContext, IBoundSource syntax, BoundExpression expression)
         : base(semanticContext, syntax)
     {
         Expression = expression;
+        if (expression.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Expression { get; init; }
+    public BoundExpression Expression { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal sealed record BoundReturnStatement : BoundStatement
+internal sealed partial class BoundReturnStatement : BoundStatement
 {
     public BoundReturnStatement(ISemanticContext semanticContext, IBoundSource syntax, BoundExpression? expression)
         : base(semanticContext, syntax)
     {
         Expression = expression;
+        if (expression?.ContainsGenericParameters is true)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression? Expression
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value?.ContainsGenericParameters is true)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression? Expression { get; }
 
     public override bool IsTerminal => Expression is null;
 }
 
-internal sealed record BoundIfStatement : BoundStatement
+internal sealed partial class BoundIfStatement : BoundStatement
 {
     public BoundIfStatement(
         ISemanticContext semanticContext,
@@ -120,45 +92,24 @@ internal sealed record BoundIfStatement : BoundStatement
         Condition = condition;
         ThenStatement = thenStatement;
         ElseStatement = elseStatement;
+        if (
+            condition.ContainsGenericParameters
+            || thenStatement.ContainsGenericParameters
+            || elseStatement?.ContainsGenericParameters is true
+        )
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Condition
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Condition { get; }
 
-    public BoundStatement ThenStatement
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundStatement ThenStatement { get; }
 
-    public BoundStatement? ElseStatement
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value?.ContainsGenericParameters is true)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundStatement? ElseStatement { get; }
 
     public override bool IsTerminal => false;
 }
 
-internal closed record BoundLoopBase : BoundStatement
+internal closed partial class BoundLoopBase : BoundStatement
 {
     protected BoundLoopBase(
         ISemanticContext semanticContext,
@@ -170,25 +121,18 @@ internal closed record BoundLoopBase : BoundStatement
     {
         Body = body;
         Label = label;
+        if (body.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundStatement Body
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundStatement Body { get; }
 
     public LabelSymbol Label { get; init; }
 
     public sealed override bool IsTerminal => false;
 }
 
-internal sealed record BoundWhileStatement : BoundLoopBase
+internal sealed partial class BoundWhileStatement : BoundLoopBase
 {
     public BoundWhileStatement(
         ISemanticContext semanticContext,
@@ -200,32 +144,21 @@ internal sealed record BoundWhileStatement : BoundLoopBase
         : base(semanticContext, syntax, body, label)
     {
         Condition = condition;
+        if (condition.ContainsGenericParameters)
+            ContainsGenericParameters = true;
     }
 
-    public BoundExpression Condition
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.ContainsGenericParameters)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression Condition { get; }
 }
 
-internal sealed record BoundLoopStatement : BoundLoopBase
-{
-    public BoundLoopStatement(
-        ISemanticContext semanticContext,
-        IBoundSource syntax,
-        BoundStatement body,
-        LabelSymbol label
-    )
-        : base(semanticContext, syntax, body, label) { }
-}
+internal sealed partial class BoundLoopStatement(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    BoundStatement body,
+    LabelSymbol label
+) : BoundLoopBase(semanticContext, syntax, body, label);
 
-internal sealed record BoundForStatement : BoundLoopBase
+internal sealed partial class BoundForStatement : BoundLoopBase
 {
     public BoundForStatement(
         ISemanticContext semanticContext,
@@ -243,75 +176,42 @@ internal sealed record BoundForStatement : BoundLoopBase
         Initializers = initializers;
         Condition = condition;
         Incrementors = incrementors;
+        if (
+            variable?.ContainsGenericParameters is true
+            || initializers.Any(e => e.ContainsGenericParameters)
+            || condition?.ContainsGenericParameters is true
+            || incrementors.Any(e => e.ContainsGenericParameters)
+        )
+            ContainsGenericParameters = true;
     }
 
-    public BoundVariableDeclaration? Variable
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value?.ContainsGenericParameters is true)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundVariableDeclaration? Variable { get; }
 
-    public ImmutableArray<BoundExpression> Initializers
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.Any(e => e.ContainsGenericParameters))
-                ContainsGenericParameters = true;
-        }
-    }
+    public ImmutableArray<BoundExpression> Initializers { get; }
 
-    public BoundExpression? Condition
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value?.ContainsGenericParameters is true)
-                ContainsGenericParameters = true;
-        }
-    }
+    public BoundExpression? Condition { get; }
 
-    public ImmutableArray<BoundExpression> Incrementors
-    {
-        get;
-        init
-        {
-            field = value;
-            if (value.Any(e => e.ContainsGenericParameters))
-                ContainsGenericParameters = true;
-        }
-    }
+    public ImmutableArray<BoundExpression> Incrementors { get; }
 }
 
-internal sealed record BoundBreakStatement : BoundStatement
+internal sealed partial class BoundBreakStatement(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    LabelSymbol label
+) : BoundStatement(semanticContext, syntax)
 {
-    public BoundBreakStatement(ISemanticContext semanticContext, IBoundSource syntax, LabelSymbol label)
-        : base(semanticContext, syntax)
-    {
-        Label = label;
-    }
-
-    public LabelSymbol Label { get; init; }
+    public LabelSymbol Label { get; init; } = label;
 
     public override bool IsTerminal => true;
 }
 
-internal sealed record BoundContinueStatement : BoundStatement
+internal sealed partial class BoundContinueStatement(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    LabelSymbol label
+) : BoundStatement(semanticContext, syntax)
 {
-    public BoundContinueStatement(ISemanticContext semanticContext, IBoundSource syntax, LabelSymbol label)
-        : base(semanticContext, syntax)
-    {
-        Label = label;
-    }
-
-    public LabelSymbol Label { get; init; }
+    public LabelSymbol Label { get; init; } = label;
 
     public override bool IsTerminal => true;
 }

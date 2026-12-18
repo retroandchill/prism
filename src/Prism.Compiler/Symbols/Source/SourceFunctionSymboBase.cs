@@ -148,7 +148,7 @@ internal closed class SourceFunctionSymbolBase
 
         if (context.HasErrors && body is not null)
         {
-            body = body with { HasErrors = true, ContainsGenericParameters = body.ContainsGenericParameters };
+            body = body.WithErrors();
         }
 
         if (body is null)

@@ -3,6 +3,10 @@
     "Prism.SourceGenerator": {
       "commandName": "DebugRoslynComponent",
       "targetProject": "..\\Prism.Syntax\\Prism.Syntax.csproj"
+    },
+    "Prism.SourceGenerator (Bound Nodes)": {
+      "commandName": "DebugRoslynComponent",
+      "targetProject": "..\\Prism.BoundTree\\Prism.BoundTree.csproj"
     }
   }
 }

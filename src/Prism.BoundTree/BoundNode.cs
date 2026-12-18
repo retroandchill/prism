@@ -3,7 +3,7 @@ using Prism.Semantic;
 
 namespace Prism.BoundTree;
 
-internal closed record BoundNode
+internal closed class BoundNode(ISemanticContext semanticContext, IBoundSource syntax)
 {
     [Flags]
     private enum BoundNodeFlags : ushort
@@ -12,34 +12,17 @@ internal closed record BoundNode
         HasErrors = 1 << 0,
         CompilerGenerated = 1 << 1,
         ContainsGenericParameters = 1 << 2,
-
-        RetainedOnCopy = HasErrors | CompilerGenerated,
     }
 
-    // ReSharper disable once ConvertToPrimaryConstructor
-    protected BoundNode(ISemanticContext semanticContext, IBoundSource syntax)
-    {
-        SemanticContext = semanticContext;
-        Syntax = syntax;
-        _flags = BoundNodeFlags.None;
-    }
+    public ISemanticContext SemanticContext { get; } = semanticContext;
 
-    protected BoundNode(BoundNode other)
-    {
-        SemanticContext = other.SemanticContext;
-        Syntax = other.Syntax;
-        _flags = other._flags & ~BoundNodeFlags.RetainedOnCopy;
-    }
-
-    public ISemanticContext SemanticContext { get; }
-
-    public IBoundSource Syntax { get; }
+    public IBoundSource Syntax { get; } = syntax;
 
     public SourceLocation Location => Syntax.Location;
 
     public abstract bool IsTerminal { get; }
 
-    private readonly BoundNodeFlags _flags;
+    private readonly BoundNodeFlags _flags = BoundNodeFlags.None;
 
     public bool HasAnyErrors
     {
@@ -107,4 +90,6 @@ internal closed record BoundNode
             }
         }
     }
+
+    public abstract BoundNode WithErrors();
 }
