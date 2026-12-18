@@ -39,18 +39,4 @@ internal static class TestHelpers
         const string assemblyName = "test";
         return Compilation.Create(context, assemblyName, [tree], TestReferences, settings: Settings);
     }
-
-    public static void CheckDiagnostics(
-        this Compilation compilation,
-        params ImmutableArray<DiagnosticFinding> expectedFindings
-    )
-    {
-        var diagnostics = compilation.GetDiagnostics();
-        var actualFindings = diagnostics
-            .GroupBy(d => d.Id)
-            .Select(g => new DiagnosticFinding(g.Key, g.Count()))
-            .ToImmutableArray();
-
-        Assert.That(actualFindings, Is.EquivalentTo(expectedFindings));
-    }
 }

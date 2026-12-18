@@ -1293,11 +1293,23 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     {
         var keyword = ExpectToken(kind);
         var identifier = ExpectToken(SyntaxKind.IdentifierToken);
+        var genericParameters = TryParseGenericParameterList();
         var baseList = ParseBaseList();
 
         if (MatchToken(SyntaxKind.SemicolonToken) is { } semicolon)
         {
-            return T.Create(attributes, modifiers, keyword, identifier, baseList, null, [], null, semicolon);
+            return T.Create(
+                attributes,
+                modifiers,
+                keyword,
+                identifier,
+                genericParameters,
+                baseList,
+                null,
+                [],
+                null,
+                semicolon
+            );
         }
 
         var openBrace = ExpectToken(SyntaxKind.OpenBraceToken);
@@ -1310,7 +1322,18 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             ? GreenToken.GetMissing(SyntaxKind.CloseBraceToken)
             : ExpectToken(SyntaxKind.CloseBraceToken);
 
-        return T.Create(attributes, modifiers, keyword, identifier, baseList, openBrace, members, closeBrace, null);
+        return T.Create(
+            attributes,
+            modifiers,
+            keyword,
+            identifier,
+            genericParameters,
+            baseList,
+            openBrace,
+            members,
+            closeBrace,
+            null
+        );
     }
 
     private GreenSyntaxList<GreenDeclaration> ParseClassLevelMembers(bool parseMembers, GreenToken openBrace)
@@ -1415,6 +1438,15 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     {
         var keyword = ExpectToken(SyntaxKind.EnumKeyword);
         var identifier = ExpectToken(SyntaxKind.IdentifierToken);
+        ;
+        var genericParameters = TryParseGenericParameterList();
+        if (genericParameters is not null)
+        {
+            identifier = AddTrailingSkippedSyntax(
+                identifier,
+                genericParameters.AddDiagnostic(DiagnosticInfo.GenericEnumDeclaration())
+            );
+        }
 
         var baseList = ParseBaseList();
 

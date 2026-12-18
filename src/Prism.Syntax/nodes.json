@@ -3163,6 +3163,12 @@
             },
             {
               "$type": "item",
+              "name": "generic_parameters",
+              "type": "GenericParameterList",
+              "shape": "optional"
+            },
+            {
+              "$type": "item",
               "name": "base_list",
               "type": "BaseList",
               "shape": "optional"
@@ -3858,6 +3864,12 @@
               "kinds": [
                 "IdentifierToken"
               ]
+            },
+            {
+              "$type": "item",
+              "name": "generic_parameters",
+              "type": "GenericParameterList",
+              "shape": "optional"
             },
             {
               "$type": "item",

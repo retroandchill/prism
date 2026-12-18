@@ -3,8 +3,11 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
+using Prism.Syntax;
 using Prism.Syntax.Green;
 using Prism.Syntax.Parser;
+using Prism.Tests.Helpers;
 
 namespace Prism.Tests;
 
@@ -177,5 +180,13 @@ public class GenericParserTests
         {
             Assert.That(name.GenericArguments.Arguments[0], Is.InstanceOf<GreenTypeArgument>());
         }
+    }
+
+    [Test]
+    public void GenericEnumsReportSyntaxError()
+    {
+        var syntaxTree = SyntaxTree.Parse("enum Foo<T> {}");
+
+        Assert.That(syntaxTree, Has.Diagnostics(new DiagnosticFinding("GenericEnumDeclaration", 1)));
     }
 }

@@ -91,7 +91,7 @@ public class ConstraintSubstitutionTest
             _context
         );
 
-        compilation.CheckDiagnostics();
+        Assert.That(compilation, Has.Diagnostics());
     }
 
     [Test]
@@ -119,6 +119,6 @@ public class ConstraintSubstitutionTest
             _context
         );
 
-        compilation.CheckDiagnostics(new DiagnosticFinding("MustImplementConcept", 1));
+        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MustImplementConcept", 1)));
     }
 }

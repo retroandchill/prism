@@ -106,7 +106,7 @@ public class ConceptsTest
             _context
         );
 
-        compilation.CheckDiagnostics(new DiagnosticFinding("MissingMember", 1));
+        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingMember", 1)));
     }
 
     [Test]
@@ -125,7 +125,7 @@ public class ConceptsTest
             _context
         );
 
-        compilation.CheckDiagnostics(new DiagnosticFinding("MissingMember", 1));
+        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingMember", 1)));
     }
 
     [Test]
@@ -144,7 +144,7 @@ public class ConceptsTest
             _context
         );
 
-        compilation.CheckDiagnostics(new DiagnosticFinding("MissingGetter", 1));
+        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingGetter", 1)));
     }
 
     [Test]
@@ -163,7 +163,7 @@ public class ConceptsTest
             _context
         );
 
-        compilation.CheckDiagnostics(new DiagnosticFinding("MissingSetter", 1));
+        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingSetter", 1)));
     }
 
     [Test]
@@ -186,7 +186,7 @@ public class ConceptsTest
             _context
         );
 
-        compilation.CheckDiagnostics(new DiagnosticFinding("ImplicitImplementationsMustBePublic", 2));
+        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("ImplicitImplementationsMustBePublic", 2)));
     }
 
     [Test]
@@ -207,7 +207,10 @@ public class ConceptsTest
             _context
         );
 
-        compilation.CheckDiagnostics(new DiagnosticFinding("ImplicitImplementationsAccessorsMustBePublic", 2));
+        Assert.That(
+            compilation,
+            Has.Diagnostics(new DiagnosticFinding("ImplicitImplementationsAccessorsMustBePublic", 2))
+        );
     }
 
     [Test]
@@ -228,7 +231,7 @@ public class ConceptsTest
             _context
         );
 
-        compilation.CheckDiagnostics();
+        Assert.That(compilation, Has.Diagnostics());
     }
 
     [Test]
@@ -258,7 +261,7 @@ public class ConceptsTest
             _context
         );
 
-        compilation.CheckDiagnostics(new DiagnosticFinding("MissingMember", 4));
+        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingMember", 4)));
     }
 
     [Test]
@@ -282,6 +285,6 @@ public class ConceptsTest
             _context
         );
 
-        compilation.CheckDiagnostics(new DiagnosticFinding("ReturnTypeMismatch", 2));
+        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("ReturnTypeMismatch", 2)));
     }
 }
