@@ -75,6 +75,11 @@
           "name": "GenericEnumDeclaration",
           "severity": "Error",
           "format": "Generic enum declaration is not allowed"
+        },
+        {
+          "name": "ConstraintsOnNonGenericDeclaration",
+          "severity": "Error",
+          "format": "Cannot apply constraints to non-generic declaration"
         }
       ]
     },

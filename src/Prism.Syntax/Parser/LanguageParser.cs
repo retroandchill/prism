@@ -1295,6 +1295,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         var identifier = ExpectToken(SyntaxKind.IdentifierToken);
         var genericParameters = TryParseGenericParameterList();
         var baseList = ParseBaseList();
+        var constraints = ParseConstraintList();
 
         if (MatchToken(SyntaxKind.SemicolonToken) is { } semicolon)
         {
@@ -1305,6 +1306,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
                 identifier,
                 genericParameters,
                 baseList,
+                constraints,
                 null,
                 [],
                 null,
@@ -1329,6 +1331,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             identifier,
             genericParameters,
             baseList,
+            constraints,
             openBrace,
             members,
             closeBrace,

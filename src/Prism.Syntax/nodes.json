@@ -3174,6 +3174,12 @@
               "shape": "optional"
             },
             {
+              "$type": "item",
+              "name": "constraints",
+              "type": "ConstraintList",
+              "shape": "optional"
+            },
+            {
               "$type": "choice",
               "choices": [
                 {
@@ -3875,6 +3881,12 @@
               "$type": "item",
               "name": "base_list",
               "type": "BaseList",
+              "shape": "optional"
+            },
+            {
+              "$type": "item",
+              "name": "constraints",
+              "type": "ConstraintList",
               "shape": "optional"
             },
             {
