@@ -1,4 +1,5 @@
-﻿using Prism.Semantic.Symbols;
+﻿using System.Diagnostics.CodeAnalysis;
+using Prism.Semantic.Symbols;
 
 namespace Prism.Semantic;
 
@@ -10,9 +11,16 @@ public interface ISpecializationContext
 
 public static class SpecializationContextExtensions
 {
-    public static TSymbol GetRemappedSymbolOrSelf<TSymbol>(this ISpecializationContext context, TSymbol originalSymbol)
+    [return: NotNullIfNotNull(nameof(originalSymbol))]
+    public static TSymbol? GetRemappedSymbolOrSelf<TSymbol>(
+        this ISpecializationContext context,
+        TSymbol? originalSymbol
+    )
         where TSymbol : Symbol
     {
+        if (originalSymbol is null)
+            return null;
+
         return context.GetRemappedSymbol(originalSymbol) ?? originalSymbol;
     }
 }

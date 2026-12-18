@@ -3,9 +3,13 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis;
+using Prism.SourceGenerator.Utilities;
 using ZLinq;
 
 namespace Prism.SourceGenerator;
@@ -22,6 +26,11 @@ public sealed class BoundNodeSourceGenerator : IIncrementalGenerator
         true
     );
 
+    private readonly ConcurrentDictionary<
+        INamedTypeSymbol,
+        (IMethodSymbol, ImmutableArray<IPropertySymbol>)
+    > _childrenCache = new(SymbolEqualityComparer.Default);
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var provider = context.CompilationProvider.SelectMany(
@@ -36,7 +45,7 @@ public sealed class BoundNodeSourceGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(provider, Execute);
     }
 
-    private static void Execute(SourceProductionContext context, INamedTypeSymbol underlyingType)
+    private void Execute(SourceProductionContext context, INamedTypeSymbol underlyingType)
     {
         var allChildren = GetAllChildren(underlyingType, context.CancellationToken).ToImmutableArray();
 
@@ -51,6 +60,9 @@ public sealed class BoundNodeSourceGenerator : IIncrementalGenerator
 
             codeWriter.Clear();
         }
+
+        CreateBoundTreeRewriter(codeWriter, underlyingType, allChildren);
+        context.AddSource("BoundTreeRewriter.g.cs", codeWriter.ToString());
     }
 
     private static IEnumerable<INamedTypeSymbol> GetAllChildren(
@@ -75,7 +87,7 @@ public sealed class BoundNodeSourceGenerator : IIncrementalGenerator
         }
     }
 
-    private static bool GenerateChildHelperMethods(
+    private bool GenerateChildHelperMethods(
         CodeWriter codeWriter,
         INamedTypeSymbol type,
         SourceProductionContext context
@@ -115,19 +127,48 @@ public sealed class BoundNodeSourceGenerator : IIncrementalGenerator
         return false;
     }
 
-    private static bool GenerateConcreteHelperMethods(
+    private bool GenerateConcreteHelperMethods(
         CodeWriter codeWriter,
         INamedTypeSymbol type,
         SourceProductionContext context
     )
     {
-        var targetConstructor = type.GetMembers()
+        if (!GetTargetConstructorAndProperties(type, context, out var targetConstructor, out var matchingProperties))
+            return false;
+
+        _childrenCache.TryAdd(
+            type,
+            (targetConstructor, ImmutableCollectionsMarshal.AsImmutableArray(matchingProperties))
+        );
+
+        CreateWithErrorsBody(codeWriter, type, matchingProperties);
+
+        if (IsOrDerivedFromBoundExpression(type))
+        {
+            codeWriter.WriteLine();
+            CreateWithTypeMethod(codeWriter, type, matchingProperties);
+        }
+
+        codeWriter.WriteLine();
+        CreateUpdateMethod(codeWriter, type, targetConstructor, matchingProperties);
+
+        return true;
+    }
+
+    private static bool GetTargetConstructorAndProperties(
+        INamedTypeSymbol type,
+        SourceProductionContext context,
+        out IMethodSymbol targetConstructor,
+        out IPropertySymbol[] matchingProperties
+    )
+    {
+        targetConstructor = type.GetMembers()
             .OfType<IMethodSymbol>()
             .Where(m => m.MethodKind == MethodKind.Constructor)
             .OrderByDescending(m => m.Parameters.Length)
             .First();
 
-        var matchingProperties = new IPropertySymbol[targetConstructor.Parameters.Length];
+        matchingProperties = new IPropertySymbol[targetConstructor.Parameters.Length];
         var missingMatch = false;
         foreach (var (i, param) in targetConstructor.Parameters.AsValueEnumerable().Index())
         {
@@ -146,21 +187,7 @@ public sealed class BoundNodeSourceGenerator : IIncrementalGenerator
             }
         }
 
-        if (missingMatch)
-            return false;
-
-        CreateWithErrorsBody(codeWriter, type, matchingProperties);
-
-        if (IsOrDerivedFromBoundExpression(type))
-        {
-            codeWriter.WriteLine();
-            CreateWithTypeMethod(codeWriter, type, matchingProperties);
-        }
-
-        codeWriter.WriteLine();
-        CreateUpdateMethod(codeWriter, type, targetConstructor, matchingProperties);
-
-        return true;
+        return !missingMatch;
     }
 
     private static IEnumerable<ISymbol> GetAllMembers(INamedTypeSymbol type)
@@ -325,6 +352,176 @@ public sealed class BoundNodeSourceGenerator : IIncrementalGenerator
         using (codeWriter.EnterBlockScope(true))
         {
             codeWriter.WriteLine("HasErrors = HasErrors");
+        }
+    }
+
+    private void CreateBoundTreeRewriter(
+        CodeWriter codeWriter,
+        INamedTypeSymbol baseType,
+        ImmutableArray<INamedTypeSymbol> types
+    )
+    {
+        codeWriter.WriteLine("#nullable enable");
+        codeWriter.WriteLine("using System.Diagnostics.CodeAnalysis;");
+        codeWriter.WriteLine();
+        codeWriter.WriteLine("namespace Prism.BoundTree;");
+        codeWriter.WriteLine();
+        codeWriter.WriteLine("internal abstract partial class BoundTreeRewriter");
+        using var classScope = codeWriter.EnterBlockScope();
+
+        const string speculativeName = "BoundSpeculativeExpression";
+        var boundSpeculativeExpression = types.FirstOrDefault(t => t.Name == speculativeName);
+
+        var boundExpression = types.FirstOrDefault(t => t.Name == "BoundExpression");
+        var boundStatement = types.FirstOrDefault(t => t.Name == "BoundStatement");
+
+        var nonSpeculative = types.Where(t => !t.IsDerivedFrom(boundSpeculativeExpression)).ToImmutableArray();
+        var concreteChildren = nonSpeculative.Where(t => !t.IsAbstract).ToImmutableArray();
+
+        codeWriter.WriteLine("[return: NotNullIfNotNull(nameof(node))]");
+        codeWriter.WriteLine($"public {baseType}? Visit({baseType}? node)");
+        using (codeWriter.EnterBlockScope())
+        {
+            EmitConcreteVisitExpression(concreteChildren, boundSpeculativeExpression);
+        }
+
+        codeWriter.WriteLine();
+
+        foreach (var child in nonSpeculative)
+        {
+            codeWriter.WriteLine("[return: NotNullIfNotNull(nameof(node))]");
+            var thisBase = GetBaseThis(child);
+            codeWriter.WriteLine($"public {thisBase}? Visit({child}? node)");
+            using var methodScope = codeWriter.EnterBlockScope();
+
+            if (!child.IsAbstract)
+            {
+                codeWriter.WriteLine("if (node is null)");
+                using (codeWriter.EnterIndentationScope())
+                {
+                    codeWriter.WriteLine("return null;");
+                }
+
+                codeWriter.WriteLine();
+                var nameSpan = child.Name.AsSpan()[5..];
+                codeWriter.WriteLine($"return Visit{nameSpan}(node);");
+                continue;
+            }
+
+            var children = concreteChildren.Where(c => c.IsDerivedFrom(child)).ToImmutableArray();
+            EmitConcreteVisitExpression(
+                children,
+                child.IsDerivedFrom(boundSpeculativeExpression) ? boundSpeculativeExpression : null
+            );
+        }
+
+        foreach (var child in concreteChildren)
+        {
+            var nameSpan = child.Name.AsSpan()[5..];
+            var thisBase = GetBaseThis(child);
+            codeWriter.WriteLine($"protected virtual {thisBase} Visit{nameSpan}({child} node)");
+            using var methodScope = codeWriter.EnterBlockScope();
+
+            if (!_childrenCache.TryGetValue(child, out var result))
+            {
+                codeWriter.WriteLine("throw new NotImplementedException();");
+                continue;
+            }
+
+            var (_, matchingProperties) = result;
+
+            foreach (var property in matchingProperties.AsValueEnumerable().Skip(2))
+            {
+                if (!ShouldVisitType(property.Type, out var visitMethodName))
+                    continue;
+
+                codeWriter.WriteLine($"var new{property.Name} = {visitMethodName}(node.{property.Name});");
+            }
+
+            codeWriter.Write("return node.Update(");
+            foreach (var (i, property) in matchingProperties.AsValueEnumerable().Skip(2).Index())
+            {
+                if (i > 0)
+                    codeWriter.Write(", ");
+
+                if (!ShouldVisitType(property.Type, out _))
+                {
+                    codeWriter.Write($"node.{property.Name}");
+                }
+                else
+                {
+                    var propBase = GetBaseThis((INamedTypeSymbol)property.Type);
+                    if (!SymbolEqualityComparer.Default.Equals(propBase, property.Type))
+                    {
+                        codeWriter.Write($"({property.Type}) ");
+                    }
+
+                    codeWriter.Write($"new{property.Name}");
+                }
+            }
+            codeWriter.WriteLine(");");
+        }
+
+        return;
+
+        bool ShouldVisitType(ITypeSymbol typeSymbol, [NotNullWhen(true)] out string? visitMethodName)
+        {
+            if (typeSymbol is not INamedTypeSymbol namedTypeSymbol)
+            {
+                visitMethodName = null;
+                return false;
+            }
+
+            if (namedTypeSymbol.IsDerivedFrom(baseType))
+            {
+                visitMethodName = "Visit";
+                return true;
+            }
+
+            if (typeSymbol.Name.EndsWith("Symbol"))
+            {
+                visitMethodName = $"Visit{typeSymbol.Name}";
+                return true;
+            }
+
+            if (typeSymbol.Name.StartsWith("ImmutableArray"))
+            {
+                visitMethodName = "VisitList";
+                return true;
+            }
+
+            visitMethodName = null;
+            return false;
+        }
+
+        void EmitConcreteVisitExpression(
+            ImmutableArray<INamedTypeSymbol> namedTypeSymbols,
+            INamedTypeSymbol? speculative
+        )
+        {
+            codeWriter.WriteLine("return node switch");
+            using var switchScope = codeWriter.EnterBlockScope(true);
+            codeWriter.WriteLine("null => null,");
+            foreach (var child in namedTypeSymbols)
+            {
+                var nameSpan = child.Name.AsSpan()[5..];
+                codeWriter.WriteLine($"{child} n => Visit{nameSpan}(n),");
+            }
+
+            if (speculative is not null)
+            {
+                codeWriter.WriteLine(
+                    $"{speculative} => throw new InvalidOperationException("
+                        + $"\"Speculative expressions should not live long enough to get here\"),"
+                );
+            }
+        }
+
+        INamedTypeSymbol? GetBaseThis(INamedTypeSymbol child)
+        {
+            return child.IsDerivedFrom(boundExpression) ? boundExpression
+                : child.IsDerivedFrom(boundStatement) ? boundStatement
+                : child;
         }
     }
 }
