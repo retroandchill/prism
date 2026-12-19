@@ -9,6 +9,7 @@ using Prism.Compiler;
 using Prism.Compiler.Host;
 using Prism.Configuration;
 using Prism.Syntax;
+using ZLinq;
 
 namespace Prism.Tests.Helpers;
 
@@ -33,10 +34,13 @@ internal static class TestHelpers
         }
     }
 
-    public static Compilation CreateSingleFileCompilation(string source, CompilationContext context)
+    public static Compilation CreateSingleFileCompilation(
+        CompilationContext context,
+        params ReadOnlySpan<string> sources
+    )
     {
-        var tree = SyntaxTree.Parse(source);
+        var trees = sources.AsValueEnumerable().Select(SyntaxTree.Parse).ToImmutableArray();
         const string assemblyName = "test";
-        return Compilation.Create(context, assemblyName, [tree], TestReferences, settings: Settings);
+        return Compilation.Create(context, assemblyName, trees, TestReferences, settings: Settings);
     }
 }

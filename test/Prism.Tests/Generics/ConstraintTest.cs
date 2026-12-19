@@ -23,12 +23,12 @@ public class ConstraintTest
     public void ConstraintOnNonGenericFunction()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public func foo() where T : Animal {
 
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("ConstraintsOnNonGenericDeclaration", 1)));

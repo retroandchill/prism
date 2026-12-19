@@ -94,6 +94,7 @@ public class ConceptsTest
     public void MissingMethodResultsInDiagnostic()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Animal {
                 func speak();
@@ -102,8 +103,7 @@ public class ConceptsTest
             public class Dog : Animal {
 
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingMember", 1)));
@@ -113,6 +113,7 @@ public class ConceptsTest
     public void MissingPropertyResultsInDiagnostic()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Animal {
                 cuteness: i32 { get; set; }
@@ -121,8 +122,7 @@ public class ConceptsTest
             public class Dog : Animal {
 
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingMember", 1)));
@@ -132,6 +132,7 @@ public class ConceptsTest
     public void MissingGetterResultsInDiagnostic()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Animal {
                 cuteness: i32 { get; set; }
@@ -140,8 +141,7 @@ public class ConceptsTest
             public class Dog : Animal {
                 public cuteness: i32 { set; }
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingGetter", 1)));
@@ -151,6 +151,7 @@ public class ConceptsTest
     public void MissingSetterResultsInDiagnostic()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Animal {
                 cuteness: i32 { get; set; }
@@ -159,8 +160,7 @@ public class ConceptsTest
             public class Dog : Animal {
                 public cuteness: i32 { get; }
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingSetter", 1)));
@@ -170,6 +170,7 @@ public class ConceptsTest
     public void ImplicitImplementationsMustBePublic()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Animal {
                 cuteness: i32 { get; }
@@ -182,8 +183,7 @@ public class ConceptsTest
 
                 }
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("ImplicitImplementationsMustBePublic", 2)));
@@ -193,6 +193,7 @@ public class ConceptsTest
     public void CannotHaveAccessGatedAccessors()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Foo {
                 prop1: i32 { get; set; }
@@ -203,8 +204,7 @@ public class ConceptsTest
                 public prop1: i32 { get; private set; }
                 public prop2: i32 { private get; set; }
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(
@@ -217,6 +217,7 @@ public class ConceptsTest
     public void BindsStaticMethodsCorrectly()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Foo {
                 static func create() { }
@@ -227,8 +228,7 @@ public class ConceptsTest
 
                 }
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics());
@@ -238,6 +238,7 @@ public class ConceptsTest
     public void StaticInstanceMismatch()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Foo {
                 static prop1: i32 { get; }
@@ -257,8 +258,7 @@ public class ConceptsTest
 
                 public static func non_static() { }
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MissingMember", 4)));
@@ -268,6 +268,7 @@ public class ConceptsTest
     public void TypeMismatches()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Foo {
                 p: f32 { get; }
@@ -281,8 +282,7 @@ public class ConceptsTest
                     return 0;
                 }
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("ReturnTypeMismatch", 2)));

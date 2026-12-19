@@ -70,6 +70,7 @@ public class ConstraintSubstitutionTest
     public void TestSingleTypeSingleConstraint()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Animal {
                 func speak();
@@ -87,8 +88,7 @@ public class ConstraintSubstitutionTest
                 var dog = Dog();
                 ask(&dog);
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics());
@@ -98,6 +98,7 @@ public class ConstraintSubstitutionTest
     public void TestMissingConstraint()
     {
         var compilation = TestHelpers.CreateSingleFileCompilation(
+            _context,
             """
             public concept Animal {
                 func speak();
@@ -115,8 +116,7 @@ public class ConstraintSubstitutionTest
                 var dog = Dog();
                 ask(&dog);
             }
-            """,
-            _context
+            """
         );
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("MustImplementConcept", 1)));

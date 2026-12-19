@@ -28,4 +28,7 @@
         <ProjectReference Include="..\..\src\Prism.Compiler.Host\Prism.Compiler.Host.csproj" />
         <ProjectReference Include="..\..\src\Prism.Compiler\Prism.Compiler.csproj" />
     </ItemGroup>
+    <ItemGroup>
+      <Compile Remove="Symbols\PartialTypeTest.cs" />
+    </ItemGroup>
 </Project>

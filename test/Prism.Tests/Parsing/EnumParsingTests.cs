@@ -6,7 +6,7 @@
 using Prism.Syntax.Green;
 using Prism.Syntax.Parser;
 
-namespace Prism.Tests;
+namespace Prism.Tests.Parsing;
 
 public class EnumParsingTests
 {
