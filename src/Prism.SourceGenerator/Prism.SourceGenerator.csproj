@@ -6,6 +6,7 @@
         <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
         <IsRoslynComponent>true</IsRoslynComponent>
         <ImplicitUsings>enable</ImplicitUsings>
+        <DefineConstants>$(DefineConstants);PRISM_GENERATOR</DefineConstants>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Humanizer" GeneratePathProperty="true" />
@@ -110,6 +111,9 @@
         />
     </ItemGroup>
     <ItemGroup>
+        <Compile Include="..\Prism.Diagnostics\DiagnosticAttributes.cs">
+          <Link>Attributes\DiagnosticAttributes.cs</Link>
+        </Compile>
         <Compile Include="..\Prism.Metadata\HandleAttribute.cs">
             <Link>Attributes\HandleAttribute.cs</Link>
         </Compile>

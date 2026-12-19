@@ -5,6 +5,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.ObjectPool;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
@@ -67,25 +68,25 @@ internal sealed class LookupResult : IDisposable
 
     public static SingleLookupResult NotInvocable(Symbol symbol, bool diagnose)
     {
-        var diagnosticInfo = diagnose ? DiagnosticInfo.NoCallOperatorDefined(symbol.Name) : null;
+        var diagnosticInfo = diagnose ? DiagnosticInfo.NoCallOperatorDefined(symbol) : null;
         return new SingleLookupResult(LookupResultKind.NotInvocable, symbol, diagnosticInfo);
     }
 
-    public static SingleLookupResult NotConstructible(Symbol symbol, bool diagnose)
+    public static SingleLookupResult NotConstructible(TypeSymbol symbol, bool diagnose)
     {
-        var diagnosticInfo = diagnose ? DiagnosticInfo.NotCreatable(symbol.Name) : null;
+        var diagnosticInfo = diagnose ? DiagnosticInfo.NotCreatable(symbol) : null;
         return new SingleLookupResult(LookupResultKind.NotCreatable, symbol, diagnosticInfo);
     }
 
-    public static SingleLookupResult NotAttributeType(Symbol symbol, bool diagnose)
+    public static SingleLookupResult NotAttributeType(TypeSymbol symbol, bool diagnose)
     {
-        var diagnosticInfo = diagnose ? DiagnosticInfo.TypeIsNotAttribute(symbol.Name) : null;
+        var diagnosticInfo = diagnose ? DiagnosticInfo.TypeIsNotAttribute(symbol) : null;
         return new SingleLookupResult(LookupResultKind.NotCreatable, symbol, diagnosticInfo);
     }
 
-    public static SingleLookupResult NotUsableAtRuntime(Symbol symbol, bool diagnose)
+    public static SingleLookupResult NotUsableAtRuntime(TypeSymbol symbol, bool diagnose)
     {
-        var diagnosticInfo = diagnose ? DiagnosticInfo.TypeIsNotUsableAtRuntime(symbol.Name) : null;
+        var diagnosticInfo = diagnose ? DiagnosticInfo.TypeIsNotUsableAtRuntime(symbol) : null;
         return new SingleLookupResult(LookupResultKind.NotCreatable, symbol, diagnosticInfo);
     }
 

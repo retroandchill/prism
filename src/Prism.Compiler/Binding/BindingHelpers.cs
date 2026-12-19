@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Numerics;
 using Prism.BoundTree;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
 using Prism.Configuration;

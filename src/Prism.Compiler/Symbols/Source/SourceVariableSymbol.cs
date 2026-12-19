@@ -5,6 +5,7 @@ using JetBrains.Annotations;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.Symbols.Error;
 using Prism.Constants;
 using Prism.Diagnostics;
@@ -161,7 +162,7 @@ internal closed class SourceVariableSymbol
         if (value is null)
         {
             context.ReportDiagnostic(
-                Diagnostic.NotConstantExpression(Syntax.Initializer.Location, Syntax.Initializer.ToString())
+                Diagnostic.NotConstantExpression(Syntax.Initializer.Location, Syntax.Initializer.Value)
             );
         }
 

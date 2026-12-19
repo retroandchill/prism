@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using Prism.SourceGenerator.Models.CSharp;
 using Prism.SourceGenerator.Models.Resolved;
 using Prism.SourceGenerator.Models.Spec;
+using Prism.SourceGenerator.Utilities;
 using ZLinq;
 using static Prism.SourceGenerator.Metadata.CommonNames;
 
@@ -944,71 +945,23 @@ public static class CSharpEmitter
 
         #endregion
 
-        #region Diagnostic Codes
-
-        public void EmitDiagnosticCodes(CSharpDiagnosticModel model)
-        {
-            writer.WriteLine("// Generated file, do not edit");
-            writer.WriteLine("#nullable enable");
-            writer.WriteLine("using System.Runtime.Serialization;");
-            writer.WriteLine();
-            writer.WriteLine("namespace Prism.Diagnostics;");
-            writer.EmitDiagnosticCodeEnum(model);
-        }
-
-        private void EmitDiagnosticCodeEnum(CSharpDiagnosticModel model)
-        {
-            writer.WriteLine("public enum DiagnosticCode : uint");
-            using var scope = writer.EnterBlockScope();
-            writer.WriteLine("Unknown = 0,");
-            foreach (var category in model.Diagnostics)
-            {
-                writer.WriteLine();
-                writer.WriteLine($"// -- {category.DisplayName} ({category.Start}-{category.End}) ---");
-                foreach (var diagnostic in category.Diagnostics)
-                {
-                    writer.WriteLine($"[EnumMember(Value = \"E{diagnostic.Value:D4}\")]");
-                    writer.WriteLine($"{diagnostic.CSharpName} = {diagnostic.Value},");
-                }
-            }
-        }
-
-        #endregion
-
         #region DiagnosticDescriptors
 
-        public void EmitDiagnosticDescriptors(CSharpDiagnosticModel model)
+        public void EmitDiagnosticDescriptorConstant(CSharpDiagnostic diagnostic)
         {
-            writer.WriteLine("// Generated file, do not edit");
-            writer.WriteLine("#nullable enable");
-            writer.WriteLine("namespace Prism.Diagnostics;");
-            writer.WriteLine();
-            writer.WriteLine("public static class DiagnosticDescriptors");
-            using var classScope = writer.EnterBlockScope();
-
-            foreach (
-                var diagnostic in model
-                    .Diagnostics.AsValueEnumerable()
-                    .SelectMany(x => x.Diagnostics.AsValueEnumerable())
-            )
-            {
-                writer.EmitDiagnosticDescriptorConstant(diagnostic);
-                writer.WriteLine();
-            }
-            writer.EmitDescriptorLookupFunction(model);
-        }
-
-        private void EmitDiagnosticDescriptorConstant(CSharpDiagnostic diagnostic)
-        {
-            writer.Write($"public static readonly DiagnosticDescriptor {diagnostic.CSharpName} = new()");
+            writer.Write(
+                $"private static readonly {KnownTypes.DiagnosticDescriptor} {diagnostic.CSharpName}Descriptor = new()"
+            );
             using var scope = writer.EnterBlockScope(true);
-            writer.WriteLine($"Id = nameof(DiagnosticCode.{diagnostic.CSharpName}),");
+            writer.WriteLine($"Id = \"{diagnostic.CSharpName}\",");
             writer.WriteLine($"Title = \"{diagnostic.Title}\",");
             writer.Write("MessageFormat = \"");
             writer.EmitCSharpFormatMessage(diagnostic);
             writer.WriteLine("\",");
             writer.WriteLine($"Category = \"{diagnostic.Category.Name}\",");
-            writer.WriteLine($"DefaultSeverity = DiagnosticSeverity.{GetCSharpSeverity(diagnostic.Severity)},");
+            writer.WriteLine(
+                $"DefaultSeverity = {KnownTypes.DiagnosticSeverity}.{GetCSharpSeverity(diagnostic.Severity)},"
+            );
             if (!string.IsNullOrEmpty(diagnostic.Explanation))
             {
                 writer.WriteLine($" = Explanation\"{diagnostic.Explanation}\",");
@@ -1021,7 +974,7 @@ public static class CSharpEmitter
 
             if (diagnostic.Tags.IsEmpty)
                 return;
-            writer.WriteLine($"Tags = [");
+            writer.WriteLine("Tags = [");
             using (writer.EnterIndentationScope())
             {
                 foreach (var tag in diagnostic.Tags)
@@ -1049,82 +1002,82 @@ public static class CSharpEmitter
             }
         }
 
-        private void EmitDescriptorLookupFunction(CSharpDiagnosticModel model)
-        {
-            writer.WriteLine("public static DiagnosticDescriptor? Find(DiagnosticCode code)");
-            using var scope = writer.EnterBlockScope();
-            writer.WriteLine("return code switch");
-            using var switchScope = writer.EnterBlockScope(true);
-            foreach (
-                var diagnostic in model
-                    .Diagnostics.AsValueEnumerable()
-                    .SelectMany(x => x.Diagnostics.AsValueEnumerable())
-            )
-            {
-                writer.WriteLine($"DiagnosticCode.{diagnostic.CSharpName} => {diagnostic.CSharpName},");
-            }
-            writer.WriteLine("_ => null");
-        }
         #endregion
 
         #region Diagnostic Factories
 
-        public void EmitDiagnosticFactories(CSharpDiagnosticModel mode)
+        public void EmitDiagnosticFactories(CSharpDiagnosticCategory category)
         {
-            writer.WriteLine("// Generated file, do not edit");
-            writer.WriteLine("#nullable enable");
-            writer.WriteLine("namespace Prism.Diagnostics;");
-            writer.WriteLine();
+            var infoDiags = category.Diagnostics.AsValueEnumerable().Where(d => d.IsOnInfo).ToArray();
 
-            writer.WriteLine("public static class DiagnosticExtensions");
-            using var classScope = writer.EnterBlockScope();
-            writer.WriteLine("extension (DiagnosticInfo)");
+            foreach (var (i, diagnostic) in infoDiags.AsValueEnumerable().Index())
+            {
+                if (i > 0)
+                    writer.WriteLine();
+
+                writer.EmitDiagnosticInfoFactory(diagnostic, false);
+                writer.WriteLine();
+                writer.EmitDiagnosticInfoFactory(diagnostic, true);
+            }
+
+            foreach (var diagnostic in category.Diagnostics.AsValueEnumerable())
+            {
+                writer.WriteLine();
+                writer.EmitDiagnosticFactory(diagnostic, false, false);
+                writer.WriteLine();
+                writer.EmitDiagnosticFactory(diagnostic, true, false);
+                writer.WriteLine();
+                writer.EmitDiagnosticFactory(diagnostic, false, true);
+                writer.WriteLine();
+                writer.EmitDiagnosticFactory(diagnostic, true, true);
+            }
+
+            if (infoDiags.Length > 0)
+            {
+                writer.WriteLine();
+                writer.WriteLine($"extension ({KnownTypes.DiagnosticInfo})");
+                using (writer.EnterBlockScope())
+                {
+                    foreach (var (i, diagnostic) in infoDiags.AsValueEnumerable().Index())
+                    {
+                        if (i > 0)
+                            writer.WriteLine();
+
+                        writer.EmitDiagnosticInfoWrapper(diagnostic, false);
+                        writer.WriteLine();
+                        writer.EmitDiagnosticInfoWrapper(diagnostic, true);
+                    }
+                }
+
+                writer.WriteLine();
+            }
+
+            writer.WriteLine($"extension ({KnownTypes.Diagnostic})");
             using (writer.EnterBlockScope())
             {
-                foreach (
-                    var (i, diagnostic) in mode
-                        .Diagnostics.AsValueEnumerable()
-                        .SelectMany(x => x.Diagnostics.AsValueEnumerable())
-                        .Index()
-                )
+                foreach (var (i, diagnostic) in category.Diagnostics.AsValueEnumerable().Index())
                 {
                     if (i > 0)
                         writer.WriteLine();
 
-                    writer.EmitDiagnosticInfoFactory(diagnostic, false);
+                    writer.EmitDiagnosticWrapper(diagnostic, false, false);
                     writer.WriteLine();
-                    writer.EmitDiagnosticInfoFactory(diagnostic, true);
-                }
-            }
-
-            writer.WriteLine();
-            writer.WriteLine("extension (Diagnostic)");
-            using (writer.EnterBlockScope())
-            {
-                foreach (
-                    var diagnostic in mode
-                        .Diagnostics.AsValueEnumerable()
-                        .SelectMany(x => x.Diagnostics.AsValueEnumerable())
-                )
-                {
+                    writer.EmitDiagnosticWrapper(diagnostic, true, false);
                     writer.WriteLine();
-                    writer.EmitDiagnosticFactory(diagnostic, false, false);
+                    writer.EmitDiagnosticWrapper(diagnostic, false, true);
                     writer.WriteLine();
-                    writer.EmitDiagnosticFactory(diagnostic, true, false);
-                    writer.WriteLine();
-                    writer.EmitDiagnosticFactory(diagnostic, false, true);
-                    writer.WriteLine();
-                    writer.EmitDiagnosticFactory(diagnostic, true, true);
+                    writer.EmitDiagnosticWrapper(diagnostic, true, true);
                 }
             }
         }
 
         private void EmitDiagnosticInfoFactory(CSharpDiagnostic diagnostic, bool withSeverityOverride)
         {
-            writer.Write($"internal static DiagnosticInfo {diagnostic.CSharpName}(");
+            var partial = !withSeverityOverride ? " partial" : "";
+            writer.Write($"private static{partial} {KnownTypes.DiagnosticInfo} Create{diagnostic.CSharpName}(");
             if (withSeverityOverride)
             {
-                writer.Write("DiagnosticSeverity severity");
+                writer.Write($"{KnownTypes.DiagnosticSeverity} severity");
             }
             foreach (var (i, parameter) in diagnostic.Arguments.AsValueEnumerable().Index())
             {
@@ -1135,7 +1088,7 @@ public static class CSharpEmitter
             }
             writer.WriteLine(")");
             using var blockScope = writer.EnterBlockScope();
-            writer.Write($"return new DiagnosticInfo(DiagnosticDescriptors.{diagnostic.CSharpName}");
+            writer.Write($"return new {KnownTypes.DiagnosticInfo}({diagnostic.CSharpName}Descriptor");
             if (withSeverityOverride)
             {
                 writer.Write(", severity");
@@ -1147,23 +1100,57 @@ public static class CSharpEmitter
             writer.WriteLine(");");
         }
 
+        private void EmitDiagnosticInfoWrapper(CSharpDiagnostic diagnostic, bool withSeverityOverride)
+        {
+            writer.Write($"internal static {KnownTypes.DiagnosticInfo} {diagnostic.CSharpName}(");
+            if (withSeverityOverride)
+            {
+                writer.Write($"{KnownTypes.DiagnosticSeverity} severity");
+            }
+            foreach (var (i, parameter) in diagnostic.Arguments.AsValueEnumerable().Index())
+            {
+                if (i > 0 || withSeverityOverride)
+                    writer.Write(", ");
+
+                writer.Write($"{parameter.CSharpType} {parameter.CSharpName}");
+            }
+            writer.WriteLine(")");
+            using var blockScope = writer.EnterBlockScope();
+            writer.Write($"return Create{diagnostic.CSharpName}(");
+            if (withSeverityOverride)
+            {
+                writer.Write("severity");
+            }
+            foreach (var (i, parameter) in diagnostic.Arguments.AsValueEnumerable().Index())
+            {
+                if (i > 0 || withSeverityOverride)
+                {
+                    writer.Write(", ");
+                }
+
+                writer.Write(parameter.CSharpName);
+            }
+            writer.WriteLine(");");
+        }
+
         private void EmitDiagnosticFactory(
             CSharpDiagnostic diagnostic,
             bool withSeverityOverride,
             bool withAdditionalLocations
         )
         {
-            writer.Write($"public static Diagnostic {diagnostic.CSharpName}(");
+            var partial = !withSeverityOverride && !withAdditionalLocations && !diagnostic.IsOnInfo ? " partial" : "";
+            writer.Write($"private static{partial} {KnownTypes.Diagnostic} Create{diagnostic.CSharpName}(");
             if (withSeverityOverride)
             {
-                writer.Write("DiagnosticSeverity severity, ");
+                writer.Write($"{KnownTypes.DiagnosticSeverity} severity, ");
             }
 
-            writer.Write("Location location");
+            writer.Write($"{KnownTypes.Location} location");
 
             if (withAdditionalLocations)
             {
-                writer.Write(", IEnumerable<Location> additionalLocations");
+                writer.Write($", IEnumerable<{KnownTypes.Location}> additionalLocations");
             }
 
             foreach (var param in diagnostic.Arguments)
@@ -1172,12 +1159,54 @@ public static class CSharpEmitter
             }
             writer.WriteLine(")");
             using var blockScope = writer.EnterBlockScope();
-            writer.Write($"return new Diagnostic(DiagnosticDescriptors.{diagnostic.CSharpName}");
+            writer.Write($"return new {KnownTypes.Diagnostic}({diagnostic.CSharpName}Descriptor");
             if (withSeverityOverride)
             {
                 writer.Write(", severity");
             }
             writer.Write(", location");
+            if (withAdditionalLocations)
+            {
+                writer.Write(", additionalLocations");
+            }
+            foreach (var param in diagnostic.Arguments)
+            {
+                writer.Write($", {param.CSharpName}");
+            }
+            writer.WriteLine(");");
+        }
+
+        private void EmitDiagnosticWrapper(
+            CSharpDiagnostic diagnostic,
+            bool withSeverityOverride,
+            bool withAdditionalLocations
+        )
+        {
+            writer.Write($"public static {KnownTypes.Diagnostic} {diagnostic.CSharpName}(");
+            if (withSeverityOverride)
+            {
+                writer.Write($"{KnownTypes.DiagnosticSeverity} severity, ");
+            }
+
+            writer.Write($"{KnownTypes.Location} location");
+
+            if (withAdditionalLocations)
+            {
+                writer.Write($", IEnumerable<{KnownTypes.Location}> additionalLocations");
+            }
+
+            foreach (var param in diagnostic.Arguments)
+            {
+                writer.Write($", {param.CSharpType} {param.CSharpName}");
+            }
+            writer.WriteLine(")");
+            using var blockScope = writer.EnterBlockScope();
+            writer.Write($"return Create{diagnostic.CSharpName}(");
+            if (withSeverityOverride)
+            {
+                writer.Write("severity, ");
+            }
+            writer.Write("location");
             if (withAdditionalLocations)
             {
                 writer.Write(", additionalLocations");

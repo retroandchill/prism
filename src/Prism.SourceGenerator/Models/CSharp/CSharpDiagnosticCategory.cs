@@ -11,21 +11,19 @@ public sealed class CSharpDiagnosticCategory
 {
     public string Name { get; }
 
+    public string Prefix { get; }
+
     public string CSharpName { get; }
 
     public string DisplayName { get; }
 
-    public int Start { get; }
-    public int End { get; }
-
     public ImmutableArray<CSharpDiagnostic> Diagnostics { get; internal set; } = [];
 
-    internal CSharpDiagnosticCategory(string name, string cSharpName, string displayName, int start, int end)
+    internal CSharpDiagnosticCategory(string name, string cSharpName, string prefix, string displayName)
     {
         Name = name;
         CSharpName = cSharpName;
+        Prefix = prefix;
         DisplayName = displayName;
-        Start = start;
-        End = end;
     }
 }

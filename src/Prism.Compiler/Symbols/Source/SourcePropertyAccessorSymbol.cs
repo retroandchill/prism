@@ -9,6 +9,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols.Synthesized;
 using Prism.Diagnostics;

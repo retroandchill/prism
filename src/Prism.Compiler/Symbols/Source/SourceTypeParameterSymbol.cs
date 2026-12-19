@@ -5,6 +5,7 @@
 
 using System.Collections.Immutable;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Diagnostics;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
@@ -78,7 +79,7 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
                 || unwrappedType is not NamedTypeSymbol { Kind: NamedTypeKind.Interface or NamedTypeKind.Concept }
             )
             {
-                context.ReportDiagnostic(Diagnostic.InvalidConstraintType(typeConstraint.Type.Location, type.Name));
+                context.ReportDiagnostic(Diagnostic.InvalidConstraintType(typeConstraint.Type.Location, type));
                 continue;
             }
 

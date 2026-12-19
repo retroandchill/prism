@@ -285,6 +285,12 @@ public class ConceptsTest
             """
         );
 
-        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("ReturnTypeMismatch", 2)));
+        Assert.That(
+            compilation,
+            Has.Diagnostics(
+                new DiagnosticFinding("ReturnTypeMismatch", 1),
+                new DiagnosticFinding("PropertyTypeMismatch", 1)
+            )
+        );
     }
 }

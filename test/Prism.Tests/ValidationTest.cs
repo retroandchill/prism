@@ -283,7 +283,7 @@ public class ValidationTest
 
         var diagnostics = compilation.GetDeclarationDiagnostics();
         Assert.That(diagnostics, Has.Length.EqualTo(1));
-        Assert.That(diagnostics[0].GetMessage(), Is.EqualTo("Extern function 'foo' cannot have a body"));
+        Assert.That(diagnostics[0].GetMessage(), Is.EqualTo("Extern function 'foo(x: i32)' cannot have a body"));
     }
 
     [Test]
@@ -304,7 +304,7 @@ public class ValidationTest
         Assert.That(diagnostics, Has.Length.EqualTo(1));
         Assert.That(
             diagnostics[0].GetMessage(),
-            Is.EqualTo("Function 'foo' must either define a body or be marked 'extern'")
+            Is.EqualTo("Function 'foo(x: i32)' must either define a body or be marked 'extern' or 'abstract'")
         );
     }
 }

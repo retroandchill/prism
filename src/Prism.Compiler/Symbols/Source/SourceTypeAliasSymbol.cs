@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.Symbols.Error;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
@@ -70,7 +71,7 @@ internal sealed class SourceTypeAliasSymbol
                         return binder.ResolveType(@this.Syntax.Type, context);
 
                     context.ReportDiagnostic(
-                        Diagnostic.TypeAliasMustSpecifyType(@this.Syntax.Location, @this.PublicSymbol.ToDisplayString())
+                        Diagnostic.TypeAliasMustSpecifyType(@this.Syntax.Location, @this.PublicSymbol)
                     );
                     return ErrorTypeSymbol.Unnamed.PublicSymbol;
                 },

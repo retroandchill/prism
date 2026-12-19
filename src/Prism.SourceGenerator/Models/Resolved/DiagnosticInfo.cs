@@ -3,17 +3,18 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using Prism.SourceGenerator.Models.Spec;
 
 namespace Prism.SourceGenerator.Models.Resolved;
 
-public sealed class Diagnostic
+public sealed class DiagnosticInfo
 {
     public string Name { get; }
 
     public int Value { get; }
+
+    public string Title { get; }
 
     public DiagnosticCategory Category { get; }
 
@@ -25,6 +26,8 @@ public sealed class Diagnostic
 
     public string HelpLink { get; }
 
+    public bool IsOnInfo { get; set; }
+
     private readonly List<DiagnosticArgument> _arguments = [];
     public IReadOnlyList<DiagnosticArgument> Arguments => _arguments;
 
@@ -33,9 +36,10 @@ public sealed class Diagnostic
 
     public ImmutableArray<string> Tags { get; }
 
-    internal Diagnostic(
+    internal DiagnosticInfo(
         string name,
         int value,
+        string title,
         DiagnosticCategory category,
         DiagnosticSeverity severity,
         string format,
@@ -46,6 +50,7 @@ public sealed class Diagnostic
     {
         Name = name;
         Value = value;
+        Title = title;
         Category = category;
         Severity = severity;
         Format = format;

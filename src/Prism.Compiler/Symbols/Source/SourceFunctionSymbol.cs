@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Diagnostics;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
@@ -298,7 +299,7 @@ internal sealed class SourceFunctionSymbol(
         switch (this)
         {
             case { IsExtern: true, Syntax.Body: not null }:
-                context.ReportDiagnostic(Diagnostic.ExternFunctionWithBody(Syntax.Location, Name));
+                context.ReportDiagnostic(Diagnostic.ExternFunctionWithBody(Syntax.Location, PublicSymbol));
                 break;
             case {
                 IsExtern: false,
@@ -306,7 +307,7 @@ internal sealed class SourceFunctionSymbol(
                 PublicSymbol.IsIntrinsic: false,
                 ContainingType: not { Kind: NamedTypeKind.Interface or NamedTypeKind.Concept }
             }:
-                context.ReportDiagnostic(Diagnostic.FunctionWithoutBody(Syntax.Location, Name));
+                context.ReportDiagnostic(Diagnostic.FunctionWithoutBody(Syntax.Location, PublicSymbol));
                 break;
         }
     }

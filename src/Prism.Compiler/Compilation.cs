@@ -7,6 +7,7 @@ using Prism.Compiler.Binding;
 using Prism.Compiler.Binding.Semantics;
 using Prism.Compiler.Codegen;
 using Prism.Compiler.Declarations;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.References;
 using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
@@ -329,25 +330,13 @@ public class Compilation : IAbiLookup, ISemanticContext
         if (candidates.Count == 1)
             return candidates[0];
 
-        var builder = ZString.CreateStringBuilder();
-        try
+        var locations = new List<Location>();
+        foreach (var candidate in candidates)
         {
-            var locations = new List<Location>();
-            foreach (var (i, candidate) in candidates.AsValueEnumerable().Index())
-            {
-                if (i > 0)
-                    builder.Append(", ");
-
-                candidate.WriteDisplayString(ref builder);
-                locations.AddRange(candidate.Locations.AsSpan());
-            }
-
-            diagnostics.Add(Diagnostic.AmbiguousEntryPoint(locations[0], locations.Skip(1), builder.ToString()));
+            locations.AddRange(candidate.Locations.AsSpan());
         }
-        finally
-        {
-            builder.Dispose();
-        }
+
+        diagnostics.Add(Diagnostic.AmbiguousEntryPoint(locations[0], locations.Skip(1), [.. candidates]));
 
         return null;
     }
@@ -386,8 +375,8 @@ public class Compilation : IAbiLookup, ISemanticContext
             diagnostics.Add(
                 Diagnostic.InvalidEntryPointReturnType(
                     declaration.ReturnType!.Type.Location,
-                    function.ReturnType.ToDisplayString(),
-                    function.ToDisplayString()
+                    function.ReturnType,
+                    function
                 )
             );
             return false;
@@ -397,13 +386,8 @@ public class Compilation : IAbiLookup, ISemanticContext
         if (function.Parameters.IsEmpty)
             return true;
 
-        var paramTypes = string.Join(", ", function.Parameters.Select(p => p.Type.ToDisplayString()));
         diagnostics.Add(
-            Diagnostic.InvalidEntryPointParameters(
-                declaration.Parameters.Location,
-                paramTypes,
-                function.ToDisplayString()
-            )
+            Diagnostic.InvalidEntryPointParameters(declaration.Parameters.Location, function.ParameterTypes, function)
         );
         return false;
     }

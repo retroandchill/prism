@@ -20,7 +20,4 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.ObjectPool" />
     </ItemGroup>
-    <ItemGroup>
-        <AdditionalFiles Include="diagnostics.json" />
-    </ItemGroup>
 </Project>

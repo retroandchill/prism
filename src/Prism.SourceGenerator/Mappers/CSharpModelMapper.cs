@@ -3,15 +3,18 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Humanizer;
+using Microsoft.CodeAnalysis;
 using Prism.SourceGenerator.Metadata;
 using Prism.SourceGenerator.Models.CSharp;
 using Prism.SourceGenerator.Models.Resolved;
 using Riok.Mapperly.Abstractions;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
+using SyntaxNode = Prism.SourceGenerator.Models.Resolved.SyntaxNode;
+using SyntaxToken = Prism.SourceGenerator.Models.Resolved.SyntaxToken;
+using SyntaxTrivia = Prism.SourceGenerator.Models.Resolved.SyntaxTrivia;
 
 namespace Prism.SourceGenerator.Mappers;
 
@@ -111,21 +114,20 @@ public static partial class CSharpModelMapper
         nameof(CSharpDiagnosticCategory.DisplayName),
         Use = nameof(GetHumanReadableName)
     )]
-    private static partial CSharpDiagnosticCategory ToCSharp(
-        this DiagnosticCategory category,
-        [ReferenceHandler] IReferenceHandler refHandler
-    );
+    public static partial CSharpDiagnosticCategory ToCSharp(this DiagnosticCategory category);
 
-    [MapProperty(nameof(Diagnostic.Name), nameof(CSharpDiagnostic.CSharpName), Use = nameof(GetPublicCSharpMemberName))]
-    [MapProperty(nameof(Diagnostic.Name), nameof(CSharpDiagnostic.Title), Use = nameof(GetHumanReadableName))]
-    [MapProperty(nameof(Diagnostic.Name), nameof(CSharpDiagnostic.SymbolName), Use = nameof(GetPascalizedName))]
     [MapProperty(
-        nameof(Diagnostic.Explanation),
+        nameof(DiagnosticInfo.Name),
+        nameof(CSharpDiagnostic.CSharpName),
+        Use = nameof(GetPublicCSharpMemberName)
+    )]
+    [MapProperty(
+        nameof(DiagnosticInfo.Explanation),
         nameof(CSharpDiagnostic.Explanation),
         Use = nameof(GetEscapedCSharpText)
     )]
     private static partial CSharpDiagnostic ToCSharp(
-        this Diagnostic category,
+        this DiagnosticInfo category,
         [ReferenceHandler] IReferenceHandler refHandler
     );
 
@@ -228,16 +230,9 @@ public static partial class CSharpModelMapper
     }
 
     [UserMapping(Default = false)]
-    private static string GetCSharpFormatArgType(string name)
+    private static string GetCSharpFormatArgType(ITypeSymbol type)
     {
-        return name switch
-        {
-            "Int32" or "SizeT" => "int",
-            "UInt64" => "ulong",
-            "String" or "Name" => "string",
-            "Object" => "object",
-            _ => GetPascalizedName(name),
-        };
+        return type.ToDisplayString();
     }
 
     [UserMapping(Default = false)]

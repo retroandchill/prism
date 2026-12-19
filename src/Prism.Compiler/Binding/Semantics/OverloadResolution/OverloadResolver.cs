@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
 using Prism.Semantic;
@@ -110,7 +111,10 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                 {
                     var match = exactMatches[0].ResolvedOverload;
                     context.ReportDiagnostic(
-                        Diagnostic.AmbiguousOverloadDefined(overloadSyntax.Location, GetTypeNames(match.Arguments))
+                        Diagnostic.AmbiguousOverloadDefined(
+                            overloadSyntax.Location,
+                            [.. match.Arguments.Select(a => a.Type)]
+                        )
                     );
                     return match;
                 }
@@ -131,7 +135,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                 {
                     var realized = RealizeSpeculativeBindingForDiagnostics(arguments, context);
                     context.ReportDiagnostic(
-                        Diagnostic.AmbiguousOverloadDefined(overloadSyntax.Location, GetTypeNames(realized))
+                        Diagnostic.AmbiguousOverloadDefined(overloadSyntax.Location, [.. realized.Select(a => a.Type)])
                     );
                     return convertibleMatches[0].ResolvedOverload;
                 }
@@ -155,7 +159,10 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         var diagnosticArguments = RealizeSpeculativeBindingForDiagnostics(arguments, context);
         context.ReportDiagnostic(
             hadStructurallyCallableCandidate
-                ? Diagnostic.NoOverloadForArgTypes(overloadSyntax.Location, GetTypeNames(diagnosticArguments))
+                ? Diagnostic.NoOverloadForArgTypes(
+                    overloadSyntax.Location,
+                    [.. diagnosticArguments.Select(x => x.Type)]
+                )
                 : Diagnostic.NoOverloadMatchingArgCount(overloadSyntax.Location, arguments.Length)
         );
 
@@ -262,7 +269,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             {
                 analysis.State = CandidateState.Rejected;
                 context.ReportDiagnostic(
-                    Diagnostic.InvalidReferenceQualification(analysis.Location, analysis.Function.Name)
+                    Diagnostic.InvalidReferenceQualification(analysis.Location, analysis.Function)
                 );
                 return;
             }

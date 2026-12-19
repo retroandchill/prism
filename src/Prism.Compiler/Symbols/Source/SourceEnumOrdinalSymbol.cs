@@ -7,11 +7,10 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Compiler.Binding;
-using Prism.Compiler.Mappers;
+using Prism.Compiler.Diagnostics;
 using Prism.Constants;
 using Prism.Diagnostics;
 using Prism.Semantic;
-using Prism.Semantic.Mappers;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
@@ -59,7 +58,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
 
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
 
-    public override NamedTypeSymbol? ContainingType { get; }
+    public override NamedTypeSymbol ContainingType { get; }
 
     public override ImmutableArray<Location> Locations
     {
@@ -133,7 +132,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
 
             // If we can't compute a constant, then we need to fall back to what we had before
             context.ReportDiagnostic(
-                Diagnostic.NotConstantExpression(_syntax.Value.Value.Location, _syntax.Value.Value.ToString())
+                Diagnostic.NotConstantExpression(_syntax.Value.Value.Location, _syntax.Value.Value)
             );
         }
 

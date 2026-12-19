@@ -6,6 +6,7 @@
 using System.Diagnostics;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Declarations;
+using Prism.Compiler.Diagnostics;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;

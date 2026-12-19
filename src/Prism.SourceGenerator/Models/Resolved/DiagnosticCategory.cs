@@ -11,20 +11,18 @@ public sealed class DiagnosticCategory
 {
     public string Name { get; }
 
-    public int Start { get; }
-    public int End { get; }
+    public string Prefix { get; }
 
-    private readonly List<Diagnostic> _diagnostics = [];
-    public IReadOnlyList<Diagnostic> Diagnostics => _diagnostics;
+    private readonly List<DiagnosticInfo> _diagnostics = [];
+    public IReadOnlyList<DiagnosticInfo> Diagnostics => _diagnostics;
 
-    internal DiagnosticCategory(string name, int start, int end)
+    internal DiagnosticCategory(string name, string prefix)
     {
         Name = name;
-        Start = start;
-        End = end;
+        Prefix = prefix;
     }
 
-    internal void AddDiagnostic(Diagnostic diagnostic)
+    internal void AddDiagnostic(DiagnosticInfo diagnostic)
     {
         _diagnostics.Add(diagnostic);
     }

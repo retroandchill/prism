@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
 using Prism.Syntax;

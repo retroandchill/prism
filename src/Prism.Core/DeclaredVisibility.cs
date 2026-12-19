@@ -18,21 +18,21 @@ public static class DeclaredVisibilityExtensions
         ArgumentOutOfRangeException.ThrowIfEqual(visibility, DeclaredVisibility.NotApplicable);
         ArgumentOutOfRangeException.ThrowIfEqual(other, DeclaredVisibility.NotApplicable);
 
-        return visibility switch
+        return other switch
         {
-            DeclaredVisibility.Public => other is not DeclaredVisibility.Public,
-            DeclaredVisibility.Internal => other
+            DeclaredVisibility.Public => visibility is not DeclaredVisibility.Public,
+            DeclaredVisibility.Internal => visibility
                 is not DeclaredVisibility.Public
                     and not DeclaredVisibility.Internal
                     and not DeclaredVisibility.Protected,
-            DeclaredVisibility.Protected => other
+            DeclaredVisibility.Protected => visibility
                 is DeclaredVisibility.ProtectedAndInternal
                     or DeclaredVisibility.Private,
-            DeclaredVisibility.ProtectedOrInternal => other
+            DeclaredVisibility.ProtectedOrInternal => visibility
                 is DeclaredVisibility.Protected
                     or DeclaredVisibility.ProtectedAndInternal
                     or DeclaredVisibility.Private,
-            DeclaredVisibility.ProtectedAndInternal => other is DeclaredVisibility.Private,
+            DeclaredVisibility.ProtectedAndInternal => visibility is DeclaredVisibility.Private,
             _ => false,
         };
     }

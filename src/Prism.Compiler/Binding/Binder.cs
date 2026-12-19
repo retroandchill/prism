@@ -6,6 +6,7 @@ using Prism.BoundTree;
 using Prism.BoundTree.Symbols.Intermediate;
 using Prism.Compiler.Binding.Semantics;
 using Prism.Compiler.Binding.Semantics.OverloadResolution;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.Mappers;
 using Prism.Compiler.Symbols;
 using Prism.Compiler.Symbols.Error;
@@ -174,7 +175,7 @@ internal abstract class Binder : IOverloadResolutionHost
         // If we're not in a generic context, we can't use a bound expression as the size.
         if (size is IUnevaluatedExpression && !IsGenericContext)
         {
-            context.ReportDiagnostic(Diagnostic.NotConstantExpression(syntax.Size.Location, syntax.Size.ToString()));
+            context.ReportDiagnostic(Diagnostic.NotConstantExpression(syntax.Size.Location, syntax.Size));
         }
 
         return size;
@@ -652,14 +653,20 @@ internal abstract class Binder : IOverloadResolutionHost
             return LookupResult.WrongArity(symbol, diagnosticInfo);
         }
 
-        if (options.HasConstraints(LookupConstraints.AttributeTypeOnly) && symbol is TypeSymbol { IsAttribute: false })
+        if (
+            options.HasConstraints(LookupConstraints.AttributeTypeOnly)
+            && symbol is TypeSymbol { IsAttribute: false } notAttr
+        )
         {
-            return LookupResult.NotAttributeType(symbol, diagnose);
+            return LookupResult.NotAttributeType(notAttr, diagnose);
         }
 
-        if (!options.HasConstraints(LookupConstraints.AttributeTypeOnly) && symbol is TypeSymbol { IsAttribute: true })
+        if (
+            !options.HasConstraints(LookupConstraints.AttributeTypeOnly)
+            && symbol is TypeSymbol { IsAttribute: true } attr
+        )
         {
-            return LookupResult.NotUsableAtRuntime(symbol, diagnose);
+            return LookupResult.NotUsableAtRuntime(attr, diagnose);
         }
 
         if (
@@ -668,7 +675,7 @@ internal abstract class Binder : IOverloadResolutionHost
             && !IsConstructible(type)
         )
         {
-            return LookupResult.NotConstructible(symbol, diagnose);
+            return LookupResult.NotConstructible(type, diagnose);
         }
 
         if (options.HasConstraints(LookupConstraints.MustBeInvocableIfMember) && IsNonInvocableMember(symbol))
@@ -689,15 +696,11 @@ internal abstract class Binder : IOverloadResolutionHost
                 var containingType = ContainingType;
                 Debug.Assert(accessThroughType is not null);
                 Debug.Assert(containingType is not null);
-                diagnosticInfo = DiagnosticInfo.BadProtectedAccess(
-                    symbol.ToDisplayString(),
-                    accessThroughType.ToDisplayString(),
-                    containingType.ToDisplayString()
-                );
+                diagnosticInfo = DiagnosticInfo.BadProtectedAccess(symbol, accessThroughType, containingType);
             }
             else
             {
-                diagnosticInfo = DiagnosticInfo.SymbolInaccessible(symbol.ToDisplayString());
+                diagnosticInfo = DiagnosticInfo.SymbolInaccessible(symbol);
             }
 
             return LookupResult.Inaccessible(symbol, diagnosticInfo);
@@ -705,19 +708,14 @@ internal abstract class Binder : IOverloadResolutionHost
 
         if (options.HasConstraints(LookupConstraints.MustBeInstance) && !IsInstance(symbol))
         {
-            diagnosticInfo = diagnose ? DiagnosticInfo.CannotAccessInstance(symbol.ToDisplayString()) : null;
+            diagnosticInfo = diagnose ? DiagnosticInfo.CannotAccessInstance(symbol) : null;
             return LookupResult.StaticInstanceMismatch(symbol, diagnosticInfo);
         }
 
         if (options.HasConstraints(LookupConstraints.MustNotBeInstance) && IsInstance(symbol))
         {
             Debug.Assert(accessThroughType is not null);
-            diagnosticInfo = diagnose
-                ? DiagnosticInfo.StaticAccessThroughInstance(
-                    symbol.ToDisplayString(),
-                    accessThroughType.ToDisplayString()
-                )
-                : null;
+            diagnosticInfo = diagnose ? DiagnosticInfo.StaticAccessThroughInstance(symbol, accessThroughType) : null;
             return LookupResult.StaticInstanceMismatch(symbol, diagnosticInfo);
         }
 
@@ -728,9 +726,7 @@ internal abstract class Binder : IOverloadResolutionHost
             return LookupResult.Good(symbol);
         }
 
-        diagnosticInfo = diagnose
-            ? DiagnosticInfo.InvalidSymbol(symbol.ToDisplayString(), candidateKind.ToDisplayString())
-            : null;
+        diagnosticInfo = diagnose ? DiagnosticInfo.InvalidSymbol(symbol, candidateKind.ToDisplayString()) : null;
         return LookupResult.WrongKind(symbol, diagnosticInfo);
     }
 
@@ -763,15 +759,15 @@ internal abstract class Binder : IOverloadResolutionHost
                 {
                     if (functionArity == 0)
                     {
-                        diagnosticInfo = DiagnosticInfo.DoesNotHaveGenericParams(function.Name, "function");
+                        diagnosticInfo = DiagnosticInfo.DoesNotHaveGenericParams("function", function);
                         return true;
                     }
 
                     if (functionArity < arity || !options.HasConstraints(LookupConstraints.IncludeLesserArityFunctions))
                     {
                         diagnosticInfo = DiagnosticInfo.WrongNumberOfGenericArgs(
-                            function.Name,
                             "function",
+                            function,
                             arity,
                             functionArity
                         );
@@ -784,7 +780,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 if (arity != 0)
                 {
                     diagnosticInfo = diagnose
-                        ? DiagnosticInfo.GenericArgumentsNotAllowed(symbol.ToDisplayString(), "[FILL ME IN]")
+                        ? DiagnosticInfo.GenericArgumentsNotAllowed("[FILL ME IN]", symbol)
                         : null;
                     return true;
                 }
@@ -993,8 +989,8 @@ internal abstract class Binder : IOverloadResolutionHost
                 context.ReportDiagnostic(
                     Diagnostic.InvalidNumberOfArgumentsForAttribute(
                         attribute.Location,
-                        attributeType.ToDisplayString(),
-                        GetTypeNames(diagnosticArguments)
+                        attributeType,
+                        [.. diagnosticArguments.Select(a => a.Type)]
                     )
                 );
                 attributeParams = [];
@@ -1016,7 +1012,7 @@ internal abstract class Binder : IOverloadResolutionHost
                     {
                         arguments[i] = new AttributeArgument(param, new NullConstant());
                         context.ReportDiagnostic(
-                            Diagnostic.NonConstantAttributeArg(arg.Location, param.Name, attributeType.Name)
+                            Diagnostic.NonConstantAttributeArg(arg.Location, param.Name, attributeType)
                         );
                     }
                 }
@@ -1552,7 +1548,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
         if (returnType is not NullableTypeSymbol)
         {
-            context.ReportDiagnostic(Diagnostic.CannotBeNull(syntax.Location, returnType.ToDisplayString()));
+            context.ReportDiagnostic(Diagnostic.CannotBeNull(syntax.Location, returnType));
         }
 
         return new BoundLiteral(Compilation, syntax, returnType, new NullConstant());
@@ -1574,7 +1570,7 @@ internal abstract class Binder : IOverloadResolutionHost
         var targetType = ResolveType(syntax.Type, context);
         if (targetType.IsDynamicallySized)
         {
-            context.ReportDiagnostic(Diagnostic.TypeHasNoSize(syntax.Type.Location, targetType.ToDisplayString()));
+            context.ReportDiagnostic(Diagnostic.TypeHasNoSize(syntax.Type.Location, targetType));
         }
 
         return new BoundTypeSize(Compilation, syntax, targetType);
@@ -1683,13 +1679,7 @@ internal abstract class Binder : IOverloadResolutionHost
         }
         else
         {
-            context.ReportDiagnostic(
-                Diagnostic.BinaryOperatorUndefined(
-                    syntax.Location,
-                    left.Type.ToDisplayString(),
-                    right.Type.ToDisplayString()
-                )
-            );
+            context.ReportDiagnostic(Diagnostic.BinaryOperatorUndefined(syntax.Location, left.Type, right.Type));
         }
 
         var targetType = operation switch
@@ -1749,9 +1739,7 @@ internal abstract class Binder : IOverloadResolutionHost
         var operation = syntax.Op.Kind.ToAssignmentOperation();
         if (!IsAssignmentValid(assignee.Type, operation))
         {
-            context.ReportDiagnostic(
-                Diagnostic.NoCompoundAssignmentOperator(syntax.Location, assignee.Type.ToDisplayString())
-            );
+            context.ReportDiagnostic(Diagnostic.NoCompoundAssignmentOperator(syntax.Location, assignee.Type));
         }
         else if (!assignee.IsAssignable)
         {
@@ -1782,17 +1770,14 @@ internal abstract class Binder : IOverloadResolutionHost
                     if (referencedType.IsDynamicallySized)
                     {
                         context.ReportDiagnostic(
-                            Diagnostic.CannotDereferenceVariableLength(
-                                syntax.Operand.Location,
-                                referencedType.ToDisplayString()
-                            )
+                            Diagnostic.CannotDereferenceVariableLength(syntax.Operand.Location, referencedType)
                         );
                     }
 
                     return new BoundDereference(Compilation, syntax, inner, referencedType, isMutable);
                 }
 
-                context.ReportDiagnostic(Diagnostic.CannotDereference(syntax.Operand.Location));
+                context.ReportDiagnostic(Diagnostic.CannotDereference(syntax.Operand.Location, inner.Type));
                 return new BoundDereference(Compilation, syntax, inner, inner.Type, false);
             }
         }
@@ -2030,9 +2015,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
         var callee = BindExpression(syntax.Callee, context, cancellationToken);
 
-        context.ReportDiagnostic(
-            Diagnostic.NoCallOperatorDefined(syntax.Callee.Location, callee.Type.ToDisplayString())
-        );
+        context.ReportDiagnostic(Diagnostic.NoCallOperatorDefined(syntax.Callee.Location, callee.Type));
 
         var unknownArguments = new BoundExpression[syntax.Arguments.Arguments.Count + 1];
         unknownArguments[0] = callee;
@@ -2395,7 +2378,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
         if (!isErrorType && !type.IsDefaultConstructible)
         {
-            context.ReportDiagnostic(Diagnostic.NotDefaultConstructible(syntax.Location, type.ToDisplayString()));
+            context.ReportDiagnostic(Diagnostic.NotDefaultConstructible(syntax.Location, type));
         }
 
         return new BoundDefaultExpression(Compilation, syntax, type);
@@ -2437,9 +2420,7 @@ internal abstract class Binder : IOverloadResolutionHost
         var syntax = expression.Syntax;
         if (!conversion.Exists)
         {
-            context.ReportDiagnostic(
-                Diagnostic.NoConversion(syntax.Location, expression.Type.ToDisplayString(), type.ToDisplayString())
-            );
+            context.ReportDiagnostic(Diagnostic.NoConversion(syntax.Location, expression.Type, type));
         }
         else if (!conversion.IsIdentity)
         {
@@ -2450,13 +2431,7 @@ internal abstract class Binder : IOverloadResolutionHost
 
             if (!conversion.IsImplicit && !isExplicit)
             {
-                context.ReportDiagnostic(
-                    Diagnostic.ConversionIsExplicit(
-                        syntax.Location,
-                        expression.Type.ToDisplayString(),
-                        type.ToDisplayString()
-                    )
-                );
+                context.ReportDiagnostic(Diagnostic.ConversionIsExplicit(syntax.Location, expression.Type, type));
             }
 
             return new BoundConversion(Compilation, syntax, type, expression, conversion);
@@ -2697,9 +2672,7 @@ internal abstract class Binder : IOverloadResolutionHost
         }
         else
         {
-            context.ReportDiagnostic(
-                Diagnostic.UnaryOperatorUndefined(syntax.Location, operand.Type.ToDisplayString())
-            );
+            context.ReportDiagnostic(Diagnostic.UnaryOperatorUndefined(syntax.Location, operand.Type));
         }
 
         if (operation.IsAssigning && !operand.IsAssignable)
@@ -2905,9 +2878,7 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         if (targetType is not null && !targetType.IsDefaultConstructible)
         {
-            context.ReportDiagnostic(
-                Diagnostic.NotDefaultConstructible(expression.Location, targetType.ToDisplayString())
-            );
+            context.ReportDiagnostic(Diagnostic.NotDefaultConstructible(expression.Location, targetType));
         }
 
         return new BoundDefaultExpression(Compilation, expression.Syntax, targetType ?? expression.DefaultType);

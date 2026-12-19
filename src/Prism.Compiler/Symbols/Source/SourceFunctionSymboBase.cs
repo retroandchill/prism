@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler.Binding;
+using Prism.Compiler.Diagnostics;
 using Prism.Compiler.FlowAnalysis;
 using Prism.Compiler.Semantic;
 using Prism.Diagnostics;

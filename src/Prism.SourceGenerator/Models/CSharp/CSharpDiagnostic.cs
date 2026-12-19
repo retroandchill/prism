@@ -10,11 +10,7 @@ namespace Prism.SourceGenerator.Models.CSharp;
 
 public sealed class CSharpDiagnostic
 {
-    public string Name { get; }
-
     public string CSharpName { get; }
-
-    public string SymbolName { get; }
 
     public string Title { get; }
 
@@ -32,26 +28,26 @@ public sealed class CSharpDiagnostic
 
     public ImmutableArray<string> Tags { get; internal set; } = [];
 
+    public bool IsOnInfo { get; }
+
     public ImmutableArray<CSharpDiagnosticArgument> Arguments { get; internal set; } = [];
 
     public ImmutableArray<CSharpDiagnosticMessagePart> MessageParts { get; internal set; } = [];
 
     internal CSharpDiagnostic(
-        string name,
         string cSharpName,
-        string symbolName,
         string title,
         int value,
         DiagnosticSeverity severity,
-        string format
+        string format,
+        bool isOnInfo
     )
     {
-        Name = name;
         CSharpName = cSharpName;
-        SymbolName = symbolName;
         Title = title;
         Value = value;
         Severity = severity;
         Format = format;
+        IsOnInfo = isOnInfo;
     }
 }
