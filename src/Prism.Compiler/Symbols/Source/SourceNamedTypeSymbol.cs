@@ -71,11 +71,20 @@ internal sealed class SourceNamedTypeSymbol
         _mergedDeclaration = mergedDeclaration;
         ContainingMemberContainer = containingSymbol;
         SpecialType = SpecialTypeFacts.FromMetadataName(mergedDeclaration.Name, containingSymbol as NamespaceSymbol);
+        PublicSymbol = new NamedTypeSymbol(this);
 
         var modifiers = MakeModifiers(Kind, context);
         var access = modifiers & DeclarationModifiers.AccessibilityMask;
         if ((access & (access - 1)) != 0)
         {
+            // If we have more than one accessibility modifier, we need to force it down to a single one
+            if (modifiers.HasFlag(DeclarationModifiers.Partial))
+            {
+                context.ReportDiagnostic(
+                    Diagnostic.DifferentAccessibility(Locations[0], Locations[1..], Kind.ToString(), PublicSymbol)
+                );
+            }
+
             access &= ~(access - 1);
             modifiers &= ~DeclarationModifiers.AccessibilityMask;
             modifiers |= access;
@@ -87,7 +96,6 @@ internal sealed class SourceNamedTypeSymbol
             context.ReportDiagnostics(singleDeclaration.Diagnostics);
         }
 
-        PublicSymbol = new NamedTypeSymbol(this);
         _memberCache = new NamedTypeMemberCache(PublicSymbol);
         foreach (var decl in _mergedDeclaration.Declarations)
         {

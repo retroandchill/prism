@@ -242,6 +242,15 @@ internal static class ModifierUtils
             SyntaxKind.PrivateKeyword => DeclarationModifiers.Private,
             SyntaxKind.FileKeyword => DeclarationModifiers.File,
             SyntaxKind.MutKeyword => DeclarationModifiers.Mutable,
+            SyntaxKind.PartialKeyword => DeclarationModifiers.Partial,
+            SyntaxKind.OpenKeyword => DeclarationModifiers.Open,
+            SyntaxKind.VirtualKeyword => DeclarationModifiers.Virtual,
+            SyntaxKind.AbstractKeyword => DeclarationModifiers.Abstract,
+            SyntaxKind.OverrideKeyword => DeclarationModifiers.Override,
+            SyntaxKind.FinalKeyword => DeclarationModifiers.Final,
+            SyntaxKind.RequiredKeyword => DeclarationModifiers.Required,
+            SyntaxKind.NewKeyword => DeclarationModifiers.New,
+            SyntaxKind.ClosedKeyword => DeclarationModifiers.Closed,
             _ => throw new InvalidOperationException($"Unexpected syntax kind: {kind.DisplayText}"),
         };
     }
@@ -283,7 +292,7 @@ internal static class ModifierUtils
             modifierErrors = true;
         }
 
-        return (result, !modifierErrors);
+        return (result, modifierErrors);
     }
 
     private static string SingleModifierToString(DeclarationModifiers modifier)

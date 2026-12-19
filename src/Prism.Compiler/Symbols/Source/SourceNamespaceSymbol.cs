@@ -266,12 +266,16 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
 
     private DeclaredMembers GetDeclaredMembers()
     {
-        return LazyComputation.LazyCompute(ref _declaredMembers, this, static @this => @this.CreateDeclaredMembers());
+        return LazySymbols.LazyCompute(
+            ref _declaredMembers,
+            this,
+            static (@this, context) => @this.CreateDeclaredMembers(context),
+            static (@this, context) => @this.AddDeclarationDiagnostics(context)
+        );
     }
 
-    private DeclaredMembers CreateDeclaredMembers()
+    private DeclaredMembers CreateDeclaredMembers(BindingContext context)
     {
-        using var context = BindingContext.Create();
         var namespaces = ImmutableArray.CreateBuilder<NamespaceSymbol>();
         var namedTypes = ImmutableArray.CreateBuilder<NamedTypeSymbol>();
         foreach (var declaration in _mergedDeclaration.Members)

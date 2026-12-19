@@ -1271,6 +1271,21 @@
               "type": "Object"
             }
           ]
+        },
+        {
+          "name": "DifferentAccessibility",
+          "severity": "Error",
+          "format": "Parts of partial {Kind} '{Type}' have different accessibility",
+          "args": [
+            {
+              "name": "Kind",
+              "type": "String"
+            },
+            {
+              "name": "Type",
+              "type": "Object"
+            }
+          ]
         }
       ]
     },

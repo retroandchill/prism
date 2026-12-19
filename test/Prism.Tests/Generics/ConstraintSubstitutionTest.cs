@@ -69,7 +69,7 @@ public class ConstraintSubstitutionTest
     [Test]
     public void TestSingleTypeSingleConstraint()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Animal {
@@ -97,7 +97,7 @@ public class ConstraintSubstitutionTest
     [Test]
     public void TestMissingConstraint()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Animal {

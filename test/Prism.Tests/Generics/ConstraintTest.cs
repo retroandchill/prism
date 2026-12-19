@@ -22,7 +22,7 @@ public class ConstraintTest
     [Test]
     public void ConstraintOnNonGenericFunction()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public func foo() where T : Animal {

@@ -93,7 +93,7 @@ public class ConceptsTest
     [Test]
     public void MissingMethodResultsInDiagnostic()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Animal {
@@ -112,7 +112,7 @@ public class ConceptsTest
     [Test]
     public void MissingPropertyResultsInDiagnostic()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Animal {
@@ -131,7 +131,7 @@ public class ConceptsTest
     [Test]
     public void MissingGetterResultsInDiagnostic()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Animal {
@@ -150,7 +150,7 @@ public class ConceptsTest
     [Test]
     public void MissingSetterResultsInDiagnostic()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Animal {
@@ -169,7 +169,7 @@ public class ConceptsTest
     [Test]
     public void ImplicitImplementationsMustBePublic()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Animal {
@@ -192,7 +192,7 @@ public class ConceptsTest
     [Test]
     public void CannotHaveAccessGatedAccessors()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Foo {
@@ -216,7 +216,7 @@ public class ConceptsTest
     [Test]
     public void BindsStaticMethodsCorrectly()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Foo {
@@ -237,7 +237,7 @@ public class ConceptsTest
     [Test]
     public void StaticInstanceMismatch()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Foo {
@@ -267,7 +267,7 @@ public class ConceptsTest
     [Test]
     public void TypeMismatches()
     {
-        var compilation = TestHelpers.CreateSingleFileCompilation(
+        var compilation = TestHelpers.CreateCompilation(
             _context,
             """
             public concept Foo {

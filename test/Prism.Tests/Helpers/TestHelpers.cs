@@ -34,11 +34,9 @@ internal static class TestHelpers
         }
     }
 
-    public static Compilation CreateSingleFileCompilation(
-        CompilationContext context,
-        params ReadOnlySpan<string> sources
-    )
+    public static Compilation CreateCompilation(CompilationContext context, params ReadOnlySpan<string> sources)
     {
+        Assert.That(sources.Length, Is.GreaterThan(0));
         var trees = sources.AsValueEnumerable().Select(SyntaxTree.Parse).ToImmutableArray();
         const string assemblyName = "test";
         return Compilation.Create(context, assemblyName, trees, TestReferences, settings: Settings);
