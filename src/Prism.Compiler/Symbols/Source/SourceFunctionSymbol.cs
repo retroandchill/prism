@@ -121,8 +121,17 @@ internal sealed class SourceFunctionSymbol(
 
     protected override ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(BindingContext context)
     {
-        if (Syntax.GenericParameters is not { Parameters: { Count: > 0 } parameters })
+        if (Syntax.GenericParameters is not { Parameters: var parameters })
+        {
+            // TODO: We may want to allow this in the future, so long as the containing class is generic for the
+            // purposes of supporting partial specialization.
+            if (Syntax.Constraints is not null)
+            {
+                context.ReportDiagnostic(Diagnostic.ConstraintsOnNonGenericDeclaration(Syntax.Constraints.Location));
+            }
+
             return [];
+        }
 
         var genericParameters = parameters
             .AsValueEnumerable()
