@@ -3,7 +3,6 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using Prism.BoundTree;
 using Prism.Compiler;
 using Prism.Constants;
 using Prism.Semantic;
@@ -11,7 +10,7 @@ using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Prism.Tests.Helpers;
 
-namespace Prism.Tests;
+namespace Prism.Tests.Generics;
 
 public class GenericSymbolTest
 {
@@ -93,6 +92,42 @@ public class GenericSymbolTest
         {
             Assert.That(constructedArray.ElementType, Is.EqualTo(typeArg));
             Assert.That(constructedArray.Size is ulong);
+        }
+    }
+
+    [Test]
+    public void GenericClassDeclaration()
+    {
+        var compilation = TestHelpers.CreateCompilation(
+            _context,
+            """
+            public class Foo<T>
+            {
+                public Bar: i32 { get; set; }
+            }
+            """
+        );
+
+        var allTypes = compilation.GlobalNamespace.GetMembers<NamedTypeSymbol>();
+        Assert.That(allTypes, Has.Length.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(allTypes[0].Name, Is.EqualTo("Foo"));
+            Assert.That(allTypes[0].IsGeneric, Is.True);
+            Assert.That(allTypes[0].GenericParameters, Has.Length.EqualTo(1));
+        }
+
+        var param1 = allTypes[0].GenericParameters[0];
+        if (param1 is not TypeParameterSymbol typeParam)
+        {
+            Assert.Fail("Expected type parameter symbol");
+            return;
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(typeParam.Name, Is.EqualTo("T"));
+            Assert.That(compilation, Has.Diagnostics());
         }
     }
 }

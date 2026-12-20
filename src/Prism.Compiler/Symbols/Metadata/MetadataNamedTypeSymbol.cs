@@ -102,6 +102,8 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
+    public bool IsConcrete { get; }
+
     public ImmutableArray<NamedTypeSymbol> NestedTypes
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>

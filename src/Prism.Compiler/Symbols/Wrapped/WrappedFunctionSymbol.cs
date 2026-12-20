@@ -32,13 +32,6 @@ internal abstract class WrappedFunctionSymbol
         private init => base.PublicSymbol = value;
     }
 
-    public virtual FunctionSymbol ConstructedFrom => PublicSymbol;
-
-    public FunctionSymbol Construct(params ImmutableArray<GenericArgument> genericArguments)
-    {
-        return SymbolConstruction.Construct(PublicSymbol, genericArguments);
-    }
-
     public new FunctionSymbol OriginalDefinition => UnderlyingSymbol.OriginalDefinition;
 
     protected abstract override FunctionSymbol GetOriginalDefinition();
@@ -68,6 +61,13 @@ internal abstract class WrappedFunctionSymbol
     protected virtual ImmutableArray<GenericArgument> ComputeGenericArguments()
     {
         return [.. GenericParameters.Select(p => (GenericArgument)p)];
+    }
+
+    public virtual FunctionSymbol ConstructedFrom => PublicSymbol;
+
+    public FunctionSymbol Construct(params ImmutableArray<GenericArgument> genericArguments)
+    {
+        return SymbolConstruction.Construct(PublicSymbol, genericArguments);
     }
 
     public virtual BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)

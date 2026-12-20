@@ -8,6 +8,11 @@ namespace Prism.Compiler.Symbols;
 
 public static class SymbolConstruction
 {
+    public static NamedTypeSymbol Construct(NamedTypeSymbol symbol, params ImmutableArray<GenericArgument> arguments)
+    {
+        throw new NotImplementedException();
+    }
+
     public static FunctionSymbol Construct(FunctionSymbol symbol, params ImmutableArray<GenericArgument> arguments)
     {
         if (!ReferenceEquals(symbol, symbol.ConstructedFrom) || !symbol.IsGeneric)

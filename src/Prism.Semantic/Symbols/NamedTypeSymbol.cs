@@ -42,6 +42,21 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public ImmutableArray<TypeSymbol> Concepts => Data.Concepts;
 
+    public bool IsGeneric => Data is IGenericSymbolData { IsGeneric: true };
+
+    public bool IsConcrete => Data.IsConcrete;
+
+    public int Arity => Data is IGenericSymbolData data ? data.Arity : 0;
+
+    public ImmutableArray<GenericParameterSymbol> GenericParameters =>
+        Data is IGenericSymbolData data ? data.GenericParameters : [];
+
+    public ImmutableArray<GenericArgument> GenericArguments =>
+        Data is IGenericSymbolData data ? data.GenericArguments : [];
+
+    public NamedTypeSymbol ConstructedFrom =>
+        Data is IGenericSymbolData<NamedTypeSymbol> { ConstructedFrom: { } constructedFrom } ? constructedFrom : this;
+
     public ImmutableArray<NamedTypeSymbol> NestedTypes => Data.NestedTypes;
 
     public ImmutableArray<TypeAliasSymbol> TypeAliases => Data.TypeAliases;

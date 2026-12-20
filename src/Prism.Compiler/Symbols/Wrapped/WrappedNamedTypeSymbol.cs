@@ -7,10 +7,15 @@ using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Utils;
 
 namespace Prism.Compiler.Symbols.Wrapped;
 
-internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbolData, IMemberContainerSymbolData
+internal abstract class WrappedNamedTypeSymbol
+    : WrappedSymbol,
+        INamedTypeSymbolData,
+        IMemberContainerSymbolData,
+        IGenericSymbolData<NamedTypeSymbol>
 {
     private readonly NamedTypeMemberCache _memberCache;
 
@@ -24,6 +29,7 @@ internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbol
     protected new NamedTypeSymbol UnderlyingSymbol => Unsafe.As<NamedTypeSymbol>(base.UnderlyingSymbol);
 
     TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+
     MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
 
     public new NamedTypeSymbol PublicSymbol
@@ -55,6 +61,29 @@ internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbol
     public virtual bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
 
     public virtual ImmutableArray<TypeSymbol> Concepts => UnderlyingSymbol.Concepts;
+    public virtual bool IsGeneric => UnderlyingSymbol.IsGeneric;
+    public virtual bool IsConcrete => UnderlyingSymbol.IsConcrete;
+    public virtual int Arity => UnderlyingSymbol.Arity;
+    public abstract ImmutableArray<GenericParameterSymbol> GenericParameters { get; }
+
+    public ImmutableArray<GenericArgument> GenericArguments
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeGenericArguments()); }
+        protected init;
+    }
+
+    protected virtual ImmutableArray<GenericArgument> ComputeGenericArguments()
+    {
+        return [.. GenericParameters.Select(p => (GenericArgument)p)];
+    }
+
+    public virtual NamedTypeSymbol ConstructedFrom => PublicSymbol;
+
+    public virtual NamedTypeSymbol Construct(params ImmutableArray<GenericArgument> arguments)
+    {
+        return SymbolConstruction.Construct(PublicSymbol, arguments);
+    }
+
     public abstract ImmutableArray<NamedTypeSymbol> NestedTypes { get; }
     public abstract ImmutableArray<TypeAliasSymbol> TypeAliases { get; }
     public abstract ImmutableArray<VariableSymbol> Fields { get; }

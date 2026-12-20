@@ -17,6 +17,8 @@ internal interface INamedTypeSymbolData : ITypeSymbolData
 
     ImmutableArray<TypeSymbol> Concepts { get; }
 
+    bool IsConcrete { get; }
+
     ImmutableArray<NamedTypeSymbol> NestedTypes { get; }
 
     ImmutableArray<TypeAliasSymbol> TypeAliases { get; }

@@ -29,7 +29,8 @@ internal sealed class SourceNamedTypeSymbol
         IAttributeHolderSymbolData,
         IVisibilityGuardedSymbolData,
         IWellKnownAttributeSymbolData,
-        IConceptImplementingTypeSymbolData
+        IConceptImplementingTypeSymbolData,
+        IGenericSymbolData<NamedTypeSymbol>
 {
     private sealed class DeclaredBases
     {
@@ -363,6 +364,64 @@ internal sealed class SourceNamedTypeSymbol
     }
 
     public ImmutableArray<TypeSymbol> Concepts => GetDeclaredBases().Concepts;
+
+    public bool IsGeneric =>
+        _mergedDeclaration.Declarations[0].SyntaxReference.Syntax
+            is IGenericSyntaxDeclaration { GenericParameters: not null };
+    public bool IsConcrete => !IsGeneric;
+    public int Arity =>
+        _mergedDeclaration.Declarations[0].SyntaxReference.Syntax
+            is IGenericSyntaxDeclaration { GenericParameters.Parameters.Count: var count }
+            ? count
+            : 0;
+
+    public ImmutableArray<GenericParameterSymbol> GenericParameters
+    {
+        get
+        {
+            return LazySymbols.LazyCompute(
+                ref field,
+                this,
+                static (@this, context) => @this.ComputeGenericParameters(context),
+                static (@this, context) =>
+                {
+                    @this.AddDeclarationDiagnostics(context);
+                }
+            );
+        }
+    }
+
+    private ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(BindingContext context)
+    {
+        if (
+            _mergedDeclaration.Declarations[0].SyntaxReference.Syntax
+            is not IGenericSyntaxDeclaration { GenericParameters.Parameters: var parameters }
+        )
+        {
+            return [];
+        }
+
+        var constraintsSource = _mergedDeclaration
+            .Declarations.Select(d => d.SyntaxReference.Syntax)
+            .OfType<IGenericSyntaxDeclaration>()
+            .Select(d => d.Constraints)
+            .FirstOrDefault(d => d is not null);
+
+        return ComputeGenericParameterSymbols(parameters, constraintsSource?.Constraints ?? [], context);
+    }
+
+    public ImmutableArray<GenericArgument> GenericArguments
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return [.. @this.GenericParameters.Select(p => (GenericArgument)p)];
+            }); }
+    }
+
+    public NamedTypeSymbol Construct(params ImmutableArray<GenericArgument> arguments)
+    {
+        return SymbolConstruction.Construct(PublicSymbol, arguments);
+    }
 
     public ImmutableArray<NamedTypeSymbol> NestedTypes
     {

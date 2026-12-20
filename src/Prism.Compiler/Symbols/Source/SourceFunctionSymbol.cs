@@ -114,12 +114,6 @@ internal sealed class SourceFunctionSymbol(
 
     public override int Arity => Syntax.GenericParameters?.Parameters.Count ?? 0;
 
-    private enum GenericParamType : byte
-    {
-        Type,
-        Constant,
-    }
-
     protected override ImmutableArray<GenericParameterSymbol> ComputeGenericParameters(BindingContext context)
     {
         if (Syntax.GenericParameters is not { Parameters: var parameters })
@@ -134,81 +128,7 @@ internal sealed class SourceFunctionSymbol(
             return [];
         }
 
-        var genericParameters = parameters
-            .AsValueEnumerable()
-            .ToFrozenDictionary(
-                x => x.Name.IdentifierName,
-                x =>
-                    x switch
-                    {
-                        TypeParameterSyntax => GenericParamType.Type,
-                        ConstantParameterSyntax => GenericParamType.Constant,
-                    }
-            );
-
-        var constraints = Syntax.Constraints?.Constraints ?? [];
-        var constraintClauses = new Dictionary<string, TypeConstraintClauseSyntax>(constraints.Count);
-
-        var seenInvalidNames = new HashSet<string>();
-        foreach (var constraint in constraints)
-        {
-            if (constraint is not TypeConstraintClauseSyntax typeConstraint)
-                continue;
-
-            var name = typeConstraint.Type.IdentifierName;
-            if (!genericParameters.TryGetValue(name, out var paramType))
-            {
-                if (seenInvalidNames.Add(name))
-                {
-                    context.ReportDiagnostic(Diagnostic.UnresolvedSymbol(typeConstraint.Type.Location, name));
-                }
-                continue;
-            }
-
-            if (paramType != GenericParamType.Type)
-            {
-                context.ReportDiagnostic(Diagnostic.ConstraintOnConstantParam(typeConstraint.Type.Location, name));
-                continue;
-            }
-
-            if (!constraintClauses.TryAdd(typeConstraint.Type.IdentifierName, typeConstraint))
-            {
-                context.ReportDiagnostic(
-                    Diagnostic.MultipleConstraintsForTheSameType(typeConstraint.Type.Location, name)
-                );
-            }
-        }
-
-        var result = new GenericParameterSymbol[parameters.Count];
-
-        var seenNames = new HashSet<string>();
-        foreach (var (i, parameter) in parameters.AsValueEnumerable().Index())
-        {
-            GenericParameterSymbol symbol = parameter switch
-            {
-                TypeParameterSyntax typeParam => new SourceTypeParameterSymbol(
-                    DeclaringCompilation,
-                    typeParam,
-                    constraintClauses.GetValueOrDefault(typeParam.Name.IdentifierName),
-                    PublicSymbol,
-                    i
-                ).PublicSymbol,
-                ConstantParameterSyntax constParam => new SourceConstantParameterSymbol(
-                    DeclaringCompilation,
-                    constParam,
-                    PublicSymbol,
-                    i
-                ).PublicSymbol,
-            };
-            result[i] = symbol;
-
-            if (!seenNames.Add(symbol.Name))
-            {
-                context.ReportDiagnostic(Diagnostic.DuplicateDeclaration(symbol.FirstLocation(), symbol.Name));
-            }
-        }
-
-        return ImmutableCollectionsMarshal.AsImmutableArray(result);
+        return ComputeGenericParameterSymbols(parameters, Syntax.Constraints?.Constraints ?? [], context);
     }
 
     protected override void SynthesizeAttribute(ImmutableArray<AttributeData>.Builder builder)
