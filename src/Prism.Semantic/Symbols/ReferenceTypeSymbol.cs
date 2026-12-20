@@ -38,7 +38,7 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         builder.Append(IsMutable ? " mut&" : "&");
     }
 
-    public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
+    public override TypeLayout TryGetLayout(CancellationToken cancellationToken = default)
     {
         if (ReferencedType.IsDynamicallySized)
         {
@@ -100,7 +100,7 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         Symbol ISymbolData.PublicSymbol => PublicSymbol;
         public TypeSymbol PublicSymbol { get; set; } = null!;
         public Symbol? ContainingSymbol => null;
-        public bool IsDynamicallySized => false;
+        public TypeSizeKind SizeKind => TypeSizeKind.Fixed;
         public bool IsDefaultConstructible => false;
     }
 

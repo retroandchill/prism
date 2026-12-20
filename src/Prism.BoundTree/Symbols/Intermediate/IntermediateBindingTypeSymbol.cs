@@ -22,10 +22,8 @@ internal closed class IntermediateBindingTypeSymbol : INamedTypeSymbolData
 
     public Symbol? ContainingSymbol => null;
 
+    public TypeSizeKind SizeKind => TypeSizeKind.Indeterminate;
     public bool IsDefaultConstructible => false;
-
-    public bool IsDynamicallySized => false;
-
     public NamedTypeSymbol PublicSymbol { get; }
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
     TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;

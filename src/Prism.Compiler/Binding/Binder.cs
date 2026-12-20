@@ -1169,7 +1169,7 @@ internal abstract class Binder : IOverloadResolutionHost
         if (initializer is null)
             return new BoundVariableDeclaration(Compilation, syntax, variable, initializer);
 
-        if (targetType is not null && !targetType.IsDynamicallySized)
+        if (targetType is not null && !targetType.IsConsideredSize)
         {
             initializer = AddConversionIfNecessary(initializer, targetType, context);
         }
@@ -1568,7 +1568,7 @@ internal abstract class Binder : IOverloadResolutionHost
     private BoundTypeSize BindSizeOfExpression(SizeOfExpressionSyntax syntax, BindingContext context)
     {
         var targetType = ResolveType(syntax.Type, context);
-        if (targetType.IsDynamicallySized)
+        if (!targetType.IsConsideredSize)
         {
             context.ReportDiagnostic(Diagnostic.TypeHasNoSize(syntax.Type.Location, targetType));
         }
@@ -1767,7 +1767,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 var inner = BindExpression(syntax.Operand, context, cancellationToken);
                 if (inner.Type is ReferenceTypeSymbol { ReferencedType: var referencedType, IsMutable: var isMutable })
                 {
-                    if (referencedType.IsDynamicallySized)
+                    if (!referencedType.IsConsideredSize)
                     {
                         context.ReportDiagnostic(
                             Diagnostic.CannotDereferenceVariableLength(syntax.Operand.Location, referencedType)
@@ -2252,7 +2252,8 @@ internal abstract class Binder : IOverloadResolutionHost
         TypeSymbol collectionType;
         if (targetType is ArrayTypeSymbol arrayType)
         {
-            if (arrayType.IsDynamicallySized)
+            // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+            if (arrayType.Size is null)
             {
                 collectionType = Compilation.CreateArrayTypeSymbol(arrayType.ElementType, (ulong)expressions.Length);
             }
@@ -2735,11 +2736,6 @@ internal abstract class Binder : IOverloadResolutionHost
             overloadSyntax,
             context
         );
-    }
-
-    private static string GetTypeNames(ImmutableArray<BoundExpression> arguments)
-    {
-        return string.Join(", ", arguments.Select(a => a.Type.Name));
     }
 
     private ImmutableArray<BoundExpression> RealizeSpeculativeBindingForDiagnostics(

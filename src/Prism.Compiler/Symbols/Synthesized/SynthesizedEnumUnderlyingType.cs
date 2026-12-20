@@ -32,7 +32,7 @@ internal sealed class SynthesizedEnumUnderlyingType
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
     public override NamedTypeSymbol ContainingType { get; }
 
-    public bool IsDynamicallySized => AliasedType.IsDynamicallySized;
+    public TypeSizeKind SizeKind => AliasedType.SizeKind;
     public bool IsDefaultConstructible => AliasedType.IsDefaultConstructible;
 
     public TypeSymbol AliasedType

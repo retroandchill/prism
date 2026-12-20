@@ -41,6 +41,6 @@ internal abstract class WrappedTypeParameterSymbol : WrappedSymbol, ITypeParamet
 
     public virtual FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
 
-    public virtual bool IsDynamicallySized => UnderlyingSymbol.IsDynamicallySized;
+    public virtual TypeSizeKind SizeKind => UnderlyingSymbol.SizeKind;
     public virtual bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
 }

@@ -51,7 +51,7 @@ internal abstract class WrappedNamedTypeSymbol : WrappedSymbol, INamedTypeSymbol
 
     public virtual NamedTypeKind Kind => UnderlyingSymbol.Kind;
 
-    public virtual bool IsDynamicallySized => UnderlyingSymbol.IsDynamicallySized;
+    public virtual TypeSizeKind SizeKind => UnderlyingSymbol.SizeKind;
     public virtual bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
 
     public virtual ImmutableArray<TypeSymbol> Concepts => UnderlyingSymbol.Concepts;

@@ -58,10 +58,10 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public new NamedTypeSymbol OriginalDefinition => Data.OriginalDefinition;
 
-    public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
+    public override TypeLayout? TryGetLayout(CancellationToken cancellationToken = default)
     {
-        if (IsDynamicallySized)
-            throw new InvalidOperationException("Cannot get the layout of a dynamically sized type");
+        if (!HasConcreteLayout)
+            return null;
 
         return LazyComputation.LazyCompute(ref _layout, (this, cancellationToken), static t =>
         {

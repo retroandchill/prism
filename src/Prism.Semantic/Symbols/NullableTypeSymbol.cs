@@ -35,7 +35,7 @@ public sealed class NullableTypeSymbol : TypeSymbol
         builder.Append('?');
     }
 
-    public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
+    public override TypeLayout TryGetLayout(CancellationToken cancellationToken = default)
     {
         var innerLayout = ElementType.GetLayout(cancellationToken);
         return CachedNullableLayouts.GetOrAdd(innerLayout, MakeNullableLayout, cancellationToken);
@@ -62,7 +62,7 @@ public sealed class NullableTypeSymbol : TypeSymbol
         Symbol ISymbolData.PublicSymbol => PublicSymbol;
         public TypeSymbol PublicSymbol { get; set; } = null!;
         public Symbol? ContainingSymbol => null;
-        public bool IsDynamicallySized => false;
+        public TypeSizeKind SizeKind => TypeSizeKind.Fixed;
         public bool IsDefaultConstructible => true;
     }
 

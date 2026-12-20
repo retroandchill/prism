@@ -308,6 +308,18 @@ internal static class SymbolHelpers
                 ? data.GetConceptImplementations()
                 : ConceptImplementations.Empty;
         }
+
+        public TypeSizeKind ComputeSizeKind()
+        {
+            return type.Kind switch
+            {
+                NamedTypeKind.Class => type.SpecialType == SpecialType.Str ? TypeSizeKind.Dynamic : TypeSizeKind.Fixed,
+                NamedTypeKind.Interface or NamedTypeKind.Concept or NamedTypeKind.Attribute =>
+                    TypeSizeKind.Indeterminate,
+                NamedTypeKind.Enum or NamedTypeKind.Variant => TypeSizeKind.Fixed,
+                _ => throw new InvalidOperationException("Unknown type kind"),
+            };
+        }
     }
 
     public static void CacheSymbol(this Compilation compilation, SyntaxNode node, Symbol symbol)

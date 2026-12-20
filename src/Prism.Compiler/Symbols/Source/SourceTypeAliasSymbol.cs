@@ -84,7 +84,7 @@ internal sealed class SourceTypeAliasSymbol
         }
     }
 
-    public bool IsDynamicallySized => AliasedType.IsDynamicallySized;
+    public TypeSizeKind SizeKind => AliasedType.SizeKind;
     public bool IsDefaultConstructible => AliasedType.IsDefaultConstructible;
 
     public ImmutableArray<Symbol> GetMembers() => AliasedType.GetMembers();

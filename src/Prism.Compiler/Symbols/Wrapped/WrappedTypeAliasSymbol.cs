@@ -37,7 +37,7 @@ internal abstract class WrappedTypeAliasSymbol : WrappedSymbol, ITypeAliasSymbol
 
     public virtual TypeSymbol AliasedType => UnderlyingSymbol.AliasedType;
 
-    public virtual bool IsDynamicallySized => UnderlyingSymbol.IsDynamicallySized;
+    public virtual TypeSizeKind SizeKind => UnderlyingSymbol.SizeKind;
     public virtual bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
 
     public ImmutableArray<Symbol> GetMembers() => AliasedType.GetMembers();

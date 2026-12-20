@@ -11,6 +11,14 @@ using Prism.Semantic.Symbols.Data;
 
 namespace Prism.Semantic.Symbols;
 
+public enum TypeSizeKind : byte
+{
+    Fixed,
+    Dynamic,
+    SizedByConstraint,
+    Indeterminate,
+}
+
 public closed class TypeSymbol : MemberContainerSymbol
 {
     private protected TypeSymbol(ITypeSymbolData data)
@@ -28,7 +36,14 @@ public closed class TypeSymbol : MemberContainerSymbol
 
     public bool IsVoid => SpecialType == SpecialType.Void;
 
-    public bool IsDynamicallySized => Data.IsDynamicallySized;
+    public TypeSizeKind SizeKind => Data.SizeKind;
+
+    public bool IsFixedSize => SizeKind == TypeSizeKind.Fixed;
+    public bool IsDynamicallySized => SizeKind == TypeSizeKind.Dynamic;
+
+    public bool IsConsideredSize => SizeKind is TypeSizeKind.Fixed or TypeSizeKind.SizedByConstraint;
+
+    public bool HasConcreteLayout => SizeKind == TypeSizeKind.Fixed;
 
     public bool IsDefaultConstructible => Data.IsDefaultConstructible;
 
@@ -38,7 +53,12 @@ public closed class TypeSymbol : MemberContainerSymbol
 
     public new TypeSymbol OriginalDefinition => Data.OriginalDefinition;
 
-    public abstract TypeLayout GetLayout(CancellationToken cancellationToken = default);
+    public TypeLayout GetLayout(CancellationToken cancellationToken = default)
+    {
+        return TryGetLayout(cancellationToken) ?? throw new InvalidOperationException("Cannot get the layout of type");
+    }
+
+    public abstract TypeLayout? TryGetLayout(CancellationToken cancellationToken = default);
 
     public TypeSymbol UnwrapTypeAlias()
     {

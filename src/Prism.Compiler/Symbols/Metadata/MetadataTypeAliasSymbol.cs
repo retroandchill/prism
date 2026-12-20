@@ -52,7 +52,7 @@ internal sealed class MetadataTypeAliasSymbol
 
     public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
 
-    public bool IsDynamicallySized => AliasedType.IsDynamicallySized;
+    public TypeSizeKind SizeKind => AliasedType.SizeKind;
     public bool IsDefaultConstructible => AliasedType.IsDefaultConstructible;
 
     public TypeSymbol AliasedType

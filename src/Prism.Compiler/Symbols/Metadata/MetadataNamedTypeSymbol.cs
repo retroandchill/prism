@@ -32,6 +32,7 @@ internal sealed class MetadataNamedTypeSymbol
     private PublicationOnlyValue<WellKnownAttribute> _attributeType;
     private readonly NamedTypeMemberCache _memberCache;
     private ConceptImplementations? _conceptImplementations;
+    private PublicationOnlyValue<TypeSizeKind> _sizeKind;
 
     public MetadataNamedTypeSymbol(TypeDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
@@ -73,8 +74,6 @@ internal sealed class MetadataNamedTypeSymbol
     }
 
     public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
-
-    public bool IsDynamicallySized => SpecialType == SpecialType.Str;
 
     public TypeSymbol? EnumUnderlyingType
     {
@@ -259,6 +258,11 @@ internal sealed class MetadataNamedTypeSymbol
 
         ImmutableInterlocked.InterlockedInitialize(ref _attributes, _containingAssembly.GetAttributes(_definition));
         return _attributes;
+    }
+
+    public TypeSizeKind SizeKind
+    {
+        get { return _sizeKind.GetOrInitialize(PublicSymbol, p => p.ComputeSizeKind()); }
     }
 
     public bool IsDefaultConstructible

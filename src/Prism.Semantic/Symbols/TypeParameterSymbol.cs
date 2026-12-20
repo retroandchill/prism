@@ -63,9 +63,9 @@ public sealed class TypeParameterSymbol : TypeSymbol
         return builder.DrainToImmutable();
     }
 
-    public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
+    public override TypeLayout? TryGetLayout(CancellationToken cancellationToken = default)
     {
-        throw new InvalidOperationException("Unspecialized generic type parameter has no layout");
+        return null;
     }
 
     protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)

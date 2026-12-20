@@ -17,7 +17,7 @@ internal interface ITypeSymbolData : ISymbolData
 
     bool IsNullType => false;
 
-    bool IsDynamicallySized { get; }
+    TypeSizeKind SizeKind { get; }
 
     bool IsDefaultConstructible { get; }
 

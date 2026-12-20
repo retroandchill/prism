@@ -39,7 +39,7 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolDa
 
     public bool IsErrorType => true;
 
-    public bool IsDynamicallySized => false;
+    public TypeSizeKind SizeKind => TypeSizeKind.Indeterminate;
     public bool IsDefaultConstructible => false;
 
     public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)

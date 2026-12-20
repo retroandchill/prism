@@ -31,10 +31,10 @@ public sealed class ArrayTypeSymbol : TypeSymbol
     public override bool IsOrContainsGenericParameters =>
         ElementType.IsOrContainsGenericParameters || Size.ContainsGenericParameters;
 
-    public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
+    public override TypeLayout? TryGetLayout(CancellationToken cancellationToken = default)
     {
         if (Size is not ulong size)
-            throw new InvalidOperationException("Cannot get the layout of a dynamically sized type");
+            return null;
 
         var elementType = ElementType.GetLayout(cancellationToken);
         return new ArrayLayout(elementType, size);
@@ -72,7 +72,20 @@ public sealed class ArrayTypeSymbol : TypeSymbol
         public TypeSymbol PublicSymbol { get; set; } = null!;
         public string Name => $"{ElementType.Name}[{Size}]";
         public Symbol? ContainingSymbol => null;
-        public bool IsDynamicallySized => Size is not ulong;
+
+        public TypeSizeKind SizeKind
+        {
+            get
+            {
+                return Size switch
+                {
+                    null => TypeSizeKind.Dynamic,
+                    ulong => TypeSizeKind.Fixed,
+                    IUnevaluatedExpression => TypeSizeKind.SizedByConstraint,
+                };
+            }
+        }
+
         public bool IsDefaultConstructible => Size is ulong s && (s == 0 || ElementType.IsDefaultConstructible);
     }
 }

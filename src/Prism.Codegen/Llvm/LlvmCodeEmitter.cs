@@ -1542,9 +1542,9 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
 
         var currentType = place.Base.Type;
 
-        ConstantByteRange? byteRange = place.Type.IsDynamicallySized
-            ? null
-            : new ConstantByteRange(0, place.Type.GetLayout().Size);
+        ConstantByteRange? byteRange = place.Type.HasConcreteLayout
+            ? new ConstantByteRange(0, place.Type.GetLayout().Size)
+            : null;
 
         foreach (var projection in place.Projections)
         {

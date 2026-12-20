@@ -29,9 +29,9 @@ public sealed class TypeAliasSymbol : TypeSymbol
         builder.Append(Name);
     }
 
-    public override TypeLayout GetLayout(CancellationToken cancellationToken = default)
+    public override TypeLayout? TryGetLayout(CancellationToken cancellationToken = default)
     {
-        return AliasedType.GetLayout(cancellationToken);
+        return AliasedType.TryGetLayout(cancellationToken);
     }
 
     protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)

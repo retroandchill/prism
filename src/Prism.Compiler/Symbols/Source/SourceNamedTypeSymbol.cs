@@ -60,6 +60,7 @@ internal sealed class SourceNamedTypeSymbol
     private DeclaredBases? _declaredBases;
     private ConceptImplementations? _conceptImplementations;
     private readonly NamedTypeMemberCache _memberCache;
+    private PublicationOnlyValue<TypeSizeKind> _sizeKind;
 
     internal SourceNamedTypeSymbol(
         Compilation compilation,
@@ -1015,6 +1016,11 @@ internal sealed class SourceNamedTypeSymbol
 
         context.ReportDiagnostic(Diagnostic.InvalidEnumBaseType(primaryLocation, PublicSymbol));
         return DeclaringCompilation.GetSpecialType(defaultUnderlyingType);
+    }
+
+    public TypeSizeKind SizeKind
+    {
+        get { return _sizeKind.GetOrInitialize(PublicSymbol, p => p.ComputeSizeKind()); }
     }
 
     public bool IsDefaultConstructible

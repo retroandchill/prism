@@ -90,7 +90,7 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
 
     TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
 
-    public bool IsDynamicallySized => true;
+    public TypeSizeKind SizeKind => TypeSizeKind.SizedByConstraint;
     public bool IsDefaultConstructible => false;
 
     protected override GenericParameterSymbol GetPublicSymbol() => PublicSymbol;

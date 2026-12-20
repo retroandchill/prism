@@ -189,10 +189,10 @@ internal sealed partial class BoundTypeSize : BoundExpression
 
     protected override ConstantValue? ComputeConstantValue()
     {
-        if (TargetType.IsDynamicallySized)
+        var layout = TargetType.TryGetLayout();
+        if (layout is null)
             return null;
 
-        var layout = TargetType.GetLayout();
         return SemanticContext.PointerWidth switch
         {
             PointerWidth.X32 => new IntegerConstant((uint)layout.Size),
