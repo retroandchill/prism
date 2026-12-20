@@ -97,4 +97,69 @@ public class PartialsTest
 
         Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("DifferentAccessibility", 1)));
     }
+
+    [Test]
+    public void PartialEnumWithSplitOrdinalList()
+    {
+        var compilation = TestHelpers.CreateCompilation(
+            _context,
+            """
+            public partial enum Foo
+            {
+                Bar = 0,
+                Baz = 1,
+            }
+            public partial enum Foo
+            {
+                FooBar = 2
+            }
+            """
+        );
+
+        Assert.That(compilation, Has.Diagnostics());
+    }
+
+    [Test]
+    public void PartialEnumWithSplitOrdinalListWithoutValues()
+    {
+        var compilation = TestHelpers.CreateCompilation(
+            _context,
+            """
+            public partial enum Foo
+            {
+                Bar,
+                Baz,
+            }
+            public partial enum Foo
+            {
+                FooBar
+            }
+            """
+        );
+
+        Assert.That(compilation, Has.Diagnostics(new DiagnosticFinding("PartialEnumOrdinalMustBeExplicit", 1)));
+    }
+
+    [Test]
+    public void PartialEnumWithOrdinalsOnOne()
+    {
+        var compilation = TestHelpers.CreateCompilation(
+            _context,
+            """
+            public partial enum Foo
+            {
+                Bar,
+                Baz
+            }
+            public partial enum Foo
+            {
+                ;
+
+                public const FooBar: i32 = 2;
+            }
+            """
+        );
+
+        Assert.That(compilation, Has.Diagnostics());
+    }
 }

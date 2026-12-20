@@ -511,11 +511,13 @@ internal sealed class SourceNamedTypeSymbol
         var requireExplicitFirstElement = declarationList.Size > 1;
 
         var builder = ImmutableArray.CreateBuilder<EnumOrdinalSymbol>();
+        var reportedOrdinalError = false;
         foreach (var declaration in declarationList.Span)
         {
-            if (requireExplicitFirstElement && declaration.Ordinals[0].Value is null)
+            if (!reportedOrdinalError && requireExplicitFirstElement && declaration.Ordinals[0].Value is null)
             {
                 context.ReportDiagnostic(Diagnostic.PartialEnumOrdinalMustBeExplicit(declaration.Ordinals[0].Location));
+                reportedOrdinalError = true;
             }
 
             foreach (var (i, ordinal) in declaration.Ordinals.AsValueEnumerable().Index())
