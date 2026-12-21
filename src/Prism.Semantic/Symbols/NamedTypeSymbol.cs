@@ -57,6 +57,13 @@ public sealed class NamedTypeSymbol : TypeSymbol
     public NamedTypeSymbol ConstructedFrom =>
         Data is IGenericSymbolData<NamedTypeSymbol> { ConstructedFrom: { } constructedFrom } ? constructedFrom : this;
 
+    public NamedTypeSymbol Construct(params ImmutableArray<GenericArgument> arguments)
+    {
+        return Data is IGenericSymbolData<NamedTypeSymbol> data
+            ? data.Construct(arguments)
+            : throw new InvalidOperationException("Not a generic function");
+    }
+
     public ImmutableArray<NamedTypeSymbol> NestedTypes => Data.NestedTypes;
 
     public ImmutableArray<TypeAliasSymbol> TypeAliases => Data.TypeAliases;

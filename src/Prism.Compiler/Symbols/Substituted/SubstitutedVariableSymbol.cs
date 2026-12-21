@@ -67,12 +67,24 @@ internal abstract class SubstitutedVariableSymbol(
     }
 }
 
+internal sealed class SubstitutedFieldSymbol(
+    NamedTypeSymbol containingType,
+    VariableSymbol underlyingSymbol,
+    ISpecializationContext context
+) : SubstitutedVariableSymbol(underlyingSymbol, containingType.SubstitutionMap.RequireNonNull(), context)
+{
+    public override Symbol ContainingSymbol => ContainingType;
+    public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
+    public override NamedTypeSymbol ContainingType { get; } = containingType;
+}
+
 internal sealed class SubstitutedLocalVariableSymbol(
     VariableSymbol underlyingSymbol,
-    SubstitutionMap map,
     FunctionSymbol containingFunction,
     ISpecializationContext context
-) : SubstitutedVariableSymbol(underlyingSymbol, map, context), ILocalVariableSymbolData
+)
+    : SubstitutedVariableSymbol(underlyingSymbol, containingFunction.SubstitutionMap.RequireNonNull(), context),
+        ILocalVariableSymbolData
 {
     public override Symbol ContainingSymbol => ContainingFunction;
 

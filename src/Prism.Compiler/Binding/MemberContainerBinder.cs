@@ -1,11 +1,7 @@
 ﻿using System.Collections.Immutable;
-using System.Diagnostics;
 using Prism.Compiler.Binding.Semantics;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
-using ZLinq;
 
 namespace Prism.Compiler.Binding;
 
@@ -25,6 +21,19 @@ internal sealed class MemberContainerBinder(Binder next, MemberContainerSymbol c
         bool diagnose = true
     )
     {
+        if (container is NamedTypeSymbol { GenericParameters: { IsEmpty: false } genericParameters })
+        {
+            // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
+            foreach (var param in genericParameters)
+            {
+                var localResult = originalBinder.CheckViability(param, arity, options, null, diagnose);
+                result.MergeEqual(localResult);
+            }
+
+            if (result.IsMultiViable)
+                return;
+        }
+
         for (Symbol? s = container; s is not null; s = s.ContainingSymbol)
         {
             if (s is not MemberContainerSymbol memberContainer)

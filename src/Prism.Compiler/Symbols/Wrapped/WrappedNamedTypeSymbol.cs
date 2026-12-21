@@ -39,17 +39,6 @@ internal abstract class WrappedNamedTypeSymbol
     }
 
     TypeSymbol ITypeSymbolData.OriginalDefinition => OriginalDefinition;
-    public abstract ImmutableArray<NamedTypeSymbol> LookupNestedTypes(string name);
-
-    public abstract ImmutableArray<TypeAliasSymbol> LookupTypeAliases(string name);
-
-    public abstract ImmutableArray<VariableSymbol> LookupFields(string name);
-
-    public abstract ImmutableArray<FunctionSymbol> LookupMethods(string name);
-
-    public abstract ImmutableArray<EnumOrdinalSymbol> LookupEnumOrdinals(string name);
-
-    public abstract ImmutableArray<ParameterSymbol> LookupAttributeParameters(string name);
 
     public new NamedTypeSymbol OriginalDefinition => GetOriginalDefinition();
 

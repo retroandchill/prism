@@ -7,19 +7,65 @@ using Prism.Compiler.Symbols.Wrapped;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Utils;
 
 namespace Prism.Compiler.Symbols.Substituted;
 
-internal sealed class SubstitutedParameterSymbol(
-    FunctionSymbol function,
-    SubstitutionMap mapOrType,
-    ParameterSymbol originalDefinition,
-    ISpecializationContext specializationContext
-) : WrappedParameterSymbol(originalDefinition), IEquatableSymbolData
+internal sealed class SubstitutedParameterSymbol : WrappedParameterSymbol, IEquatableSymbolData
 {
-    private MapOrType _mapOrType = mapOrType;
+    private MapOrType _mapOrType;
+    private readonly ISpecializationContext _specializationContext;
 
-    public override Symbol ContainingSymbol { get; } = function;
+    public SubstitutedParameterSymbol(
+        FunctionSymbol containingSymbol,
+        ParameterSymbol originalDefinition,
+        ISpecializationContext specializationContext
+    )
+        : this(
+            containingSymbol,
+            containingSymbol.SubstitutionMap.RequireNonNull(),
+            originalDefinition,
+            specializationContext
+        ) { }
+
+    public SubstitutedParameterSymbol(
+        PropertySymbol containingSymbol,
+        ParameterSymbol originalDefinition,
+        ISpecializationContext specializationContext
+    )
+        : this(
+            containingSymbol,
+            containingSymbol.SubstitutionMap.RequireNonNull(),
+            originalDefinition,
+            specializationContext
+        ) { }
+
+    public SubstitutedParameterSymbol(
+        NamedTypeSymbol containingSymbol,
+        ParameterSymbol originalDefinition,
+        ISpecializationContext specializationContext
+    )
+        : this(
+            containingSymbol,
+            containingSymbol.SubstitutionMap.RequireNonNull(),
+            originalDefinition,
+            specializationContext
+        ) { }
+
+    private SubstitutedParameterSymbol(
+        Symbol containingSymbol,
+        SubstitutionMap map,
+        ParameterSymbol originalDefinition,
+        ISpecializationContext specializationContext
+    )
+        : base(originalDefinition)
+    {
+        _specializationContext = specializationContext;
+        _mapOrType = map;
+        ContainingSymbol = containingSymbol;
+    }
+
+    public override Symbol ContainingSymbol { get; }
 
     public override FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
 
@@ -40,7 +86,7 @@ internal sealed class SubstitutedParameterSymbol(
 
     private TypeSymbol ApplyTypeSubstitution(SubstitutionMap map)
     {
-        var substituted = map.SubstituteType(OriginalDefinition.Type, specializationContext);
+        var substituted = map.SubstituteType(OriginalDefinition.Type, _specializationContext);
         _mapOrType = substituted;
         return substituted;
     }

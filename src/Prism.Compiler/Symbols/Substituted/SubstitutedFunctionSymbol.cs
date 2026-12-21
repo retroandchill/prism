@@ -25,11 +25,24 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
     private readonly SpecializationContext _specializationContext;
     private BoundFunctionBody? _boundFunctionBody;
 
+    public SubstitutedFunctionSymbol(
+        NamedTypeSymbol containingType,
+        FunctionSymbol originalDefinition,
+        ISpecializationContext outerContext
+    )
+        : this(
+            containingType,
+            containingType.SubstitutionMap.RequireNonNull(),
+            originalDefinition,
+            outerContext: outerContext
+        ) { }
+
     protected SubstitutedFunctionSymbol(
         MemberContainerSymbol containingSymbol,
         SubstitutionMap map,
         FunctionSymbol originalDefinition,
-        FunctionSymbol? constructedFrom
+        FunctionSymbol? constructedFrom = null,
+        ISpecializationContext? outerContext = null
     )
         : base(originalDefinition)
     {
@@ -47,7 +60,16 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         {
             ConstructedFrom = PublicSymbol;
         }
-        _specializationContext = new SpecializationContext(this);
+        _specializationContext = new SpecializationContext(this, outerContext);
+    }
+
+    public SubstitutionMap SubstitutionMap
+    {
+        get
+        {
+            EnsureMapAndTypeParameters();
+            return _lazyMap;
+        }
     }
 
     public sealed override Symbol ContainingSymbol => ContainingMemberContainer;
@@ -86,16 +108,10 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         if (originalParameters.IsEmpty)
             return [];
 
-        EnsureMapAndTypeParameters();
         var newParameters = new ParameterSymbol[originalParameters.Length];
         foreach (var (i, param) in originalParameters.AsValueEnumerable().Index())
         {
-            newParameters[i] = new SubstitutedParameterSymbol(
-                PublicSymbol,
-                _lazyMap,
-                param,
-                _specializationContext
-            ).PublicSymbol;
+            newParameters[i] = param.Substitute(PublicSymbol, _specializationContext);
         }
 
         return ImmutableCollectionsMarshal.AsImmutableArray(newParameters);
@@ -224,7 +240,10 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         return hashCode.ToHashCode();
     }
 
-    private sealed class SpecializationContext(SubstitutedFunctionSymbol functionSymbol) : ISpecializationContext
+    private sealed class SpecializationContext(
+        SubstitutedFunctionSymbol functionSymbol,
+        ISpecializationContext? outerContext
+    ) : ISpecializationContext
     {
         private readonly SubstitutedFunctionSymbol _functionSymbol = functionSymbol;
 
@@ -268,18 +287,10 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
                     SymbolMapping.GetOrAdd(
                         variable,
                         static (variable, @this) =>
-                        {
-                            @this._functionSymbol.EnsureMapAndTypeParameters();
-                            return new SubstitutedLocalVariableSymbol(
-                                Unsafe.As<VariableSymbol>(variable),
-                                @this._functionSymbol._lazyMap,
-                                @this._functionSymbol.PublicSymbol,
-                                @this
-                            ).PublicSymbol;
-                        },
+                            Unsafe.As<VariableSymbol>(variable).Substitute(@this._functionSymbol.PublicSymbol, @this),
                         this
                     ),
-                _ => null,
+                _ => outerContext?.GetRemappedSymbol(originalSymbol),
             };
         }
     }

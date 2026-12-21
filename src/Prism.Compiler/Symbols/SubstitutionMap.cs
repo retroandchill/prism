@@ -161,7 +161,23 @@ internal sealed class SubstitutionMap : AbstractSubstitutionMap
 
     internal (SubstitutionMap, ImmutableArray<GenericParameterSymbol>) WithAlphaRename(
         FunctionSymbol oldOwner,
-        Symbol newOwner,
+        FunctionSymbol newOwner,
+        bool propagateAttributes,
+        ISpecializationContext specializationContext
+    )
+    {
+        Debug.Assert(oldOwner.ConstructedFrom == oldOwner);
+        return WithAlphaRename(
+            oldOwner.OriginalDefinition.GenericParameters,
+            newOwner,
+            propagateAttributes,
+            specializationContext
+        );
+    }
+
+    internal (SubstitutionMap, ImmutableArray<GenericParameterSymbol>) WithAlphaRename(
+        NamedTypeSymbol oldOwner,
+        NamedTypeSymbol newOwner,
         bool propagateAttributes,
         ISpecializationContext specializationContext
     )

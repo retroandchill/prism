@@ -103,7 +103,7 @@ public class GenericSymbolTest
             """
             public class Foo<T>
             {
-                public Bar: i32 { get; set; }
+                public Bar: T { get; set; }
             }
             """
         );
@@ -115,6 +115,7 @@ public class GenericSymbolTest
             Assert.That(allTypes[0].Name, Is.EqualTo("Foo"));
             Assert.That(allTypes[0].IsGeneric, Is.True);
             Assert.That(allTypes[0].GenericParameters, Has.Length.EqualTo(1));
+            Assert.That(allTypes[0].Properties, Has.Length.EqualTo(1));
         }
 
         var param1 = allTypes[0].GenericParameters[0];
@@ -124,10 +125,19 @@ public class GenericSymbolTest
             return;
         }
 
+        var property1 = allTypes[0].Properties[0];
+
         using (Assert.EnterMultipleScope())
         {
             Assert.That(typeParam.Name, Is.EqualTo("T"));
+            Assert.That(property1.Type, Is.EqualTo(typeParam));
             Assert.That(compilation, Has.Diagnostics());
         }
+
+        var typeArg = compilation.GetSpecialType(SpecialType.I32);
+        var constructedType = allTypes[0].Construct(typeArg);
+        var constructedProperties = constructedType.Properties;
+        Assert.That(constructedProperties, Has.Length.EqualTo(1));
+        Assert.That(constructedProperties[0].Type, Is.EqualTo(typeArg));
     }
 }

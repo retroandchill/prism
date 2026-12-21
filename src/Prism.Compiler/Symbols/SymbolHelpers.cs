@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Prism.Compiler.Binding;
 using Prism.Compiler.Binding.Semantics;
 using Prism.Compiler.Symbols.Source;
+using Prism.Compiler.Symbols.Substituted;
 using Prism.Constants;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
@@ -296,6 +297,9 @@ internal static class SymbolHelpers
 
     extension(NamedTypeSymbol type)
     {
+        public SubstitutionMap? SubstitutionMap =>
+            type.Data is SubstitutedNamedTypeSymbol { SubstitutionMap: var map } ? map : null;
+
         public bool IsAccessibleViaInheritance(NamedTypeSymbol subType, BindingContext context)
         {
             // TODO: Inheritance/interfaces/concepts aren't a thing yet, so this is just a stub
@@ -319,6 +323,84 @@ internal static class SymbolHelpers
                 NamedTypeKind.Enum or NamedTypeKind.Variant => TypeSizeKind.Fixed,
                 _ => throw new InvalidOperationException("Unknown type kind"),
             };
+        }
+    }
+
+    extension(NamedTypeSymbol namedType)
+    {
+        public NamedTypeSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
+        {
+            return new SubstitutedNestedNamedTypeSymbol(containingType, namedType, context).PublicSymbol;
+        }
+    }
+
+    extension(TypeAliasSymbol typeAlias)
+    {
+        public TypeAliasSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
+        {
+            return new SubstitutedTypeAliasSymbol(containingType, typeAlias, context).PublicSymbol;
+        }
+    }
+
+    extension(FunctionSymbol function)
+    {
+        public SubstitutionMap? SubstitutionMap =>
+            function.Data is SubstitutedFunctionSymbol f ? f.SubstitutionMap : null;
+
+        public FunctionSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
+        {
+            return new SubstitutedFunctionSymbol(containingType, function, context).PublicSymbol;
+        }
+    }
+
+    extension(VariableSymbol variable)
+    {
+        public VariableSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
+        {
+            Debug.Assert(variable.Kind is VariableKind.Class or VariableKind.Instance);
+            return new SubstitutedFieldSymbol(containingType, variable, context).PublicSymbol;
+        }
+
+        public VariableSymbol Substitute(FunctionSymbol containingFunction, ISpecializationContext context)
+        {
+            return new SubstitutedLocalVariableSymbol(variable, containingFunction, @context).PublicSymbol;
+        }
+    }
+
+    extension(ParameterSymbol parameter)
+    {
+        public ParameterSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
+        {
+            return new SubstitutedParameterSymbol(containingType, parameter, context).PublicSymbol;
+        }
+
+        public ParameterSymbol Substitute(PropertySymbol containingProperty, ISpecializationContext context)
+        {
+            return new SubstitutedParameterSymbol(containingProperty, parameter, context).PublicSymbol;
+        }
+
+        public ParameterSymbol Substitute(FunctionSymbol containingFunction, ISpecializationContext context)
+        {
+            return new SubstitutedParameterSymbol(containingFunction, parameter, context).PublicSymbol;
+        }
+    }
+
+    extension(PropertySymbol property)
+    {
+        public SubstitutionMap? SubstitutionMap =>
+            property.Data is SubstitutedPropertySymbol sps ? sps.SubstitutionMap : null;
+
+        public PropertySymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
+        {
+            return new SubstitutedPropertySymbol(containingType, property, context).PublicSymbol;
+        }
+    }
+
+    extension(EnumOrdinalSymbol ordinal)
+    {
+        public EnumOrdinalSymbol Substitute(NamedTypeSymbol containingType)
+        {
+            return new SubstitutedEnumOrdinalSymbol(containingType, ordinal).PublicSymbol;
         }
     }
 

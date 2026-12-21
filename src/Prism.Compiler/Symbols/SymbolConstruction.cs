@@ -10,7 +10,17 @@ public static class SymbolConstruction
 {
     public static NamedTypeSymbol Construct(NamedTypeSymbol symbol, params ImmutableArray<GenericArgument> arguments)
     {
-        throw new NotImplementedException();
+        if (!ReferenceEquals(symbol, symbol.ConstructedFrom) || !symbol.IsGeneric)
+            throw new InvalidOperationException();
+
+        var parameters = symbol.GenericParameters;
+        ArgumentOutOfRangeException.ThrowIfNotEqual(parameters.Length, arguments.Length, nameof(arguments));
+
+        if (GenericParametersMatchGenericArguments(parameters, arguments))
+            return symbol;
+
+        ThrowIfArgTypesMismatch(parameters, arguments);
+        return new ConstructedNamedTypeSymbol(symbol, arguments).PublicSymbol;
     }
 
     public static FunctionSymbol Construct(FunctionSymbol symbol, params ImmutableArray<GenericArgument> arguments)
