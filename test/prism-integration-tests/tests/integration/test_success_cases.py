@@ -36,6 +36,10 @@ def test_wrapper_classes(compiler_config: CompilerConfig):
     _success_case(compiler_config, "wrapper_classes", 42, None)
 
 
+def test_generic_wrapper(compiler_config: CompilerConfig):
+    _success_case(compiler_config, "generic_wrapper", 42, None)
+
+
 def test_method_access(compiler_config: CompilerConfig):
     _success_case(compiler_config, "method_access", 59, None)
 

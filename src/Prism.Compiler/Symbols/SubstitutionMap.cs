@@ -19,7 +19,19 @@ using TypeMapping = Dictionary<TypeParameterSymbol, TypeSymbol>;
 
 internal readonly union MapOrType(SubstitutionMap, TypeSymbol);
 
-internal sealed class SubstitutionMap : AbstractSubstitutionMap
+internal abstract class BaseSubstitutionMap : AbstractSubstitutionMap
+{
+    protected sealed override NamedTypeSymbol CreateSubstitutedType(
+        NamedTypeSymbol target,
+        NamedTypeSymbol containingType,
+        ISpecializationContext context
+    )
+    {
+        return target.OriginalDefinition.Substitute(containingType, context);
+    }
+}
+
+internal sealed class SubstitutionMap : BaseSubstitutionMap
 {
     private readonly TypeMapping _typeMapping;
     private readonly ConstantMapping _constantMapping;
@@ -61,9 +73,20 @@ internal sealed class SubstitutionMap : AbstractSubstitutionMap
 
     private static (TypeMapping, ConstantMapping) ForMemberContainer(MemberContainerSymbol memberContainer)
     {
+        if (memberContainer.Data is not SubstitutedNamedTypeSymbol substitutedNamedType)
+        {
+            return (
+                new TypeMapping(ReferenceEqualityComparer.Instance),
+                new ConstantMapping(ReferenceEqualityComparer.Instance)
+            );
+        }
+
         return (
-            new TypeMapping(ReferenceEqualityComparer.Instance),
-            new ConstantMapping(ReferenceEqualityComparer.Instance)
+            new TypeMapping(substitutedNamedType.SubstitutionMap._typeMapping, ReferenceEqualityComparer.Instance),
+            new ConstantMapping(
+                substitutedNamedType.SubstitutionMap._constantMapping,
+                ReferenceEqualityComparer.Instance
+            )
         );
     }
 

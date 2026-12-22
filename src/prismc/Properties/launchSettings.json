@@ -92,6 +92,14 @@
       "environmentVariables": {
         "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
       }
+    },
+    "GenericWrapper": {
+      "commandName": "Project",
+      "commandLineArgs": "tests/cases/generic_wrapper.pr --name generic_wrapper --output artifacts/generic_wrapper",
+      "workingDirectory": "../../test/prism-integration-tests",
+      "environmentVariables": {
+        "PRISM_CORELIB": "../../src/prism-std/build/prism-std.prlib"
+      }
     }
   }
 }

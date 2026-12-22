@@ -197,4 +197,32 @@ public class SimpleInferenceTest
 
         Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
     }
+
+    [Test]
+    public void GenericTypeInferenceTest()
+    {
+        var tree = SyntaxTree.Parse(
+            """
+            public class Foo<T>;
+
+            public func get_data<T>(x: Foo<T>): T;
+
+            public func foo(x: Foo<i32>): i32 {
+                return get_data(x);
+            }
+            """
+        );
+
+        const string assemblyName = "test";
+        var compilation = Compilation.Create(_context, assemblyName, [tree], TestHelpers.TestReferences);
+
+        var members = compilation.Assembly.GlobalNamespace.GetMembers("foo");
+        Assert.That(members, Has.Length.EqualTo(1));
+        Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
+
+        var function = (FunctionSymbol)members[0];
+        var bodyAnalysis = function.GetBoundBody();
+
+        Assert.That(bodyAnalysis.Diagnostics, Is.Empty);
+    }
 }

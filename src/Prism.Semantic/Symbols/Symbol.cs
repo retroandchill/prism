@@ -149,7 +149,8 @@ public closed class Symbol : IEquatable<Symbol>
             return false;
 
         if (Data is IEquatableSymbolData equatable)
-            return equatable.EqualsSymbolData(Data, kind);
+            return equatable.EqualsSymbolData(other.Data, kind);
+
         return EqualsCore(other, kind);
     }
 

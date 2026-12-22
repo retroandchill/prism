@@ -4,6 +4,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using Cysharp.Text;
 using Prism.Constants;
 
 namespace Prism.Semantic.Symbols;
@@ -72,6 +73,34 @@ public readonly union GenericArgument(TypeSymbol, ConstantValue, IUnevaluatedExp
             TypeSymbol => throw new InvalidCastException(),
             _ => Unsafe.As<GenericArgument, ConstantExpression>(ref argument),
         };
+    }
+
+    public bool TryGetConstantExpression(out ConstantExpression constantExpression)
+    {
+        if (this is TypeSymbol)
+        {
+            constantExpression = default;
+            return false;
+        }
+
+        constantExpression = Unsafe.As<GenericArgument, ConstantExpression>(ref Unsafe.AsRef(in this));
+        return true;
+    }
+
+    public void WriteDisplayString(ref Utf16ValueStringBuilder builder)
+    {
+        switch (this)
+        {
+            case TypeSymbol type:
+                type.WriteDisplayString(ref builder);
+                break;
+            case ConstantValue constantValue:
+                builder.Append(constantValue);
+                break;
+            case IUnevaluatedExpression expr:
+                builder.Append(expr);
+                break;
+        }
     }
 
     public override bool Equals(object? obj)

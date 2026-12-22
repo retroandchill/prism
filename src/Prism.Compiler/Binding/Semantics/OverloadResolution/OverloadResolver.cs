@@ -21,7 +21,34 @@ internal readonly record struct ResolvedPropertyAccess(FunctionSymbol? Getter, F
 
 internal sealed class OverloadResolver(IOverloadResolutionHost host)
 {
-    private readonly record struct OverloadResolutionResult(ResolvedOverload Match, bool IsExact);
+    private readonly record struct OverloadMatchScore(
+        int ConversionCost,
+        int NakedInferenceCount,
+        int NestedInferenceCount
+    ) : IComparable<OverloadMatchScore>
+    {
+        public int CompareTo(OverloadMatchScore other)
+        {
+            var conversionCostComparison = ConversionCost.CompareTo(other.ConversionCost);
+            if (conversionCostComparison != 0)
+                return conversionCostComparison;
+            var nakedInferenceCountComparison = NakedInferenceCount.CompareTo(other.NakedInferenceCount);
+            return nakedInferenceCountComparison != 0
+                ? nakedInferenceCountComparison
+                : NestedInferenceCount.CompareTo(other.NestedInferenceCount);
+        }
+    }
+
+    private struct MatchScoreBuilder
+    {
+        public int ConversionCost { get; set; }
+        public int NakedInferenceCount { get; set; }
+        public int NestedInferenceCount { get; set; }
+
+        public OverloadMatchScore Build() => new(ConversionCost, NakedInferenceCount, NestedInferenceCount);
+    }
+
+    private readonly record struct OverloadResolutionResult(ResolvedOverload Match, OverloadMatchScore Score);
 
     private enum CandidateState
     {
@@ -49,7 +76,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
         public ImmutableArray<BoundExpression> MappedArguments { get; set; }
 
-        public bool IsExact { get; set; }
+        public OverloadMatchScore Score { get; set; }
 
         public ImmutableArray<Diagnostic> Diagnostics { get; set; }
 
@@ -93,51 +120,32 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         var validAnalyses = 0;
         CandidateAnalysis? firstValidCandidate = null;
         foreach (
-            var group in candidateAnalyses.Where(a => a.IsApplicable).GroupBy(a => a.ReceiverRank).OrderBy(g => g.Key)
+            var group in candidateAnalyses
+                .Where(a => a.IsApplicable)
+                .GroupBy(a => a.ReceiverRank)
+                .OrderBy(g => g.Key)
+                .SelectMany(a => a.GroupBy(b => b.Score).OrderByDescending(g => g.Key))
         )
         {
-            var exactMatches = group.Where(a => a.IsExact).ToImmutableArray();
-            validAnalyses += exactMatches.Length;
-            firstValidCandidate ??= exactMatches.FirstOrDefault();
-            switch (exactMatches.Length)
+            var matches = group.ToImmutableArray();
+            validAnalyses += matches.Length;
+            firstValidCandidate ??= matches.FirstOrDefault();
+            switch (matches.Length)
             {
                 case 1:
                 {
-                    var candidate = exactMatches[0];
+                    var candidate = matches[0];
                     context.ReportDiagnostics(candidate.Diagnostics);
                     return candidate.ResolvedOverload;
                 }
                 case > 1:
                 {
-                    var match = exactMatches[0].ResolvedOverload;
-                    context.ReportDiagnostic(
-                        Diagnostic.AmbiguousOverloadDefined(
-                            overloadSyntax.Location,
-                            [.. match.Arguments.Select(a => a.Type)]
-                        )
-                    );
-                    return match;
-                }
-            }
-
-            var convertibleMatches = group.Where(a => !a.IsExact).ToImmutableArray();
-            validAnalyses += convertibleMatches.Length;
-            firstValidCandidate ??= convertibleMatches.FirstOrDefault();
-            switch (convertibleMatches.Length)
-            {
-                case 1:
-                {
-                    var candidate = convertibleMatches[0];
-                    context.ReportDiagnostics(candidate.Diagnostics);
-                    return candidate.ResolvedOverload;
-                }
-                case > 1:
-                {
+                    var match = matches[0].ResolvedOverload;
                     var realized = RealizeSpeculativeBindingForDiagnostics(arguments, context);
                     context.ReportDiagnostic(
                         Diagnostic.AmbiguousOverloadDefined(overloadSyntax.Location, [.. realized.Select(a => a.Type)])
                     );
-                    return convertibleMatches[0].ResolvedOverload;
+                    return match;
                 }
             }
         }
@@ -362,7 +370,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
         if (
             TryMatchOverload(analysis.ConstructedFunction, mappedImmutable, remainingGenericArguments, context)
-            is not var (resolved, isExact)
+            is not var (resolved, score)
         )
         {
             analysis.State = CandidateState.Rejected;
@@ -371,7 +379,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
         analysis.ConstructedFunction = resolved.Function;
         analysis.MappedArguments = resolved.Arguments;
-        analysis.IsExact = isExact;
+        analysis.Score = score;
     }
 
     private static int? GetReceiverRank(ReceiverForm actual, ReceiverQualifier qualifier)
@@ -415,7 +423,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
     )
     {
         BoundExpression[]? remappedArgs = null;
-        var isExactMatch = true;
+        var score = new MatchScoreBuilder();
         var explicitCount = overload.Arity - genericParametersToInfer;
         InferenceSubstitutionMap? substitutionMap = null;
         foreach (var (i, argument) in arguments.AsValueEnumerable().Index())
@@ -438,7 +446,11 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
             if (argument is BoundSpeculativeExpression speculative)
             {
-                isExactMatch &= parameter.Type == speculative.DefaultType;
+                if (parameter.Type != speculative.DefaultType)
+                {
+                    score.ConversionCost++;
+                }
+
                 newExpression = host.ApplySpeculativeBinding(speculative, speculativeType, context);
                 isSpeculative = true;
             }
@@ -457,7 +469,8 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                         explicitCount,
                         parameterType,
                         newExpression.Type,
-                        substitutionMap
+                        substitutionMap,
+                        ref score
                     )
                 )
                 {
@@ -466,9 +479,9 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             }
 
             var conversion = host.ClassifyConversion(newExpression.Type, parameterType);
-            if (!isSpeculative)
+            if (!isSpeculative && !conversion.IsIdentity)
             {
-                isExactMatch &= conversion.IsIdentity;
+                score.ConversionCost++;
             }
 
             newExpression = host.AddConversion(newExpression, parameterType, conversion, context);
@@ -494,9 +507,9 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         return remappedArgs is not null
             ? new OverloadResolutionResult(
                 new ResolvedOverload(overload, ImmutableCollectionsMarshal.AsImmutableArray(remappedArgs)),
-                isExactMatch
+                score.Build()
             )
-            : new OverloadResolutionResult(new ResolvedOverload(overload, arguments), isExactMatch);
+            : new OverloadResolutionResult(new ResolvedOverload(overload, arguments), score.Build());
     }
 
     private bool TryInferGenericArguments(
@@ -504,7 +517,9 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         int explicitCount,
         TypeSymbol parameterType,
         TypeSymbol argumentType,
-        InferenceSubstitutionMap substitutionMap
+        InferenceSubstitutionMap substitutionMap,
+        ref MatchScoreBuilder score,
+        int depth = 0
     )
     {
         var originalParameterType = parameterType;
@@ -526,8 +541,48 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                         return false;
                     }
 
+                    if (depth == 0)
+                    {
+                        score.NakedInferenceCount++;
+                    }
+                    else
+                    {
+                        score.NestedInferenceCount++;
+                    }
+
                     substitutionMap.TypeMapping.Add(typeParam, argumentType);
                     return true;
+                }
+                case NamedTypeSymbol { Arity: var arity1 } namedType:
+                {
+                    if (
+                        argumentType is not NamedTypeSymbol { Arity: var arity2 } namedArg
+                        || arity1 != arity2
+                        || !namedType.ConstructedFrom.Equals(namedArg.ConstructedFrom)
+                    )
+                    {
+                        return false;
+                    }
+
+                    var cumulativeResult = true;
+                    foreach (
+                        var (param, arg) in namedType
+                            .GenericArguments.AsValueEnumerable()
+                            .Zip(namedArg.GenericArguments.AsValueEnumerable())
+                    )
+                    {
+                        cumulativeResult &= TryInferGenericArguments(
+                            overload,
+                            explicitCount,
+                            param,
+                            arg,
+                            substitutionMap,
+                            ref score,
+                            depth + 1
+                        );
+                    }
+
+                    return cumulativeResult;
                 }
                 case ReferenceTypeSymbol referenceType:
                     if (argumentType is not ReferenceTypeSymbol referenceArg)
@@ -558,21 +613,65 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                         explicitCount,
                         arrayType.ElementType,
                         arrayArg.ElementType,
-                        substitutionMap
+                        substitutionMap,
+                        ref score,
+                        depth + 1
                     );
                     var sizeResult = TryInferGenericArguments(
                         overload,
                         explicitCount,
                         arrayType.Size,
                         arrayArg.Size,
-                        substitutionMap
+                        substitutionMap,
+                        ref score
                     );
                     return elementResult || sizeResult;
                 }
                 default:
                     return false;
             }
+
+            depth++;
         }
+    }
+
+    private bool TryInferGenericArguments(
+        FunctionSymbol overload,
+        int explicitCount,
+        GenericArgument parameterArg,
+        GenericArgument argumentArg,
+        InferenceSubstitutionMap substitutionMap,
+        ref MatchScoreBuilder score,
+        int depth
+    )
+    {
+        return parameterArg switch
+        {
+            TypeSymbol type1 => argumentArg is TypeSymbol type2
+                && TryInferGenericArguments(overload, explicitCount, type1, type2, substitutionMap, ref score, depth),
+            ConstantParameterSymbol constParam1 => argumentArg.TryGetConstantExpression(out var expr)
+                && TryInferGenericArguments(overload, explicitCount, constParam1, expr, substitutionMap, ref score),
+            _ => false,
+        };
+    }
+
+    private static bool TryInferGenericArguments(
+        FunctionSymbol overload,
+        int explicitCount,
+        ConstantParameterSymbol constParam,
+        ConstantExpression argumentArg,
+        InferenceSubstitutionMap substitutionMap,
+        ref MatchScoreBuilder score
+    )
+    {
+        if (constParam.Ordinal < explicitCount || constParam.ContainingFunction != overload.OriginalDefinition)
+        {
+            return false;
+        }
+
+        score.NestedInferenceCount++;
+        substitutionMap.ConstantMapping.Add(constParam, argumentArg);
+        return true;
     }
 
     private bool TryInferGenericArguments(
@@ -580,7 +679,8 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         int explicitCount,
         ArraySize parameterSize,
         ArraySize argumentSize,
-        InferenceSubstitutionMap substitutionMap
+        InferenceSubstitutionMap substitutionMap,
+        ref MatchScoreBuilder score
     )
     {
         var originalSize = parameterSize;
@@ -596,6 +696,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             return false;
         }
 
+        score.NestedInferenceCount++;
         substitutionMap.ConstantMapping.Add(
             constParam,
             argumentSize.ToConstantExpression(host.Compilation.PointerWidth)
@@ -615,10 +716,5 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         }
 
         return ImmutableCollectionsMarshal.AsImmutableArray(realized);
-    }
-
-    private static string GetTypeNames(ImmutableArray<BoundExpression> arguments)
-    {
-        return string.Join(", ", arguments.Select(a => a.Type.Name));
     }
 }

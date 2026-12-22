@@ -1,6 +1,10 @@
 ﻿using System.Collections.Immutable;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using Prism.Constants;
 using Prism.Semantic.Symbols;
+using ZLinq;
 
 namespace Prism.Semantic;
 
@@ -51,10 +55,62 @@ internal abstract class AbstractSubstitutionMap
         };
     }
 
-    protected virtual TypeSymbol SubstituteNamedType(NamedTypeSymbol typeSymbol, ISpecializationContext context) =>
-        typeSymbol;
+    [return: NotNullIfNotNull(nameof(typeSymbol))]
+    private NamedTypeSymbol? SubstituteNamedType(NamedTypeSymbol? typeSymbol, ISpecializationContext context)
+    {
+        if (typeSymbol is null)
+            return null;
 
-    protected virtual TypeSymbol SubstituteTypeAlias(TypeAliasSymbol typeSymbol, ISpecializationContext context) =>
+        var oldConstructedFrom = typeSymbol.ConstructedFrom;
+        var newConstructedFrom = SubstituteTypeDeclaration(oldConstructedFrom, context);
+
+        var oldGenericArguments = typeSymbol.GenericArguments;
+        GenericArgument[]? newGenericArguments = null;
+
+        foreach (var (i, oldArgument) in oldGenericArguments.AsValueEnumerable().Index())
+        {
+            var newArgument = SubstituteGenericArgument(oldArgument, context);
+            if (newGenericArguments is null)
+            {
+                if (oldArgument == newArgument)
+                {
+                    continue;
+                }
+
+                newGenericArguments = new GenericArgument[oldGenericArguments.Length];
+                oldGenericArguments.CopyTo(newGenericArguments, i);
+            }
+
+            newGenericArguments[i] = newArgument;
+        }
+
+        if (newGenericArguments is null && ReferenceEquals(oldConstructedFrom, newConstructedFrom))
+            return typeSymbol;
+
+        var substitutedArguments = newGenericArguments is not null
+            ? ImmutableCollectionsMarshal.AsImmutableArray(newGenericArguments)
+            : oldGenericArguments;
+        return newConstructedFrom.ConstructIfGeneric(substitutedArguments);
+    }
+
+    protected virtual NamedTypeSymbol SubstituteTypeDeclaration(
+        NamedTypeSymbol typeSymbol,
+        ISpecializationContext context
+    )
+    {
+        Debug.Assert(ReferenceEquals(typeSymbol.ConstructedFrom, typeSymbol));
+
+        var newContainingType = SubstituteNamedType(typeSymbol.ContainingType, context);
+        return newContainingType is null ? typeSymbol : CreateSubstitutedType(typeSymbol, newContainingType, context);
+    }
+
+    protected abstract NamedTypeSymbol CreateSubstitutedType(
+        NamedTypeSymbol target,
+        NamedTypeSymbol containingType,
+        ISpecializationContext context
+    );
+
+    protected virtual TypeAliasSymbol SubstituteTypeAlias(TypeAliasSymbol typeSymbol, ISpecializationContext context) =>
         typeSymbol;
 
     protected virtual TypeSymbol SubstituteTypeParameter(

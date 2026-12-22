@@ -46,6 +46,19 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public bool IsConcrete => Data.IsConcrete;
 
+    public override bool IsOrContainsGenericParameters
+    {
+        get
+        {
+            if (GenericArguments.Any(arg => !arg.IsConcrete))
+            {
+                return true;
+            }
+
+            return ContainingType is { IsOrContainsGenericParameters: true };
+        }
+    }
+
     public int Arity => Data is IGenericSymbolData data ? data.Arity : 0;
 
     public ImmutableArray<GenericParameterSymbol> GenericParameters =>
@@ -338,6 +351,19 @@ public sealed class NamedTypeSymbol : TypeSymbol
                 }
 
                 builder.Append(Name);
+
+                if (Arity > 0)
+                {
+                    builder.Append("<");
+                    foreach (var (i, arg) in GenericArguments.AsValueEnumerable().Index())
+                    {
+                        if (i > 0)
+                            builder.Append(", ");
+                        arg.WriteDisplayString(ref builder);
+                    }
+                    builder.Append(">");
+                }
+
                 break;
             }
         }
