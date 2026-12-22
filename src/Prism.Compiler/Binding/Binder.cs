@@ -151,7 +151,7 @@ internal abstract class Binder : IOverloadResolutionHost
     )
     {
         using var result = LookupResult.Get();
-        LookupFromSyntax(result, syntax.Identifier, LookupOptions.TypesOnly(constraints));
+        LookupFromSyntax(result, syntax.Identifier, LookupOptions.TypesOnly(constraints), context);
         return RequireType(result, syntax.Identifier, context);
     }
 
@@ -181,13 +181,23 @@ internal abstract class Binder : IOverloadResolutionHost
         return size;
     }
 
-    private TypeSymbol RequireType(LookupResult result, NameSyntax syntax, BindingContext context)
+    private TypeSymbol RequireType(
+        LookupResult result,
+        NameSyntax syntax,
+        BindingContext context,
+        CancellationToken cancellationToken = default
+    )
     {
         if (result.SingleSymbol is TypeSymbol typeSymbol)
         {
             if (!result.IsSingleViable)
             {
                 result.AddErrorIfExists(syntax, syntax.UnqualifiedName, context);
+            }
+
+            if (typeSymbol is NamedTypeSymbol namedType)
+            {
+                typeSymbol = TrySubstituteGenericParameters(syntax, namedType, context, cancellationToken);
             }
 
             return typeSymbol;
@@ -198,7 +208,13 @@ internal abstract class Binder : IOverloadResolutionHost
         return CreateErrorTypeSymbol(ContainingSymbol, Compilation, CollectionsMarshal.AsSpan(names));
     }
 
-    private void LookupFromSyntax(LookupResult result, NameSyntax syntax, LookupOptions options)
+    private void LookupFromSyntax(
+        LookupResult result,
+        NameSyntax syntax,
+        LookupOptions options,
+        BindingContext context,
+        CancellationToken cancellationToken = default
+    )
     {
         switch (syntax)
         {
@@ -206,7 +222,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 LookupFromSimpleName(result, simple, options);
                 break;
             case QualifiedNameSyntax qualified:
-                LookupFromQualifiedName(result, qualified, options);
+                LookupFromQualifiedName(result, qualified, options, context, cancellationToken);
                 break;
             case GloballyQualifiedNameSyntax qualified:
                 LookupFromQualifiedName(result, qualified, options);
@@ -600,18 +616,54 @@ internal abstract class Binder : IOverloadResolutionHost
         LookupUnqualifiedName(result, syntax.UnqualifiedName, syntax.GenericArguments?.Arguments.Count ?? 0, options);
     }
 
-    private void LookupFromQualifiedName(LookupResult result, QualifiedNameSyntax syntax, LookupOptions options)
+    private void LookupFromQualifiedName(
+        LookupResult result,
+        QualifiedNameSyntax syntax,
+        LookupOptions options,
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
     {
         Debug.Assert(result.IsClear);
         using var temp = LookupResult.Get();
-        LookupFromSyntax(temp, syntax.Left, LookupOptions.NamespacesOrTypesOnly());
+        LookupFromSyntax(temp, syntax.Left, LookupOptions.NamespacesOrTypesOnly(), context, cancellationToken);
         if (!temp.IsSingleViable)
             return;
 
         var memberContainer = temp.SingleSymbol as MemberContainerSymbol;
         Debug.Assert(memberContainer is not null);
 
+        if (memberContainer is NamedTypeSymbol namedType)
+        {
+            memberContainer = TrySubstituteGenericParameters(syntax, namedType, context, cancellationToken);
+        }
+
         LookupQualifiedName(result, syntax.Right, memberContainer, options);
+    }
+
+    private NamedTypeSymbol TrySubstituteGenericParameters(
+        NameSyntax syntax,
+        NamedTypeSymbol namedType,
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var genericArguments = BindExplicitGenericArguments(syntax, context, cancellationToken);
+        if (genericArguments.Length == 0)
+            return namedType;
+
+        var genericParameters = namedType.GenericParameters;
+        var builder = genericArguments.ToBuilder();
+        if (!CheckGenericParameterMatch(builder, this, genericParameters, genericArguments, context))
+            return namedType;
+
+        var typeArity = namedType.Arity;
+        for (var i = genericArguments.Length; i < typeArity; i++)
+        {
+            builder.Add(genericParameters[i]);
+        }
+
+        return namedType.Construct(builder.DrainToImmutable());
     }
 
     private void LookupFromQualifiedName(LookupResult result, GloballyQualifiedNameSyntax syntax, LookupOptions options)
@@ -752,6 +804,25 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         switch (symbol)
         {
+            case NamedTypeSymbol type:
+            {
+                var typeArity = type.Arity;
+                if (typeArity != arity)
+                {
+                    if (typeArity == 0)
+                    {
+                        diagnosticInfo = DiagnosticInfo.DoesNotHaveGenericParams("type", type);
+                        return true;
+                    }
+
+                    if (typeArity < arity || !options.HasConstraints(LookupConstraints.IncludeLesserArityFunctions))
+                    {
+                        diagnosticInfo = DiagnosticInfo.WrongNumberOfGenericArgs("type", type, arity, typeArity);
+                        return true;
+                    }
+                }
+                break;
+            }
             case FunctionSymbol function:
             {
                 var functionArity = function.Arity;
@@ -1422,7 +1493,7 @@ internal abstract class Binder : IOverloadResolutionHost
             NullLiteralExpressionSyntax nullLiteral => BindNullLiteralExpression(nullLiteral, targetType, context),
             ThisExpressionSyntax thisExpression => BindThisExpression(thisExpression, context),
             SizeOfExpressionSyntax sizeOfExpression => BindSizeOfExpression(sizeOfExpression, context),
-            IdentifierExpressionSyntax identifier => BindIdentifierExpression(identifier, context),
+            IdentifierExpressionSyntax identifier => BindIdentifierExpression(identifier, context, cancellationToken),
             ParenthesizedExpressionSyntax parenthesized => BindExpression(
                 parenthesized.Expression,
                 targetType,
@@ -1576,10 +1647,14 @@ internal abstract class Binder : IOverloadResolutionHost
         return new BoundTypeSize(Compilation, syntax, targetType);
     }
 
-    private BoundExpression BindIdentifierExpression(IdentifierExpressionSyntax syntax, BindingContext context)
+    private BoundExpression BindIdentifierExpression(
+        IdentifierExpressionSyntax syntax,
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
     {
         using var result = LookupResult.Get();
-        LookupFromSyntax(result, syntax.Value, LookupOptions.ValuesOnly());
+        LookupFromSyntax(result, syntax.Value, LookupOptions.ValuesOnly(), context, cancellationToken);
         if (result.IsSingleViable)
         {
             return CreateBoundIdentifierExpression(syntax, result.AccessThroughType, result.SingleSymbol, context);
@@ -1964,7 +2039,9 @@ internal abstract class Binder : IOverloadResolutionHost
                 LookupFromSyntax(
                     overloads,
                     nameSyntax.Value,
-                    LookupOptions.CallableOrConstructible(LookupConstraints.IncludeLesserArityFunctions)
+                    LookupOptions.CallableOrConstructible(LookupConstraints.IncludeLesserArityFunctions),
+                    context,
+                    cancellationToken
                 );
                 var genericArgs = BindExplicitGenericArguments(nameSyntax.Value, context, cancellationToken);
                 if (overloads.IsMultiViable)
@@ -1973,6 +2050,8 @@ internal abstract class Binder : IOverloadResolutionHost
                     {
                         return BindOverloadSet(syntax, overloads, genericArgs, context, cancellationToken);
                     }
+
+                    named = TrySubstituteGenericParameters(nameSyntax.Value, named, context, cancellationToken);
 
                     using var ctors = LookupResult.Get();
                     LookupQualifiedName(
@@ -2059,10 +2138,10 @@ internal abstract class Binder : IOverloadResolutionHost
         GenericArgument ResolveAmbiguousIdentifier(NameSyntax name)
         {
             using var lookupResult = LookupResult.Get();
-            LookupFromSyntax(lookupResult, name, LookupOptions.TypeOrValue());
+            LookupFromSyntax(lookupResult, name, LookupOptions.TypeOrValue(), context, cancellationToken);
             if (!lookupResult.IsSingleViable)
             {
-                return RequireType(lookupResult, name, context);
+                return RequireType(lookupResult, name, context, cancellationToken);
             }
 
             return lookupResult.SingleSymbol switch

@@ -294,53 +294,14 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         Debug.Assert(analysis.Function.Arity >= explicitGenericArguments.Length);
 
         var builder = explicitGenericArguments.ToBuilder();
-        var cannotMatch = false;
         var parameters = analysis.Function.GenericParameters;
-        foreach (var (i, arg) in explicitGenericArguments.AsValueEnumerable().Index())
-        {
-            var parameter = parameters[i];
-            switch (arg)
-            {
-                case TypeSymbol:
-                {
-                    if (parameter is not TypeParameterSymbol)
-                    {
-                        cannotMatch = true;
-                        analysis.State = CandidateState.Rejected;
-                        context.ReportDiagnostic(
-                            Diagnostic.CannotSubstitute(parameter.WrappedSymbol.FirstLocation(), "type", "constant")
-                        );
-                    }
-
-                    break;
-                }
-                case BoundExpression expr:
-                {
-                    if (parameter is not ConstantParameterSymbol constParam)
-                    {
-                        cannotMatch = true;
-                        analysis.State = CandidateState.Rejected;
-                        context.ReportDiagnostic(
-                            Diagnostic.CannotSubstitute(parameter.WrappedSymbol.FirstLocation(), "constant", "type")
-                        );
-                        continue;
-                    }
-
-                    var converted = host.ApplySpeculativeBinding(expr, constParam.Type, context);
-
-                    var conversion = host.ClassifyConversion(converted.Type, constParam.Type);
-                    if (!conversion.IsImplicit)
-                    {
-                        analysis.State = CandidateState.Rejected;
-                    }
-
-                    builder[i] = host.AddConversion(converted, constParam.Type, conversion, context);
-                    break;
-                }
-                default:
-                    throw new InvalidOperationException("Invalid speculative expression kind");
-            }
-        }
+        var cannotMatch = !BindingHelpers.CheckGenericParameterMatch(
+            builder,
+            host,
+            parameters,
+            explicitGenericArguments,
+            context
+        );
 
         if (!cannotMatch)
         {
@@ -348,7 +309,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         }
 
         var functionArity = analysis.Function.Arity;
-        for (var i = explicitGenericArguments.Length - 1; i < functionArity; i++)
+        for (var i = explicitGenericArguments.Length; i < functionArity; i++)
         {
             builder.Add(parameters[i]);
         }
@@ -523,7 +484,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
 
         if (substitutionMap is not null)
         {
-            overload = overload.OriginalDefinition.Construct([
+            overload = overload.ConstructedFrom.Construct([
                 .. overload.GenericArguments.Select(x =>
                     substitutionMap.SubstituteGenericArgument(x, PassthroughSpecializationContext.Instance)
                 ),

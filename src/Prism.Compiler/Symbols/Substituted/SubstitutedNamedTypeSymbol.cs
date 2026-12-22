@@ -224,7 +224,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
 
     public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
     {
-        if (other is not (IFunctionSymbolData and IGenericSymbolData genericSymbolData))
+        if (other is not (INamedTypeSymbolData and IGenericSymbolData genericSymbolData))
             return false;
 
         if (OriginalDefinition != other.OriginalDefinition)

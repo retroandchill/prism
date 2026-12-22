@@ -140,4 +140,70 @@ public class GenericSymbolTest
         Assert.That(constructedProperties, Has.Length.EqualTo(1));
         Assert.That(constructedProperties[0].Type, Is.EqualTo(typeArg));
     }
+
+    [Test]
+    public void UsingGenericTypes()
+    {
+        var compilation = TestHelpers.CreateCompilation(
+            _context,
+            """
+            public class Foo<T>
+            {
+                public constructor(arg: T) {
+                    Bar = arg;
+                }
+
+                public Bar: T { get; set; }
+            }
+
+            public func make_foo<T>(arg: T): Foo<T> {
+                return Foo<T>(arg);
+            }
+            """
+        );
+
+        Assert.That(compilation, Has.Diagnostics());
+    }
+
+    [Test]
+    public void GenericTypeScopeResolution()
+    {
+        var compilation = TestHelpers.CreateCompilation(
+            _context,
+            """
+            public class Foo<T>
+            {
+                public static func bar() {
+                }
+            }
+
+            public func baz() {
+                Foo<i32>::bar();
+            }
+            """
+        );
+
+        Assert.That(compilation, Has.Diagnostics());
+    }
+
+    [Test]
+    public void GenericTypeWithinGenerics()
+    {
+        var compilation = TestHelpers.CreateCompilation(
+            _context,
+            """
+            public class Foo<T>
+            {
+                public static func bar<U>() {
+                }
+            }
+
+            public func baz() {
+                Foo<i32>::bar<f32>();
+            }
+            """
+        );
+
+        Assert.That(compilation, Has.Diagnostics());
+    }
 }

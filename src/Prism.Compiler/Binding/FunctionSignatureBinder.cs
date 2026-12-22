@@ -48,7 +48,7 @@ internal sealed class FunctionSignatureBinder : Binder
         if (_implicitReceiver is not null)
             return _implicitReceiver;
 
-        var receiver = _symbol.ReceiverType;
+        var receiver = _symbol.LoweredReceiverType;
         if (receiver is null)
             return null;
 

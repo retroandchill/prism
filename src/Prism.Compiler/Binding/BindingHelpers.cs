@@ -1,6 +1,8 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Numerics;
 using Prism.BoundTree;
+using Prism.Compiler.Binding.Semantics.OverloadResolution;
 using Prism.Compiler.Diagnostics;
 using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
@@ -12,6 +14,7 @@ using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Prism.Utils;
+using ZLinq;
 using ConstantValue = Prism.Constants.ConstantValue;
 
 namespace Prism.Compiler.Binding;
@@ -238,5 +241,57 @@ internal static class BindingHelpers
             IntegerTargetKind.BestFit => value.FitsIn<UInt128>() || value.FitsIn<Int128>(),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
+    }
+
+    public static bool CheckGenericParameterMatch(
+        IList<GenericArgument> builder,
+        IOverloadResolutionHost host,
+        ImmutableArray<GenericParameterSymbol> parameters,
+        ImmutableArray<GenericArgument> genericArguments,
+        BindingContext context
+    )
+    {
+        var cannotMatch = false;
+        foreach (var (i, arg) in genericArguments.AsValueEnumerable().Index())
+        {
+            var parameter = parameters[i];
+            switch (arg)
+            {
+                case TypeSymbol:
+                {
+                    if (parameter is not TypeParameterSymbol)
+                    {
+                        cannotMatch = true;
+                        context.ReportDiagnostic(
+                            Diagnostic.CannotSubstitute(parameter.WrappedSymbol.FirstLocation(), "type", "constant")
+                        );
+                    }
+
+                    break;
+                }
+                case BoundExpression expr:
+                {
+                    if (parameter is not ConstantParameterSymbol constParam)
+                    {
+                        cannotMatch = true;
+                        context.ReportDiagnostic(
+                            Diagnostic.CannotSubstitute(parameter.WrappedSymbol.FirstLocation(), "constant", "type")
+                        );
+                        continue;
+                    }
+
+                    var converted = host.ApplySpeculativeBinding(expr, constParam.Type, context);
+
+                    var conversion = host.ClassifyConversion(converted.Type, constParam.Type);
+
+                    builder[i] = host.AddConversion(converted, constParam.Type, conversion, context);
+                    break;
+                }
+                default:
+                    throw new InvalidOperationException("Invalid speculative expression kind");
+            }
+        }
+
+        return !cannotMatch;
     }
 }

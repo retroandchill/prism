@@ -75,7 +75,7 @@ public sealed class TypeParameterSymbol : TypeSymbol
 
     private bool Equals(TypeParameterSymbol? other, SymbolCompareKind kind)
     {
-        if (other is null || !OriginalDefinition.Equals(other.OriginalDefinition))
+        if (other is null || !ReferenceEquals(OriginalDefinition, other.OriginalDefinition))
             return false;
 
         // We should confirm that both come from the same original definition and then compare the containing symbols
