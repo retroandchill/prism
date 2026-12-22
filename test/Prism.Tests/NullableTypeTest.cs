@@ -84,7 +84,7 @@ public class NullableTypeTest
     {
         var tree = SyntaxTree.Parse(
             """
-            func f(x: int32?): i32 {
+            func f(x: i32?): i32 {
                 if (x != null) {
                     return x;
                 }
@@ -112,7 +112,7 @@ public class NullableTypeTest
     {
         var tree = SyntaxTree.Parse(
             """
-            func f(x: int32?): i32 {
+            func f(x: i32?): i32 {
                 if (x == null) {
                     return 0;
                 }
