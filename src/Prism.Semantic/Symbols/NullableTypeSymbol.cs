@@ -64,6 +64,16 @@ public sealed class NullableTypeSymbol : TypeSymbol
         public Symbol? ContainingSymbol => null;
         public TypeSizeKind SizeKind => TypeSizeKind.Fixed;
         public bool IsDefaultConstructible => true;
+
+        public SpecialOperationKind DestructorKind =>
+            ElementType.DestructorKind switch
+            {
+                SpecialOperationKind.Trivial => SpecialOperationKind.Trivial,
+                SpecialOperationKind.NonTrivialImplicit or SpecialOperationKind.UserDefined =>
+                    SpecialOperationKind.NonTrivialImplicit,
+                SpecialOperationKind.NonApplicable => SpecialOperationKind.NonApplicable,
+                _ => throw new ArgumentOutOfRangeException(),
+            };
     }
 
     private static NullableLayout MakeNullableLayout(TypeLayout innerLayout, CancellationToken cancellationToken)

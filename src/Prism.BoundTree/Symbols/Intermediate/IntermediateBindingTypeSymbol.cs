@@ -25,6 +25,7 @@ internal closed class IntermediateBindingTypeSymbol : INamedTypeSymbolData
 
     public TypeSizeKind SizeKind => TypeSizeKind.Indeterminate;
     public bool IsDefaultConstructible => false;
+    public SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
     public NamedTypeSymbol PublicSymbol { get; }
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
     TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;

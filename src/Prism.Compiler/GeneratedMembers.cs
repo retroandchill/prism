@@ -61,16 +61,19 @@ internal static class GeneratedMembers
             builder.Add(new BoundExpressionStatement(compilation, declaringSyntax, assignment));
         }
 
-        return new BoundBlock(compilation, compilation.SyntaxTrees[0].Root, builder?.DrainToImmutable() ?? [])
-        {
-            HasErrors = hasErrors,
-        };
+        return new BoundBlock(compilation, typeSyntax, builder?.DrainToImmutable() ?? []) { HasErrors = hasErrors };
 
         static SyntaxNode GetDeclaringSyntax(VariableSymbol member)
         {
             return member.AssociatedSymbol?.DeclaringSyntaxReferences[0].Syntax
                 ?? member.DeclaringSyntaxReferences[0].Syntax;
         }
+    }
+
+    public static BoundBlock SynthesizeDefaultDestructor(NamedTypeSymbol type, Compilation compilation)
+    {
+        var typeSyntax = type.DeclaringSyntaxReferences[0].Syntax;
+        return new BoundBlock(compilation, typeSyntax, []);
     }
 
     private static BoundExpression GetDefaultValue(Compilation compilation, SyntaxNode syntax, TypeSymbol type)

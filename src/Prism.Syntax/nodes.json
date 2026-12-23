@@ -325,6 +325,11 @@
         "name": "WhereKeyword",
         "text": "where",
         "contextual": true
+      },
+      {
+        "name": "DestructorKeyword",
+        "text": "destructor",
+        "contextual": true
       }
     ],
     "punctuations": [
@@ -3928,6 +3933,94 @@
                   "shape": "single",
                   "kinds": [
                     "SemicolonToken"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "DestructorDeclaration",
+          "base": "Declaration",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "attributes",
+              "type": "AttributeList",
+              "shape": "list"
+            },
+            {
+              "$type": "item",
+              "name": "modifiers",
+              "type": "Token",
+              "shape": "list",
+              "kinds": [
+                "ExternKeyword"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "keyword",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "ConstructorKeyword"
+              ]
+            },
+            {
+              "$type": "choice",
+              "choices": [
+                {
+                  "$type": "item",
+                  "name": "body",
+                  "type": "Block",
+                  "shape": "single"
+                },
+                {
+                  "$type": "sequence",
+                  "elements": [
+                    {
+                      "$type": "item",
+                      "name": "expression_body",
+                      "type": "ExpressionBody",
+                      "shape": "single"
+                    },
+                    {
+                      "$type": "item",
+                      "name": "semicolon",
+                      "type": "Token",
+                      "shape": "single",
+                      "kinds": [
+                        "SemicolonToken"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "$type": "sequence",
+                  "elements": [
+                    {
+                      "$type": "item",
+                      "name": "equal_sign",
+                      "type": "Token",
+                      "shape": "single",
+                      "kinds": [
+                        "EqualsToken"
+                      ]
+                    },
+                    {
+                      "$type": "item",
+                      "name": "default_keyword",
+                      "type": "Token",
+                      "shape": "single",
+                      "kinds": [
+                        "DefaultKeyword"
+                      ]
+                    },
+                    {
+                      "$type": "reference",
+                      "name": "semicolon"
+                    }
                   ]
                 }
               ]

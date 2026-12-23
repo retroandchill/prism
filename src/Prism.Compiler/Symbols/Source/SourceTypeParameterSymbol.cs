@@ -92,6 +92,7 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
 
     public TypeSizeKind SizeKind => TypeSizeKind.SizedByConstraint;
     public bool IsDefaultConstructible => false;
+    public SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
 
     protected override GenericParameterSymbol GetPublicSymbol() => PublicSymbol;
 

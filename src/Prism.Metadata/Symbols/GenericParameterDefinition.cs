@@ -11,12 +11,13 @@ using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Symbols;
 
-public readonly union GenericContainerDefinition(FunctionDefinition)
+public readonly union GenericContainerDefinition(FunctionDefinition, TypeDefinition)
 {
     public GenericContainerDefHandle Handle =>
         this switch
         {
             FunctionDefinition definition => definition.Handle,
+            TypeDefinition typeDefinition => typeDefinition.Handle,
         };
 }
 
@@ -90,6 +91,7 @@ public closed partial class GenericParameterDefinition : IAttributeHolderDefinit
             return builder switch
             {
                 FunctionDefinitionBuilder function => function.ToDefinition(referenceHandler),
+                TypeDefinitionBuilder type => type.ToDefinition(referenceHandler),
             };
         }
     }

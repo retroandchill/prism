@@ -768,6 +768,11 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             return ParseConstructorDeclaration(attributes, modifiers, constructor);
         }
 
+        if (MatchToken(SyntaxKind.DestructorKeyword) is { } destructor)
+        {
+            return ParseDestructorDeclaration(attributes, modifiers, destructor);
+        }
+
         var identifier = ExpectToken(SyntaxKind.IdentifierToken);
         var type = ParseRequiredTypeSpecifier();
 
@@ -1255,6 +1260,43 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         );
     }
 
+    private GreenDestructorDeclaration ParseDestructorDeclaration(
+        GreenSyntaxList<GreenAttributeList> attributes,
+        GreenSyntaxList<GreenToken> modifiers,
+        GreenToken destructorKeyword
+    )
+    {
+        var (block, expressionBody, equalSign, defaultKeyword, semicolon) = CurrentToken.Kind switch
+        {
+            SyntaxKind.OpenBraceToken => (
+                ParseBlock(),
+                (GreenExpressionBody?)null,
+                (GreenToken?)null,
+                (GreenToken?)null,
+                (GreenToken?)null
+            ),
+            SyntaxKind.ArrowToken => (null, ParseExpressionBody(), null, null, ExpectToken(SyntaxKind.SemicolonToken)),
+            _ => (
+                null,
+                null,
+                ExpectToken(SyntaxKind.EqualToken),
+                ExpectToken(SyntaxKind.DefaultKeyword),
+                ExpectToken(SyntaxKind.SemicolonToken)
+            ),
+        };
+
+        return new GreenDestructorDeclaration(
+            attributes,
+            modifiers,
+            destructorKeyword,
+            block,
+            expressionBody,
+            equalSign,
+            defaultKeyword,
+            semicolon
+        );
+    }
+
     private GreenAttributeDeclaration ParseAttributeDeclaration(
         GreenSyntaxList<GreenAttributeList> attributes,
         GreenSyntaxList<GreenToken> modifiers
@@ -1441,7 +1483,6 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     {
         var keyword = ExpectToken(SyntaxKind.EnumKeyword);
         var identifier = ExpectToken(SyntaxKind.IdentifierToken);
-        ;
         var genericParameters = TryParseGenericParameterList();
         if (genericParameters is not null)
         {
@@ -3453,7 +3494,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         private readonly TerminatorState _terminatorState = parser._terminatorState;
         private readonly SpecialContext _previousContext = parser._specialContext;
 
-        public void Reset()
+        private void Reset()
         {
             parser.Reset(_position);
             parser._terminatorState = _terminatorState;

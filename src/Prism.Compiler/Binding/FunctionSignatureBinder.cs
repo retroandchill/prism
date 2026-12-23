@@ -36,6 +36,13 @@ internal sealed class FunctionSignatureBinder : Binder
         _syntax = syntax;
     }
 
+    public FunctionSignatureBinder(Binder next, FunctionSymbol symbol, DestructorDeclarationSyntax syntax)
+        : base(next)
+    {
+        _symbol = symbol;
+        _syntax = syntax;
+    }
+
     public FunctionSignatureBinder(Binder next, FunctionSymbol symbol, PropertyDeclarationSyntax syntax)
         : base(next)
     {

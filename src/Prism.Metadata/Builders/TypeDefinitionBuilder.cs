@@ -23,11 +23,15 @@ public sealed class TypeDefinitionBuilder(
     string name,
     MemberContainerDefinitionBuilder parent,
     AssemblyDefinitionBuilder assembly
-) : MemberContainerDefinitionBuilder(name, assembly), IAttributeHolderDefinitionBuilder
+)
+    : MemberContainerDefinitionBuilder(name, assembly),
+        IAttributeHolderDefinitionBuilder,
+        IGenericContainerDefinitionBuilder
 {
     private readonly List<EnumOrdinalDefinitionBuilder> _enumOrdinals = [];
     private readonly List<ParameterDefinitionBuilder> _attributeParameters = [];
     private readonly List<CustomAttributeDefinitionBuilder> _customAttributes = [];
+    private readonly List<GenericParameterDefinitionBuilder> _genericParameters = [];
 
     public new TypeDefHandle Handle { get; } = handle;
 
@@ -67,6 +71,8 @@ public sealed class TypeDefinitionBuilder(
 
     public ReadOnlyCollection<CustomAttributeDefinitionBuilder> CustomAttributes => _customAttributes.AsReadOnly();
 
+    public ReadOnlyCollection<GenericParameterDefinitionBuilder> GenericParameters => _genericParameters.AsReadOnly();
+
     public List<TypeDescriptorBuilder> Concepts { get; } = [];
 
     public Dictionary<FunctionDescriptorBuilder, FunctionDefinitionBuilder> MethodImplementations { get; } =
@@ -99,6 +105,20 @@ public sealed class TypeDefinitionBuilder(
         var attribute = Assembly.AddCustomAttribute(type, this);
         _customAttributes.Add(attribute);
         return attribute;
+    }
+
+    public TypeParameterDefinitionBuilder AddTypeParameter(string name)
+    {
+        var param = Assembly.AddTypeParameter(name, _genericParameters.Count, this);
+        _genericParameters.Add(param);
+        return param;
+    }
+
+    public ConstantParameterDefinitionBuilder AddConstantParameter(string name)
+    {
+        var param = Assembly.AddConstantParameter(name, _genericParameters.Count, this);
+        _genericParameters.Add(param);
+        return param;
     }
 
     internal TypeDefinition ToDefinition(IReferenceHandler handler)

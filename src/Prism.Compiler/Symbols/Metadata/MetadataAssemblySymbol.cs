@@ -215,6 +215,7 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
         return definition switch
         {
             FunctionDefinition function => GetOrAddFunction(function),
+            TypeDefinition type => GetOrAddType(type),
         };
     }
 

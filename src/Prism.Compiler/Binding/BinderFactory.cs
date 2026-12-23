@@ -72,7 +72,11 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
     private static bool IsFunctionLikeBody(BlockSyntax block)
     {
         // This should be the only case where a block is executable
-        return block.Parent is FunctionDeclarationSyntax or ConstructorDeclarationSyntax or AccessorDeclarationSyntax;
+        return block.Parent
+            is FunctionDeclarationSyntax
+                or ConstructorDeclarationSyntax
+                or DestructorDeclarationSyntax
+                or AccessorDeclarationSyntax;
     }
 
     private static SyntaxNode GetExecutableOwner(SyntaxNode node)
@@ -115,6 +119,11 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
                 GetDeclaredConstructorSymbol(ctorDecl),
                 ctorDecl
             ),
+            DestructorDeclarationSyntax dtorDecl => new FunctionSignatureBinder(
+                GetEnclosingDeclarationBinder(dtorDecl.Parent!),
+                GetDeclaredDestructorSymbol(dtorDecl),
+                dtorDecl
+            ),
             AccessorDeclarationSyntax accessorDecl => new FunctionSignatureBinder(
                 GetEnclosingDeclarationBinder(accessorDecl.Parent!),
                 GetDeclaredAccessorSymbol(accessorDecl),
@@ -148,6 +157,12 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
     }
 
     private FunctionSymbol GetDeclaredConstructorSymbol(ConstructorDeclarationSyntax functionDecl)
+    {
+        return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(functionDecl)
+            ?? throw new InvalidOperationException("Function is not declared");
+    }
+
+    private FunctionSymbol GetDeclaredDestructorSymbol(DestructorDeclarationSyntax functionDecl)
     {
         return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(functionDecl)
             ?? throw new InvalidOperationException("Function is not declared");

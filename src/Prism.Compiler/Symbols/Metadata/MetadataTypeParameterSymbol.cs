@@ -40,4 +40,5 @@ internal sealed class MetadataTypeParameterSymbol : MetadataGenericParameterSymb
 
     public TypeSizeKind SizeKind => TypeSizeKind.SizedByConstraint;
     public bool IsDefaultConstructible => false;
+    public SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
 }

@@ -47,6 +47,10 @@ public closed class TypeSymbol : MemberContainerSymbol
 
     public bool IsDefaultConstructible => Data.IsDefaultConstructible;
 
+    public bool IsTriviallyDestructible => DestructorKind == SpecialOperationKind.Trivial;
+
+    public SpecialOperationKind DestructorKind => Data.DestructorKind;
+
     public virtual bool IsOrContainsGenericParameters => false;
 
     public ImmutableArray<TypeSymbol> AllConcepts => Data.AllConcepts;

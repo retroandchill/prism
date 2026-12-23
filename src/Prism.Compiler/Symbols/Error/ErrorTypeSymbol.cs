@@ -42,6 +42,7 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolDa
 
     public TypeSizeKind SizeKind => TypeSizeKind.Indeterminate;
     public bool IsDefaultConstructible => false;
+    public SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
 
     public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
     {

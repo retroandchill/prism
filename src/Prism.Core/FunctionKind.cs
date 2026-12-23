@@ -11,4 +11,5 @@ public enum FunctionKind
     PropertyTake,
     PropertySet,
     ExplicitImplementation,
+    Destructor,
 }

@@ -62,6 +62,7 @@ internal sealed class SourceNamedTypeSymbol
     private ConceptImplementations? _conceptImplementations;
     private readonly NamedTypeMemberCache _memberCache;
     private PublicationOnlyValue<TypeSizeKind> _sizeKind;
+    private PublicationOnlyValue<SpecialOperationKind> _destructorKind;
 
     internal SourceNamedTypeSymbol(
         Compilation compilation,
@@ -333,6 +334,14 @@ internal sealed class SourceNamedTypeSymbol
 
     public bool IsPartial => _modifiers.HasFlag(DeclarationModifiers.Partial);
 
+    public SpecialOperationKind DestructorKind
+    {
+        get
+        {
+            return _destructorKind.GetOrInitialize(this, static @this => @this.PublicSymbol.ComputeDestructorKind());
+        }
+    }
+
     public ImmutableArray<TypeSymbol> AllConcepts
     {
         get { return LazyComputation.LazyCompute(ref field, this, static t => t.ComputeAllConcepts()); }
@@ -516,14 +525,19 @@ internal sealed class SourceNamedTypeSymbol
             builder.Add(setter);
         }
 
-        if (
-            Kind == NamedTypeKind.Class
-            && SpecialType == SpecialType.None
-            && !declaredMethods.Any(x => x.Name == CommonNames.Ctor)
-        )
+        if (Kind == NamedTypeKind.Class && SpecialType == SpecialType.None)
         {
-            builder ??= declaredMethods.ToBuilder();
-            builder.Add(new SynthesizedDefaultConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol);
+            if (!declaredMethods.Any(x => x.Name == CommonNames.Ctor))
+            {
+                builder ??= declaredMethods.ToBuilder();
+                builder.Add(new SynthesizedDefaultConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol);
+            }
+
+            if (!declaredMethods.Any(x => x.Name == CommonNames.Dtor))
+            {
+                builder ??= declaredMethods.ToBuilder();
+                builder.Add(new SynthesizedDefaultDestructor(DeclaringCompilation, PublicSymbol).PublicSymbol);
+            }
         }
 
         return builder?.DrainToImmutable() ?? declaredMethods;
@@ -676,6 +690,9 @@ internal sealed class SourceNamedTypeSymbol
                     break;
                 case ConstructorDeclarationSyntax constructor:
                     methods.Add(BuildSymbol(constructor, context));
+                    break;
+                case DestructorDeclarationSyntax destructor:
+                    methods.Add(BuildSymbol(destructor, context));
                     break;
                 case PropertyDeclarationSyntax property:
                 {
@@ -893,6 +910,16 @@ internal sealed class SourceNamedTypeSymbol
     private FunctionSymbol BuildSymbol(ConstructorDeclarationSyntax constructorDeclaration, BindingContext context)
     {
         return new SourceConstructorSymbol(
+            DeclaringCompilation,
+            PublicSymbol,
+            constructorDeclaration,
+            context
+        ).PublicSymbol;
+    }
+
+    private FunctionSymbol BuildSymbol(DestructorDeclarationSyntax constructorDeclaration, BindingContext context)
+    {
+        return new SourceDestructorSymbol(
             DeclaringCompilation,
             PublicSymbol,
             constructorDeclaration,

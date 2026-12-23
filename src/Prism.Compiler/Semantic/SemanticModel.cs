@@ -38,6 +38,11 @@ public class SemanticModel
         return GetDeclaredSymbol((SyntaxNode)syntax) as FunctionSymbol;
     }
 
+    public FunctionSymbol? GetDeclaredSymbol(DestructorDeclarationSyntax syntax)
+    {
+        return GetDeclaredSymbol((SyntaxNode)syntax) as FunctionSymbol;
+    }
+
     public PropertySymbol? GetDeclaredSymbol(PropertyDeclarationBaseSyntax syntax)
     {
         return GetDeclaredSymbol((SyntaxNode)syntax) as PropertySymbol;

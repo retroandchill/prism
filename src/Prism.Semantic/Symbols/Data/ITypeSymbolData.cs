@@ -21,6 +21,8 @@ internal interface ITypeSymbolData : ISymbolData
 
     bool IsDefaultConstructible { get; }
 
+    SpecialOperationKind DestructorKind { get; }
+
     ImmutableArray<TypeSymbol> AllConcepts => [];
 
     new TypeSymbol OriginalDefinition => PublicSymbol;

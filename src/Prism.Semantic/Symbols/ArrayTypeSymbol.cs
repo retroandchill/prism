@@ -87,5 +87,30 @@ public sealed class ArrayTypeSymbol : TypeSymbol
         }
 
         public bool IsDefaultConstructible => Size is ulong s && (s == 0 || ElementType.IsDefaultConstructible);
+
+        public SpecialOperationKind DestructorKind
+        {
+            get
+            {
+                if (Size is not ulong s)
+                {
+                    return SpecialOperationKind.NonApplicable;
+                }
+
+                if (s == 0)
+                {
+                    return SpecialOperationKind.Trivial;
+                }
+
+                return ElementType.DestructorKind switch
+                {
+                    SpecialOperationKind.Trivial => SpecialOperationKind.Trivial,
+                    SpecialOperationKind.NonTrivialImplicit or SpecialOperationKind.UserDefined =>
+                        SpecialOperationKind.NonTrivialImplicit,
+                    SpecialOperationKind.NonApplicable => SpecialOperationKind.NonApplicable,
+                    _ => throw new ArgumentOutOfRangeException(),
+                };
+            }
+        }
     }
 }

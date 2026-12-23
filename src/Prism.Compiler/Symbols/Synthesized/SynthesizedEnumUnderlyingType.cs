@@ -34,6 +34,7 @@ internal sealed class SynthesizedEnumUnderlyingType
 
     public TypeSizeKind SizeKind => AliasedType.SizeKind;
     public bool IsDefaultConstructible => AliasedType.IsDefaultConstructible;
+    public SpecialOperationKind DestructorKind => AliasedType.DestructorKind;
 
     public TypeSymbol AliasedType
     {

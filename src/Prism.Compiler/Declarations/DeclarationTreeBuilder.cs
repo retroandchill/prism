@@ -216,6 +216,9 @@ internal sealed class DeclarationTreeBuilder
                 case FunctionDeclarationSyntax function:
                     memberNames.Add(function.Identifier.IdentifierName);
                     break;
+                case PropertyDeclarationSyntax property:
+                    memberNames.Add(property.Identifier.IdentifierName);
+                    break;
             }
         }
 

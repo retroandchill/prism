@@ -324,6 +324,41 @@ internal static class SymbolHelpers
                 _ => throw new InvalidOperationException("Unknown type kind"),
             };
         }
+
+        public SpecialOperationKind ComputeDestructorKind()
+        {
+            if (!type.IsConcrete)
+                return SpecialOperationKind.NonApplicable;
+
+            return type.Kind switch
+            {
+                NamedTypeKind.Class => type.ComputeClassDestructorKind(),
+                NamedTypeKind.Enum => SpecialOperationKind.Trivial,
+                NamedTypeKind.Variant => throw new NotImplementedException(),
+                NamedTypeKind.Interface or NamedTypeKind.Concept or NamedTypeKind.Attribute =>
+                    SpecialOperationKind.NonApplicable,
+                _ => throw new ArgumentOutOfRangeException(),
+            };
+        }
+
+        private SpecialOperationKind ComputeClassDestructorKind()
+        {
+            if (type.SpecialType != SpecialType.None)
+            {
+                return SpecialOperationKind.Trivial;
+            }
+
+            var dtor = type.GetMembers<FunctionSymbol>(CommonNames.Dtor).Single();
+
+            if (!dtor.IsDefaultDefined)
+            {
+                return SpecialOperationKind.UserDefined;
+            }
+
+            return type.Fields.Where(f => f.IsInstance).Any(field => !field.Type.IsTriviallyDestructible)
+                ? SpecialOperationKind.NonTrivialImplicit
+                : SpecialOperationKind.Trivial;
+        }
     }
 
     extension(NamedTypeSymbol namedType)

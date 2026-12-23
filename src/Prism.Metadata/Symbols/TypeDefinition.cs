@@ -11,10 +11,14 @@ using Prism.Metadata.Serialization;
 using Prism.Utils;
 using Riok.Mapperly.Abstractions;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
+using ZLinq;
 
 namespace Prism.Metadata.Symbols;
 
-public sealed partial class TypeDefinition : MemberContainerDefinition, IAttributeHolderDefinition
+public sealed partial class TypeDefinition
+    : MemberContainerDefinition,
+        IAttributeHolderDefinition,
+        IGenericContainerDefinition
 {
     private readonly TypeHandle _baseType;
 
@@ -190,6 +194,32 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
         private set;
     }
 
+    public ImmutableArray<GenericParameterDefinition> GenericParameters
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                Debug.Assert(@this.MetadataReader is not null);
+
+                var typeParameters = @this.MetadataReader.TypeParametersByParent.GetValueOrDefault(@this.Handle, []);
+                var constantParameters = @this.MetadataReader.ConstantParametersByParent.GetValueOrDefault(
+                    @this.Handle,
+                    []
+                );
+
+                return typeParameters
+                    .AsValueEnumerable()
+                    .Select(GenericParameterDefinition (t) => @this.MetadataReader.GetTypeParameter(t))
+                    .Concat(
+                        constantParameters
+                            .AsValueEnumerable()
+                            .Select(GenericParameterDefinition (t) => @this.MetadataReader.GetConstantParameter(t))
+                    )
+                    .OrderBy(d => d.Ordinal)
+                    .ToImmutableArray();
+            }); }
+        private set;
+    }
+
     protected override MemberContainerDefHandle GetHandle() => Handle;
 
     [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target, UseReferenceHandling = true)]
@@ -202,6 +232,7 @@ public sealed partial class TypeDefinition : MemberContainerDefinition, IAttribu
     [UseStaticMapper(typeof(ParameterDefinition.Mapper))]
     [UseStaticMapper(typeof(EnumOrdinalDefinition.Mapper))]
     [UseStaticMapper(typeof(CustomAttributeDefinition.Mapper))]
+    [UseStaticMapper(typeof(GenericParameterDefinition.Mapper))]
     internal static new partial class Mapper
     {
         [MapperIgnoreTarget(nameof(_lazyBaseType))]

@@ -8,13 +8,10 @@ using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Prism.Compiler.Binding;
-using Prism.Compiler.Declarations;
 using Prism.Compiler.Diagnostics;
 using Prism.Diagnostics;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
-using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
 

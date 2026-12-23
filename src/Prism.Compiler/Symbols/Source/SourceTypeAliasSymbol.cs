@@ -86,6 +86,7 @@ internal sealed class SourceTypeAliasSymbol
 
     public TypeSizeKind SizeKind => AliasedType.SizeKind;
     public bool IsDefaultConstructible => AliasedType.IsDefaultConstructible;
+    public SpecialOperationKind DestructorKind => AliasedType.DestructorKind;
 
     public ImmutableArray<Symbol> GetMembers() => AliasedType.GetMembers();
 

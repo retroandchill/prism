@@ -48,6 +48,7 @@ internal abstract class WrappedNamedTypeSymbol
 
     public virtual TypeSizeKind SizeKind => UnderlyingSymbol.SizeKind;
     public virtual bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
+    public virtual SpecialOperationKind DestructorKind => UnderlyingSymbol.DestructorKind;
 
     public virtual ImmutableArray<TypeSymbol> Concepts => UnderlyingSymbol.Concepts;
     public virtual bool IsGeneric => UnderlyingSymbol.IsGeneric;

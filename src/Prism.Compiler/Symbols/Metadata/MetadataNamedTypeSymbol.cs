@@ -22,7 +22,8 @@ internal sealed class MetadataNamedTypeSymbol
         IVisibilityGuardedSymbolData,
         IAttributeHolderSymbolData,
         IWellKnownAttributeSymbolData,
-        IConceptImplementingTypeSymbolData
+        IConceptImplementingTypeSymbolData,
+        IGenericSymbolData<NamedTypeSymbol>
 {
     private ImmutableArray<Symbol> _members;
     private ImmutableArray<AttributeData> _attributes;
@@ -33,6 +34,7 @@ internal sealed class MetadataNamedTypeSymbol
     private readonly NamedTypeMemberCache _memberCache;
     private ConceptImplementations? _conceptImplementations;
     private PublicationOnlyValue<TypeSizeKind> _sizeKind;
+    private PublicationOnlyValue<SpecialOperationKind> _destructorKind;
 
     public MetadataNamedTypeSymbol(TypeDefinition definition, MetadataAssemblySymbol containingAssembly)
     {
@@ -43,6 +45,7 @@ internal sealed class MetadataNamedTypeSymbol
     }
 
     public NamedTypeSymbol PublicSymbol { get; }
+
     TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
     Symbol ISymbolData.PublicSymbol => PublicSymbol;
     MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
@@ -102,7 +105,34 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
-    public bool IsConcrete { get; }
+    public bool IsGeneric => Arity > 0;
+    public bool IsConcrete => !IsGeneric;
+    public int Arity => _definition.GenericParameters.Length;
+
+    public ImmutableArray<GenericParameterSymbol> GenericParameters
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return
+                [
+                    .. @this._definition.GenericParameters.Select(p =>
+                        @this._containingAssembly.GetOrAddGenericParameter(p)
+                    ),
+                ];
+            }); }
+    }
+    public ImmutableArray<GenericArgument> GenericArguments
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this =>
+            {
+                return [.. @this.GenericParameters.Select(p => (GenericArgument)p)];
+            }); }
+    }
+
+    public NamedTypeSymbol Construct(params ImmutableArray<GenericArgument> arguments)
+    {
+        return SymbolConstruction.Construct(PublicSymbol, arguments);
+    }
 
     public ImmutableArray<NamedTypeSymbol> NestedTypes
     {
@@ -278,6 +308,11 @@ internal sealed class MetadataNamedTypeSymbol
             Interlocked.Exchange(ref _isDefaultConstructible, isDefaultConstructible.ToThreeState());
             return isDefaultConstructible;
         }
+    }
+
+    public SpecialOperationKind DestructorKind
+    {
+        get { return _destructorKind.GetOrInitialize(PublicSymbol, p => p.ComputeDestructorKind()); }
     }
 
     public ConceptImplementations GetConceptImplementations()

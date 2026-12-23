@@ -102,6 +102,7 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         public Symbol? ContainingSymbol => null;
         public TypeSizeKind SizeKind => TypeSizeKind.Fixed;
         public bool IsDefaultConstructible => false;
+        public SpecialOperationKind DestructorKind => SpecialOperationKind.Trivial;
     }
 
     private static readonly PointerLayout Reference32 = new(PointerWidth.X32, true);

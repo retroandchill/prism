@@ -132,6 +132,11 @@ internal sealed class MetadataEmitter
             {
                 builder.Concepts.Add(GetOrAddType(concept).Value);
             }
+
+            if (type.IsGeneric)
+            {
+                AddGenericParameters(type.GenericParameters, builder);
+            }
         }
 
         cancellationToken.ThrowIfCancellationRequested();

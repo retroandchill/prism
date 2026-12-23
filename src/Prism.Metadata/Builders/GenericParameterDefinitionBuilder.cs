@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 
 namespace Prism.Metadata.Builders;
 
-public readonly union GenericContainerDefinitionBuilder(FunctionDefinitionBuilder)
+public readonly union GenericContainerDefinitionBuilder(FunctionDefinitionBuilder, TypeDefinitionBuilder)
 {
     private IGenericContainerDefinitionBuilder Underlying => Unsafe.As<IGenericContainerDefinitionBuilder>(this);
 
