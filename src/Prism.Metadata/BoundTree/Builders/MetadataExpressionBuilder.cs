@@ -227,3 +227,14 @@ public sealed class MetadataNewExpressionBuilder(
 
 public sealed class MetadataDefaultExpressionBuilder(SourceLocation location, TypeDescriptorBuilder type)
     : MetadataExpressionBuilder(location, type);
+
+public sealed class MetadataSequenceBuilder(
+    SourceLocation location,
+    ImmutableArray<MetadataStatementBuilder> statements,
+    MetadataExpressionBuilder expression
+) : MetadataExpressionBuilder(location, expression.Type)
+{
+    public ImmutableArray<MetadataStatementBuilder> Statements { get; } = statements;
+
+    public MetadataExpressionBuilder Expression { get; } = expression;
+}

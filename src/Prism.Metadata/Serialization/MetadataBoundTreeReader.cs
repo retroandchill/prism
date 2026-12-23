@@ -38,6 +38,7 @@ internal sealed partial class MetadataBoundTreeReader(MetadataReader reader)
     [MapDerivedType<MetadataCollectionExpressionEntry, MetadataCollectionExpression>]
     [MapDerivedType<MetadataNewExpressionEntry, MetadataNewExpression>]
     [MapDerivedType<MetadataDefaultExpressionEntry, MetadataDefaultExpression>]
+    [MapDerivedType<MetadataSequenceEntry, MetadataSequence>]
     public partial MetadataExpression Map(MetadataExpressionEntry entry);
 
     private ConstantValue GetConstantValue(ConstantHandle handle)

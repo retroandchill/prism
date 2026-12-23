@@ -54,6 +54,7 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
     [MapDerivedType<MetadataCollectionExpression, BoundCollectionExpression>]
     [MapDerivedType<MetadataNewExpression, BoundNewExpression>]
     [MapDerivedType<MetadataDefaultExpression, BoundDefaultExpression>]
+    [MapDerivedType<MetadataSequence, BoundSequence>]
     public partial BoundExpression Map(MetadataExpression expression);
 
     private partial BoundFieldInitializer Map(MetadataFieldInitializer expression);

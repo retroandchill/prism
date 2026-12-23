@@ -12,12 +12,12 @@ using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Compiler.Codegen;
+using Prism.Compiler.Lowering;
 using Prism.Compiler.Semantic;
 using Prism.Compiler.Symbols;
 using Prism.Constants;
 using Prism.Mir;
 using Prism.Semantic;
-using Prism.Semantic.Mappers;
 using Prism.Semantic.Symbols;
 using Prism.Utils;
 
@@ -72,18 +72,6 @@ internal sealed class MirEmitter : IMirEmitter
         ];
     }
 
-    private enum UnaryResultKind : byte
-    {
-        Prefix,
-        Postfix,
-    }
-
-    private enum UnaryArithmeticKind : byte
-    {
-        Increment,
-        Decrement,
-    }
-
     private enum LogicalOperation : byte
     {
         And,
@@ -112,7 +100,8 @@ internal sealed class MirEmitter : IMirEmitter
 
         var builder = new FunctionBuilder(boundBody.Function);
         var context = new EmissionContext(builder);
-        EmitStatement(boundBody.Body, context, cancellationToken);
+        var desugaredBody = DesugaringRewriter.RewriteBody(_compilation, boundBody.Function, boundBody.Body);
+        EmitStatement(desugaredBody, context, cancellationToken);
 
         if (!context.CurrentBlock.IsTerminated && boundBody.Function.ReturnsVoid)
         {
@@ -570,9 +559,6 @@ internal sealed class MirEmitter : IMirEmitter
             case BoundParameterAccess access:
                 context.CurrentBlock.AddAssignment(destination, new UseRValue(EmitAccess(access, context)));
                 break;
-            case BoundPropertyAccess access:
-                EmitAccess(destination, access, lifetime, context, cancellationToken);
-                break;
             case BoundThisExpression:
                 context.CurrentBlock.AddAssignment(destination, new UseRValue(EmitThis(context)));
                 break;
@@ -615,6 +601,9 @@ internal sealed class MirEmitter : IMirEmitter
             case BoundDefaultExpression defaultExpression:
                 EmitDefaultExpression(destination, defaultExpression, context);
                 break;
+            case BoundSequence sequence:
+                EmitSequence(destination, sequence, lifetime, context, cancellationToken);
+                break;
             case BoundBadExpression or BoundSpeculativeExpression:
                 throw new InvalidOperationException("Should only emit LLVM IR if the compilation is valid");
             case BoundLiteral or BoundTypeSize:
@@ -639,69 +628,6 @@ internal sealed class MirEmitter : IMirEmitter
     private static CopyOperand EmitAccess(BoundParameterAccess access, EmissionContext context)
     {
         return new CopyOperand(EmitPlace(access, context));
-    }
-
-    private void EmitAccess(
-        Place destination,
-        BoundPropertyAccess access,
-        ExpressionLifetime lifetime,
-        EmissionContext context,
-        CancellationToken cancellationToken
-    )
-    {
-        var intrinsicProperty = access.Symbol.IntrinsicProperty;
-        switch (intrinsicProperty)
-        {
-            case IntrinsicProperty.None:
-                EmitDefaultPropertyAccess(destination, access, lifetime, context, cancellationToken);
-                break;
-            case IntrinsicProperty.SliceLength:
-            {
-                var getter = access.SelectedGetter.RequireNonNull();
-                var receiver = EmitExpressionAsReceiver(
-                    getter.ReceiverType.RequireNonNull(),
-                    getter.ReceiverQualifier,
-                    access.Owner.RequireNonNull(),
-                    lifetime,
-                    context,
-                    cancellationToken
-                );
-                context.CurrentBlock.AddAssignment(destination, new LengthRValue(receiver));
-                break;
-            }
-            default:
-                throw new InvalidOperationException($"Unsupported intrinsic property: {intrinsicProperty}");
-        }
-    }
-
-    private void EmitDefaultPropertyAccess(
-        Place destination,
-        BoundPropertyAccess access,
-        ExpressionLifetime lifetime,
-        EmissionContext context,
-        CancellationToken cancellationToken
-    )
-    {
-        Debug.Assert(access.SelectedGetter is not null);
-        if (access.SelectedGetter.Kind is FunctionKind.PropertyGetRef or FunctionKind.PropertyGetMut)
-        {
-            var place = EmitPlace(access, lifetime, context, cancellationToken);
-            context.CurrentBlock.AddAssignment(destination, new UseRValue(new CopyOperand(place)));
-        }
-        else
-        {
-            var receiver = access.Owner is not null
-                ? EmitExpressionAsReceiver(
-                    access.SelectedGetter.ReceiverType.RequireNonNull(),
-                    access.SelectedGetter.ReceiverQualifier,
-                    access.Owner,
-                    lifetime,
-                    context,
-                    cancellationToken
-                )
-                : null;
-            CreateCallInstruction(destination, access.SelectedGetter, receiver, [], context);
-        }
     }
 
     private static CopyOperand EmitThis(EmissionContext context)
@@ -753,49 +679,10 @@ internal sealed class MirEmitter : IMirEmitter
                 );
                 break;
             case UnaryOperation.PreIncrement:
-                EmitUnaryIncrementDecrement(
-                    destination,
-                    operation.Operand,
-                    UnaryResultKind.Prefix,
-                    UnaryArithmeticKind.Increment,
-                    lifetime,
-                    context,
-                    cancellationToken
-                );
-                break;
             case UnaryOperation.PreDecrement:
-                EmitUnaryIncrementDecrement(
-                    destination,
-                    operation.Operand,
-                    UnaryResultKind.Prefix,
-                    UnaryArithmeticKind.Decrement,
-                    lifetime,
-                    context,
-                    cancellationToken
-                );
-                break;
             case UnaryOperation.PostIncrement:
-                EmitUnaryIncrementDecrement(
-                    destination,
-                    operation.Operand,
-                    UnaryResultKind.Postfix,
-                    UnaryArithmeticKind.Increment,
-                    lifetime,
-                    context,
-                    cancellationToken
-                );
-                break;
             case UnaryOperation.PostDecrement:
-                EmitUnaryIncrementDecrement(
-                    destination,
-                    operation.Operand,
-                    UnaryResultKind.Postfix,
-                    UnaryArithmeticKind.Decrement,
-                    lifetime,
-                    context,
-                    cancellationToken
-                );
-                break;
+                throw new InvalidOperationException("Unary assignment operations require lowering");
             default:
                 throw new InvalidOperationException("Unknown unary operation");
         }
@@ -814,42 +701,6 @@ internal sealed class MirEmitter : IMirEmitter
             destination,
             new UnaryRValue(operation, EmitExpression(inner, lifetime, context, cancellationToken))
         );
-    }
-
-    private void EmitUnaryIncrementDecrement(
-        Place place,
-        BoundExpression inner,
-        UnaryResultKind resultKind,
-        UnaryArithmeticKind arithmeticKind,
-        ExpressionLifetime lifetime,
-        EmissionContext context,
-        CancellationToken cancellationToken
-    )
-    {
-        var expressionPlace = EmitPlace(inner, lifetime, context, cancellationToken);
-        var binaryOperand = arithmeticKind switch
-        {
-            UnaryArithmeticKind.Increment => BinaryOperator.Addition,
-            UnaryArithmeticKind.Decrement => BinaryOperator.Subtraction,
-            _ => throw new ArgumentOutOfRangeException(nameof(arithmeticKind), arithmeticKind, null),
-        };
-
-        var copyOperand = new CopyOperand(expressionPlace);
-        if (resultKind == UnaryResultKind.Postfix)
-        {
-            context.CurrentBlock.AddAssignment(place, new UseRValue(copyOperand));
-        }
-
-        Debug.Assert(inner.Type.SpecialType.IsNumeric);
-        context.CurrentBlock.AddAssignment(
-            expressionPlace,
-            new BinaryRValue(binaryOperand, copyOperand, GetUnitConstant(inner.Type.SpecialType))
-        );
-
-        if (resultKind == UnaryResultKind.Prefix)
-        {
-            context.CurrentBlock.AddAssignment(place, new UseRValue(copyOperand));
-        }
     }
 
     private void EmitOperation(
@@ -1025,44 +876,9 @@ internal sealed class MirEmitter : IMirEmitter
         CancellationToken cancellationToken
     )
     {
-        if (operation.Left is BoundPropertyAccess { SelectedSetter: { } setter, Owner: var receiver })
-        {
-            var owner = receiver is not null
-                ? EmitExpressionAsReceiver(
-                    setter.ReceiverType.RequireNonNull(),
-                    setter.ReceiverQualifier,
-                    receiver,
-                    lifetime,
-                    context,
-                    cancellationToken
-                )
-                : null;
-            var operand = EmitExpression(operation.Right, lifetime, context, cancellationToken);
-            CreateCallInstruction(null, setter, owner, [operand], context);
-
-            // This is just a placeholder value as assignments do not return a value
-            return _nullVoid;
-        }
-
         var place = EmitPlace(operation.Left, lifetime, context, cancellationToken);
-        if (operation.Operation == AssignmentOperation.Simple)
-        {
-            EmitExpression(place, operation.Right, lifetime, context, cancellationToken);
-        }
-        else
-        {
-            var binaryOperation = operation.Operation.ToBinaryOperation();
-            EmitBinaryOperation(
-                place,
-                binaryOperation,
-                operation.Left.Type,
-                new CopyOperand(place),
-                operation.Right,
-                lifetime,
-                context,
-                cancellationToken
-            );
-        }
+        Debug.Assert(operation.Operation == AssignmentOperation.Simple);
+        EmitExpression(place, operation.Right, lifetime, context, cancellationToken);
 
         // This is just a placeholder value as assignments do not return a value
         return _nullVoid;
@@ -1395,6 +1211,25 @@ internal sealed class MirEmitter : IMirEmitter
         EmitDefaultValueToPlace(destination, expression.Type, context);
     }
 
+    private void EmitSequence(
+        Place destination,
+        BoundSequence sequence,
+        ExpressionLifetime lifetime,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        context.EnterScope();
+        foreach (var statement in sequence.Statements)
+        {
+            EmitStatement(statement, context, cancellationToken);
+        }
+
+        EmitExpression(destination, sequence.Expression, lifetime, context, cancellationToken);
+
+        context.ExitScope();
+    }
+
     private Place EmitPlace(
         BoundExpression expression,
         ExpressionLifetime lifetime,
@@ -1422,9 +1257,6 @@ internal sealed class MirEmitter : IMirEmitter
                 break;
             case BoundParameterAccess access:
                 EmitPlace(ref builder, access, context);
-                break;
-            case BoundPropertyAccess access:
-                EmitPlace(ref builder, access, lifetime, context, cancellationToken);
                 break;
             case BoundDereference dereference:
                 EmitPlace(ref builder, dereference, lifetime, context, cancellationToken);
@@ -1504,72 +1336,6 @@ internal sealed class MirEmitter : IMirEmitter
         builder.Base = context.GetLocal(access.Symbol).Place;
     }
 
-    private Place EmitPlace(
-        BoundPropertyAccess access,
-        ExpressionLifetime lifetime,
-        EmissionContext context,
-        CancellationToken cancellationToken
-    )
-    {
-        var getter = access.SelectedGetter;
-        Debug.Assert(getter is not null);
-        if (getter.Kind is FunctionKind.PropertyGetRef or FunctionKind.PropertyGetMut)
-        {
-            var (_, address) = context.CreateTemporary(getter.ReturnType, lifetime);
-            var receiver = access.Owner is not null
-                ? EmitExpressionAsReceiver(
-                    getter.ReceiverType.RequireNonNull(),
-                    getter.ReceiverQualifier,
-                    access.Owner,
-                    lifetime,
-                    context,
-                    cancellationToken
-                )
-                : null;
-            CreateCallInstruction(address, getter, receiver, [], context);
-            return new Place(address, [new DereferenceProjection(access.Symbol.Type)]);
-        }
-        else
-        {
-            var builder = new PlaceBuilder();
-            MaterializeTemporary(ref builder, access, lifetime, context, cancellationToken);
-            return builder.Build();
-        }
-    }
-
-    private void EmitPlace(
-        ref PlaceBuilder builder,
-        BoundPropertyAccess access,
-        ExpressionLifetime lifetime,
-        EmissionContext context,
-        CancellationToken cancellationToken
-    )
-    {
-        var getter = access.SelectedGetter;
-        Debug.Assert(getter is not null);
-        if (getter.Kind is FunctionKind.PropertyGetRef or FunctionKind.PropertyGetMut)
-        {
-            var (_, address) = context.CreateTemporary(getter.ReturnType, lifetime);
-            var receiver = access.Owner is not null
-                ? EmitExpressionAsReceiver(
-                    getter.ReceiverType.RequireNonNull(),
-                    getter.ReceiverQualifier,
-                    access.Owner,
-                    lifetime,
-                    context,
-                    cancellationToken
-                )
-                : null;
-            CreateCallInstruction(address, getter, receiver, [], context);
-            builder.Base = address;
-            builder.AddProjection(new DereferenceProjection(getter.ReturnType));
-        }
-        else
-        {
-            MaterializeTemporary(ref builder, access, lifetime, context, cancellationToken);
-        }
-    }
-
     private void EmitPlace(
         ref PlaceBuilder builder,
         BoundDereference dereference,
@@ -1618,15 +1384,5 @@ internal sealed class MirEmitter : IMirEmitter
         Debug.Assert(conversion.Conversion.IsUnwrapping);
         EmitPlace(ref builder, conversion.Operand, lifetime, context, cancellationToken);
         builder.AddProjection(new PayloadProjection(conversion.Type));
-    }
-
-    private ConstantOperand GetUnitConstant(SpecialType type)
-    {
-        return type switch
-        {
-            { IsInteger: true } => _integerOnes[type - SpecialType.I8],
-            { IsFloatingPoint: true } => _floatOnes[type - SpecialType.F32],
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
-        };
     }
 }

@@ -329,3 +329,21 @@ public sealed class MetadataDefaultExpression : MetadataExpression
     internal MetadataDefaultExpression(SyntaxLocation location, TypeDescriptor type)
         : base(location, type) { }
 }
+
+public sealed class MetadataSequence : MetadataExpression
+{
+    internal MetadataSequence(
+        SyntaxLocation location,
+        ImmutableArray<MetadataStatement> statements,
+        MetadataExpression expression
+    )
+        : base(location, expression.Type)
+    {
+        Statements = statements;
+        Expression = expression;
+    }
+
+    public ImmutableArray<MetadataStatement> Statements { get; }
+
+    public MetadataExpression Expression { get; }
+}

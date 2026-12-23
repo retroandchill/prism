@@ -781,3 +781,30 @@ internal sealed partial class BoundGenericConstant : BoundExpression
 
     public override bool IsTerminal => true;
 }
+
+internal sealed partial class BoundSequence : BoundExpression
+{
+    public BoundSequence(
+        ISemanticContext semanticContext,
+        IBoundSource syntax,
+        ImmutableArray<BoundStatement> statements,
+        BoundExpression expression
+    )
+        : base(semanticContext, syntax, expression.Type)
+    {
+        Statements = statements;
+        Expression = expression;
+
+        foreach (var statement in statements)
+        {
+            ContainsGenericParameters |= statement.ContainsGenericParameters;
+        }
+
+        ContainsGenericParameters |= expression.ContainsGenericParameters;
+    }
+
+    public ImmutableArray<BoundStatement> Statements { get; }
+
+    public BoundExpression Expression { get; }
+    public override bool IsTerminal => false;
+}
