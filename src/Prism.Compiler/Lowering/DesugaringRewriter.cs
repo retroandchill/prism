@@ -238,7 +238,7 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
     {
         return target switch
         {
-            BoundVariableAccess or BoundParameterAccess => new LoweredAssignmentTarget(
+            BoundVariableAccess { Owner: null } or BoundParameterAccess => new LoweredAssignmentTarget(
                 [],
                 target,
                 value => new BoundExpressionStatement(
@@ -253,48 +253,48 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
                     )
                 )
             ),
-            BoundDereference dereference => LowerDereferenceTarget(dereference),
             BoundPropertyAccess property => LowerPropertyTarget(property),
-            _ => throw new InvalidOperationException("Unsupported assignment target"),
+            _ => LowerAddressableTarget(target),
         };
     }
 
-    private LoweredAssignmentTarget LowerDereferenceTarget(BoundDereference dereference)
+    private LoweredAssignmentTarget LowerAddressableTarget(BoundExpression expression)
     {
-        var referenceType = new ReferenceTypeSymbol(dereference.Type, true, dereference.SemanticContext.PointerWidth);
+        Debug.Assert(expression.IsAddressable);
+        var referenceType = new ReferenceTypeSymbol(expression.Type, true, expression.SemanticContext.PointerWidth);
 
         var temp = new SynthesizedLocalVariableSymbol(compilation, referenceType, containingFunction);
-        var tempAccess = new BoundVariableAccess(dereference.SemanticContext, dereference.Syntax, temp.PublicSymbol);
+        var tempAccess = new BoundVariableAccess(expression.SemanticContext, expression.Syntax, temp.PublicSymbol);
 
         var address = new BoundAddressOf(
-            dereference.SemanticContext,
-            dereference.Syntax,
-            dereference,
+            expression.SemanticContext,
+            expression.Syntax,
+            expression,
             referenceType,
             true
         );
 
         var declaration = new BoundVariableDeclaration(
-            dereference.SemanticContext,
-            dereference.Syntax,
+            expression.SemanticContext,
+            expression.Syntax,
             temp.PublicSymbol,
             address
         );
 
         var read = new BoundDereference(
-            dereference.SemanticContext,
-            dereference.Syntax,
+            expression.SemanticContext,
+            expression.Syntax,
             tempAccess,
-            dereference.Type,
+            expression.Type,
             true
         );
 
         return new LoweredAssignmentTarget([declaration], read, value => new BoundExpressionStatement(
-            dereference.SemanticContext,
-            dereference.Syntax,
+            expression.SemanticContext,
+            expression.Syntax,
             new BoundAssignmentOperation(
-                dereference.SemanticContext,
-                dereference.Syntax,
+                expression.SemanticContext,
+                expression.Syntax,
                 read,
                 value,
                 AssignmentOperation.Simple
@@ -317,14 +317,7 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
     {
         if (property.SelectedSetter is null && property.SelectedGetter is { Kind: FunctionKind.PropertyGetMut })
         {
-            var dereference = new BoundDereference(
-                property.SemanticContext,
-                property.Syntax,
-                property,
-                property.Type,
-                true
-            );
-            return LowerDereferenceTarget(dereference);
+            return LowerAddressableTarget(property);
         }
 
         if (property.Owner is null || IsSafeToReuse(property.Owner))
