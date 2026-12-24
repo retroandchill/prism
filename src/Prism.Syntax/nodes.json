@@ -330,6 +330,11 @@
         "name": "DestructorKeyword",
         "text": "destructor",
         "contextual": true
+      },
+      {
+        "name": "InitKeyword",
+        "text": "init",
+        "contextual": true
       }
     ],
     "punctuations": [
@@ -2579,6 +2584,36 @@
               "name": "statement",
               "type": "Statement",
               "shape": "single"
+            }
+          ]
+        },
+        {
+          "name": "InitStatement",
+          "base": "Statement",
+          "properties": [
+            {
+              "$type": "item",
+              "name": "init",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "InitKeyword"
+              ]
+            },
+            {
+              "$type": "item",
+              "name": "initializers",
+              "type": "ObjectInitializer",
+              "shape": "optional"
+            },
+            {
+              "$type": "item",
+              "name": "semicolon",
+              "type": "Token",
+              "shape": "single",
+              "kinds": [
+                "SemicolonToken"
+              ]
             }
           ]
         }

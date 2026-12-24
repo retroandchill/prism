@@ -1744,7 +1744,8 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
             SyntaxKind.WhileKeyword => ParseWhileStatement(),
             SyntaxKind.LoopKeyword => ParseLoopStatement(),
             SyntaxKind.ForKeyword => ParseForStatement(),
-            SyntaxKind.IdentifierToken when PeekToken(1).Kind == SyntaxKind.ColonToken => ParseLabeledStatement(),
+            SyntaxKind.IdentifierToken when PeekToken(1).Kind == SyntaxKind.ColonToken =>
+                ParseIdentifierStartedStatement(),
             _ => ParseExpressionStatement(),
         };
     }
@@ -1886,13 +1887,20 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
         );
     }
 
-    private GreenLabeledStatement ParseLabeledStatement()
+    private GreenStatement ParseIdentifierStartedStatement()
     {
-        return new GreenLabeledStatement(
-            ExpectToken(SyntaxKind.IdentifierToken),
-            ExpectToken(SyntaxKind.ColonToken),
-            ParseStatement()
-        );
+        var token = ExpectToken(SyntaxKind.IdentifierToken);
+
+        if (token.ContextualKind == SyntaxKind.InitKeyword)
+        {
+            return new GreenInitStatement(
+                ConvertToKeyword(token),
+                CurrentToken.Kind == SyntaxKind.OpenBraceToken ? ParseObjectInitializer() : null,
+                ExpectToken(SyntaxKind.SemicolonToken)
+            );
+        }
+
+        return new GreenLabeledStatement(token, ExpectToken(SyntaxKind.ColonToken), ParseStatement());
     }
 
     private bool IsPossibleExpression()
