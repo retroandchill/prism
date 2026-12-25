@@ -1470,7 +1470,7 @@ internal abstract class Binder : IOverloadResolutionHost
         }
         else
         {
-            target = TryGetImplicitReceiver().RequireNonNull();
+            target = AutoDereferenceIfNecessary(TryGetImplicitReceiver().RequireNonNull());
             containingType = ContainingSymbol.ContainingType.RequireNonNull();
         }
 

@@ -33,24 +33,18 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
 
     protected override BoundExpression VisitUnaryOperation(BoundUnaryOperation node)
     {
-        switch (node.Operation)
+        return node.Operation switch
         {
-            case UnaryOperation.Identity:
-            case UnaryOperation.Negation:
-            case UnaryOperation.LogicalNot:
-            case UnaryOperation.BitwiseNot:
-                return base.VisitUnaryOperation(node);
-            case UnaryOperation.PreIncrement:
-                return CreatePrefixOperation(node, BinaryOperation.Addition);
-            case UnaryOperation.PreDecrement:
-                return CreatePrefixOperation(node, BinaryOperation.Subtraction);
-            case UnaryOperation.PostIncrement:
-                return CreatePostfixOperation(node, BinaryOperation.Addition);
-            case UnaryOperation.PostDecrement:
-                return CreatePostfixOperation(node, BinaryOperation.Subtraction);
-            default:
-                throw new InvalidOperationException("Bad unary operation");
-        }
+            UnaryOperation.Identity
+            or UnaryOperation.Negation
+            or UnaryOperation.LogicalNot
+            or UnaryOperation.BitwiseNot => base.VisitUnaryOperation(node),
+            UnaryOperation.PreIncrement => CreatePrefixOperation(node, BinaryOperation.Addition),
+            UnaryOperation.PreDecrement => CreatePrefixOperation(node, BinaryOperation.Subtraction),
+            UnaryOperation.PostIncrement => CreatePostfixOperation(node, BinaryOperation.Addition),
+            UnaryOperation.PostDecrement => CreatePostfixOperation(node, BinaryOperation.Subtraction),
+            _ => throw new InvalidOperationException("Bad unary operation"),
+        };
     }
 
     private BoundExpression CreatePrefixOperation(BoundUnaryOperation node, BinaryOperation operation)
@@ -364,5 +358,36 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
                 AssignmentOperation.Simple
             )
         ));
+    }
+
+    protected override BoundExpression VisitNewExpression(BoundNewExpression node)
+    {
+        if (node.Arguments.IsEmpty && node.Constructor.IsDefaultDefined)
+        {
+            // If we have no initializers, we can just return a default expression
+            if (node.Initializers.IsEmpty)
+            {
+                return new BoundDefaultExpression(node.SemanticContext, node.Syntax, node.Type);
+            }
+
+            if (
+                node.Initializers.All(x =>
+                    x.Field
+                        is VariableSymbol
+                            or PropertySymbol { BackingField: not null, SetMethod.IsDefaultDefined: true }
+                )
+            )
+            {
+                // Special case where we do full aggregate initialization
+                var lookup = node.Initializers.ToDictionary(x => x.Field, x => x.Value);
+
+                var builder = ImmutableArray.CreateBuilder<BoundStatement>();
+                var temp = new SynthesizedLocalVariableSymbol(compilation, node.Type, containingFunction);
+                var accessTemp = new BoundVariableAccess(node.SemanticContext, node.Syntax, temp.PublicSymbol);
+                var type = node.Type;
+            }
+        }
+
+        return base.VisitNewExpression(node);
     }
 }

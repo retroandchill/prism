@@ -1086,7 +1086,7 @@ internal sealed class MirEmitter : IMirEmitter
             // Special case where we do full aggregate initialization
             var lookup = newExpression.Initializers.ToDictionary(x => x.Field, x => x.Value);
 
-            var type = (NamedTypeSymbol)newExpression.Type;
+            var type = (NamedTypeSymbol)newExpression.Type.UnwrapTypeAlias();
             foreach (var field in type.Fields.Where(v => v.IsInstance))
             {
                 var fieldPlace = destination.AddProjection(new FieldProjection(field));
