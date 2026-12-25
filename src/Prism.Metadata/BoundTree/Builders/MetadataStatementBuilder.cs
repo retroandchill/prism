@@ -118,3 +118,14 @@ public sealed class MetadataContinueStatementBuilder(SourceLocation location, La
 {
     public LabelDefinitionBuilder Label { get; } = label;
 }
+
+public sealed class MetadataInitStatementBuilder(
+    SourceLocation location,
+    MetadataExpressionBuilder target,
+    ImmutableArray<MetadataFieldInitializerBuilder> initializers
+) : MetadataStatementBuilder(location)
+{
+    public MetadataExpressionBuilder Target { get; } = target;
+
+    public ImmutableArray<MetadataFieldInitializerBuilder> Initializers { get; } = initializers;
+}

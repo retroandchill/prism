@@ -299,7 +299,7 @@ public sealed class MetadataCollectionExpression : MetadataExpression
     public ImmutableArray<MetadataExpression> Expressions { get; }
 }
 
-public readonly record struct MetadataFieldInitializer(VariableDescriptor Field, MetadataExpression Value);
+public readonly record struct MetadataFieldInitializer(FieldOrPropertyDescriptor Field, MetadataExpression Value);
 
 public sealed class MetadataNewExpression : MetadataExpression
 {

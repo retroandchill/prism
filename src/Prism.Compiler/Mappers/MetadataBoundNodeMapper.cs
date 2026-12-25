@@ -29,6 +29,7 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
     [MapDerivedType<MetadataForStatement, BoundForStatement>]
     [MapDerivedType<MetadataBreakStatement, BoundBreakStatement>]
     [MapDerivedType<MetadataContinueStatement, BoundContinueStatement>]
+    [MapDerivedType<MetadataInitStatement, BoundInitStatement>]
     public partial BoundStatement Map(MetadataStatement statement);
 
     [MapValue(nameof(BoundNode.SemanticContext), Use = nameof(GetSemanticContext))]
@@ -87,10 +88,7 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
 
     private FunctionSymbol? MapFunction(FunctionDescriptor? function)
     {
-        if (function is null)
-            return null;
-
-        return assemblySymbol.GetReferencedFunction(function.Value);
+        return function is not null ? assemblySymbol.GetReferencedFunction(function.Value) : null;
     }
 
     private ParameterSymbol MapParameter(ParameterDefinition parameter)
@@ -98,9 +96,20 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
         return assemblySymbol.GetOrAddParameter(parameter);
     }
 
-    private PropertySymbol MapParameter(PropertyDescriptor property)
+    private PropertySymbol MapProperty(PropertyDescriptor property)
     {
         return assemblySymbol.GetReferencedProperty(property);
+    }
+
+    private FieldOrPropertySymbol MapFieldOrProperty(FieldOrPropertyDescriptor fieldOrProperty)
+    {
+        return fieldOrProperty switch
+        {
+            VariableDefinition def => MapVariable(def),
+            VariableReference @ref => MapVariable(@ref),
+            PropertyDefinition def => MapProperty(def),
+            PropertyReference @ref => MapProperty(@ref),
+        };
     }
 
     private LabelSymbol MapLabel(LabelDefinition label)

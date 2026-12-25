@@ -168,3 +168,21 @@ public sealed class MetadataContinueStatement : MetadataStatement
 
     public LabelDefinition Label { get; }
 }
+
+public sealed class MetadataInitStatement : MetadataStatement
+{
+    internal MetadataInitStatement(
+        SyntaxLocation location,
+        MetadataExpression target,
+        ImmutableArray<MetadataFieldInitializer> initializers
+    )
+        : base(location)
+    {
+        Target = target;
+        Initializers = initializers;
+    }
+
+    public MetadataExpression Target { get; }
+
+    public ImmutableArray<MetadataFieldInitializer> Initializers { get; }
+}

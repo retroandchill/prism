@@ -206,7 +206,7 @@ public sealed class MetadataCollectionExpressionBuilder(
 }
 
 public readonly record struct MetadataFieldInitializerBuilder(
-    VariableDescriptorBuilder Field,
+    FieldOrPropertyDescriptorBuilder Field,
     MetadataExpressionBuilder Value
 );
 

@@ -8,6 +8,7 @@ using Prism.Compiler.Codegen;
 using Prism.Metadata.BoundTree;
 using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Builders;
+using Prism.Metadata.Symbols;
 using Prism.Semantic.Conversions;
 using Prism.Semantic.Symbols;
 using Riok.Mapperly.Abstractions;
@@ -27,6 +28,7 @@ internal sealed partial class BoundNodeMetadataMapper(MetadataEmitter emitter)
     [MapDerivedType<BoundForStatement, MetadataForStatementBuilder>]
     [MapDerivedType<BoundBreakStatement, MetadataBreakStatementBuilder>]
     [MapDerivedType<BoundContinueStatement, MetadataContinueStatementBuilder>]
+    [MapDerivedType<BoundInitStatement, MetadataInitStatementBuilder>]
     public partial MetadataStatementBuilder Map(BoundStatement statement);
 
     [UserMapping(Default = true)]
@@ -82,6 +84,22 @@ internal sealed partial class BoundNodeMetadataMapper(MetadataEmitter emitter)
     private PropertyDescriptorBuilder MapProperty(PropertySymbol property)
     {
         return emitter.GetOrAddProperty(property);
+    }
+
+    private FieldOrPropertyDescriptorBuilder MapFieldOrProperty(FieldOrPropertySymbol fieldOrProperty)
+    {
+        return fieldOrProperty switch
+        {
+            VariableSymbol variable => MapVariable(variable) switch
+            {
+                VariableDefinitionBuilder def => def,
+                VariableReference @ref => @ref,
+                LocalVariableDefinitionBuilder => throw new InvalidOperationException(
+                    $"Unexpected field or property symbol: {fieldOrProperty}"
+                ),
+            },
+            PropertySymbol property => MapProperty(property),
+        };
     }
 
     private LabelDefinitionBuilder MapLabel(LabelSymbol label)

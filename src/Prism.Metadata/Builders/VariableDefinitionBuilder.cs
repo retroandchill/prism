@@ -4,12 +4,26 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using Prism.Constants;
 using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Symbols;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
 
 namespace Prism.Metadata.Builders;
+
+public readonly union FieldOrPropertyDescriptorBuilder(
+    VariableDefinitionBuilder,
+    VariableReference,
+    PropertyDefinitionBuilder,
+    PropertyReference
+)
+{
+    public static implicit operator FieldOrPropertyDescriptorBuilder(PropertyDescriptorBuilder variable)
+    {
+        return Unsafe.As<PropertyDescriptorBuilder, FieldOrPropertyDescriptorBuilder>(ref variable);
+    }
+}
 
 public readonly union VariableDescriptorBuilder(
     VariableDefinitionBuilder,

@@ -70,9 +70,24 @@ internal closed partial class BoundExpression : BoundNode, IUnevaluatedExpressio
         return GetHashCode();
     }
 
+    public override string ToString()
+    {
+        var builder = new Utf16ValueStringBuilder();
+        try
+        {
+            WriteDisplayString(ref builder);
+            return builder.ToString();
+        }
+        finally
+        {
+            builder.Dispose();
+        }
+    }
+
     public void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
-        // TODO: Implement me
+        // TODO: Create the actual implementation for this.
+        builder.Append("BoundExpression");
     }
 
     public virtual bool IsAddressable => false;
@@ -684,7 +699,10 @@ internal sealed partial class BoundSpeculativeCollectionExpression : BoundSpecul
     public override bool IsTerminal => false;
 }
 
-internal readonly record struct BoundFieldInitializer(VariableSymbol Field, BoundExpression Value);
+internal readonly record struct BoundFieldInitializer(FieldOrPropertySymbol Field, BoundExpression Value)
+{
+    public bool ContainsGenericParameters => Value.ContainsGenericParameters;
+}
 
 internal sealed partial class BoundNewExpression : BoundExpression
 {
@@ -705,7 +723,7 @@ internal sealed partial class BoundNewExpression : BoundExpression
         if (
             !constructor.IsConcrete
             || arguments.Any(e => e.ContainsGenericParameters)
-            || Initializers.Any(e => e.Value.ContainsGenericParameters)
+            || Initializers.Any(e => e.ContainsGenericParameters)
         )
             ContainsGenericParameters = true;
     }
@@ -756,8 +774,6 @@ internal sealed partial class BoundSpeculativeDefaultExpression(
 
 internal sealed partial class BoundGenericConstant : BoundExpression
 {
-    private readonly ConstantParameterSymbol _parameter;
-
     public BoundGenericConstant(
         ISemanticContext semanticContext,
         IBoundSource syntax,
@@ -765,18 +781,15 @@ internal sealed partial class BoundGenericConstant : BoundExpression
     )
         : base(semanticContext, syntax, parameter.Type)
     {
-        _parameter = parameter;
+        Parameter = parameter;
         ContainsGenericParameters = true;
     }
 
-    public ConstantParameterSymbol Parameter
-    {
-        get => _parameter;
-    }
+    public ConstantParameterSymbol Parameter { get; }
 
     protected override ConstantExpression ToConstantExpressionCore()
     {
-        return _parameter;
+        return Parameter;
     }
 
     public override bool IsTerminal => true;

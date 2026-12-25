@@ -257,6 +257,11 @@ internal sealed partial class MetadataRowMapper(
         return descriptor.Handle;
     }
 
+    private static FieldOrPropertyDescriptorHandle MapToHandle(FieldOrPropertyDescriptor descriptor)
+    {
+        return descriptor.Handle;
+    }
+
     private static LabelHandle MapToHandle(LabelDefinition definition)
     {
         return definition.Handle;
@@ -277,6 +282,7 @@ internal sealed partial class MetadataRowMapper(
     [MapDerivedType<MetadataForStatement, MetadataForStatementEntry>]
     [MapDerivedType<MetadataBreakStatement, MetadataBreakStatementEntry>]
     [MapDerivedType<MetadataContinueStatement, MetadataContinueStatementEntry>]
+    [MapDerivedType<MetadataInitStatement, MetadataInitStatementEntry>]
     public partial MetadataStatementEntry Map(MetadataStatement statement);
 
     [MapDerivedType<MetadataConstantExpression, MetadataConstantExpressionEntry>]

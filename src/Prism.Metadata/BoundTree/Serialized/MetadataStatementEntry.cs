@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using MagicArchive;
-using Prism.Metadata.Symbols;
 
 namespace Prism.Metadata.BoundTree.Serialized;
 
@@ -15,6 +14,7 @@ namespace Prism.Metadata.BoundTree.Serialized;
 [ArchivableUnion(7, typeof(MetadataForStatementEntry))]
 [ArchivableUnion(8, typeof(MetadataBreakStatementEntry))]
 [ArchivableUnion(9, typeof(MetadataContinueStatementEntry))]
+[ArchivableUnion(10, typeof(MetadataInitStatementEntry))]
 internal closed partial class MetadataStatementEntry : MetadataNodeEntry
 {
     private protected MetadataStatementEntry(SyntaxLocationData location)
@@ -192,4 +192,23 @@ internal sealed partial class MetadataContinueStatementEntry : MetadataStatement
     }
 
     public LabelHandle Label { get; }
+}
+
+[Archivable]
+internal sealed partial class MetadataInitStatementEntry : MetadataStatementEntry
+{
+    internal MetadataInitStatementEntry(
+        SyntaxLocationData location,
+        MetadataExpressionEntry target,
+        ImmutableArray<MetadataFieldInitializerData> initializers
+    )
+        : base(location)
+    {
+        Target = target;
+        Initializers = initializers;
+    }
+
+    public MetadataExpressionEntry Target { get; }
+
+    public ImmutableArray<MetadataFieldInitializerData> Initializers { get; }
 }

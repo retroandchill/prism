@@ -215,3 +215,33 @@ internal sealed partial class BoundContinueStatement(
 
     public override bool IsTerminal => true;
 }
+
+internal sealed partial class BoundInitStatement : BoundStatement
+{
+    public BoundInitStatement(
+        ISemanticContext semanticContext,
+        IBoundSource syntax,
+        BoundExpression target,
+        ImmutableArray<BoundFieldInitializer> initializers
+    )
+        : base(semanticContext, syntax)
+    {
+        Target = target;
+        Initializers = initializers;
+
+        if (Target.ContainsGenericParameters)
+        {
+            ContainsGenericParameters = true;
+        }
+
+        if (initializers.Any(i => i.ContainsGenericParameters))
+        {
+            ContainsGenericParameters = true;
+        }
+    }
+
+    public BoundExpression Target { get; }
+
+    public ImmutableArray<BoundFieldInitializer> Initializers { get; }
+    public override bool IsTerminal => false;
+}

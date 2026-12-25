@@ -6,7 +6,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using ConcurrentCollections;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
@@ -29,8 +28,6 @@ internal sealed class MirEmitter : IMirEmitter
     private readonly ConstantOperand _nullVoid;
     private readonly ConstantOperand _true;
     private readonly ConstantOperand _false;
-    private readonly ImmutableArray<ConstantOperand> _integerOnes;
-    private readonly ImmutableArray<ConstantOperand> _floatOnes;
 
     private FunctionSymbol? _entryPoint;
     private readonly ConcurrentBag<VariableSymbol> _globalVariables = [];
@@ -48,28 +45,6 @@ internal sealed class MirEmitter : IMirEmitter
         var boolType = _compilation.GetSpecialType(SpecialType.Bool);
         _true = new ConstantOperand(true, boolType);
         _false = new ConstantOperand(false, boolType);
-
-        const int integerRange = SpecialType.USize - SpecialType.I8 + 1;
-        var integerOnes = new ConstantOperand[integerRange];
-
-        for (var specialType = SpecialType.I8; specialType <= SpecialType.USize; specialType++)
-        {
-            var kind = specialType.ToIntegerKind(_compilation.Settings.PointerWidth);
-            var i = specialType - SpecialType.I8;
-            var typeSymbol = _compilation.GetSpecialType(specialType);
-            integerOnes[i] = new ConstantOperand(IntegerConstant.One(kind), typeSymbol);
-        }
-
-        _integerOnes = ImmutableCollectionsMarshal.AsImmutableArray(integerOnes);
-
-        var f32 = _compilation.GetSpecialType(SpecialType.F32);
-        var f64 = _compilation.GetSpecialType(SpecialType.F64);
-
-        _floatOnes =
-        [
-            new ConstantOperand(new FloatConstant(1.0F), f32),
-            new ConstantOperand(new FloatConstant(1.0D), f64),
-        ];
     }
 
     private enum LogicalOperation : byte
@@ -185,6 +160,9 @@ internal sealed class MirEmitter : IMirEmitter
                 break;
             case BoundContinueStatement boundContinueStatement:
                 EmitContinueStatement(boundContinueStatement, context);
+                break;
+            case BoundInitStatement boundInitStatement:
+                EmitInitStatement(boundInitStatement, context, cancellationToken);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(statement));
@@ -442,6 +420,18 @@ internal sealed class MirEmitter : IMirEmitter
         var (_, continueTarget, targetScope) = context.GetLoopTargets(statement.Label);
         context.EmitExitTo(targetScope);
         context.CurrentBlock.SetGotoTerminator(continueTarget);
+    }
+
+    private void EmitInitStatement(
+        BoundInitStatement statement,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var lifetime = context.CreateExpressionLifetime();
+        var target = EmitPlace(statement.Target, lifetime, context, cancellationToken);
+        EmitFieldInitializers(target, statement.Initializers, lifetime, context, cancellationToken);
+        lifetime.EmitCleanup();
     }
 
     private Operand EmitExpression(
@@ -1120,11 +1110,27 @@ internal sealed class MirEmitter : IMirEmitter
 
             CreateCallInstruction(null, newExpression.Constructor, new MoveOperand(address), arguments, context);
 
-            foreach (var (field, value) in newExpression.Initializers)
+            var initializers = newExpression.Initializers;
+            EmitFieldInitializers(destination, initializers, lifetime, context, cancellationToken);
+        }
+    }
+
+    private void EmitFieldInitializers(
+        Place destination,
+        ImmutableArray<BoundFieldInitializer> initializers,
+        ExpressionLifetime lifetime,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        foreach (var (field, value) in initializers)
+        {
+            var fieldPlace = field switch
             {
-                var fieldPlace = destination.AddProjection(new FieldProjection(field));
-                EmitExpression(fieldPlace, value, lifetime, context, cancellationToken);
-            }
+                VariableSymbol variableSymbol => destination.AddProjection(new FieldProjection(variableSymbol)),
+                PropertySymbol => throw new InvalidOperationException("Property initializer should be lowered"),
+            };
+            EmitExpression(fieldPlace, value, lifetime, context, cancellationToken);
         }
     }
 

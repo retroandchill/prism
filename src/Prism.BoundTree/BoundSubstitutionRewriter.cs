@@ -28,7 +28,7 @@ internal sealed class BoundSubstitutionRewriter : BoundTreeRewriter
         ISpecializationContext specializationContext
     )
     {
-        return new BoundSubstitutionRewriter(map, specializationContext).VisitStatement(node);
+        return new BoundSubstitutionRewriter(map, specializationContext).Visit(node);
     }
 
     public static FunctionBodyAnalysis Rewrite(
@@ -48,25 +48,6 @@ internal sealed class BoundSubstitutionRewriter : BoundTreeRewriter
     )
     {
         return new BoundSubstitutionRewriter(map, specializationContext).Visit(node);
-    }
-
-    [return: NotNullIfNotNull(nameof(node))]
-    private BoundStatement? VisitStatement(BoundStatement? node)
-    {
-        return node switch
-        {
-            null => null,
-            BoundBlock block => VisitBlock(block),
-            BoundVariableDeclaration variableDeclaration => VisitVariableDeclaration(variableDeclaration),
-            BoundExpressionStatement expression => VisitExpressionStatement(expression),
-            BoundReturnStatement returnStatement => VisitReturnStatement(returnStatement),
-            BoundIfStatement ifStatement => VisitIfStatement(ifStatement),
-            BoundWhileStatement whileStatement => VisitWhileStatement(whileStatement),
-            BoundLoopStatement loopStatement => VisitLoopStatement(loopStatement),
-            BoundForStatement forStatement => VisitForStatement(forStatement),
-            BoundBreakStatement breakStatement => VisitBreakStatement(breakStatement),
-            BoundContinueStatement continueStatement => VisitContinueStatement(continueStatement),
-        };
     }
 
     protected override BoundPropertyAccess VisitPropertyAccess(BoundPropertyAccess access)
@@ -221,6 +202,19 @@ internal sealed class BoundSubstitutionRewriter : BoundTreeRewriter
     protected override LabelSymbol? VisitLabelSymbol(LabelSymbol? label)
     {
         return _specializationContext.GetRemappedSymbolOrSelf(label);
+    }
+
+    private static FieldOrPropertySymbol LookupMatchingMember(
+        TypeSymbol type,
+        TypeSymbol accessedThrough,
+        FieldOrPropertySymbol symbol
+    )
+    {
+        return symbol switch
+        {
+            VariableSymbol variable => LookupMatchingMember(type, accessedThrough, variable),
+            PropertySymbol property => LookupMatchingMember(type, accessedThrough, property),
+        };
     }
 
     private static TSymbol LookupMatchingMember<TSymbol>(TypeSymbol type, TypeSymbol accessedThrough, TSymbol symbol)

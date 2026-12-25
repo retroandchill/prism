@@ -338,7 +338,7 @@ internal sealed partial class MetadataCollectionExpressionEntry : MetadataExpres
 
 [Archivable]
 internal readonly partial record struct MetadataFieldInitializerData(
-    VariableDescriptorHandle Field,
+    FieldOrPropertyDescriptorHandle Field,
     MetadataExpressionEntry Value
 );
 

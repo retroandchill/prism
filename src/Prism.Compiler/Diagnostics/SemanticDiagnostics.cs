@@ -497,4 +497,25 @@ public static partial class SemanticDiagnostics
 
     [DiagnosticDescriptor(DefaultSeverity = DiagnosticSeverity.Error, MessageFormat = "Value may be null")]
     private static partial Diagnostic CreateMayBeNull(Location location);
+
+    [DiagnosticDescriptor(
+        DefaultSeverity = DiagnosticSeverity.Error,
+        MessageFormat = "Init statements are only allowed in constructors"
+    )]
+    private static partial Diagnostic CreateInvalidInitStatement(Location location);
+
+    [DiagnosticDescriptor(
+        DefaultSeverity = DiagnosticSeverity.Error,
+        MessageFormat = "Cannot initialize property {Property} in init statement, as it does not have a backing field"
+    )]
+    private static partial Diagnostic CreateCannotInitPropertyInInitStatement(
+        Location location,
+        PropertySymbol property
+    );
+
+    [DiagnosticDescriptor(
+        DefaultSeverity = DiagnosticSeverity.Error,
+        MessageFormat = "Cannot set value on get-only property {Property}"
+    )]
+    private static partial Diagnostic CreateCannotUseGetOnlyProperty(Location location, PropertySymbol property);
 }

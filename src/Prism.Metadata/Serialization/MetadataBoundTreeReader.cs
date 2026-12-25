@@ -19,6 +19,7 @@ internal sealed partial class MetadataBoundTreeReader(MetadataReader reader)
     [MapDerivedType<MetadataForStatementEntry, MetadataForStatement>]
     [MapDerivedType<MetadataBreakStatementEntry, MetadataBreakStatement>]
     [MapDerivedType<MetadataContinueStatementEntry, MetadataContinueStatement>]
+    [MapDerivedType<MetadataInitStatementEntry, MetadataInitStatement>]
     public partial MetadataStatement Map(MetadataStatementEntry statement);
 
     [MapDerivedType<MetadataConstantExpressionEntry, MetadataConstantExpression>]
@@ -84,6 +85,17 @@ internal sealed partial class MetadataBoundTreeReader(MetadataReader reader)
     private PropertyDescriptor GetPropertyDescriptor(PropertyDescriptorHandle handle)
     {
         return reader.GetPropertyDescriptor(handle);
+    }
+
+    private FieldOrPropertyDescriptor GetFieldOrPropertyDescriptor(FieldOrPropertyDescriptorHandle handle)
+    {
+        return handle switch
+        {
+            VariableHandle h => reader.GetVariable(h),
+            VariableRefHandle h => reader.GetVariableRef(h),
+            PropertyHandle h => reader.GetProperty(h),
+            PropertyRefHandle h => reader.GetPropertyRef(h),
+        };
     }
 
     private ParameterDefinition GetParameter(ParameterHandle handle)

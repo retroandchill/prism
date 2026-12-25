@@ -16,6 +16,28 @@ using ConstantValue = Prism.Constants.ConstantValue;
 
 namespace Prism.Metadata.Symbols;
 
+public readonly union FieldOrPropertyDescriptor(
+    VariableDefinition,
+    VariableReference,
+    PropertyDefinition,
+    PropertyReference
+)
+{
+    public FieldOrPropertyDescriptorHandle Handle
+    {
+        get
+        {
+            return this switch
+            {
+                VariableDefinition def => def.Handle,
+                VariableReference @ref => @ref.Handle,
+                PropertyDefinition def => def.Handle,
+                PropertyReference @ref => @ref.Handle,
+            };
+        }
+    }
+}
+
 public readonly union VariableDescriptor(VariableDefinition, VariableReference, LocalVariableDefinition)
 {
     public VariableDescriptorHandle Handle

@@ -1154,6 +1154,11 @@ internal abstract class Binder : IOverloadResolutionHost
                 context,
                 cancellationToken
             ),
+            InitStatementSyntax initStatementSyntax => BindInitStatement(
+                initStatementSyntax,
+                context,
+                cancellationToken
+            ),
             EmptyStatementSyntax => throw new InvalidOperationException(
                 "Empty statement is not allowed in a statement list"
             ),
@@ -1447,6 +1452,32 @@ internal abstract class Binder : IOverloadResolutionHost
         }
 
         return BindStatement(syntax.Statement, returnValue, context, cancellationToken);
+    }
+
+    private BoundInitStatement BindInitStatement(
+        InitStatementSyntax syntax,
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        BoundExpression target;
+        TypeSymbol containingType;
+        if (ContainingSymbol is not FunctionSymbol { Kind: FunctionKind.Constructor })
+        {
+            context.ReportDiagnostic(Diagnostic.InvalidInitStatement(syntax.Location));
+            target = new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
+            containingType = target.Type;
+        }
+        else
+        {
+            target = TryGetImplicitReceiver().RequireNonNull();
+            containingType = ContainingSymbol.ContainingType.RequireNonNull();
+        }
+
+        var initializers = syntax.Initializers is not null
+            ? BindFieldInitializers(containingType, syntax.Initializers, false, context, cancellationToken)
+            : [];
+        return new BoundInitStatement(Compilation, syntax, target, initializers);
     }
 
     public BoundExpression BindExpression(
@@ -2390,8 +2421,21 @@ internal abstract class Binder : IOverloadResolutionHost
         if (syntax.Initializer.Items.Count == 0)
             return new BoundNewExpression(Compilation, syntax, constructedType, overload, realArgs);
 
-        var items = new BoundFieldInitializer[syntax.Initializer.Items.Count];
-        foreach (var (i, item) in syntax.Initializer.Items.AsValueEnumerable().Index())
+        var initializers = BindFieldInitializers(constructedType, syntax.Initializer, true, context, cancellationToken);
+
+        return new BoundNewExpression(Compilation, syntax, constructedType, overload, realArgs, initializers);
+    }
+
+    private ImmutableArray<BoundFieldInitializer> BindFieldInitializers(
+        TypeSymbol constructedType,
+        ObjectInitializerSyntax initializer,
+        bool allowProperties,
+        BindingContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var items = new BoundFieldInitializer[initializer.Items.Count];
+        foreach (var (i, item) in initializer.Items.AsValueEnumerable().Index())
         {
             using var result = LookupResult.Get();
             LookupQualifiedName(
@@ -2401,7 +2445,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 constructedType,
                 LookupOptions.ValuesOnly(LookupConstraints.MustBeInstance)
             );
-            VariableSymbol field;
+            FieldOrPropertySymbol field;
             TypeSymbol? fieldType;
             if (!result.IsSingleViable)
             {
@@ -2411,7 +2455,12 @@ internal abstract class Binder : IOverloadResolutionHost
             }
             else
             {
-                field = (VariableSymbol)result.SingleSymbol;
+                field = result.SingleSymbol switch
+                {
+                    VariableSymbol v => v,
+                    PropertySymbol p => BindPropertyInitializer(p, item.Name.Location),
+                    _ => Compilation.CreateErrorFieldSymbol(constructedType, item.Name.IdentifierName),
+                };
                 fieldType = field.Type;
             }
 
@@ -2420,8 +2469,26 @@ internal abstract class Binder : IOverloadResolutionHost
         }
 
         var initializers = ImmutableCollectionsMarshal.AsImmutableArray(items);
+        return initializers;
 
-        return new BoundNewExpression(Compilation, syntax, constructedType, overload, realArgs, initializers);
+        FieldOrPropertySymbol BindPropertyInitializer(PropertySymbol property, Location location)
+        {
+            if (allowProperties)
+            {
+                if (property.SetMethod is null)
+                {
+                    context.ReportDiagnostic(Diagnostic.CannotUseGetOnlyProperty(location, property));
+                }
+
+                return property;
+            }
+
+            if (property.BackingField is { } backingField)
+                return backingField;
+
+            context.ReportDiagnostic(Diagnostic.CannotInitPropertyInInitStatement(location, property));
+            return property;
+        }
     }
 
     private BoundExpression BindDefaultExpression(

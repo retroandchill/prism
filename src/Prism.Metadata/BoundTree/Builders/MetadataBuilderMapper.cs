@@ -27,6 +27,7 @@ internal static partial class MetadataBuilderMapper
     [MapDerivedType<MetadataForStatementBuilder, MetadataForStatement>]
     [MapDerivedType<MetadataBreakStatementBuilder, MetadataBreakStatement>]
     [MapDerivedType<MetadataContinueStatementBuilder, MetadataContinueStatement>]
+    [MapDerivedType<MetadataInitStatementBuilder, MetadataInitStatement>]
     public static partial MetadataStatement Map(
         MetadataStatementBuilder statement,
         [ReferenceHandler] IReferenceHandler referenceHandler

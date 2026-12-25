@@ -13,6 +13,15 @@ namespace Prism.BoundTree;
 
 internal abstract partial class BoundTreeRewriter
 {
+    protected virtual FieldOrPropertySymbol VisitVariableOrPropertySymbol(FieldOrPropertySymbol field)
+    {
+        return field switch
+        {
+            VariableSymbol variableSymbol => VisitVariableSymbol(variableSymbol),
+            PropertySymbol propertySymbol => VisitPropertySymbol(propertySymbol),
+        };
+    }
+
     [return: NotNullIfNotNull(nameof(variable))]
     protected virtual VariableSymbol? VisitVariableSymbol(VariableSymbol? variable)
     {
@@ -97,7 +106,7 @@ internal abstract partial class BoundTreeRewriter
 
     protected virtual BoundFieldInitializer VisitFieldInitializer(BoundFieldInitializer fieldInitializer)
     {
-        var newVariable = VisitVariableSymbol(fieldInitializer.Field);
+        var newVariable = VisitVariableOrPropertySymbol(fieldInitializer.Field);
         var newValue = Visit(fieldInitializer.Value);
         return new BoundFieldInitializer(newVariable, newValue);
     }

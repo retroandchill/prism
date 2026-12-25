@@ -80,6 +80,20 @@ internal static partial class DescriptorMapper
         };
     }
 
+    public static FieldOrPropertyDescriptor ToDefinition(
+        this FieldOrPropertyDescriptorBuilder builder,
+        [ReferenceHandler] IReferenceHandler handler
+    )
+    {
+        return builder switch
+        {
+            VariableDefinitionBuilder b => b.ToDefinition(handler),
+            VariableReference r => r,
+            PropertyDefinitionBuilder b => b.ToDefinition(handler),
+            PropertyReference r => r,
+        };
+    }
+
     public static FunctionDescriptor ToDefinition(
         this FunctionDescriptorBuilder builder,
         [ReferenceHandler] IReferenceHandler handler
