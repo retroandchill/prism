@@ -6,6 +6,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.BoundTree;
+using Prism.BoundTree.Symbols;
 using Prism.Compiler.Symbols.Synthesized;
 using Prism.Constants;
 using Prism.Semantic;
@@ -367,7 +368,7 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
             // If we have no initializers, we can just return a default expression
             if (node.Initializers.IsEmpty)
             {
-                return new BoundDefaultExpression(node.SemanticContext, node.Syntax, node.Type);
+                return VisitDefaultExpression(new BoundDefaultExpression(node.SemanticContext, node.Syntax, node.Type));
             }
 
             if (
@@ -383,9 +384,109 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
 
                 var builder = ImmutableArray.CreateBuilder<BoundStatement>();
                 var temp = new SynthesizedLocalVariableSymbol(compilation, node.Type, containingFunction);
+                var declaration = new BoundVariableDeclaration(
+                    node.SemanticContext,
+                    node.Syntax,
+                    temp.PublicSymbol,
+                    null
+                );
+                builder.Add(declaration);
                 var accessTemp = new BoundVariableAccess(node.SemanticContext, node.Syntax, temp.PublicSymbol);
                 var type = node.Type;
+
+                var initializers = ImmutableArray.CreateBuilder<BoundFieldInitializer>();
+                foreach (var field in type.GetMembers<VariableSymbol>().Where(v => v.IsInstance))
+                {
+                    if (lookup.TryGetValue(field, out var value))
+                    {
+                        initializers.Add(new BoundFieldInitializer(field, value));
+                    }
+                    else
+                    {
+                        var boundInitializer = field.GetBoundInitializer();
+                        BoundExpression initializer;
+                        if (boundInitializer.Initializer is not null)
+                        {
+                            initializer = boundInitializer.Initializer;
+                        }
+                        else
+                        {
+                            initializer = new BoundDefaultExpression(node.SemanticContext, node.Syntax, field.Type);
+                        }
+
+                        initializers.Add(new BoundFieldInitializer(field, initializer));
+                    }
+                }
+
+                var initStatement = new BoundInitStatement(
+                    node.SemanticContext,
+                    node.Syntax,
+                    accessTemp,
+                    initializers.DrainToImmutable()
+                );
+                builder.Add(initStatement);
+
+                return VisitSequence(
+                    new BoundSequence(node.SemanticContext, node.Syntax, builder.DrainToImmutable(), accessTemp)
+                );
             }
+        }
+
+        if (!node.Initializers.IsEmpty)
+        {
+            var builder = ImmutableArray.CreateBuilder<BoundStatement>();
+            var temp = new SynthesizedLocalVariableSymbol(compilation, node.Type, containingFunction);
+            var declaration = new BoundVariableDeclaration(
+                node.SemanticContext,
+                node.Syntax,
+                temp.PublicSymbol,
+                new BoundNewExpression(node.SemanticContext, node.Syntax, node.Type, node.Constructor, node.Arguments)
+            );
+            builder.Add(declaration);
+            var accessTemp = new BoundVariableAccess(node.SemanticContext, node.Syntax, temp.PublicSymbol);
+
+            foreach (var (field, value) in node.Initializers)
+            {
+                switch (field)
+                {
+                    case VariableSymbol variable:
+                    {
+                        var fieldAccess = new BoundVariableAccess(
+                            value.SemanticContext,
+                            value.Syntax,
+                            accessTemp,
+                            variable
+                        );
+                        var assignment = new BoundAssignmentOperation(
+                            value.SemanticContext,
+                            value.Syntax,
+                            fieldAccess,
+                            value,
+                            AssignmentOperation.Simple
+                        );
+                        builder.Add(new BoundExpressionStatement(value.SemanticContext, value.Syntax, assignment));
+                        break;
+                    }
+                    case PropertySymbol property:
+                    {
+                        Debug.Assert(property.SetMethod is not null);
+                        var setMethodCall = new BoundInvocation(
+                            value.SemanticContext,
+                            value.Syntax,
+                            property.SetMethod,
+                            temp.Type,
+                            accessTemp,
+                            [value]
+                        );
+                        builder.Add(new BoundExpressionStatement(value.SemanticContext, value.Syntax, setMethodCall));
+                        break;
+                    }
+                }
+            }
+
+            return VisitSequence(
+                new BoundSequence(node.SemanticContext, node.Syntax, builder.DrainToImmutable(), accessTemp)
+            );
         }
 
         return base.VisitNewExpression(node);
