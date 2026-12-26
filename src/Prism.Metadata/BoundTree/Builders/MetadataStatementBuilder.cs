@@ -122,10 +122,10 @@ public sealed class MetadataContinueStatementBuilder(SourceLocation location, La
 public sealed class MetadataInitStatementBuilder(
     SourceLocation location,
     MetadataExpressionBuilder target,
-    ImmutableArray<MetadataFieldInitializerBuilder> initializers
+    ImmutableArray<MetadataExpressionBuilder> initializers
 ) : MetadataStatementBuilder(location)
 {
     public MetadataExpressionBuilder Target { get; } = target;
 
-    public ImmutableArray<MetadataFieldInitializerBuilder> Initializers { get; } = initializers;
+    public ImmutableArray<MetadataExpressionBuilder> Initializers { get; } = initializers;
 }

@@ -222,7 +222,7 @@ internal sealed partial class BoundInitStatement : BoundStatement
         ISemanticContext semanticContext,
         IBoundSource syntax,
         BoundExpression target,
-        ImmutableArray<BoundFieldInitializer> initializers
+        ImmutableArray<BoundExpression> initializers
     )
         : base(semanticContext, syntax)
     {
@@ -242,6 +242,6 @@ internal sealed partial class BoundInitStatement : BoundStatement
 
     public BoundExpression Target { get; }
 
-    public ImmutableArray<BoundFieldInitializer> Initializers { get; }
+    public ImmutableArray<BoundExpression> Initializers { get; }
     public override bool IsTerminal => false;
 }

@@ -200,7 +200,7 @@ internal sealed partial class MetadataInitStatementEntry : MetadataStatementEntr
     internal MetadataInitStatementEntry(
         SyntaxLocationData location,
         MetadataExpressionEntry target,
-        ImmutableArray<MetadataFieldInitializerData> initializers
+        ImmutableArray<MetadataExpressionEntry> initializers
     )
         : base(location)
     {
@@ -210,5 +210,5 @@ internal sealed partial class MetadataInitStatementEntry : MetadataStatementEntr
 
     public MetadataExpressionEntry Target { get; }
 
-    public ImmutableArray<MetadataFieldInitializerData> Initializers { get; }
+    public ImmutableArray<MetadataExpressionEntry> Initializers { get; }
 }

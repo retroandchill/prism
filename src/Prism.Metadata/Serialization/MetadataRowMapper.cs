@@ -257,11 +257,6 @@ internal sealed partial class MetadataRowMapper(
         return descriptor.Handle;
     }
 
-    private static FieldOrPropertyDescriptorHandle MapToHandle(FieldOrPropertyDescriptor descriptor)
-    {
-        return descriptor.Handle;
-    }
-
     private static LabelHandle MapToHandle(LabelDefinition definition)
     {
         return definition.Handle;

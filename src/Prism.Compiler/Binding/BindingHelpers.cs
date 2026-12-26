@@ -118,6 +118,11 @@ internal static class BindingHelpers
         return stack;
     }
 
+    extension(ObjectInitializerPropertyNameSyntax syntax)
+    {
+        public string IdentifierName => syntax.Name.IdentifierName;
+    }
+
     extension(SyntaxToken token)
     {
         public string IdentifierName

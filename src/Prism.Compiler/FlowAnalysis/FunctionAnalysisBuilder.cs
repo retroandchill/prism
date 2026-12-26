@@ -133,6 +133,7 @@ internal sealed class FunctionAnalysisBuilder
             BoundForStatement forStatement => VisitFor(forStatement, state),
             BoundBreakStatement breakStatement => VisitBreak(breakStatement, state),
             BoundContinueStatement continueStatement => VisitContinue(continueStatement, state),
+            BoundInitStatement initStatement => VisitInit(initStatement, state),
             _ => throw new ArgumentOutOfRangeException(nameof(statement)),
         };
     }
@@ -379,6 +380,12 @@ internal sealed class FunctionAnalysisBuilder
 
         // TODO: There's probably more we need to do here
         return state.AsUnreachable();
+    }
+
+    private FlowState VisitInit(BoundInitStatement statement, FlowState state)
+    {
+        _cancellationToken.ThrowIfCancellationRequested();
+        return state;
     }
 
     private ref LoopContext LookupLoop(LabelSymbol label)

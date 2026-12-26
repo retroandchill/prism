@@ -337,12 +337,6 @@ internal sealed partial class MetadataCollectionExpressionEntry : MetadataExpres
 }
 
 [Archivable]
-internal readonly partial record struct MetadataFieldInitializerData(
-    FieldOrPropertyDescriptorHandle Field,
-    MetadataExpressionEntry Value
-);
-
-[Archivable]
 internal sealed partial class MetadataNewExpressionEntry : MetadataExpressionEntry
 {
     internal MetadataNewExpressionEntry(
@@ -350,7 +344,7 @@ internal sealed partial class MetadataNewExpressionEntry : MetadataExpressionEnt
         TypeHandle type,
         FunctionDescriptorHandle constructor,
         ImmutableArray<MetadataExpressionEntry> arguments,
-        ImmutableArray<MetadataFieldInitializerData> initializers
+        ImmutableArray<MetadataExpressionEntry> initializers
     )
         : base(location, type)
     {
@@ -363,7 +357,7 @@ internal sealed partial class MetadataNewExpressionEntry : MetadataExpressionEnt
 
     public ImmutableArray<MetadataExpressionEntry> Arguments { get; }
 
-    public ImmutableArray<MetadataFieldInitializerData> Initializers { get; }
+    public ImmutableArray<MetadataExpressionEntry> Initializers { get; }
 }
 
 [Archivable]

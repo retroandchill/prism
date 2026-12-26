@@ -58,8 +58,6 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
     [MapDerivedType<MetadataSequence, BoundSequence>]
     public partial BoundExpression Map(MetadataExpression expression);
 
-    private partial BoundFieldInitializer Map(MetadataFieldInitializer expression);
-
 #pragma warning disable CA1859
     private ISemanticContext GetSemanticContext() => assemblySymbol;
 
@@ -99,17 +97,6 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
     private PropertySymbol MapProperty(PropertyDescriptor property)
     {
         return assemblySymbol.GetReferencedProperty(property);
-    }
-
-    private FieldOrPropertySymbol MapFieldOrProperty(FieldOrPropertyDescriptor fieldOrProperty)
-    {
-        return fieldOrProperty switch
-        {
-            VariableDefinition def => MapVariable(def),
-            VariableReference @ref => MapVariable(@ref),
-            PropertyDefinition def => MapProperty(def),
-            PropertyReference @ref => MapProperty(@ref),
-        };
     }
 
     private LabelSymbol MapLabel(LabelDefinition label)

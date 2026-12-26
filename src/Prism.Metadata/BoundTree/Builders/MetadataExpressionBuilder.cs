@@ -205,24 +205,19 @@ public sealed class MetadataCollectionExpressionBuilder(
     public ImmutableArray<MetadataExpressionBuilder> Expressions { get; } = expressions;
 }
 
-public readonly record struct MetadataFieldInitializerBuilder(
-    FieldOrPropertyDescriptorBuilder Field,
-    MetadataExpressionBuilder Value
-);
-
 public sealed class MetadataNewExpressionBuilder(
     SourceLocation location,
     TypeDescriptorBuilder type,
     FunctionDescriptorBuilder constructor,
     ImmutableArray<MetadataExpressionBuilder> arguments,
-    ImmutableArray<MetadataFieldInitializerBuilder> initializers
+    ImmutableArray<MetadataExpressionBuilder> initializers
 ) : MetadataExpressionBuilder(location, type)
 {
     public FunctionDescriptorBuilder Constructor { get; } = constructor;
 
     public ImmutableArray<MetadataExpressionBuilder> Arguments { get; } = arguments;
 
-    public ImmutableArray<MetadataFieldInitializerBuilder> Initializers { get; } = initializers;
+    public ImmutableArray<MetadataExpressionBuilder> Initializers { get; } = initializers;
 }
 
 public sealed class MetadataDefaultExpressionBuilder(SourceLocation location, TypeDescriptorBuilder type)

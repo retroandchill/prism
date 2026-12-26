@@ -2281,7 +2281,7 @@ internal sealed class LanguageParser(string text) : SyntaxParser(text)
     private GreenObjectInitializerItem ParseObjectInitializerMember()
     {
         return new GreenObjectInitializerItem(
-            ExpectToken(SyntaxKind.IdentifierToken),
+            new GreenObjectInitializerPropertyName(ExpectToken(SyntaxKind.IdentifierToken)),
             ExpectToken(SyntaxKind.EqualToken),
             ParseExpression()
         );

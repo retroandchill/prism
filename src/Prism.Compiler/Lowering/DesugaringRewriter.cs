@@ -12,6 +12,7 @@ using Prism.Constants;
 using Prism.Semantic;
 using Prism.Semantic.Mappers;
 using Prism.Semantic.Symbols;
+using Prism.Utils;
 
 namespace Prism.Compiler.Lowering;
 
@@ -368,19 +369,37 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
             // If we have no initializers, we can just return a default expression
             if (node.Initializers.IsEmpty)
             {
-                return VisitDefaultExpression(new BoundDefaultExpression(node.SemanticContext, node.Syntax, node.Type));
+                return Visit(new BoundDefaultExpression(node.SemanticContext, node.Syntax, node.Type));
             }
 
             if (
                 node.Initializers.All(x =>
-                    x.Field
-                        is VariableSymbol
-                            or PropertySymbol { BackingField: not null, SetMethod.IsDefaultDefined: true }
+                    x
+                        is BoundAssignmentOperation
+                        {
+                            Left: BoundVariableAccess
+                                or BoundPropertyAccess
+                                {
+                                    Symbol: { BackingField: not null, SetMethod.IsDefaultDefined: true }
+                                }
+                        }
                 )
             )
             {
                 // Special case where we do full aggregate initialization
-                var lookup = node.Initializers.ToDictionary(x => x.Field, x => x.Value);
+                var lookup = node
+                    .Initializers.Cast<BoundAssignmentOperation>()
+                    .ToDictionary(
+                        x =>
+                            x.Left switch
+                            {
+                                BoundVariableAccess variableAccess => variableAccess.Symbol,
+                                BoundPropertyAccess propertyAccess =>
+                                    propertyAccess.Symbol.BackingField.RequireNonNull(),
+                                _ => throw new InvalidOperationException("Unexpected initializer left-hand side"),
+                            },
+                        x => x
+                    );
 
                 var builder = ImmutableArray.CreateBuilder<BoundStatement>();
                 var temp = new SynthesizedLocalVariableSymbol(compilation, node.Type, containingFunction);
@@ -394,12 +413,18 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
                 var accessTemp = new BoundVariableAccess(node.SemanticContext, node.Syntax, temp.PublicSymbol);
                 var type = node.Type;
 
-                var initializers = ImmutableArray.CreateBuilder<BoundFieldInitializer>();
+                var initializers = ImmutableArray.CreateBuilder<BoundExpression>();
                 foreach (var field in type.GetMembers<VariableSymbol>().Where(v => v.IsInstance))
                 {
                     if (lookup.TryGetValue(field, out var value))
                     {
-                        initializers.Add(new BoundFieldInitializer(field, value));
+                        initializers.Add(
+                            value.Update(
+                                new BoundVariableAccess(value.Left.SemanticContext, value.Left.Syntax, field),
+                                value.Right,
+                                value.Operation
+                            )
+                        );
                     }
                     else
                     {
@@ -414,7 +439,16 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
                             initializer = new BoundDefaultExpression(node.SemanticContext, node.Syntax, field.Type);
                         }
 
-                        initializers.Add(new BoundFieldInitializer(field, initializer));
+                        var access = new BoundVariableAccess(node.SemanticContext, node.Syntax, field);
+                        initializers.Add(
+                            new BoundAssignmentOperation(
+                                node.SemanticContext,
+                                node.Syntax,
+                                access,
+                                initializer,
+                                AssignmentOperation.Simple
+                            )
+                        );
                     }
                 }
 
@@ -426,7 +460,7 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
                 );
                 builder.Add(initStatement);
 
-                return VisitSequence(
+                return Visit(
                     new BoundSequence(node.SemanticContext, node.Syntax, builder.DrainToImmutable(), accessTemp)
                 );
             }
@@ -445,48 +479,42 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
             builder.Add(declaration);
             var accessTemp = new BoundVariableAccess(node.SemanticContext, node.Syntax, temp.PublicSymbol);
 
-            foreach (var (field, value) in node.Initializers)
+            foreach (var initializer in node.Initializers)
             {
-                switch (field)
+                if (initializer is not BoundAssignmentOperation assignment)
                 {
-                    case VariableSymbol variable:
+                    builder.Add(
+                        new BoundExpressionStatement(initializer.SemanticContext, initializer.Syntax, initializer)
+                    );
+                    continue;
+                }
+
+                switch (assignment.Left)
+                {
+                    case BoundVariableAccess variable:
                     {
-                        var fieldAccess = new BoundVariableAccess(
-                            value.SemanticContext,
-                            value.Syntax,
-                            accessTemp,
-                            variable
-                        );
-                        var assignment = new BoundAssignmentOperation(
-                            value.SemanticContext,
-                            value.Syntax,
-                            fieldAccess,
-                            value,
-                            AssignmentOperation.Simple
-                        );
-                        builder.Add(new BoundExpressionStatement(value.SemanticContext, value.Syntax, assignment));
+                        var fieldAccess = variable.Update(accessTemp, variable.Symbol);
+                        assignment = assignment.Update(fieldAccess, assignment.Right, AssignmentOperation.Simple);
                         break;
                     }
-                    case PropertySymbol property:
+                    case BoundPropertyAccess property:
                     {
-                        Debug.Assert(property.SetMethod is not null);
-                        var setMethodCall = new BoundInvocation(
-                            value.SemanticContext,
-                            value.Syntax,
-                            property.SetMethod,
-                            temp.Type,
+                        var propertyAccess = property.Update(
                             accessTemp,
-                            [value]
+                            property.Symbol,
+                            property.AccessThroughType,
+                            property.SelectedGetter,
+                            property.SelectedSetter
                         );
-                        builder.Add(new BoundExpressionStatement(value.SemanticContext, value.Syntax, setMethodCall));
+                        assignment = assignment.Update(propertyAccess, assignment.Right, AssignmentOperation.Simple);
                         break;
                     }
                 }
+
+                builder.Add(new BoundExpressionStatement(initializer.SemanticContext, initializer.Syntax, assignment));
             }
 
-            return VisitSequence(
-                new BoundSequence(node.SemanticContext, node.Syntax, builder.DrainToImmutable(), accessTemp)
-            );
+            return Visit(new BoundSequence(node.SemanticContext, node.Syntax, builder.DrainToImmutable(), accessTemp));
         }
 
         return base.VisitNewExpression(node);

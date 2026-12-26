@@ -64,15 +64,10 @@ internal abstract partial class BoundTreeRewriter
         return parameter;
     }
 
-    protected virtual ImmutableArray<T> VisitList<T>(ImmutableArray<T> list)
+    protected ImmutableArray<T> VisitList<T>(ImmutableArray<T> list)
         where T : BoundNode
     {
         return VisitNodeGroup(list, this, static (t, n) => (T)t.Visit(n));
-    }
-
-    protected virtual ImmutableArray<BoundFieldInitializer> VisitList(ImmutableArray<BoundFieldInitializer> list)
-    {
-        return VisitNodeGroup(list, this, static (t, f) => t.VisitFieldInitializer(f));
     }
 
     private static ImmutableArray<T> VisitNodeGroup<T, TContext>(
@@ -102,12 +97,5 @@ internal abstract partial class BoundTreeRewriter
         }
 
         return newItems is not null ? ImmutableCollectionsMarshal.AsImmutableArray(newItems) : items;
-    }
-
-    protected virtual BoundFieldInitializer VisitFieldInitializer(BoundFieldInitializer fieldInitializer)
-    {
-        var newVariable = VisitVariableOrPropertySymbol(fieldInitializer.Field);
-        var newValue = Visit(fieldInitializer.Value);
-        return new BoundFieldInitializer(newVariable, newValue);
     }
 }

@@ -299,8 +299,6 @@ public sealed class MetadataCollectionExpression : MetadataExpression
     public ImmutableArray<MetadataExpression> Expressions { get; }
 }
 
-public readonly record struct MetadataFieldInitializer(FieldOrPropertyDescriptor Field, MetadataExpression Value);
-
 public sealed class MetadataNewExpression : MetadataExpression
 {
     internal MetadataNewExpression(
@@ -308,7 +306,7 @@ public sealed class MetadataNewExpression : MetadataExpression
         TypeDescriptor type,
         FunctionDescriptor constructor,
         ImmutableArray<MetadataExpression> arguments,
-        ImmutableArray<MetadataFieldInitializer> initializers
+        ImmutableArray<MetadataExpression> initializers
     )
         : base(location, type)
     {
@@ -321,7 +319,7 @@ public sealed class MetadataNewExpression : MetadataExpression
 
     public ImmutableArray<MetadataExpression> Arguments { get; }
 
-    public ImmutableArray<MetadataFieldInitializer> Initializers { get; }
+    public ImmutableArray<MetadataExpression> Initializers { get; }
 }
 
 public sealed class MetadataDefaultExpression : MetadataExpression

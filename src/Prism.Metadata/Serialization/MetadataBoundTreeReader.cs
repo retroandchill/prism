@@ -87,17 +87,6 @@ internal sealed partial class MetadataBoundTreeReader(MetadataReader reader)
         return reader.GetPropertyDescriptor(handle);
     }
 
-    private FieldOrPropertyDescriptor GetFieldOrPropertyDescriptor(FieldOrPropertyDescriptorHandle handle)
-    {
-        return handle switch
-        {
-            VariableHandle h => reader.GetVariable(h),
-            VariableRefHandle h => reader.GetVariableRef(h),
-            PropertyHandle h => reader.GetProperty(h),
-            PropertyRefHandle h => reader.GetPropertyRef(h),
-        };
-    }
-
     private ParameterDefinition GetParameter(ParameterHandle handle)
     {
         return reader.GetParameter(handle);

@@ -589,7 +589,7 @@ internal sealed class MirEmitter : IMirEmitter
                 EmitNewExpression(destination, newExpression, lifetime, context, cancellationToken);
                 break;
             case BoundDefaultExpression defaultExpression:
-                EmitDefaultExpression(destination, defaultExpression, context);
+                EmitDefaultExpression(destination, defaultExpression, lifetime, context);
                 break;
             case BoundSequence sequence:
                 EmitSequence(destination, sequence, lifetime, context, cancellationToken);
@@ -1077,92 +1077,45 @@ internal sealed class MirEmitter : IMirEmitter
         CancellationToken cancellationToken
     )
     {
-        if (
-            newExpression.Arguments.IsEmpty
-            && newExpression.Constructor.IsDefaultDefined
-            && !newExpression.Initializers.IsEmpty
-        )
-        {
-            // Special case where we do full aggregate initialization
-            var lookup = newExpression.Initializers.ToDictionary(x => x.Field, x => x.Value);
+        var referenceType = _compilation.CreateReferenceTypeSymbol(newExpression.Type, true);
+        var (_, address) = context.CreateTemporary(referenceType, lifetime);
+        context.CurrentBlock.AddAssignment(address, new ReferenceRValue(destination, true));
+        var arguments = EmitExpressionList(newExpression.Arguments, lifetime, context, cancellationToken);
 
-            var type = (NamedTypeSymbol)newExpression.Type.UnwrapTypeAlias();
-            foreach (var field in type.Fields.Where(v => v.IsInstance))
-            {
-                var fieldPlace = destination.AddProjection(new FieldProjection(field));
-
-                if (lookup.TryGetValue(field, out var value))
-                {
-                    EmitExpression(fieldPlace, value, lifetime, context, cancellationToken);
-                }
-                else
-                {
-                    EmitVariableDefaultInline(fieldPlace, field, lifetime, context, cancellationToken);
-                }
-            }
-        }
-        else
-        {
-            var referenceType = _compilation.CreateReferenceTypeSymbol(newExpression.Type, true);
-            var (_, address) = context.CreateTemporary(referenceType, lifetime);
-            context.CurrentBlock.AddAssignment(address, new ReferenceRValue(destination, true));
-            var arguments = EmitExpressionList(newExpression.Arguments, lifetime, context, cancellationToken);
-
-            CreateCallInstruction(null, newExpression.Constructor, new MoveOperand(address), arguments, context);
-
-            var initializers = newExpression.Initializers;
-            EmitFieldInitializers(destination, initializers, lifetime, context, cancellationToken);
-        }
+        CreateCallInstruction(null, newExpression.Constructor, new MoveOperand(address), arguments, context);
     }
 
     private void EmitFieldInitializers(
         Place destination,
-        ImmutableArray<BoundFieldInitializer> initializers,
+        ImmutableArray<BoundExpression> initializers,
         ExpressionLifetime lifetime,
         EmissionContext context,
         CancellationToken cancellationToken
     )
     {
-        foreach (var (field, value) in initializers)
+        foreach (var assignment in initializers.Cast<BoundAssignmentOperation>())
         {
-            var fieldPlace = field switch
-            {
-                VariableSymbol variableSymbol => destination.AddProjection(new FieldProjection(variableSymbol)),
-                PropertySymbol => throw new InvalidOperationException("Property initializer should be lowered"),
-            };
-            EmitExpression(fieldPlace, value, lifetime, context, cancellationToken);
+            var variableAccess = (BoundVariableAccess)assignment.Left;
+            var fieldPlace = destination.AddProjection(new FieldProjection(variableAccess.Symbol));
+            EmitExpression(fieldPlace, assignment.Right, lifetime, context, cancellationToken);
         }
     }
 
-    private void EmitVariableDefaultInline(
+    private void EmitDefaultValueToPlace(
         Place destination,
-        VariableSymbol variable,
+        TypeSymbol type,
         ExpressionLifetime lifetime,
-        EmissionContext context,
-        CancellationToken cancellationToken
+        EmissionContext context
     )
-    {
-        var initializer = variable.GetBoundInitializer(cancellationToken);
-        if (initializer.Initializer is not null)
-        {
-            EmitExpression(destination, initializer.Initializer, lifetime, context, cancellationToken);
-        }
-        else
-        {
-            EmitDefaultValueToPlace(destination, variable.Type, context);
-        }
-    }
-
-    private void EmitDefaultValueToPlace(Place destination, TypeSymbol type, EmissionContext context)
     {
         Debug.Assert(type.IsDefaultConstructible);
         switch (type)
         {
             case NamedTypeSymbol namedType:
-                EmitDefaultValueToPlace(destination, namedType, context);
+                EmitDefaultValueToPlace(destination, namedType, lifetime, context);
                 break;
             case ArrayTypeSymbol arrayType:
-                EmitDefaultValueToPlace(destination, arrayType, context);
+                EmitDefaultValueToPlace(destination, arrayType, lifetime, context);
                 break;
             case NullableTypeSymbol nullableType:
                 EmitDefaultValueToPlace(destination, nullableType, context);
@@ -1172,7 +1125,12 @@ internal sealed class MirEmitter : IMirEmitter
         }
     }
 
-    private void EmitDefaultValueToPlace(Place destination, NamedTypeSymbol type, EmissionContext context)
+    private void EmitDefaultValueToPlace(
+        Place destination,
+        NamedTypeSymbol type,
+        ExpressionLifetime lifetime,
+        EmissionContext context
+    )
     {
         if (type.IsEnum || type.SpecialType.IsNumeric || type.SpecialType.IsCharacter)
         {
@@ -1189,11 +1147,18 @@ internal sealed class MirEmitter : IMirEmitter
         var defaultCtor = type.GetMembers(CommonNames.Ctor).OfType<FunctionSymbol>().Single(f => f.Parameters.IsEmpty);
 
         var afterCall = context.AddBlock("after.call");
-        context.CurrentBlock.SetCallTerminator(defaultCtor, new CopyOperand(destination), [], null, afterCall);
+        var (_, place) = context.CreateTemporary(defaultCtor.LoweredReceiverType.RequireNonNull(), lifetime);
+        context.CurrentBlock.AddAssignment(place, new ReferenceRValue(destination, true));
+        context.CurrentBlock.SetCallTerminator(defaultCtor, new CopyOperand(place), [], null, afterCall);
         context.CurrentBlock = afterCall;
     }
 
-    private void EmitDefaultValueToPlace(Place destination, ArrayTypeSymbol type, EmissionContext context)
+    private void EmitDefaultValueToPlace(
+        Place destination,
+        ArrayTypeSymbol type,
+        ExpressionLifetime lifetime,
+        EmissionContext context
+    )
     {
         var size = type.Size is ulong s ? s : throw new InvalidOperationException("Array must have a definite size");
 
@@ -1203,7 +1168,7 @@ internal sealed class MirEmitter : IMirEmitter
         {
             var index = new ConstantOperand(IntegerConstant.Create(integerKind, 0), usizeType);
             var indexDestination = destination.AddProjection(new IndexProjection(index, type.ElementType));
-            EmitDefaultValueToPlace(indexDestination, type.ElementType, context);
+            EmitDefaultValueToPlace(indexDestination, type.ElementType, lifetime, context);
         }
     }
 
@@ -1212,9 +1177,14 @@ internal sealed class MirEmitter : IMirEmitter
         context.CurrentBlock.AddAssignment(destination, new UseRValue(new ConstantOperand(new NullConstant(), type)));
     }
 
-    private void EmitDefaultExpression(Place destination, BoundDefaultExpression expression, EmissionContext context)
+    private void EmitDefaultExpression(
+        Place destination,
+        BoundDefaultExpression expression,
+        ExpressionLifetime lifetime,
+        EmissionContext context
+    )
     {
-        EmitDefaultValueToPlace(destination, expression.Type, context);
+        EmitDefaultValueToPlace(destination, expression.Type, lifetime, context);
     }
 
     private void EmitSequence(

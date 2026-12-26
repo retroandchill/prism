@@ -699,11 +699,6 @@ internal sealed partial class BoundSpeculativeCollectionExpression : BoundSpecul
     public override bool IsTerminal => false;
 }
 
-internal readonly record struct BoundFieldInitializer(FieldOrPropertySymbol Field, BoundExpression Value)
-{
-    public bool ContainsGenericParameters => Value.ContainsGenericParameters;
-}
-
 internal sealed partial class BoundNewExpression : BoundExpression
 {
     public BoundNewExpression(
@@ -712,7 +707,7 @@ internal sealed partial class BoundNewExpression : BoundExpression
         TypeSymbol type,
         FunctionSymbol constructor,
         ImmutableArray<BoundExpression> arguments,
-        ImmutableArray<BoundFieldInitializer> initializers = default
+        ImmutableArray<BoundExpression> initializers = default
     )
         : base(semanticContext, syntax, type)
     {
@@ -732,7 +727,7 @@ internal sealed partial class BoundNewExpression : BoundExpression
 
     public ImmutableArray<BoundExpression> Arguments { get; }
 
-    public ImmutableArray<BoundFieldInitializer> Initializers { get; }
+    public ImmutableArray<BoundExpression> Initializers { get; }
 
     public override bool IsTerminal => Arguments.IsEmpty;
 }

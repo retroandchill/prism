@@ -26,27 +26,22 @@ internal static class GeneratedMembers
         CancellationToken cancellationToken
     )
     {
-        ImmutableArray<BoundStatement>.Builder? builder = null;
+        ImmutableArray<BoundExpression>.Builder? builder = null;
 
         var hasErrors = false;
 
-        var mutableReference = compilation.CreateReferenceTypeSymbol(type, true);
         var typeSyntax = type.DeclaringSyntaxReferences[0].Syntax;
-
-        var thisReference = new BoundThisExpression(compilation, typeSyntax, mutableReference);
-        var dereferencedThis = new BoundDereference(compilation, typeSyntax, thisReference, type, true);
-
         foreach (var member in type.Fields.AsValueEnumerable().Where(v => v.IsInstance))
         {
             var declaringSyntax = GetDeclaringSyntax(member);
 
             cancellationToken.ThrowIfCancellationRequested();
-            builder ??= ImmutableArray.CreateBuilder<BoundStatement>();
+            builder ??= ImmutableArray.CreateBuilder<BoundExpression>();
 
             var initializer = member.GetBoundInitializer(cancellationToken);
             hasErrors |= initializer.HasErrors;
 
-            var reference = new BoundVariableAccess(compilation, declaringSyntax, dereferencedThis, member);
+            var reference = new BoundVariableAccess(compilation, declaringSyntax, member);
             if (initializer.Initializer is null && !member.Type.IsDefaultConstructible)
                 continue;
 
@@ -58,10 +53,26 @@ internal static class GeneratedMembers
                 initialValue,
                 AssignmentOperation.Simple
             );
-            builder.Add(new BoundExpressionStatement(compilation, declaringSyntax, assignment));
+            builder.Add(assignment);
         }
 
-        return new BoundBlock(compilation, typeSyntax, builder?.DrainToImmutable() ?? []) { HasErrors = hasErrors };
+        if (builder is null)
+        {
+            return new BoundBlock(compilation, typeSyntax, []);
+        }
+
+        var mutableReference = compilation.CreateReferenceTypeSymbol(type, true);
+        var thisReference = new BoundThisExpression(compilation, typeSyntax, mutableReference);
+        var dereferencedThis = new BoundDereference(compilation, typeSyntax, thisReference, type, true);
+
+        var initStatement = new BoundInitStatement(
+            compilation,
+            typeSyntax,
+            dereferencedThis,
+            builder.DrainToImmutable()
+        );
+
+        return new BoundBlock(compilation, typeSyntax, [initStatement]) { HasErrors = hasErrors };
 
         static SyntaxNode GetDeclaringSyntax(VariableSymbol member)
         {

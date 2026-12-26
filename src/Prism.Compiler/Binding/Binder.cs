@@ -2426,7 +2426,7 @@ internal abstract class Binder : IOverloadResolutionHost
         return new BoundNewExpression(Compilation, syntax, constructedType, overload, realArgs, initializers);
     }
 
-    private ImmutableArray<BoundFieldInitializer> BindFieldInitializers(
+    private ImmutableArray<BoundExpression> BindFieldInitializers(
         TypeSymbol constructedType,
         ObjectInitializerSyntax initializer,
         bool allowProperties,
@@ -2434,7 +2434,7 @@ internal abstract class Binder : IOverloadResolutionHost
         CancellationToken cancellationToken
     )
     {
-        var items = new BoundFieldInitializer[initializer.Items.Count];
+        var items = new BoundExpression[initializer.Items.Count];
         foreach (var (i, item) in initializer.Items.AsValueEnumerable().Index())
         {
             using var result = LookupResult.Get();
@@ -2445,49 +2445,57 @@ internal abstract class Binder : IOverloadResolutionHost
                 constructedType,
                 LookupOptions.ValuesOnly(LookupConstraints.MustBeInstance)
             );
-            FieldOrPropertySymbol field;
+            BoundExpression access;
             TypeSymbol? fieldType;
             if (!result.IsSingleViable)
             {
                 result.AddErrorIfExists(item.Name, item.Name.IdentifierName, context);
-                field = Compilation.CreateErrorFieldSymbol(constructedType, item.Name.IdentifierName);
+                access = new BoundVariableAccess(
+                    Compilation,
+                    item.Name,
+                    Compilation.CreateErrorFieldSymbol(constructedType, item.Name.IdentifierName)
+                );
                 fieldType = null;
             }
             else
             {
-                field = result.SingleSymbol switch
+                access = result.SingleSymbol switch
                 {
-                    VariableSymbol v => v,
-                    PropertySymbol p => BindPropertyInitializer(p, item.Name.Location),
-                    _ => Compilation.CreateErrorFieldSymbol(constructedType, item.Name.IdentifierName),
+                    VariableSymbol v => new BoundVariableAccess(Compilation, item.Name, v),
+                    PropertySymbol p => BindPropertyInitializer(p, item.Name),
+                    _ => new BoundVariableAccess(
+                        Compilation,
+                        item.Name,
+                        Compilation.CreateErrorFieldSymbol(constructedType, item.Name.IdentifierName)
+                    ),
                 };
-                fieldType = field.Type;
+                fieldType = access.Type;
             }
 
             var value = BindExpression(item.Value, fieldType, context, cancellationToken);
-            items[i] = new BoundFieldInitializer(field, value);
+            items[i] = new BoundAssignmentOperation(Compilation, item, access, value, AssignmentOperation.Simple);
         }
 
         var initializers = ImmutableCollectionsMarshal.AsImmutableArray(items);
         return initializers;
 
-        FieldOrPropertySymbol BindPropertyInitializer(PropertySymbol property, Location location)
+        BoundExpression BindPropertyInitializer(PropertySymbol property, SyntaxNode syntax)
         {
             if (allowProperties)
             {
                 if (property.SetMethod is null)
                 {
-                    context.ReportDiagnostic(Diagnostic.CannotUseGetOnlyProperty(location, property));
+                    context.ReportDiagnostic(Diagnostic.CannotUseGetOnlyProperty(syntax.Location, property));
                 }
 
-                return property;
+                return BindPropertyAccess(syntax, constructedType, property, context);
             }
 
             if (property.BackingField is { } backingField)
-                return backingField;
+                return new BoundVariableAccess(Compilation, syntax, backingField);
 
-            context.ReportDiagnostic(Diagnostic.CannotInitPropertyInInitStatement(location, property));
-            return property;
+            context.ReportDiagnostic(Diagnostic.CannotInitPropertyInInitStatement(syntax.Location, property));
+            return BindPropertyAccess(syntax, constructedType, property, context);
         }
     }
 

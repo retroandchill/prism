@@ -140,9 +140,9 @@ internal sealed class BoundSubstitutionRewriter : BoundTreeRewriter
         return node.Update(newType, newConstructor, newArguments, newInitializers);
     }
 
-    private ImmutableArray<BoundFieldInitializer> VisitFieldInitializers(
+    private ImmutableArray<BoundExpression> VisitFieldInitializers(
         TypeSymbol newType,
-        ImmutableArray<BoundFieldInitializer> fieldInitializers
+        ImmutableArray<BoundExpression> fieldInitializers
     )
     {
         return VisitNodeGroup(fieldInitializers, (This: this, Type: newType), static (t, f) =>
@@ -150,11 +150,38 @@ internal sealed class BoundSubstitutionRewriter : BoundTreeRewriter
         );
     }
 
-    private BoundFieldInitializer VisitFieldInitializer(TypeSymbol newType, BoundFieldInitializer node)
+    private BoundExpression VisitFieldInitializer(TypeSymbol newType, BoundExpression node)
     {
-        var newField = LookupMatchingMember(newType, node.Field.ContainingType!, node.Field);
-        var newValue = Visit(node.Value);
-        return new BoundFieldInitializer(newField, newValue);
+        if (node is not BoundAssignmentOperation assignment)
+        {
+            return Visit(node);
+        }
+
+        switch (assignment.Left)
+        {
+            case BoundVariableAccess access:
+            {
+                var newField = LookupMatchingMember(newType, access.Symbol.ContainingType!, access.Symbol);
+                var newAccess = access.Update(access.Owner, newField);
+                var newValue = Visit(assignment.Right);
+                return assignment.Update(newAccess, newValue, assignment.Operation);
+            }
+            case BoundPropertyAccess access:
+            {
+                var newField = LookupMatchingMember(newType, access.Symbol.ContainingType!, access.Symbol);
+                var selectedGetter = access.SelectedGetter is not null
+                    ? _specializationContext.GetRemappedSymbolOrSelf(access.SelectedGetter)
+                    : null;
+                var selectedSetter = access.SelectedSetter is not null
+                    ? _specializationContext.GetRemappedSymbolOrSelf(access.SelectedSetter)
+                    : null;
+                var newAccess = access.Update(access.Owner, newField, newType, selectedGetter, selectedSetter);
+                var newValue = Visit(assignment.Right);
+                return assignment.Update(newAccess, newValue, assignment.Operation);
+            }
+            default:
+                return Visit(node);
+        }
     }
 
     protected override BoundExpression VisitGenericConstant(BoundGenericConstant node)
@@ -202,19 +229,6 @@ internal sealed class BoundSubstitutionRewriter : BoundTreeRewriter
     protected override LabelSymbol? VisitLabelSymbol(LabelSymbol? label)
     {
         return _specializationContext.GetRemappedSymbolOrSelf(label);
-    }
-
-    private static FieldOrPropertySymbol LookupMatchingMember(
-        TypeSymbol type,
-        TypeSymbol accessedThrough,
-        FieldOrPropertySymbol symbol
-    )
-    {
-        return symbol switch
-        {
-            VariableSymbol variable => LookupMatchingMember(type, accessedThrough, variable),
-            PropertySymbol property => LookupMatchingMember(type, accessedThrough, property),
-        };
     }
 
     private static TSymbol LookupMatchingMember<TSymbol>(TypeSymbol type, TypeSymbol accessedThrough, TSymbol symbol)

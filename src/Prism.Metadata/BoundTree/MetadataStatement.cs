@@ -174,7 +174,7 @@ public sealed class MetadataInitStatement : MetadataStatement
     internal MetadataInitStatement(
         SyntaxLocation location,
         MetadataExpression target,
-        ImmutableArray<MetadataFieldInitializer> initializers
+        ImmutableArray<MetadataExpression> initializers
     )
         : base(location)
     {
@@ -184,5 +184,5 @@ public sealed class MetadataInitStatement : MetadataStatement
 
     public MetadataExpression Target { get; }
 
-    public ImmutableArray<MetadataFieldInitializer> Initializers { get; }
+    public ImmutableArray<MetadataExpression> Initializers { get; }
 }

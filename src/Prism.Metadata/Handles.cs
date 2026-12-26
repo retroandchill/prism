@@ -511,14 +511,6 @@ public readonly partial record struct VariableDescriptorHandle
     private partial VariableDescriptorHandle([UsedImplicitly] MetadataToken token);
 }
 
-[Archivable]
-[CompositeHandle(typeof(VariableHandle), typeof(VariableRefHandle), typeof(PropertyHandle), typeof(PropertyRefHandle))]
-public readonly partial record struct FieldOrPropertyDescriptorHandle
-{
-    [ArchiveInclude]
-    private readonly MetadataToken _token;
-}
-
 [CompositeHandle(typeof(FunctionHandle), typeof(FunctionRefHandle))]
 public readonly partial record struct FunctionDescriptorHandle
 {
