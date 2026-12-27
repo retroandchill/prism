@@ -1857,14 +1857,14 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             if (result.Success)
                 return new EmitResult(true, context.CollectDiagnostics());
 
-            context.ReportDiagnostic(
+            context.Diagnostics?.Add(
                 Diagnostic.ExternalDiagnostic(DiagnosticSeverity.Error, Location.None, result.StdOut)
             );
             return new EmitResult(false, context.CollectDiagnostics());
         }
         catch (Exception ex)
         {
-            context.ReportDiagnostic(Diagnostic.ExternalDiagnostic(Location.None, ex.Message));
+            context.Diagnostics?.Add(Diagnostic.ExternalDiagnostic(Location.None, ex.Message));
             return new EmitResult(false, context.CollectDiagnostics());
         }
     }
@@ -1893,12 +1893,12 @@ internal sealed class LlvmCodeEmitter : ICodeEmitter
             if (result.Success)
                 return new EmitResult(true, context.CollectDiagnostics());
 
-            context.ReportDiagnostic(Diagnostic.ExternalDiagnostic(Location.None, result.StdErr));
+            context.Diagnostics?.Add(Diagnostic.ExternalDiagnostic(Location.None, result.StdErr));
             return new EmitResult(false, context.CollectDiagnostics());
         }
         catch (Exception ex)
         {
-            context.ReportDiagnostic(Diagnostic.ExternalDiagnostic(Location.None, ex.Message));
+            context.Diagnostics?.Add(Diagnostic.ExternalDiagnostic(Location.None, ex.Message));
             return new EmitResult(false, context.CollectDiagnostics());
         }
     }

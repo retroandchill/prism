@@ -231,7 +231,7 @@ internal abstract class SourcePropertySymbolBase
                     // If we see a duplicate accessor declaration, report a diagnostic and don't create the symbol.
                     // This means any body diagnostics will not be reported for the extra declarations, but that
                     // is fine, as it's erroneous anyways.
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.DuplicateAccessorDeclaration(GetAccessorNameLocation(accessor))
                     );
                     continue;
@@ -428,7 +428,7 @@ internal abstract class SourcePropertySymbolBase
             {
                 if (getOrGetRef is not null)
                 {
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.GetAndGetRefAreMutuallyExclusive(
                             getOrGetRef.FirstLocation(),
                             [.. getOrGetRef.Locations.AsSpan()[1..], .. getter.Locations]
@@ -442,7 +442,7 @@ internal abstract class SourcePropertySymbolBase
             }
             else if (IsStatic)
             {
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.GetMutAndTakeAreNotValidOnStatics(getter.FirstLocation(), getter.Locations[1..])
                 );
             }

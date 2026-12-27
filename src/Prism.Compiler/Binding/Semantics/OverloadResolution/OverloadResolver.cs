@@ -135,14 +135,14 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
                 case 1:
                 {
                     var candidate = matches[0];
-                    context.ReportDiagnostics(candidate.Diagnostics);
+                    context.Diagnostics?.AddRange(candidate.Diagnostics);
                     return candidate.ResolvedOverload;
                 }
                 case > 1:
                 {
                     var match = matches[0].ResolvedOverload;
                     var realized = RealizeSpeculativeBindingForDiagnostics(arguments, context);
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.AmbiguousOverloadDefined(overloadSyntax.Location, [.. realized.Select(a => a.Type)])
                     );
                     return match;
@@ -153,19 +153,19 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         if (candidateAnalyses.Count == 1)
         {
             firstValidCandidate = candidateAnalyses[0];
-            context.ReportDiagnostics(firstValidCandidate.Diagnostics);
+            context.Diagnostics?.AddRange(firstValidCandidate.Diagnostics);
             return firstValidCandidate.ResolvedOverload;
         }
 
         if (validAnalyses > 0)
         {
             Debug.Assert(firstValidCandidate is not null);
-            context.ReportDiagnostics(firstValidCandidate.Diagnostics);
+            context.Diagnostics?.AddRange(firstValidCandidate.Diagnostics);
             return firstValidCandidate.ResolvedOverload;
         }
 
         var diagnosticArguments = RealizeSpeculativeBindingForDiagnostics(arguments, context);
-        context.ReportDiagnostic(
+        context.Diagnostics?.Add(
             hadStructurallyCallableCandidate
                 ? Diagnostic.NoOverloadForArgTypes(
                     overloadSyntax.Location,
@@ -241,7 +241,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         if (analysis.ConstructedFunction.IsGeneric)
         {
             var diagnostics = ConstraintChecker.CheckConstraints(analysis.ConstructedFunction);
-            bindingContext.ReportDiagnostics(
+            bindingContext.Diagnostics?.AddRange(
                 diagnostics.Select(x => new Diagnostic(x.Diagnostic, overloadSyntax.Location))
             );
         }
@@ -276,7 +276,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
             if (GetReceiverRank(receiverForm.Value, qualifier) is not { } rank)
             {
                 analysis.State = CandidateState.Rejected;
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.InvalidReferenceQualification(analysis.Location, analysis.Function)
                 );
                 return;
@@ -337,7 +337,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         if (parameters.Length < arguments.Length)
         {
             analysis.State = CandidateState.Rejected;
-            context.ReportDiagnostic(
+            context.Diagnostics?.Add(
                 Diagnostic.IncorrectNumberOfArguments(
                     overloadSyntax.Location,
                     arguments.Length,
@@ -356,7 +356,7 @@ internal sealed class OverloadResolver(IOverloadResolutionHost host)
         if (mappedArguments is null)
         {
             analysis.State = CandidateState.Rejected;
-            context.ReportDiagnostic(
+            context.Diagnostics?.Add(
                 Diagnostic.IncorrectNumberOfArguments(
                     overloadSyntax.Location,
                     arguments.Length,

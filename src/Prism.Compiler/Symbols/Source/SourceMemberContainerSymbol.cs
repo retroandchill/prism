@@ -123,7 +123,7 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
     {
         var primaryMemberLocations = members[0].Locations.AsSpan();
         var primaryLocation = primaryMemberLocations[0];
-        context.ReportDiagnostic(
+        context.Diagnostics?.Add(
             Diagnostic.DuplicateDeclaration(
                 primaryLocation,
                 [

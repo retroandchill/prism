@@ -48,21 +48,6 @@ internal sealed class BindingContext : IDisposable
 
     public bool HasErrors => Diagnostics?.HasErrors ?? false;
 
-    public void ReportDiagnostic(Diagnostic diagnostic)
-    {
-        Diagnostics?.Add(diagnostic);
-    }
-
-    public void ReportDiagnostics(ImmutableArray<Diagnostic> diagnostics)
-    {
-        Diagnostics?.AddRange(diagnostics);
-    }
-
-    public void ReportDiagnostics(IEnumerable<Diagnostic> diagnostics)
-    {
-        Diagnostics?.AddRange(diagnostics);
-    }
-
     public ImmutableArray<Diagnostic> CollectDiagnostics()
     {
         return Diagnostics?.ToImmutable() ?? [];

@@ -131,7 +131,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
             }
 
             // If we can't compute a constant, then we need to fall back to what we had before
-            context.ReportDiagnostic(
+            context.Diagnostics?.Add(
                 Diagnostic.NotConstantExpression(_syntax.Value.Value.Location, _syntax.Value.Value)
             );
         }

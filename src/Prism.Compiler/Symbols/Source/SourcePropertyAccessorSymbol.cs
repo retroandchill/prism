@@ -324,7 +324,7 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
         var visibility = DeclaredVisibility.FromDeclarationModifiers(mods);
         if (!visibility.IsMoreRestrictiveThan(associatedProperty.DeclaredVisibility))
         {
-            context.ReportDiagnostic(Diagnostic.PropertyAccessorMustBeLessVisible(location));
+            context.Diagnostics?.Add(Diagnostic.PropertyAccessorMustBeLessVisible(location));
         }
         return mods;
     }

@@ -70,7 +70,7 @@ internal sealed class SourceTypeAliasSymbol
                     if (@this.Syntax.Type is not null)
                         return binder.ResolveType(@this.Syntax.Type, context);
 
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.TypeAliasMustSpecifyType(@this.Syntax.Location, @this.PublicSymbol)
                     );
                     return ErrorTypeSymbol.Unnamed.PublicSymbol;

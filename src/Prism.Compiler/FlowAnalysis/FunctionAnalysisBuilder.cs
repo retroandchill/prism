@@ -50,7 +50,7 @@ internal sealed class FunctionAnalysisBuilder
     private readonly CancellationToken _cancellationToken;
 
     private readonly List<LoopContext> _loopStack = [];
-    private readonly Dictionary<string, List<VariableSymbol>> _localsByName = new();
+    private readonly Dictionary<string, List<VariableSymbol>> _localsByName = [];
     private Flags _flags = Flags.None;
 
     private readonly ImmutableHashSet<Symbol>.Builder _addressedLocals = ImmutableHashSet.CreateBuilder<Symbol>(
@@ -109,7 +109,7 @@ internal sealed class FunctionAnalysisBuilder
 
         if (!_function.ReturnsVoid && state.IsReachable)
         {
-            _bindingContext.ReportDiagnostic(Diagnostic.AllPathsMustReturnValue(statement.Location));
+            _bindingContext.Diagnostics?.Add(Diagnostic.AllPathsMustReturnValue(statement.Location));
         }
 
         return new FunctionBodyAnalysis(_addressedLocals.ToImmutable());
@@ -146,7 +146,7 @@ internal sealed class FunctionAnalysisBuilder
         {
             if (!state.IsReachable)
             {
-                _bindingContext.ReportDiagnostic(Diagnostic.UnreachableCode(statement.Location));
+                _bindingContext.Diagnostics?.Add(Diagnostic.UnreachableCode(statement.Location));
                 break;
             }
 
@@ -168,7 +168,7 @@ internal sealed class FunctionAnalysisBuilder
                 .Any(initialization => initialization != InitializationState.Undeclared)
         )
         {
-            _bindingContext.ReportDiagnostic(
+            _bindingContext.Diagnostics?.Add(
                 Diagnostic.LocalNameShadowing(declaration.Location, declaration.Variable.Name)
             );
         }
@@ -205,12 +205,12 @@ internal sealed class FunctionAnalysisBuilder
                 state = VisitStatement(statement.ThenStatement, thenInputState);
                 if (statement.ElseStatement is not null)
                 {
-                    _bindingContext.ReportDiagnostic(Diagnostic.UnreachableCode(statement.ElseStatement.Location));
+                    _bindingContext.Diagnostics?.Add(Diagnostic.UnreachableCode(statement.ElseStatement.Location));
                 }
             }
             else
             {
-                _bindingContext.ReportDiagnostic(Diagnostic.UnreachableCode(statement.ThenStatement.Location));
+                _bindingContext.Diagnostics?.Add(Diagnostic.UnreachableCode(statement.ThenStatement.Location));
                 if (statement.ElseStatement is not null)
                 {
                     state = VisitStatement(statement.ElseStatement, elseInputState);
@@ -255,7 +255,7 @@ internal sealed class FunctionAnalysisBuilder
             }
             else
             {
-                _bindingContext.ReportDiagnostic(Diagnostic.UnreachableCode(statement.Body.Location));
+                _bindingContext.Diagnostics?.Add(Diagnostic.UnreachableCode(statement.Body.Location));
             }
         }
         else
@@ -326,7 +326,7 @@ internal sealed class FunctionAnalysisBuilder
                 }
                 else
                 {
-                    _bindingContext.ReportDiagnostic(Diagnostic.UnreachableCode(statement.Body.Location));
+                    _bindingContext.Diagnostics?.Add(Diagnostic.UnreachableCode(statement.Body.Location));
                 }
             }
             else
@@ -418,11 +418,11 @@ internal sealed class FunctionAnalysisBuilder
                     {
                         if (!_flags.HasFlag(Flags.ConstructingArguments))
                         {
-                            _bindingContext.ReportDiagnostic(Diagnostic.CannotTakeAddress(addressOf.Operand.Location));
+                            _bindingContext.Diagnostics?.Add(Diagnostic.CannotTakeAddress(addressOf.Operand.Location));
                         }
                         else if (addressOf.IsMutable)
                         {
-                            _bindingContext.ReportDiagnostic(Diagnostic.NoMutableTemporaryRefs(addressOf.Location));
+                            _bindingContext.Diagnostics?.Add(Diagnostic.NoMutableTemporaryRefs(addressOf.Location));
                         }
                     }
 
@@ -441,12 +441,12 @@ internal sealed class FunctionAnalysisBuilder
                         case InitializationState.DefinitelyInitialized:
                             break;
                         case InitializationState.MaybeInitialized:
-                            _bindingContext.ReportDiagnostic(
+                            _bindingContext.Diagnostics?.Add(
                                 Diagnostic.NotInitializedOnAllPaths(location, variable.Name)
                             );
                             break;
                         case InitializationState.Uninitialized:
-                            _bindingContext.ReportDiagnostic(Diagnostic.ValueUninitialized(location, variable.Name));
+                            _bindingContext.Diagnostics?.Add(Diagnostic.ValueUninitialized(location, variable.Name));
                             break;
                         default:
                             throw new ArgumentException("Invalid variable state");
@@ -468,7 +468,7 @@ internal sealed class FunctionAnalysisBuilder
                 }:
                     if (usingValue && getter is null)
                     {
-                        _bindingContext.ReportDiagnostic(Diagnostic.CannotUseSetOnlyProperty(location, property));
+                        _bindingContext.Diagnostics?.Add(Diagnostic.CannotUseSetOnlyProperty(location, property));
                     }
 
                     if (owner is null)
@@ -564,7 +564,7 @@ internal sealed class FunctionAnalysisBuilder
         switch (operand)
         {
             case BoundParameterAccess { Symbol: { IsMutable: false } param }:
-                _bindingContext.ReportDiagnostic(Diagnostic.CannotReassign(location, param.Name));
+                _bindingContext.Diagnostics?.Add(Diagnostic.CannotReassign(location, param.Name));
                 return state;
             case BoundVariableAccess { Symbol: var variable, Owner: var owner }:
                 if (variable.IsStaticStorage && _function.Data is SynthesizedGlobalConstructor)
@@ -578,7 +578,7 @@ internal sealed class FunctionAnalysisBuilder
                 {
                     if (state.State.GetVariableInitialization(variable) == InitializationState.Undeclared)
                     {
-                        _bindingContext.ReportDiagnostic(
+                        _bindingContext.Diagnostics?.Add(
                             Diagnostic.CannotUseUndeclaredVariable(location, variable.Name)
                         );
                     }
@@ -588,15 +588,15 @@ internal sealed class FunctionAnalysisBuilder
                 switch (state.State.GetVariableInitialization(variable))
                 {
                     case InitializationState.DefinitelyInitialized:
-                        _bindingContext.ReportDiagnostic(Diagnostic.CannotReassign(location, variable.Name));
+                        _bindingContext.Diagnostics?.Add(Diagnostic.CannotReassign(location, variable.Name));
                         return state;
                     case InitializationState.MaybeInitialized:
-                        _bindingContext.ReportDiagnostic(Diagnostic.CannotReassign(location, variable.Name));
+                        _bindingContext.Diagnostics?.Add(Diagnostic.CannotReassign(location, variable.Name));
                         return state with { State = state.State.MarkVariableInitialized(variable) };
                     case InitializationState.Uninitialized:
                         return state with { State = state.State.MarkVariableInitialized(variable) };
                     case InitializationState.Undeclared:
-                        _bindingContext.ReportDiagnostic(
+                        _bindingContext.Diagnostics?.Add(
                             Diagnostic.CannotUseUndeclaredVariable(location, variable.Name)
                         );
                         return state with { State = state.State.MarkVariableInitialized(variable) };
@@ -614,10 +614,10 @@ internal sealed class FunctionAnalysisBuilder
         switch (operand)
         {
             case BoundParameterAccess { Symbol: { IsMutable: false } param }:
-                _bindingContext.ReportDiagnostic(Diagnostic.CannotTakeMutableAddress(location, param.Name));
+                _bindingContext.Diagnostics?.Add(Diagnostic.CannotTakeMutableAddress(location, param.Name));
                 break;
             case BoundVariableAccess { Symbol: { IsInstance: false, IsMutable: false } variable }:
-                _bindingContext.ReportDiagnostic(Diagnostic.CannotTakeMutableAddress(location, variable.Name));
+                _bindingContext.Diagnostics?.Add(Diagnostic.CannotTakeMutableAddress(location, variable.Name));
                 break;
         }
     }
@@ -678,7 +678,7 @@ internal sealed class FunctionAnalysisBuilder
         if (nullableState == NullableState.NotNull)
             return;
 
-        _bindingContext.ReportDiagnostic(Diagnostic.MayBeNull(expression.Location));
+        _bindingContext.Diagnostics?.Add(Diagnostic.MayBeNull(expression.Location));
     }
 
     private ConditionFlow AnalyzeCondition(BoundExpression condition, AnalysisState state)

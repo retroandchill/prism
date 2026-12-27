@@ -79,7 +79,7 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
                 || unwrappedType is not NamedTypeSymbol { Kind: NamedTypeKind.Interface or NamedTypeKind.Concept }
             )
             {
-                context.ReportDiagnostic(Diagnostic.InvalidConstraintType(typeConstraint.Type.Location, type));
+                context.Diagnostics?.Add(Diagnostic.InvalidConstraintType(typeConstraint.Type.Location, type));
                 continue;
             }
 

@@ -289,7 +289,7 @@ internal static class ModifierUtils
             Debug.Assert(oneError != DeclarationModifiers.None);
             errorModifiers &= ~oneError;
 
-            context.ReportDiagnostic(Diagnostic.InvalidModifier(errorLocation, SingleModifierToString(oneError)));
+            context.Diagnostics?.Add(Diagnostic.InvalidModifier(errorLocation, SingleModifierToString(oneError)));
             modifierErrors = true;
         }
 
@@ -332,7 +332,7 @@ internal static class ModifierUtils
     {
         if (!IsValidAccessibility(modifiers))
         {
-            context.ReportDiagnostic(Diagnostic.InvalidMemberProtection(errorLocation));
+            context.Diagnostics?.Add(Diagnostic.InvalidMemberProtection(errorLocation));
             return true;
         }
 
@@ -347,7 +347,7 @@ internal static class ModifierUtils
         {
             case VariableSymbol when !symbol.IsAsRestrictive(containingType, context):
             case PropertySymbol { SetMethod: { } method } when !method.IsAsRestrictive(containingType, context):
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.RequiredMemberCannotBeLessVisibleThanContainingType(
                         errorLocation,
                         symbol,
@@ -357,7 +357,7 @@ internal static class ModifierUtils
                 reportedError = true;
                 break;
             case PropertySymbol { SetMethod: null }:
-                context.ReportDiagnostic(Diagnostic.RequiredMemberMustBeSettable(errorLocation, symbol));
+                context.Diagnostics?.Add(Diagnostic.RequiredMemberMustBeSettable(errorLocation, symbol));
                 reportedError = true;
                 break;
         }

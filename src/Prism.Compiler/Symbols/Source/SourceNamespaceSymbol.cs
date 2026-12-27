@@ -50,7 +50,7 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         _memberCache = new NamespaceMemberCache(PublicSymbol);
         foreach (var decl in _mergedDeclaration.Declarations)
         {
-            context.ReportDiagnostics(decl.Diagnostics);
+            context.Diagnostics?.AddRange(decl.Diagnostics);
             DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, PublicSymbol);
         }
     }

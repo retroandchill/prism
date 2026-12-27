@@ -161,7 +161,7 @@ internal closed class SourceVariableSymbol
 
         if (value is null)
         {
-            context.ReportDiagnostic(
+            context.Diagnostics?.Add(
                 Diagnostic.NotConstantExpression(Syntax.Initializer.Location, Syntax.Initializer.Value)
             );
         }
@@ -265,7 +265,7 @@ internal sealed class SourceLocalVariableSymbol(
 
         if (Syntax.Initializer is null)
         {
-            context.ReportDiagnostic(Diagnostic.ExpectedTypeSpecifier(Syntax.Identifier.Location));
+            context.Diagnostics?.Add(Diagnostic.ExpectedTypeSpecifier(Syntax.Identifier.Location));
             return ErrorTypeSymbol.Unnamed.PublicSymbol;
         }
 

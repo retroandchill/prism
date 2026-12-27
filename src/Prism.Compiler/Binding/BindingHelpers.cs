@@ -63,9 +63,9 @@ internal static class BindingHelpers
         where T : ISyntaxItem
     {
         if (result.Error is not null)
-            context.ReportDiagnostic(new Diagnostic(result.Error, syntax.Location));
+            context.Diagnostics?.Add(new Diagnostic(result.Error, syntax.Location));
         else if (result.IsClear)
-            context.ReportDiagnostic(Diagnostic.UnresolvedSymbol(syntax.Location, name));
+            context.Diagnostics?.Add(Diagnostic.UnresolvedSymbol(syntax.Location, name));
     }
 
     public static NamedTypeSymbol CreateErrorTypeSymbol(
@@ -267,7 +267,7 @@ internal static class BindingHelpers
                     if (parameter is not TypeParameterSymbol)
                     {
                         cannotMatch = true;
-                        context.ReportDiagnostic(
+                        context.Diagnostics?.Add(
                             Diagnostic.CannotSubstitute(parameter.WrappedSymbol.FirstLocation(), "type", "constant")
                         );
                     }
@@ -279,7 +279,7 @@ internal static class BindingHelpers
                     if (parameter is not ConstantParameterSymbol constParam)
                     {
                         cannotMatch = true;
-                        context.ReportDiagnostic(
+                        context.Diagnostics?.Add(
                             Diagnostic.CannotSubstitute(parameter.WrappedSymbol.FirstLocation(), "constant", "type")
                         );
                         continue;

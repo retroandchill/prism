@@ -142,7 +142,7 @@ internal closed class SourceParameterSymbol
                 return new ConstantParameterDefault(literal.Value);
             default:
                 // Use null for a non-constant default value
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.DefaultParameterValueMustBeConstant(Syntax.DefaultValue.Value.Location)
                 );
                 return new ConstantParameterDefault(new NullConstant());

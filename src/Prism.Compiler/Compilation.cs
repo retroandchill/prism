@@ -450,7 +450,7 @@ public class Compilation : IAbiLookup, ISemanticContext
             foreach (var syntaxTree in SyntaxTrees)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                context.ReportDiagnostics(syntaxTree.GetDiagnostics());
+                context.Diagnostics?.AddRange(syntaxTree.GetDiagnostics());
             }
         }
 
@@ -458,7 +458,7 @@ public class Compilation : IAbiLookup, ISemanticContext
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            context.ReportDiagnostics(
+            context.Diagnostics?.AddRange(
                 GetSourceDeclarationDiagnostics(symbolFilter: symbolFilter, cancellationToken: cancellationToken)
             );
         }

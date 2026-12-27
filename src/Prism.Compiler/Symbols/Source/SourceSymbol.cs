@@ -157,20 +157,20 @@ internal abstract class SourceSymbol(Compilation declaringCompilation)
             {
                 if (seenInvalidNames.Add(name))
                 {
-                    context.ReportDiagnostic(Diagnostic.UnresolvedSymbol(typeConstraint.Type.Location, name));
+                    context.Diagnostics?.Add(Diagnostic.UnresolvedSymbol(typeConstraint.Type.Location, name));
                 }
                 continue;
             }
 
             if (paramType != GenericParamType.Type)
             {
-                context.ReportDiagnostic(Diagnostic.ConstraintOnConstantParam(typeConstraint.Type.Location, name));
+                context.Diagnostics?.Add(Diagnostic.ConstraintOnConstantParam(typeConstraint.Type.Location, name));
                 continue;
             }
 
             if (!constraintClauses.TryAdd(typeConstraint.Type.IdentifierName, typeConstraint))
             {
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.MultipleConstraintsForTheSameType(typeConstraint.Type.Location, name)
                 );
             }
@@ -201,7 +201,7 @@ internal abstract class SourceSymbol(Compilation declaringCompilation)
 
             if (!seenNames.Add(symbol.Name))
             {
-                context.ReportDiagnostic(Diagnostic.DuplicateDeclaration(symbol.FirstLocation(), symbol.Name));
+                context.Diagnostics?.Add(Diagnostic.DuplicateDeclaration(symbol.FirstLocation(), symbol.Name));
             }
         }
 

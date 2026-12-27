@@ -84,7 +84,7 @@ internal sealed class SourceNamedTypeSymbol
             // If we have more than one accessibility modifier, we need to force it down to a single one
             if (modifiers.HasFlag(DeclarationModifiers.Partial))
             {
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.DifferentAccessibility(Locations[0], Locations[1..], Kind.ToString(), PublicSymbol)
                 );
             }
@@ -97,7 +97,7 @@ internal sealed class SourceNamedTypeSymbol
 
         foreach (var singleDeclaration in _mergedDeclaration.Declarations)
         {
-            context.ReportDiagnostics(singleDeclaration.Diagnostics);
+            context.Diagnostics?.AddRange(singleDeclaration.Diagnostics);
         }
 
         _memberCache = new NamedTypeMemberCache(PublicSymbol);
@@ -139,18 +139,18 @@ internal sealed class SourceNamedTypeSymbol
         {
             if (mods.HasAllFlags(DeclarationModifiers.Abstract | DeclarationModifiers.Open))
             {
-                context.ReportDiagnostic(Diagnostic.AbstractExplicitlyOpen(PublicSymbol.FirstLocation(), PublicSymbol));
+                context.Diagnostics?.Add(Diagnostic.AbstractExplicitlyOpen(PublicSymbol.FirstLocation(), PublicSymbol));
             }
 
             if (mods.HasFlag(DeclarationModifiers.Closed))
             {
                 if (mods.HasFlag(DeclarationModifiers.Open))
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.ClosedExplicitlyOpen(PublicSymbol.FirstLocation(), PublicSymbol)
                     );
 
                 if (mods.HasFlag(DeclarationModifiers.Abstract))
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.ClosedExplicitlyAbstract(PublicSymbol.FirstLocation(), PublicSymbol)
                     );
             }
@@ -230,7 +230,7 @@ internal sealed class SourceNamedTypeSymbol
         }
         else if (result.HasFlag(DeclarationModifiers.File))
         {
-            context.ReportDiagnostic(Diagnostic.FileNoExplicitAccessibility(PublicSymbol.FirstLocation()));
+            context.Diagnostics?.Add(Diagnostic.FileNoExplicitAccessibility(PublicSymbol.FirstLocation()));
         }
 
         if (missingPartial)
@@ -242,7 +242,7 @@ internal sealed class SourceNamedTypeSymbol
                     case NamespaceSymbol ns:
                         foreach (var part in _mergedDeclaration.Declarations.AsValueEnumerable().Skip(1))
                         {
-                            context.ReportDiagnostic(
+                            context.Diagnostics?.Add(
                                 result.HasFlag(DeclarationModifiers.File)
                                     ? Diagnostic.FileLocalDuplicateInNS(part.NameLocation, Name, ns)
                                     : Diagnostic.DuplicateDeclarationInNS(part.NameLocation, Name, ns)
@@ -254,7 +254,7 @@ internal sealed class SourceNamedTypeSymbol
                         foreach (var part in _mergedDeclaration.Declarations.AsValueEnumerable().Skip(1))
                         {
                             if (type.Locations.Length == 1 || type.IsPartial)
-                                context.ReportDiagnostic(
+                                context.Diagnostics?.Add(
                                     Diagnostic.DuplicateDeclarationInType(part.NameLocation, Name, type)
                                 );
                             modifierErrors = true;
@@ -590,7 +590,7 @@ internal sealed class SourceNamedTypeSymbol
         {
             if (!reportedOrdinalError && requireExplicitFirstElement && declaration.Ordinals[0].Value is null)
             {
-                context.ReportDiagnostic(Diagnostic.PartialEnumOrdinalMustBeExplicit(declaration.Ordinals[0].Location));
+                context.Diagnostics?.Add(Diagnostic.PartialEnumOrdinalMustBeExplicit(declaration.Ordinals[0].Location));
                 reportedOrdinalError = true;
             }
 
@@ -651,7 +651,7 @@ internal sealed class SourceNamedTypeSymbol
             }
             else if (seenDefaultValue)
             {
-                context.ReportDiagnostic(Diagnostic.DefaultValueAfterNonDefaultValue(parameter.Location, name));
+                context.Diagnostics?.Add(Diagnostic.DefaultValueAfterNonDefaultValue(parameter.Location, name));
             }
         }
 
@@ -756,7 +756,7 @@ internal sealed class SourceNamedTypeSymbol
                 var unwrappedType = type.UnwrapTypeAlias();
                 if (unwrappedType is not NamedTypeSymbol namedType)
                 {
-                    context.ReportDiagnostic(Diagnostic.InvalidBaseType(typeSyntax.Location, type));
+                    context.Diagnostics?.Add(Diagnostic.InvalidBaseType(typeSyntax.Location, type));
                     continue;
                 }
 
@@ -765,7 +765,7 @@ internal sealed class SourceNamedTypeSymbol
                     case NamedTypeKind.Class:
                         if (i != 0)
                         {
-                            context.ReportDiagnostic(Diagnostic.InvalidBaseClassPlacement(typeSyntax.Location, type));
+                            context.Diagnostics?.Add(Diagnostic.InvalidBaseClassPlacement(typeSyntax.Location, type));
                         }
 
                         // Enum underlying types are handled elsewhere
@@ -781,7 +781,7 @@ internal sealed class SourceNamedTypeSymbol
                         {
                             reportedBaseTypeMismatch = true;
                             Debug.Assert(baseTypeLocation is not null);
-                            context.ReportDiagnostic(
+                            context.Diagnostics?.Add(
                                 Diagnostic.BaseTypeMismatch(typeSyntax.Location, [baseTypeLocation], PublicSymbol)
                             );
                         }
@@ -798,7 +798,7 @@ internal sealed class SourceNamedTypeSymbol
                     case NamedTypeKind.Enum:
                     case NamedTypeKind.Variant:
                     case NamedTypeKind.Attribute:
-                        context.ReportDiagnostic(Diagnostic.InvalidBaseType(typeSyntax.Location, unwrappedType));
+                        context.Diagnostics?.Add(Diagnostic.InvalidBaseType(typeSyntax.Location, unwrappedType));
                         continue;
                     default:
                         throw new InvalidOperationException("Invalid named type kind");
@@ -1001,7 +1001,7 @@ internal sealed class SourceNamedTypeSymbol
 
             var syntax = (EnumOrdinalDeclarationSyntax)ordinal.DeclaringSyntaxReferences.Single().Syntax;
             var location = syntax.Value?.Location ?? syntax.Location;
-            context.ReportDiagnostic(Diagnostic.EnumOrdinalNotUnique(location, ordinal.Value));
+            context.Diagnostics?.Add(Diagnostic.EnumOrdinalNotUnique(location, ordinal.Value));
         }
     }
 
@@ -1011,12 +1011,12 @@ internal sealed class SourceNamedTypeSymbol
 
         foreach (var field in Fields.AsValueEnumerable().Where(field => field.IsInstance))
         {
-            context.ReportDiagnostic(Diagnostic.EnumFieldMustBeStatic(field.FirstLocation()));
+            context.Diagnostics?.Add(Diagnostic.EnumFieldMustBeStatic(field.FirstLocation()));
         }
 
         foreach (var ctor in Methods.AsValueEnumerable().Where(m => m.Kind == FunctionKind.Constructor))
         {
-            context.ReportDiagnostic(Diagnostic.CannotHaveConstructors(ctor.FirstLocation(), "Enums"));
+            context.Diagnostics?.Add(Diagnostic.CannotHaveConstructors(ctor.FirstLocation(), "Enums"));
         }
     }
 
@@ -1089,7 +1089,7 @@ internal sealed class SourceNamedTypeSymbol
         Debug.Assert(primaryLocation is not null);
         if (secondaryLocations is not null)
         {
-            context.ReportDiagnostic(Diagnostic.BaseTypeMismatch(primaryLocation, secondaryLocations, PublicSymbol));
+            context.Diagnostics?.Add(Diagnostic.BaseTypeMismatch(primaryLocation, secondaryLocations, PublicSymbol));
         }
 
         if (
@@ -1100,7 +1100,7 @@ internal sealed class SourceNamedTypeSymbol
             return underlyingType;
         }
 
-        context.ReportDiagnostic(Diagnostic.InvalidEnumBaseType(primaryLocation, PublicSymbol));
+        context.Diagnostics?.Add(Diagnostic.InvalidEnumBaseType(primaryLocation, PublicSymbol));
         return DeclaringCompilation.GetSpecialType(defaultUnderlyingType);
     }
 
@@ -1331,7 +1331,7 @@ internal sealed class SourceNamedTypeSymbol
             var (concept, member) in missingMembers.AsValueEnumerable().SelectMany(m => m.Value, (k, v) => (k.Key, v))
         )
         {
-            context.ReportDiagnostic(
+            context.Diagnostics?.Add(
                 Diagnostic.MissingMember(Locations[0], Locations[1..], PublicSymbol, member, concept)
             );
         }
@@ -1347,14 +1347,14 @@ internal sealed class SourceNamedTypeSymbol
             mappedMethods[requirement] = candidate;
             if (requirement.ReturnType != candidate.ReturnType)
             {
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.ReturnTypeMismatch(candidate.FirstLocation(), PublicSymbol, requirement, concept)
                 );
             }
 
             if (candidate.DeclaredVisibility != DeclaredVisibility.Public)
             {
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.ImplicitImplementationsMustBePublic(
                         candidate.FirstLocation(),
                         PublicSymbol,
@@ -1370,7 +1370,7 @@ internal sealed class SourceNamedTypeSymbol
             mappedProperties[requirement] = candidate;
             if (requirement.Type != candidate.Type)
             {
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.PropertyTypeMismatch(candidate.FirstLocation(), PublicSymbol, requirement, concept)
                 );
             }
@@ -1378,7 +1378,7 @@ internal sealed class SourceNamedTypeSymbol
             var checkedAccessibility = false;
             if (candidate.DeclaredVisibility != DeclaredVisibility.Public)
             {
-                context.ReportDiagnostic(
+                context.Diagnostics?.Add(
                     Diagnostic.ImplicitImplementationsMustBePublic(
                         candidate.FirstLocation(),
                         PublicSymbol,
@@ -1393,13 +1393,13 @@ internal sealed class SourceNamedTypeSymbol
             {
                 if (candidate.SetMethod is null)
                 {
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.MissingSetter(candidate.FirstLocation(), PublicSymbol, requirement, concept)
                     );
                 }
                 else if (!checkedAccessibility && candidate.SetMethod.DeclaredVisibility != DeclaredVisibility.Public)
                 {
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.ImplicitImplementationsAccessorsMustBePublic(
                             candidate.FirstLocation(),
                             PublicSymbol,
@@ -1416,7 +1416,7 @@ internal sealed class SourceNamedTypeSymbol
                 var match = candidate.GetMethods.FirstOrDefault(c => c.Kind == requiredGetter.Kind);
                 if (match is null)
                 {
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.MissingGetter(
                             candidate.FirstLocation(),
                             PublicSymbol,
@@ -1428,7 +1428,7 @@ internal sealed class SourceNamedTypeSymbol
                 }
                 else if (!checkedAccessibility && match.DeclaredVisibility != DeclaredVisibility.Public)
                 {
-                    context.ReportDiagnostic(
+                    context.Diagnostics?.Add(
                         Diagnostic.ImplicitImplementationsAccessorsMustBePublic(
                             candidate.FirstLocation(),
                             PublicSymbol,

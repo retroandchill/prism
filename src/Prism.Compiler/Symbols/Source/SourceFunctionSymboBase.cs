@@ -194,7 +194,7 @@ internal closed class SourceFunctionSymbolBase
             }
             else if (seenDefaultValue)
             {
-                context.ReportDiagnostic(Diagnostic.DefaultValueAfterNonDefaultValue(syntax.Location, name));
+                context.Diagnostics?.Add(Diagnostic.DefaultValueAfterNonDefaultValue(syntax.Location, name));
             }
         }
 
@@ -203,7 +203,7 @@ internal closed class SourceFunctionSymbolBase
             if (syntax.Count == 1)
                 continue;
 
-            context.ReportDiagnostic(
+            context.Diagnostics?.Add(
                 Diagnostic.DuplicateDeclaration(syntax[0].Location, [.. syntax[1..].Select(x => x.Location)], name)
             );
         }

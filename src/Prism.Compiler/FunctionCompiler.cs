@@ -72,7 +72,7 @@ internal sealed class FunctionCompiler
         _cancellationToken.ThrowIfCancellationRequested();
 
         var initializer = variableSymbol.GetBoundInitializer(_cancellationToken);
-        _context.ReportDiagnostics(initializer.Diagnostics);
+        _context.Diagnostics?.AddRange(initializer.Diagnostics);
         if (initializer.Initializer is null || initializer.HasErrors)
             return;
 
@@ -84,7 +84,7 @@ internal sealed class FunctionCompiler
         _cancellationToken.ThrowIfCancellationRequested();
 
         var body = functionSymbol.GetBoundBody(_cancellationToken);
-        _context.ReportDiagnostics(body.Diagnostics);
+        _context.Diagnostics?.AddRange(body.Diagnostics);
         if (body.Body is null || body.HasErrors)
             return;
 
@@ -97,7 +97,7 @@ internal sealed class FunctionCompiler
     private void AddEntryPoint()
     {
         var (entryPoint, entryPointDiagnostics) = _compilation.GetEntryPointAndDiagnostics();
-        _context.ReportDiagnostics(entryPointDiagnostics);
+        _context.Diagnostics?.AddRange(entryPointDiagnostics);
         if (entryPoint is null)
             return;
         if (!entryPointDiagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))

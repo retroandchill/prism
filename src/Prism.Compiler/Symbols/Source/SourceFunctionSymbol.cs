@@ -122,7 +122,7 @@ internal sealed class SourceFunctionSymbol(
             // purposes of supporting partial specialization.
             if (Syntax.Constraints is not null)
             {
-                context.ReportDiagnostic(Diagnostic.ConstraintsOnNonGenericDeclaration(Syntax.Constraints.Location));
+                context.Diagnostics?.Add(Diagnostic.ConstraintsOnNonGenericDeclaration(Syntax.Constraints.Location));
             }
 
             return [];
@@ -219,7 +219,7 @@ internal sealed class SourceFunctionSymbol(
         switch (this)
         {
             case { IsExtern: true, Syntax.Body: not null }:
-                context.ReportDiagnostic(Diagnostic.ExternFunctionWithBody(Syntax.Location, PublicSymbol));
+                context.Diagnostics?.Add(Diagnostic.ExternFunctionWithBody(Syntax.Location, PublicSymbol));
                 break;
             case {
                 IsExtern: false,
@@ -227,7 +227,7 @@ internal sealed class SourceFunctionSymbol(
                 PublicSymbol.IsIntrinsic: false,
                 ContainingType: not { Kind: NamedTypeKind.Interface or NamedTypeKind.Concept }
             }:
-                context.ReportDiagnostic(Diagnostic.FunctionWithoutBody(Syntax.Location, PublicSymbol));
+                context.Diagnostics?.Add(Diagnostic.FunctionWithoutBody(Syntax.Location, PublicSymbol));
                 break;
         }
     }
