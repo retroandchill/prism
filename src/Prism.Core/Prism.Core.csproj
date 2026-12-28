@@ -36,8 +36,6 @@
         <PackageReference Include="ZString" />
     </ItemGroup>
     <ItemGroup>
-        <InternalsVisibleTo Include="Prism.Codegen" />
-        <InternalsVisibleTo Include="Prism.Compiler.Host" />
         <InternalsVisibleTo Include="Prism.Tests" />
     </ItemGroup>
     <ItemGroup>

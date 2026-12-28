@@ -24,7 +24,7 @@
         <Using Include="NUnit.Framework" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Prism.Compiler\Prism.Compiler.csproj" />
+        <ProjectReference Include="..\..\src\Prism.Core\Prism.Core.csproj" />
     </ItemGroup>
     <ItemGroup>
       <Compile Remove="Symbols\PartialTypeTest.cs" />

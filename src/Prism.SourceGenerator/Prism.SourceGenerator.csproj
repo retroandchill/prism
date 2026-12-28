@@ -111,11 +111,11 @@
         />
     </ItemGroup>
     <ItemGroup>
-        <Compile Include="..\Prism.Compiler\Diagnostics\DiagnosticAttributes.cs">
+        <Compile Include="..\Prism.Core\Diagnostics\DiagnosticAttributes.cs">
           <Link>Attributes\DiagnosticAttributes.cs</Link>
         </Compile>
-        <Compile Include="..\Prism.Compiler\Metadata\HandleAttribute.cs">
-            <Link>Attributes\HandleAttribute.cs</Link>
+        <Compile Include="..\Prism.Core\Metadata\HandleAttribute.cs">
+          <Link>Attributes\HandleAttribute.cs</Link>
         </Compile>
     </ItemGroup>
 </Project>

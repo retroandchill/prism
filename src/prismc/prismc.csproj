@@ -10,7 +10,7 @@
         <RootNamespace>Prism.Compiler</RootNamespace>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="..\Prism.Compiler\Prism.Compiler.csproj" />
+        <ProjectReference Include="..\Prism.Core\Prism.Core.csproj" />
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="DotMake.CommandLine" />
