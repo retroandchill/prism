@@ -5,7 +5,6 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="..\Prism.Codegen\Prism.Codegen.csproj" />
         <ProjectReference Include="..\Prism.Compiler\Prism.Compiler.csproj" />
     </ItemGroup>
 </Project>

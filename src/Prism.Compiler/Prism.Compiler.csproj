@@ -10,6 +10,7 @@
         <RootNamespace>Prism</RootNamespace>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="ConcurrentHashSet" />
         <PackageReference Include="JetBrains.Annotations" />
         <PackageReference Include="LLVMSharp" />
         <PackageReference Include="MagicArchive" />
@@ -30,6 +31,7 @@
         <PackageReference Include="System.Linq.AsyncEnumerable" />
         <PackageReference Include="TestableIO.System.IO.Abstractions" />
         <PackageReference Include="TestableIO.System.IO.Abstractions.Wrappers" />
+        <PackageReference Include="Utf8StringInterpolation" />
         <PackageReference Include="ZLinq" />
         <PackageReference Include="ZString" />
     </ItemGroup>
