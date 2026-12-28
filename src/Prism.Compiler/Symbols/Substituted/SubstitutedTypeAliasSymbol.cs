@@ -3,13 +3,13 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using Prism.Compiler.Symbols.Wrapped;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Wrapped;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols.Substituted;
+namespace Prism.Symbols.Substituted;
 
 internal sealed class SubstitutedTypeAliasSymbol(
     NamedTypeSymbol containingType,

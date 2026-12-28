@@ -1,17 +1,17 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Binding.Semantics;
-using Prism.Compiler.Symbols.Source;
-using Prism.Compiler.Symbols.Substituted;
+using Prism.Binding;
+using Prism.Binding.Semantics;
 using Prism.Constants;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Source;
+using Prism.Symbols.Substituted;
 using Prism.Syntax;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal static class SymbolHelpers
 {

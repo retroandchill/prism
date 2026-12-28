@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Declarations;
+namespace Prism.Declarations;
 
 internal sealed class DeclarationTable
 {

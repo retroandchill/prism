@@ -5,7 +5,7 @@
 
 using NetEscapades.EnumGenerators;
 
-namespace Prism.Compiler.Semantic;
+namespace Prism.Semantic;
 
 [EnumExtensions]
 public enum Inlining : byte

@@ -7,7 +7,7 @@ using Prism.BoundTree;
 using Prism.Mir;
 using Prism.Semantic.Symbols;
 
-namespace Prism.Compiler.Codegen;
+namespace Prism.Codegen;
 
 internal interface IMirEmitter
 {

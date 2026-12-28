@@ -1,6 +1,6 @@
 ﻿using System.Collections.Immutable;
 
-namespace Prism.Compiler.Declarations;
+namespace Prism.Declarations;
 
 internal closed class MergedDeclaration(string name) : Declaration(name)
 {

@@ -1,11 +1,11 @@
 ﻿using System.Collections.Immutable;
-using Prism.Compiler.Semantic;
 using Prism.Metadata.Symbols;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols.Metadata;
+namespace Prism.Symbols.Metadata;
 
 internal sealed class MetadataPropertySymbol
     : IPropertySymbolData,

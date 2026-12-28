@@ -1,6 +1,4 @@
-﻿using System.Collections.Immutable;
-
-namespace Prism.Compiler.References;
+﻿namespace Prism.References;
 
 public interface IReferenceResolver
 {

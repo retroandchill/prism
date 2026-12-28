@@ -1,10 +1,8 @@
 ﻿using System.Diagnostics;
 using System.Numerics;
-using Prism.Diagnostics;
 using Prism.Syntax;
-using Prism.Text;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal readonly struct LexicalSortKey
     : IEquatable<LexicalSortKey>,

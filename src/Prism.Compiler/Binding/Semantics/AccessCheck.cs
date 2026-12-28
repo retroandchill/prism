@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics;
-using Prism.Compiler.Symbols;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Utils;
 
-namespace Prism.Compiler.Binding.Semantics;
+namespace Prism.Binding.Semantics;
 
 internal static class AccessCheck
 {

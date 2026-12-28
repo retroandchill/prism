@@ -1,11 +1,11 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Compiler.Symbols.Source;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Source;
 using Prism.Syntax;
 using ZLinq;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal abstract class LocalScopeBinder(Binder next) : Binder(next)
 {

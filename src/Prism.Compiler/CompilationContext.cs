@@ -5,13 +5,12 @@
 
 using System.IO.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
-using Prism.Compiler.Codegen;
-using Prism.Compiler.References;
+using Prism.Codegen;
 using Prism.Metadata;
-using Prism.Mir;
+using Prism.References;
 using Prism.Utils;
 
-namespace Prism.Compiler;
+namespace Prism;
 
 public sealed class CompilationContext : IDisposable
 {

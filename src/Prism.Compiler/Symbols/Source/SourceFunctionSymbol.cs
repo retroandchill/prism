@@ -1,17 +1,14 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
+using Prism.Binding;
 using Prism.BoundTree;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Singulink.Enums;
-using ZLinq;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal sealed class SourceFunctionSymbol(
     Compilation compilation,

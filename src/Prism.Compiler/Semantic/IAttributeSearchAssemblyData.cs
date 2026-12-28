@@ -1,8 +1,8 @@
-﻿using Prism.Compiler.Symbols;
-using Prism.Semantic.Symbols;
+﻿using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols;
 
-namespace Prism.Compiler.Semantic;
+namespace Prism.Semantic;
 
 internal interface IAttributeSearchAssemblyData : IAssemblySymbolData
 {

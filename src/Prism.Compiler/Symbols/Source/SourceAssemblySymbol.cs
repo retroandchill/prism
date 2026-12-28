@@ -1,13 +1,13 @@
 ﻿using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using Prism.Compiler.Semantic;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Text;
 using TargetInfo = Prism.Configuration.TargetInfo;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal sealed class SourceAssemblySymbol : SourceSymbol, IAttributeSearchAssemblyData, ICompletableSymbolData
 {

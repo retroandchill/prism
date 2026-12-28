@@ -8,7 +8,7 @@ using Cysharp.Text;
 using Singulink.Enums;
 using ZLinq;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 [Flags]
 internal enum LookupCandidateKinds : byte

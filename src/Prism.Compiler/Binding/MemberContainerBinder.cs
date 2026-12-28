@@ -1,9 +1,9 @@
 ﻿using System.Collections.Immutable;
-using Prism.Compiler.Binding.Semantics;
+using Prism.Binding.Semantics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal sealed class MemberContainerBinder(Binder next, MemberContainerSymbol container, DeclarationSyntax syntax)
     : Binder(next)

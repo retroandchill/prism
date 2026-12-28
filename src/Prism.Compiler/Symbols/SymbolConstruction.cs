@@ -1,10 +1,10 @@
 ﻿using System.Collections.Immutable;
-using Prism.Compiler.Symbols.Generics;
 using Prism.Constants;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Generics;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 public static class SymbolConstruction
 {

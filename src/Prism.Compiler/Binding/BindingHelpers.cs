@@ -1,23 +1,16 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Numerics;
+using Prism.Binding.Semantics.OverloadResolution;
 using Prism.BoundTree;
-using Prism.Compiler.Binding.Semantics.OverloadResolution;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.Semantic;
-using Prism.Compiler.Symbols;
 using Prism.Configuration;
-using Prism.Constants;
 using Prism.Diagnostics;
-using Prism.Metadata;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
-using ConstantValue = Prism.Constants.ConstantValue;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal enum IntegerTargetKind
 {

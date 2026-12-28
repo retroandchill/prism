@@ -6,12 +6,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
-using Prism.Compiler.Codegen;
-using Prism.Compiler.References;
+using Prism.Codegen;
 using Prism.Metadata;
-using Prism.Mir;
+using Prism.References;
 
-namespace Prism.Compiler;
+namespace Prism;
 
 public sealed class CompilationContextBuilder
 {

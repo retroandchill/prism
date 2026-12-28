@@ -6,13 +6,13 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Prism.Compiler.Symbols.Substituted;
-using Prism.Compiler.Symbols.Synthesized;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Substituted;
+using Prism.Symbols.Synthesized;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 using ConstantMapping = Dictionary<ConstantParameterSymbol, ConstantExpression>;
 using TypeMapping = Dictionary<TypeParameterSymbol, TypeSymbol>;

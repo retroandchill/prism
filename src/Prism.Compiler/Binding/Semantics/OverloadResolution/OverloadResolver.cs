@@ -2,16 +2,15 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Binding.Semantics.OverloadResolution;
+namespace Prism.Binding.Semantics.OverloadResolution;
 
 internal readonly record struct CallArgument(string? Name, BoundExpression Expression);
 

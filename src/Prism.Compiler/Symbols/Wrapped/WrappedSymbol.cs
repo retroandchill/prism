@@ -9,7 +9,7 @@ using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Text;
 
-namespace Prism.Compiler.Symbols.Wrapped;
+namespace Prism.Symbols.Wrapped;
 
 internal abstract class WrappedSymbol(Symbol underlyingSymbol)
     : IVisibilityGuardedSymbolData,

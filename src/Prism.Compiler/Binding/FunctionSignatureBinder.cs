@@ -2,7 +2,7 @@
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal sealed class FunctionSignatureBinder : Binder
 {

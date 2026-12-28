@@ -4,11 +4,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 
-namespace Prism.Compiler.Symbols.Synthesized;
+namespace Prism.Symbols.Synthesized;
 
 internal sealed class SynthesizedLabelSymbol : SynthesizedSymbol, ILabelSymbolData
 {

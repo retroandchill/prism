@@ -7,20 +7,18 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Prism.Binding;
 using Prism.BoundTree;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.Semantic;
-using Prism.Compiler.Symbols.Synthesized;
 using Prism.Diagnostics;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Synthesized;
 using Prism.Syntax;
-using Prism.Text;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal enum AccessorKind : byte
 {

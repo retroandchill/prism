@@ -2,7 +2,7 @@
 using Prism.Diagnostics;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Declarations;
+namespace Prism.Declarations;
 
 internal closed class SingleDeclaration(
     string name,

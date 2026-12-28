@@ -5,16 +5,13 @@
 
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
+using Prism.Binding;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler.Binding;
-using Prism.Compiler.FlowAnalysis;
-using Prism.Compiler.Symbols.Source;
-using Prism.Semantic;
+using Prism.FlowAnalysis;
 using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
 
-namespace Prism.Compiler.Symbols.Synthesized;
+namespace Prism.Symbols.Synthesized;
 
 internal abstract class SynthesizedFunction : SynthesizedSymbol, IBoundFunctionSymbolData
 {

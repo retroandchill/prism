@@ -5,11 +5,10 @@
 
 using System.Collections.Immutable;
 using Prism.Constants;
-using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Diagnostics;
+namespace Prism.Diagnostics;
 
 [DiagnosticCategory("Semantic", Prefix = "SEM")]
 public static partial class SemanticDiagnostics

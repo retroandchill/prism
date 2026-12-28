@@ -5,10 +5,10 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
-using Prism.Compiler.Binding;
+using Prism.Binding;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal static class LazySymbols
 {

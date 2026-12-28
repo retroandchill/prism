@@ -6,14 +6,14 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using Prism.Binding;
 using Prism.BoundTree;
-using Prism.Compiler.Binding;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal sealed class SourceDestructorSymbol(
     Compilation compilation,

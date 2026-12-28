@@ -4,11 +4,11 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using Prism.Compiler.Symbols;
 using Prism.Constants;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
 
-namespace Prism.Compiler.Semantic;
+namespace Prism.Semantic;
 
 internal static class WellKnownAttributeDataBuilder
 {

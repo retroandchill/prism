@@ -1,6 +1,6 @@
 ﻿using System.IO.Abstractions;
 
-namespace Prism.Compiler.References;
+namespace Prism.References;
 
 public sealed class FileSystemReferenceResolver(IFileSystem fileSystem) : IReferenceResolver
 {

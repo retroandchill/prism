@@ -2,7 +2,7 @@
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 
-namespace Prism.Compiler.Symbols.Error;
+namespace Prism.Symbols.Error;
 
 internal sealed class ErrorFunctionSymbol : IFunctionSymbolData, IEquatableSymbolData
 {

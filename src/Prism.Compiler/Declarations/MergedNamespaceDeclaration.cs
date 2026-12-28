@@ -1,9 +1,8 @@
 ﻿using System.Collections.Immutable;
-using Prism.Compiler.Symbols;
-using Prism.Diagnostics;
+using Prism.Symbols;
 using ZLinq;
 
-namespace Prism.Compiler.Declarations;
+namespace Prism.Declarations;
 
 internal sealed class MergedNamespaceDeclaration : MergedDeclaration
 {

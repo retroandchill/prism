@@ -1,10 +1,7 @@
 ﻿using System.Collections.Immutable;
-using Prism.Compiler.Semantic;
-using Prism.Diagnostics;
-using Prism.Metadata;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Declarations;
+namespace Prism.Declarations;
 
 internal closed class SingleNamespaceDeclaration(
     string name,

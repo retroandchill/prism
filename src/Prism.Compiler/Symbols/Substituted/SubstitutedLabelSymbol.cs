@@ -1,8 +1,8 @@
-﻿using Prism.Compiler.Symbols.Wrapped;
-using Prism.Semantic.Symbols;
+﻿using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Wrapped;
 
-namespace Prism.Compiler.Symbols.Substituted;
+namespace Prism.Symbols.Substituted;
 
 internal sealed class SubstitutedLabelSymbol(LabelSymbol underlyingSymbol, FunctionSymbol containingFunction)
     : WrappedLabelSymbol(underlyingSymbol),

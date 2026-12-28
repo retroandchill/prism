@@ -12,7 +12,7 @@ using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols.Synthesized;
+namespace Prism.Symbols.Synthesized;
 
 internal sealed class SynthesizedGlobalConstructor(Compilation compilation, NamespaceSymbol containingNamespace)
     : SynthesizedFunction(compilation),

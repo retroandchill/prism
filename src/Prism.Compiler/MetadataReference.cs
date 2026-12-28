@@ -1,4 +1,4 @@
-﻿namespace Prism.Compiler;
+﻿namespace Prism;
 
 public closed record MetadataReference
 {

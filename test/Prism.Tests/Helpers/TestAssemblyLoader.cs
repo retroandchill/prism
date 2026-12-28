@@ -1,9 +1,9 @@
-﻿using Prism.Compiler.Symbols;
-using Prism.Configuration;
+﻿using Prism.Configuration;
 using Prism.Constants;
 using Prism.Metadata;
 using Prism.Metadata.Builders;
 using Prism.Semantic;
+using Prism.Symbols;
 
 namespace Prism.Tests.Helpers;
 

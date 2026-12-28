@@ -7,7 +7,7 @@ using Prism.Metadata.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Riok.Mapperly.Abstractions;
 
-namespace Prism.Compiler.Mappers;
+namespace Prism.Mappers;
 
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 internal static partial class SymbolToMetadataMapper

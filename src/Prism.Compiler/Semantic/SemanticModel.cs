@@ -1,9 +1,9 @@
-﻿using Prism.Compiler.Binding;
+﻿using Prism.Binding;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using VariableSymbol = Prism.Semantic.Symbols.VariableSymbol;
 
-namespace Prism.Compiler.Semantic;
+namespace Prism.Semantic;
 
 public class SemanticModel
 {

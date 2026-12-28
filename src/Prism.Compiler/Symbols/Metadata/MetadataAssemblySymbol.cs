@@ -2,23 +2,22 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Prism.Binding;
 using Prism.BoundTree;
-using Prism.Compiler.Binding;
-using Prism.Compiler.FlowAnalysis;
-using Prism.Compiler.Mappers;
-using Prism.Compiler.References;
-using Prism.Compiler.Semantic;
 using Prism.Configuration;
+using Prism.FlowAnalysis;
+using Prism.Mappers;
 using Prism.Metadata;
 using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
+using Prism.References;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols.Metadata;
+namespace Prism.Symbols.Metadata;
 
 internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILocatableSymbolData, ISemanticContext
 {

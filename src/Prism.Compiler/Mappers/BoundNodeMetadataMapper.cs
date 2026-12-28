@@ -4,7 +4,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using Prism.BoundTree;
-using Prism.Compiler.Codegen;
+using Prism.Codegen;
 using Prism.Metadata.BoundTree;
 using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Builders;
@@ -13,7 +13,7 @@ using Prism.Semantic.Conversions;
 using Prism.Semantic.Symbols;
 using Riok.Mapperly.Abstractions;
 
-namespace Prism.Compiler.Mappers;
+namespace Prism.Mappers;
 
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 internal sealed partial class BoundNodeMetadataMapper(MetadataEmitter emitter)

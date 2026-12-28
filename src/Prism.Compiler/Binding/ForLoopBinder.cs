@@ -1,10 +1,8 @@
 ﻿using System.Collections.Immutable;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal sealed class ForLoopBinder(Binder next, ForStatementSyntax syntax, LabelSymbol label) : LoopBinder(next, label)
 {

@@ -2,26 +2,25 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Prism.Binding.Semantics;
+using Prism.Binding.Semantics.OverloadResolution;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols.Intermediate;
-using Prism.Compiler.Binding.Semantics;
-using Prism.Compiler.Binding.Semantics.OverloadResolution;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.Mappers;
-using Prism.Compiler.Symbols;
-using Prism.Compiler.Symbols.Error;
-using Prism.Compiler.Symbols.Source;
 using Prism.Configuration;
 using Prism.Constants;
 using Prism.Diagnostics;
+using Prism.Mappers;
 using Prism.Semantic.Conversions;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
+using Prism.Symbols.Error;
+using Prism.Symbols.Source;
 using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
-using static Prism.Compiler.Binding.BindingHelpers;
+using static Prism.Binding.BindingHelpers;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal abstract class Binder : IOverloadResolutionHost
 {

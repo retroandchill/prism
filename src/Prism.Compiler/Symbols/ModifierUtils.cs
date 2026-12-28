@@ -4,15 +4,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Declarations;
-using Prism.Compiler.Diagnostics;
+using Prism.Binding;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Singulink.Enums;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal readonly record struct DeclarationModifierResult(
     DeclarationModifiers Result,

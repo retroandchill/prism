@@ -1,4 +1,4 @@
-﻿namespace Prism.Compiler.Binding;
+﻿namespace Prism.Binding;
 
 internal enum LookupResultKind : byte
 {

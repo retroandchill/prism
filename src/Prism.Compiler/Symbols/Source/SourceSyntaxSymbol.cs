@@ -7,7 +7,7 @@ using System.Collections.Immutable;
 using Prism.Syntax;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal abstract class SourceSyntaxSymbol(Compilation declaringCompilation, SyntaxNode syntax)
     : SourceSymbol(declaringCompilation)

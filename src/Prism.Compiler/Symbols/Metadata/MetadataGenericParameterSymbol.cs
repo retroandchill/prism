@@ -9,7 +9,7 @@ using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols.Metadata;
+namespace Prism.Symbols.Metadata;
 
 internal closed class MetadataGenericParameterSymbol(
     GenericParameterDefinition definition,

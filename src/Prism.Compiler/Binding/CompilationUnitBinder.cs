@@ -1,11 +1,8 @@
 ﻿using System.Collections.Immutable;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
-using ZLinq;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal sealed class CompilationUnitBinder(Binder next, CompilationUnitSyntax syntax) : Binder(next)
 {

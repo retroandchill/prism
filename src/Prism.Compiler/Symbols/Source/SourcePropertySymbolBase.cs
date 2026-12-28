@@ -1,20 +1,19 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.Semantic;
-using Prism.Compiler.Symbols.Synthesized;
+using Prism.Binding;
 using Prism.Diagnostics;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Synthesized;
 using Prism.Syntax;
 using Prism.Text;
 using Prism.Utils;
 using Singulink.Enums;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal abstract class SourcePropertySymbolBase
     : SourceSyntaxSymbol,

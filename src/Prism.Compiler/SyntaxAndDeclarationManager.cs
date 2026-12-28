@@ -1,9 +1,8 @@
 ﻿using System.Collections.Immutable;
-using Prism.Compiler.Declarations;
+using Prism.Declarations;
 using Prism.Syntax;
-using Prism.Text;
 
-namespace Prism.Compiler;
+namespace Prism;
 
 using LazyRootNamespace = Lazy<SingleRootNamespaceDeclaration>;
 

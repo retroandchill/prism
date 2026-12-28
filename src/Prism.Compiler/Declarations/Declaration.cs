@@ -1,6 +1,6 @@
 ﻿using System.Collections.Immutable;
 
-namespace Prism.Compiler.Declarations;
+namespace Prism.Declarations;
 
 internal enum DeclarationKind
 {

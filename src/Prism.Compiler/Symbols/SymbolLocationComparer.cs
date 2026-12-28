@@ -1,9 +1,7 @@
-﻿using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using Prism.Semantic;
+﻿using System.Runtime.CompilerServices;
 using Prism.Semantic.Symbols;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal sealed class SymbolLocationComparer : IComparer<Symbol>
 {

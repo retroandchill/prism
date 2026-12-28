@@ -9,14 +9,14 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using Prism.Compiler.Symbols.Wrapped;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Wrapped;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols.Substituted;
+namespace Prism.Symbols.Substituted;
 
 internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEquatableSymbolData
 {

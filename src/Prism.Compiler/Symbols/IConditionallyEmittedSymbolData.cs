@@ -6,7 +6,7 @@
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal interface IConditionallyEmittedSymbolData : ISymbolData
 {

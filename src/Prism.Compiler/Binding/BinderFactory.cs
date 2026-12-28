@@ -3,7 +3,7 @@ using System.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTree)
 {

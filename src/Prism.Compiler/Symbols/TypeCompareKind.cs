@@ -1,4 +1,4 @@
-﻿namespace Prism.Compiler.Symbols;
+﻿namespace Prism.Symbols;
 
 [Flags]
 public enum TypeCompareKind : uint

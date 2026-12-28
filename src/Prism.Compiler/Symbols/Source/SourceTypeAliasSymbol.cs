@@ -1,15 +1,14 @@
 ﻿using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.Symbols.Error;
+using Prism.Binding;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Error;
 using Prism.Syntax;
 using Singulink.Enums;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal sealed class SourceTypeAliasSymbol
     : SourceSyntaxSymbol,

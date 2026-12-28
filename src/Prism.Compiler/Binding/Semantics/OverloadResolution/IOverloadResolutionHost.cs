@@ -2,7 +2,7 @@
 using Prism.Semantic.Conversions;
 using Prism.Semantic.Symbols;
 
-namespace Prism.Compiler.Binding.Semantics.OverloadResolution;
+namespace Prism.Binding.Semantics.OverloadResolution;
 
 internal interface IOverloadResolutionHost
 {

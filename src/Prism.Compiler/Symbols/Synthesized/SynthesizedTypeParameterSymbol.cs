@@ -1,9 +1,9 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Compiler.Symbols.Substituted;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Substituted;
 
-namespace Prism.Compiler.Symbols.Synthesized;
+namespace Prism.Symbols.Synthesized;
 
 internal sealed class SynthesizedTypeParameterSymbol : SubstitutedTypeParameterSymbolBase
 {

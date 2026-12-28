@@ -1,4 +1,4 @@
-﻿using Prism.Compiler.References;
+﻿using Prism.References;
 
 namespace Prism.Tests.Helpers;
 

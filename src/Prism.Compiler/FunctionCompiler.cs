@@ -3,17 +3,14 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.Binding;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Codegen;
-using Prism.Compiler.Symbols;
-using Prism.Compiler.Symbols.Synthesized;
+using Prism.Codegen;
 using Prism.Diagnostics;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
-using ZLinq;
+using Prism.Symbols;
 
-namespace Prism.Compiler;
+namespace Prism;
 
 internal sealed class FunctionCompiler
 {

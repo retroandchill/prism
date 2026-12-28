@@ -6,8 +6,8 @@
 using System.IO.Abstractions;
 using Prism.Codegen.Llvm;
 using Prism.Codegen.Mir;
-using Prism.Compiler.References;
 using Prism.Metadata;
+using Prism.References;
 
 namespace Prism.Compiler.Host;
 

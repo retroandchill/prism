@@ -1,5 +1,4 @@
 ﻿using Prism.Compiler;
-using Prism.Compiler.Symbols;
 using Prism.Metadata;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;

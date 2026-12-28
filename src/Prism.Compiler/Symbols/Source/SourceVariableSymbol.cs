@@ -2,21 +2,20 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
+using Prism.Binding;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.Symbols.Error;
 using Prism.Constants;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Error;
 using Prism.Syntax;
 using Prism.Text;
 using Prism.Utils;
 using VariableSymbol = Prism.Semantic.Symbols.VariableSymbol;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal closed class SourceVariableSymbol
     : SourceSyntaxSymbol,

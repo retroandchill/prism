@@ -7,7 +7,7 @@ using Prism.BoundTree;
 using Prism.Syntax;
 using Riok.Mapperly.Abstractions;
 
-namespace Prism.Compiler.Mappers;
+namespace Prism.Mappers;
 
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 internal static partial class LiteralMapper

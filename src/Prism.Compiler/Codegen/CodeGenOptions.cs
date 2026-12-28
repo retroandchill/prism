@@ -5,7 +5,7 @@
 
 using System.Collections.Immutable;
 
-namespace Prism.Compiler.Codegen;
+namespace Prism.Codegen;
 
 public sealed record CodeGenOptions
 {

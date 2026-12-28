@@ -9,15 +9,12 @@ using System.Diagnostics;
 using ConcurrentCollections;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler;
-using Prism.Compiler.Codegen;
-using Prism.Compiler.Lowering;
-using Prism.Compiler.Semantic;
-using Prism.Compiler.Symbols;
 using Prism.Constants;
+using Prism.Lowering;
 using Prism.Mir;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Utils;
 
 namespace Prism.Codegen.Mir;

@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics;
-using Prism.Compiler.Symbols.Wrapped;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Wrapped;
 
-namespace Prism.Compiler.Symbols.Substituted;
+namespace Prism.Symbols.Substituted;
 
 internal abstract class SubstitutedConstantParameterSymbolBase : WrappedConstantParameterSymbol
 {

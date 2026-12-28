@@ -1,9 +1,6 @@
-﻿using System.Diagnostics;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
-using Prism.Semantic.Symbols;
+﻿using Prism.Semantic.Symbols;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal abstract class LoopBinder(Binder next, LabelSymbol loopLabel) : LocalScopeBinder(next)
 {

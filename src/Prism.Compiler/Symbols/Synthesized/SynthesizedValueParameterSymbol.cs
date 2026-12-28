@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 
-namespace Prism.Compiler.Symbols.Synthesized;
+namespace Prism.Symbols.Synthesized;
 
 internal sealed class SynthesizedValueParameterSymbol : SynthesizedSymbol, IParameterSymbolData
 {

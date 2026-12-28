@@ -1,13 +1,10 @@
 ﻿using System.Collections.Immutable;
 using JetBrains.Annotations;
 using Microsoft.Extensions.ObjectPool;
-using Prism.Compiler.Declarations;
-using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 [MustDisposeResource]
 internal sealed class BindingContext : IDisposable

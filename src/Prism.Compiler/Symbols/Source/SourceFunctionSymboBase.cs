@@ -2,20 +2,19 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Prism.Binding;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.FlowAnalysis;
-using Prism.Compiler.Semantic;
 using Prism.Diagnostics;
+using Prism.FlowAnalysis;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal closed class SourceFunctionSymbolBase
     : SourceSyntaxSymbol,

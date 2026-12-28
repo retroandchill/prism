@@ -1,13 +1,12 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.Symbols;
+using Prism.Binding;
 using Prism.Diagnostics;
+using Prism.Symbols;
 using Prism.Syntax;
 using ZLinq;
 
-namespace Prism.Compiler.Declarations;
+namespace Prism.Declarations;
 
 internal sealed class DeclarationTreeBuilder
 {

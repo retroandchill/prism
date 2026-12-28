@@ -8,7 +8,7 @@ using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletableSymbolData, ILocatableSymbolData
 {

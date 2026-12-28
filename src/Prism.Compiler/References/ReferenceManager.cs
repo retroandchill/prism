@@ -6,13 +6,13 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.IO.Abstractions;
-using Prism.Compiler.Symbols;
-using Prism.Compiler.Symbols.Metadata;
 using Prism.Configuration;
 using Prism.Metadata;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
+using Prism.Symbols.Metadata;
 
-namespace Prism.Compiler.References;
+namespace Prism.References;
 
 internal sealed class ReferenceManager
 {

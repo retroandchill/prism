@@ -5,13 +5,12 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Compiler.Diagnostics;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal readonly record struct ConstraintDiagnosticInfo(DiagnosticInfo Diagnostic, int Index);
 

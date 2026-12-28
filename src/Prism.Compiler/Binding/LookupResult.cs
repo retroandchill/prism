@@ -5,13 +5,12 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.ObjectPool;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.Symbols;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Utils;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal sealed class LookupResult : IDisposable
 {

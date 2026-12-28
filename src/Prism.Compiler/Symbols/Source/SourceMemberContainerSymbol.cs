@@ -7,15 +7,14 @@ using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
+using Prism.Binding;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal abstract class SourceMemberContainerSymbol(Compilation declaringCompilation)
     : SourceSymbol(declaringCompilation),

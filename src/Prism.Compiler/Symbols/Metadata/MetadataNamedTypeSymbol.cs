@@ -6,7 +6,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Compiler.Semantic;
 using Prism.Metadata.Symbols;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
@@ -14,7 +13,7 @@ using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols.Metadata;
+namespace Prism.Symbols.Metadata;
 
 internal sealed class MetadataNamedTypeSymbol
     : IMemberContainerSymbolData,

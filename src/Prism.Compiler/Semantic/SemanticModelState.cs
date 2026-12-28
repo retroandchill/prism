@@ -1,12 +1,10 @@
 ﻿using System.Collections.Concurrent;
 using System.Diagnostics;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Symbols;
-using Prism.Semantic;
+using Prism.Binding;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Semantic;
+namespace Prism.Semantic;
 
 internal sealed class SemanticModelState(Compilation compilation, SyntaxTree syntaxTree)
 {

@@ -8,10 +8,9 @@ using System.Runtime.CompilerServices;
 using Prism.Constants;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
-using Prism.Syntax;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols.Synthesized;
+namespace Prism.Symbols.Synthesized;
 
 internal sealed class SynthesizedBackingField : SynthesizedSymbol, IVariableSymbolData, ILocatableSymbolData
 {

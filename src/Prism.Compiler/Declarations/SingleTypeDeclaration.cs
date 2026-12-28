@@ -6,11 +6,9 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Numerics;
-using Prism.Compiler.Symbols;
-using Prism.Diagnostics;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Declarations;
+namespace Prism.Declarations;
 
 internal sealed class SingleTypeDeclaration : SingleDeclaration
 {

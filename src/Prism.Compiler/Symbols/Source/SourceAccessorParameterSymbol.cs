@@ -3,10 +3,10 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using Prism.Compiler.Symbols.Wrapped;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Wrapped;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal sealed class SourceAccessorParameterSymbol(ParameterSymbol underlyingSymbol, FunctionSymbol accessor)
     : WrappedParameterSymbol(underlyingSymbol)

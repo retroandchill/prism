@@ -1,12 +1,10 @@
 ﻿using System.Collections.Frozen;
-using Prism.Compiler.Symbols;
-using Prism.Compiler.Symbols.Source;
-using Prism.Compiler.Symbols.Synthesized;
-using Prism.Semantic;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Source;
+using Prism.Symbols.Synthesized;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal sealed class ExecutableCodeBinder(Binder next, SyntaxNode syntax) : Binder(next)
 {

@@ -5,11 +5,11 @@
 
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using Prism.Compiler.Binding;
+using Prism.Binding;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal sealed class SourcePropertySymbol(
     Compilation declaringCompilation,

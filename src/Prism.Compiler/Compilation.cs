@@ -1,26 +1,23 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using Cysharp.Text;
 using Prism.Abi;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Binding.Semantics;
-using Prism.Compiler.Codegen;
-using Prism.Compiler.Declarations;
-using Prism.Compiler.Diagnostics;
-using Prism.Compiler.References;
-using Prism.Compiler.Semantic;
-using Prism.Compiler.Symbols;
-using Prism.Compiler.Symbols.Source;
+using Prism.Binding;
+using Prism.Binding.Semantics;
+using Prism.Codegen;
 using Prism.Configuration;
+using Prism.Declarations;
 using Prism.Diagnostics;
+using Prism.References;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
+using Prism.Symbols.Source;
 using Prism.Syntax;
 using Prism.Text;
 using ZLinq;
 
-namespace Prism.Compiler;
+namespace Prism;
 
 internal sealed record EntryPoint(FunctionSymbol? Function, ImmutableArray<Diagnostic> Diagnostics)
 {

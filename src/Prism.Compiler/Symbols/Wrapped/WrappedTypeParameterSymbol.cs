@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 
-namespace Prism.Compiler.Symbols.Wrapped;
+namespace Prism.Symbols.Wrapped;
 
 internal abstract class WrappedTypeParameterSymbol : WrappedSymbol, ITypeParameterSymbolData
 {

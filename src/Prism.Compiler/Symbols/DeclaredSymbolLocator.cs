@@ -1,9 +1,9 @@
 ﻿using System.Collections.Concurrent;
 using System.Diagnostics;
-using Prism.Compiler.Symbols.Error;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Error;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal sealed class DeclaredSymbolLocator(AssemblySymbol assembly)
 {

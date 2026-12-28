@@ -7,14 +7,14 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler.Symbols.Synthesized;
 using Prism.Constants;
 using Prism.Semantic;
 using Prism.Semantic.Mappers;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Synthesized;
 using Prism.Utils;
 
-namespace Prism.Compiler.Lowering;
+namespace Prism.Lowering;
 
 internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol containingFunction) : BoundTreeRewriter
 {

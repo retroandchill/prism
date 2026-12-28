@@ -8,17 +8,17 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler.Mappers;
-using Prism.Compiler.Symbols;
 using Prism.Configuration;
 using Prism.Constants;
+using Prism.Mappers;
 using Prism.Metadata;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Utils;
 
-namespace Prism.Compiler.Codegen;
+namespace Prism.Codegen;
 
 internal sealed class MetadataEmitter
 {

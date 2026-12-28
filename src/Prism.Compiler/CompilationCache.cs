@@ -3,15 +3,15 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Abi;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Semantic;
-using Prism.Compiler.Symbols;
-using Prism.Compiler.Symbols.Error;
+using Prism.Binding;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
+using Prism.Symbols;
+using Prism.Symbols.Error;
 using Prism.Syntax;
 
-namespace Prism.Compiler;
+namespace Prism;
 
 internal sealed class CompilationCache(Compilation compilation)
 {

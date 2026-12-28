@@ -6,8 +6,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
+using Prism.Binding;
 using Prism.Constants;
 using Prism.Diagnostics;
 using Prism.Semantic;
@@ -16,7 +15,7 @@ using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbolData
 {

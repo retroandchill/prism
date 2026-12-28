@@ -6,7 +6,6 @@
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
 using Prism.Compiler;
-using Prism.Compiler.Symbols;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;

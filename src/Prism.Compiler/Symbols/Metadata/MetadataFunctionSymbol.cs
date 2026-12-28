@@ -7,14 +7,14 @@ using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler.Semantic;
+using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 using FunctionDefinition = Prism.Metadata.Symbols.FunctionDefinition;
 
-namespace Prism.Compiler.Symbols.Metadata;
+namespace Prism.Symbols.Metadata;
 
 internal sealed class MetadataFunctionSymbol
     : IFunctionSymbolData,

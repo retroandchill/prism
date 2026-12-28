@@ -10,7 +10,7 @@ using System.Runtime.CompilerServices;
 using Prism.Semantic.Symbols;
 using ZLinq;
 
-namespace Prism.Compiler.Symbols;
+namespace Prism.Symbols;
 
 internal abstract class TypedMemberCache
 {

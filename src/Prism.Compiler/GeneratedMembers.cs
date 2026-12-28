@@ -8,15 +8,15 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Prism.BoundTree;
 using Prism.BoundTree.Symbols;
-using Prism.Compiler.Codegen;
-using Prism.Compiler.Symbols;
+using Prism.Codegen;
 using Prism.Configuration;
 using Prism.Constants;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Syntax;
 using ZLinq;
 
-namespace Prism.Compiler;
+namespace Prism;
 
 internal static class GeneratedMembers
 {

@@ -9,7 +9,7 @@ using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Utils;
 
-namespace Prism.Compiler.Symbols.Synthesized;
+namespace Prism.Symbols.Synthesized;
 
 internal sealed class SynthesizedDefaultDestructor(Compilation compilation, NamedTypeSymbol containingType)
     : SynthesizedFunction(compilation),

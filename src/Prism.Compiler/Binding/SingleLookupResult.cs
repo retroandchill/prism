@@ -2,7 +2,7 @@
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 
-namespace Prism.Compiler.Binding;
+namespace Prism.Binding;
 
 internal readonly struct SingleLookupResult
 {

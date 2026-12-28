@@ -4,14 +4,13 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using Prism.Compiler.Binding;
-using Prism.Compiler.Diagnostics;
+using Prism.Binding;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 using Prism.Syntax;
 
-namespace Prism.Compiler.Symbols.Source;
+namespace Prism.Symbols.Source;
 
 internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, ITypeParameterSymbolData
 {
