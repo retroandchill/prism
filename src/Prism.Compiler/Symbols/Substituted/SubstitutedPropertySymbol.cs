@@ -6,7 +6,6 @@
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using Prism.Semantic;
-using Prism.Semantic.Symbols;
 using Prism.Symbols.Wrapped;
 using Prism.Utils;
 using ZLinq;

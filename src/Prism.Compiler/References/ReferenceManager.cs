@@ -8,7 +8,6 @@ using System.Collections.Immutable;
 using System.IO.Abstractions;
 using Prism.Configuration;
 using Prism.Metadata;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Symbols.Metadata;
 

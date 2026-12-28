@@ -2,8 +2,7 @@
 using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.Diagnostics;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Symbols.Error;
 using Prism.Syntax;
 using Singulink.Enums;

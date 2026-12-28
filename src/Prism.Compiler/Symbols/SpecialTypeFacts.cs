@@ -1,6 +1,4 @@
-﻿using Prism.Semantic.Symbols;
-
-namespace Prism.Symbols;
+﻿namespace Prism.Symbols;
 
 internal static class SpecialTypeFacts
 {

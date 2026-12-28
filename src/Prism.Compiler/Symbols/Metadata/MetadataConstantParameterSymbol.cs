@@ -5,8 +5,7 @@
 
 using System.Runtime.CompilerServices;
 using Prism.Metadata.Symbols;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols.Metadata;

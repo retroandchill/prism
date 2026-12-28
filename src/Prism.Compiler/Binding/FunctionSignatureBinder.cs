@@ -1,5 +1,5 @@
 ﻿using Prism.BoundTree;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Syntax;
 
 namespace Prism.Binding;

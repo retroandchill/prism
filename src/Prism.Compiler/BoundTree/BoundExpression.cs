@@ -4,11 +4,11 @@ using Prism.Configuration;
 using Prism.Constants;
 using Prism.Semantic;
 using Prism.Semantic.Conversions;
-using Prism.Semantic.Mappers;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Symbols.Intermediate;
 using Prism.Utils;
 using Riok.Mapperly.Abstractions;
+using CommonEnumMappers = Prism.Mappers.CommonEnumMappers;
 
 namespace Prism.BoundTree;
 
@@ -415,7 +415,7 @@ internal sealed partial class BoundBinaryOperation : BoundExpression
         if (Left.ConstantValue is not { } leftConst || Right.ConstantValue is not { } rightConst)
             return null;
 
-        return leftConst.TryBinary(Operation.ToConstantOperation(), in rightConst);
+        return leftConst.TryBinary(CommonEnumMappers.ToConstantOperation(Operation), in rightConst);
     }
 
     public override bool IsTerminal => false;

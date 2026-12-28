@@ -7,7 +7,6 @@ using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using Prism.Semantic.Symbols;
 using ZLinq;
 
 namespace Prism.Symbols;

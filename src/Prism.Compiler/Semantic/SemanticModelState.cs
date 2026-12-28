@@ -1,7 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using Prism.Binding;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Syntax;
 
 namespace Prism.Semantic;

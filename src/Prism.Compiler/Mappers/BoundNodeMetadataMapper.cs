@@ -10,7 +10,7 @@ using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
 using Prism.Semantic.Conversions;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Riok.Mapperly.Abstractions;
 
 namespace Prism.Mappers;

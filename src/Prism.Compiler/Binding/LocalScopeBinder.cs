@@ -1,6 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Symbols.Source;
 using Prism.Syntax;
 using ZLinq;

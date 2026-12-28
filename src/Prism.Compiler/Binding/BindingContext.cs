@@ -2,7 +2,7 @@
 using JetBrains.Annotations;
 using Microsoft.Extensions.ObjectPool;
 using Prism.Diagnostics;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 
 namespace Prism.Binding;
 

@@ -1,8 +1,7 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Synthesized;
 

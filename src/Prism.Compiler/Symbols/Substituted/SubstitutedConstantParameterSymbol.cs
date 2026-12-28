@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using Prism.Semantic;
-using Prism.Semantic.Symbols;
 using Prism.Symbols.Wrapped;
 
 namespace Prism.Symbols.Substituted;

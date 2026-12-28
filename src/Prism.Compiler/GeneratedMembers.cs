@@ -10,7 +10,6 @@ using Prism.BoundTree;
 using Prism.Codegen;
 using Prism.Configuration;
 using Prism.Constants;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Syntax;
 using ZLinq;

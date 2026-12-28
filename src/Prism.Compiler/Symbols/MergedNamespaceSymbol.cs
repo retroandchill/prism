@@ -2,8 +2,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;

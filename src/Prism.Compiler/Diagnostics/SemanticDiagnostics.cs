@@ -5,7 +5,7 @@
 
 using System.Collections.Immutable;
 using Prism.Constants;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Syntax;
 
 namespace Prism.Diagnostics;

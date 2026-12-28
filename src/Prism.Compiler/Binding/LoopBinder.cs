@@ -1,4 +1,4 @@
-﻿using Prism.Semantic.Symbols;
+﻿using Prism.Symbols;
 
 namespace Prism.Binding;
 

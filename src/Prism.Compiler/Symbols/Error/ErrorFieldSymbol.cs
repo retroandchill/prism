@@ -1,6 +1,5 @@
 ﻿using Prism.Constants;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Error;
 

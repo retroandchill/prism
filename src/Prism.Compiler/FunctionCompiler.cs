@@ -6,7 +6,6 @@
 using Prism.Binding;
 using Prism.Codegen;
 using Prism.Diagnostics;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 
 namespace Prism;

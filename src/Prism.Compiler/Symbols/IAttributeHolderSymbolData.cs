@@ -4,7 +4,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using Prism.Semantic;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 
 namespace Prism.Symbols;
 

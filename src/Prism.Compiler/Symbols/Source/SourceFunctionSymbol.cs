@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.BoundTree;
 using Prism.Diagnostics;
-using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Singulink.Enums;
 

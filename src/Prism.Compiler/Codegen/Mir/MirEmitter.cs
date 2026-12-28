@@ -12,7 +12,6 @@ using Prism.Constants;
 using Prism.Lowering;
 using Prism.Mir;
 using Prism.Semantic;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Utils;
 

@@ -1,6 +1,5 @@
-﻿using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
-using Prism.Symbols;
+﻿using Prism.Symbols;
+using Prism.Symbols.Data;
 
 namespace Prism.Semantic;
 

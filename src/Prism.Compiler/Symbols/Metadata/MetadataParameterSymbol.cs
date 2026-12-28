@@ -6,8 +6,7 @@
 using System.Collections.Immutable;
 using Prism.Mappers;
 using Prism.Metadata.Symbols;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Metadata;
 

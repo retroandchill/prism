@@ -7,7 +7,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.Configuration;
 using Prism.Semantic.Layout;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using ZLinq;
 
 namespace Prism.Abi;

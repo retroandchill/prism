@@ -10,7 +10,6 @@ using Prism.Declarations;
 using Prism.Diagnostics;
 using Prism.References;
 using Prism.Semantic;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Symbols.Source;
 using Prism.Syntax;

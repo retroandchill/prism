@@ -6,7 +6,6 @@
 using System.Diagnostics;
 using Prism.Binding;
 using Prism.Diagnostics;
-using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Singulink.Enums;
 

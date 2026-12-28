@@ -1,5 +1,4 @@
 ﻿using System.Runtime.CompilerServices;
-using Prism.Semantic.Symbols;
 
 namespace Prism.Symbols;
 

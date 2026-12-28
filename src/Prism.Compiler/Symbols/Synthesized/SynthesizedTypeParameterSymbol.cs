@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Semantic.Symbols;
 using Prism.Symbols.Substituted;
 
 namespace Prism.Symbols.Synthesized;

@@ -1,7 +1,7 @@
 ﻿using Prism.Binding;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Syntax;
-using VariableSymbol = Prism.Semantic.Symbols.VariableSymbol;
+using VariableSymbol = Prism.Symbols.VariableSymbol;
 
 namespace Prism.Semantic;
 

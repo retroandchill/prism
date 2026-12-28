@@ -5,7 +5,7 @@
 
 using System.Collections.Immutable;
 using Cysharp.Text;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 
 namespace Prism.Mir;
 

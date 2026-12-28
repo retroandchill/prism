@@ -13,7 +13,6 @@ using Prism.Mappers;
 using Prism.Metadata;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Utils;
 

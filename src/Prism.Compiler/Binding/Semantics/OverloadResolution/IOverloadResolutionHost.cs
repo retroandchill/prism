@@ -1,6 +1,6 @@
 ﻿using Prism.BoundTree;
 using Prism.Semantic.Conversions;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 
 namespace Prism.Binding.Semantics.OverloadResolution;
 

@@ -6,7 +6,7 @@
 using System.Collections.Immutable;
 using Prism.Semantic;
 using Prism.Semantic.Conversions;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 
 namespace Prism.Mir;
 

@@ -1,5 +1,5 @@
 ﻿using System.Collections.Frozen;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Symbols.Source;
 using Prism.Symbols.Synthesized;
 using Prism.Syntax;

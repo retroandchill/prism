@@ -8,8 +8,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.Metadata.Symbols;
 using Prism.Semantic;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 

@@ -4,7 +4,6 @@ using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.Diagnostics;
 using Prism.Semantic;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Syntax;
 using Prism.Utils;

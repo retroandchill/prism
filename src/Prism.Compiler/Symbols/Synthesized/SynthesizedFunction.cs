@@ -8,7 +8,6 @@ using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.BoundTree;
 using Prism.FlowAnalysis;
-using Prism.Semantic.Symbols;
 
 namespace Prism.Symbols.Synthesized;
 

@@ -5,8 +5,7 @@
 
 using System.Collections.Immutable;
 using Prism.Configuration;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Symbols.Error;
 
 namespace Prism.Symbols;

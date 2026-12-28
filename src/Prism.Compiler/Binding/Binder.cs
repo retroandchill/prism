@@ -10,7 +10,6 @@ using Prism.Constants;
 using Prism.Diagnostics;
 using Prism.Mappers;
 using Prism.Semantic.Conversions;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Symbols.Error;
 using Prism.Symbols.Intermediate;

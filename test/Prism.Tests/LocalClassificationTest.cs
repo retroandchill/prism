@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using Prism.Codegen.Mir;
 using Prism.Mir.Analysis;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Syntax;
 using Prism.Tests.Helpers;

@@ -1,8 +1,8 @@
 ﻿using System.Collections.Immutable;
 using Prism.Binding.Semantics.OverloadResolution;
 using Prism.BoundTree;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols;
+using Prism.Symbols.Data;
 using Prism.Syntax;
 using ZLinq;
 

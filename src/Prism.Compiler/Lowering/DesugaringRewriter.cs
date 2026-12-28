@@ -8,11 +8,10 @@ using System.Diagnostics;
 using Prism.BoundTree;
 using Prism.Constants;
 using Prism.Semantic;
-using Prism.Semantic.Mappers;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Symbols.Synthesized;
 using Prism.Utils;
+using CommonEnumMappers = Prism.Mappers.CommonEnumMappers;
 
 namespace Prism.Lowering;
 
@@ -165,7 +164,7 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
                 oldTemp.Type,
                 oldAccess,
                 node.Right,
-                node.Operation.ToBinaryOperation()
+                CommonEnumMappers.ToBinaryOperation(node.Operation)
             );
             var newTemp = new SynthesizedLocalVariableSymbol(compilation, node.Left.Type, containingFunction);
             var newDeclaration = new BoundVariableDeclaration(

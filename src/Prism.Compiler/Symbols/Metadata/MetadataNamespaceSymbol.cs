@@ -1,7 +1,6 @@
 ﻿using System.Collections.Frozen;
 using System.Collections.Immutable;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 using NamespaceDefinition = Prism.Metadata.Symbols.NamespaceDefinition;

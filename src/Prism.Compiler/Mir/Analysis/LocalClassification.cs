@@ -6,7 +6,7 @@
 using System.Collections.Frozen;
 using Prism.Abi;
 using Prism.Configuration;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Singulink.Enums;
 
 namespace Prism.Mir.Analysis;

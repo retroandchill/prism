@@ -5,7 +5,7 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 
 namespace Prism.Abi;
 

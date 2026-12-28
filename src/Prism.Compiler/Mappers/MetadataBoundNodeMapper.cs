@@ -3,7 +3,7 @@ using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
 using Prism.Semantic;
 using Prism.Semantic.Conversions;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Symbols.Metadata;
 using Prism.Text;
 using Riok.Mapperly.Abstractions;

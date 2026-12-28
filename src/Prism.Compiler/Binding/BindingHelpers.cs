@@ -5,7 +5,7 @@ using Prism.Binding.Semantics.OverloadResolution;
 using Prism.BoundTree;
 using Prism.Configuration;
 using Prism.Diagnostics;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;

@@ -9,8 +9,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Prism.Binding;
 using Prism.Diagnostics;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 

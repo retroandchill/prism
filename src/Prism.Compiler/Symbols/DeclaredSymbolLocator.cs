@@ -1,6 +1,5 @@
 ﻿using System.Collections.Concurrent;
 using System.Diagnostics;
-using Prism.Semantic.Symbols;
 using Prism.Symbols.Error;
 
 namespace Prism.Symbols;

@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Utils;
 using TypeAlias = Prism.Metadata.Symbols.TypeAlias;
 

@@ -22,7 +22,6 @@ using Prism.Mir.Analysis;
 using Prism.Semantic;
 using Prism.Semantic.Conversions;
 using Prism.Semantic.Layout;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 using Prism.Utils;
 using Utf8StringInterpolation;

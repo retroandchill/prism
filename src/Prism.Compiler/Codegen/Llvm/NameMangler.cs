@@ -5,7 +5,6 @@
 
 using Cysharp.Text;
 using Prism.Constants;
-using Prism.Semantic.Symbols;
 using Prism.Symbols;
 
 namespace Prism.Codegen.Llvm;

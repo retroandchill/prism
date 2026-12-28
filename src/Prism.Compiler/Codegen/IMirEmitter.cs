@@ -5,7 +5,7 @@
 
 using Prism.BoundTree;
 using Prism.Mir;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 
 namespace Prism.Codegen;
 

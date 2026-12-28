@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using Prism.Semantic.Symbols;
 
 namespace Prism.Symbols;
 

@@ -2,7 +2,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Prism.Diagnostics;
 using Prism.FlowAnalysis;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Utils;
 
 namespace Prism.BoundTree;

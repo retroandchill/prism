@@ -12,8 +12,7 @@ using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
 using Prism.References;
 using Prism.Semantic;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 

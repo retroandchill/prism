@@ -6,8 +6,7 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Prism.Constants;
-using Prism.Semantic.Symbols;
-using Prism.Semantic.Symbols.Data;
+using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols.Synthesized;

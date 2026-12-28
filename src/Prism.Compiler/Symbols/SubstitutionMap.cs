@@ -7,7 +7,6 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.Semantic;
-using Prism.Semantic.Symbols;
 using Prism.Symbols.Substituted;
 using Prism.Symbols.Synthesized;
 using ZLinq;

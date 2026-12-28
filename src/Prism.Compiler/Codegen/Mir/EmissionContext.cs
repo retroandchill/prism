@@ -5,7 +5,7 @@
 
 using System.Diagnostics;
 using Prism.Mir;
-using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Utils;
 using ZLinq;
 
