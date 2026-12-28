@@ -1,8 +1,8 @@
-﻿using Prism.Constants;
-using Prism.Metadata.BoundTree;
+﻿using Prism.Metadata.BoundTree;
 using Prism.Metadata.BoundTree.Serialized;
 using Prism.Metadata.Symbols;
 using Riok.Mapperly.Abstractions;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Metadata.Serialization;
 

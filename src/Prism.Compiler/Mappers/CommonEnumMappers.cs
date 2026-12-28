@@ -1,4 +1,4 @@
-﻿using Prism.Constants;
+﻿using Prism.Semantic.Constants;
 using Riok.Mapperly.Abstractions;
 
 namespace Prism.Mappers;

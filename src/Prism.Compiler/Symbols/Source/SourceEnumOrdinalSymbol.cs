@@ -7,12 +7,14 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Binding;
-using Prism.Constants;
 using Prism.Diagnostics;
 using Prism.Semantic;
+using Prism.Semantic.Constants;
 using Prism.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Symbols.Source;
 

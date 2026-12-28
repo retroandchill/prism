@@ -5,13 +5,13 @@
 
 using System.Buffers;
 using System.Collections.Immutable;
-using Prism.Constants;
 using Prism.Metadata.BoundTree;
 using Prism.Metadata.BoundTree.Serialized;
 using Prism.Metadata.Symbols;
 using Prism.Utils;
 using Riok.Mapperly.Abstractions;
 using ZLinq;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Metadata.Serialization;
 

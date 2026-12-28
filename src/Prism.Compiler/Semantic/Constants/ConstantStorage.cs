@@ -6,7 +6,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Prism.Constants;
+namespace Prism.Semantic.Constants;
 
 internal readonly struct ConstantStorage
 {

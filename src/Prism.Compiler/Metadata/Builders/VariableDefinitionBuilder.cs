@@ -5,10 +5,10 @@
 
 using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
-using Prism.Constants;
 using Prism.Metadata.BoundTree.Builders;
 using Prism.Metadata.Symbols;
 using Riok.Mapperly.Abstractions.ReferenceHandling;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Metadata.Builders;
 

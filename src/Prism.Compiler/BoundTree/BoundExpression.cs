@@ -1,14 +1,16 @@
 ﻿using System.Collections.Immutable;
 using Cysharp.Text;
 using Prism.Configuration;
-using Prism.Constants;
 using Prism.Semantic;
+using Prism.Semantic.Constants;
 using Prism.Semantic.Conversions;
 using Prism.Symbols;
 using Prism.Symbols.Intermediate;
 using Prism.Utils;
 using Riok.Mapperly.Abstractions;
 using CommonEnumMappers = Prism.Mappers.CommonEnumMappers;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.BoundTree;
 
@@ -751,7 +753,7 @@ internal sealed partial class BoundDefaultExpression(
         ConstantValue CreateEnumOrNumericConstant(NamedTypeSymbol type)
         {
             var specialType = type.IsEnum ? type.EnumUnderlyingType.SpecialType : type.SpecialType;
-            return Constants.ConstantValue.Zero(specialType, SemanticContext.PointerWidth);
+            return Semantic.Constants.ConstantValue.Zero(specialType, SemanticContext.PointerWidth);
         }
     }
 

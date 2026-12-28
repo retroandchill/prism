@@ -2,12 +2,12 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
-using Prism.Constants;
 using Prism.FlowAnalysis;
 using Prism.Semantic;
 using Prism.Symbols;
 using Prism.Utils;
 using ZLinq;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.BoundTree;
 

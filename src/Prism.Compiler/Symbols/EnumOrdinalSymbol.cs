@@ -5,8 +5,8 @@
 
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
-using Prism.Constants;
 using Prism.Symbols.Data;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols;
 

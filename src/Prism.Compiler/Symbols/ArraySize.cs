@@ -9,8 +9,8 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Configuration;
-using Prism.Constants;
 using Prism.Semantic;
+using Prism.Semantic.Constants;
 
 namespace Prism.Symbols;
 

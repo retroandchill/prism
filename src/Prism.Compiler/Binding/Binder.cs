@@ -6,9 +6,9 @@ using Prism.Binding.Semantics;
 using Prism.Binding.Semantics.OverloadResolution;
 using Prism.BoundTree;
 using Prism.Configuration;
-using Prism.Constants;
 using Prism.Diagnostics;
 using Prism.Mappers;
+using Prism.Semantic.Constants;
 using Prism.Semantic.Conversions;
 using Prism.Symbols;
 using Prism.Symbols.Error;
@@ -18,6 +18,10 @@ using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
 using static Prism.Binding.BindingHelpers;
+using CharacterConstant = Prism.Semantic.Constants.CharacterConstant;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using FloatConstant = Prism.Semantic.Constants.FloatConstant;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Binding;
 

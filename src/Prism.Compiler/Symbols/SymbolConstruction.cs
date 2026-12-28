@@ -1,7 +1,7 @@
 ﻿using System.Collections.Immutable;
-using Prism.Constants;
 using Prism.Symbols.Generics;
 using ZLinq;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols;
 

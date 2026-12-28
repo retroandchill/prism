@@ -1,9 +1,10 @@
 ﻿using System.Collections.Immutable;
-using Prism.Constants;
 using Prism.Metadata.Symbols;
 using Prism.Semantic;
 using Prism.Symbols.Data;
 using Prism.Utils;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Symbols.Metadata;
 

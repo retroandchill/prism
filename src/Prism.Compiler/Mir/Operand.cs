@@ -5,8 +5,9 @@
 
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
-using Prism.Constants;
+using Prism.Semantic.Constants;
 using Prism.Symbols;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Mir;
 

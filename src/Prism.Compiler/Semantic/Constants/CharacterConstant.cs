@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using MagicArchive;
 
-namespace Prism.Constants;
+namespace Prism.Semantic.Constants;
 
 public enum CharacterKind
 {

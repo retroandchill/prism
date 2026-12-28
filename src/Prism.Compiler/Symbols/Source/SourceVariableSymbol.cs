@@ -4,13 +4,13 @@ using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
 using Prism.Binding;
 using Prism.BoundTree;
-using Prism.Constants;
 using Prism.Diagnostics;
 using Prism.Symbols.Data;
 using Prism.Symbols.Error;
 using Prism.Syntax;
 using Prism.Text;
 using Prism.Utils;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 using VariableSymbol = Prism.Symbols.VariableSymbol;
 
 namespace Prism.Symbols.Source;

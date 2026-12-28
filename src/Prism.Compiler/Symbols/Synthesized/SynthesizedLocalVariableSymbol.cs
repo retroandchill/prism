@@ -4,8 +4,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using Prism.Constants;
 using Prism.Symbols.Data;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Synthesized;
 

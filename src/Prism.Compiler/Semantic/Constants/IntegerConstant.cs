@@ -8,7 +8,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using MagicArchive;
 
-namespace Prism.Constants;
+namespace Prism.Semantic.Constants;
 
 public enum IntegerWidth : byte
 {

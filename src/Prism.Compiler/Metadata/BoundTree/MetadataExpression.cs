@@ -5,8 +5,8 @@
 
 using System.Collections.Immutable;
 using System.Linq.Expressions;
-using Prism.Constants;
 using Prism.Metadata.Symbols;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Metadata.BoundTree;
 

@@ -9,12 +9,12 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Configuration;
-using Prism.Constants;
 using Prism.Semantic.Layout;
 using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 using FloatKind = Prism.Semantic.Layout.FloatKind;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Symbols;
 

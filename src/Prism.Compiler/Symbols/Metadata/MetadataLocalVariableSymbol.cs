@@ -1,8 +1,8 @@
 ﻿using System.Collections.Immutable;
-using Prism.Constants;
 using Prism.Metadata.Symbols;
 using Prism.Symbols.Data;
 using Prism.Utils;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Metadata;
 

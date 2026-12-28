@@ -2,9 +2,9 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
-using Prism.Constants;
 using Prism.Symbols;
 using ZLinq;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Semantic;
 

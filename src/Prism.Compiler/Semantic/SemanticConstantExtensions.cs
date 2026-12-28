@@ -1,6 +1,11 @@
 ﻿using Prism.Configuration;
-using Prism.Constants;
+using Prism.Semantic.Constants;
 using Prism.Symbols;
+using CharacterConstant = Prism.Semantic.Constants.CharacterConstant;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using FloatConstant = Prism.Semantic.Constants.FloatConstant;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
+using IntegerKind = Prism.Semantic.Constants.IntegerKind;
 
 namespace Prism.Semantic;
 

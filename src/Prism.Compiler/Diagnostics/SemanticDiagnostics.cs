@@ -4,9 +4,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using Prism.Constants;
 using Prism.Symbols;
 using Prism.Syntax;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Diagnostics;
 

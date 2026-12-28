@@ -9,10 +9,13 @@ using System.Text;
 using Prism.BoundTree;
 using Prism.Codegen;
 using Prism.Configuration;
-using Prism.Constants;
+using Prism.Semantic.Constants;
 using Prism.Symbols;
 using Prism.Syntax;
 using ZLinq;
+using CharacterConstant = Prism.Semantic.Constants.CharacterConstant;
+using FloatConstant = Prism.Semantic.Constants.FloatConstant;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism;
 

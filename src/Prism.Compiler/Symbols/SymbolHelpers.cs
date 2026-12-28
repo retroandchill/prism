@@ -2,13 +2,13 @@
 using System.Diagnostics;
 using Prism.Binding;
 using Prism.Binding.Semantics;
-using Prism.Constants;
 using Prism.Semantic;
 using Prism.Symbols.Data;
 using Prism.Symbols.Source;
 using Prism.Symbols.Substituted;
 using Prism.Syntax;
 using Prism.Utils;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Symbols;
 

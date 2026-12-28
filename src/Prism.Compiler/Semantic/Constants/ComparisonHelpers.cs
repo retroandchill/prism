@@ -5,7 +5,7 @@
 
 using System.Numerics;
 
-namespace Prism.Constants;
+namespace Prism.Semantic.Constants;
 
 internal enum ComparisonOperation
 {

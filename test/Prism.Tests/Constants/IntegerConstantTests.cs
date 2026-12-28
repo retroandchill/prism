@@ -3,7 +3,10 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using Prism.Constants;
+using Prism.Semantic.Constants;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
+using IntegerKind = Prism.Semantic.Constants.IntegerKind;
 
 namespace Prism.Tests.Constants;
 

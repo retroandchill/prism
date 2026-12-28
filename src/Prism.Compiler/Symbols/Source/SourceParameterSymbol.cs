@@ -8,8 +8,8 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.BoundTree;
-using Prism.Constants;
 using Prism.Diagnostics;
+using Prism.Semantic.Constants;
 using Prism.Symbols.Data;
 using Prism.Syntax;
 

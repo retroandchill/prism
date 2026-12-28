@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 using MagicArchive;
 using NetEscapades.EnumGenerators;
 
-namespace Prism.Constants;
+namespace Prism.Semantic.Constants;
 
 [EnumExtensions(ExtensionClassName = nameof(FloatKinds))]
 public enum FloatKind : byte

@@ -8,12 +8,14 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using ConcurrentCollections;
 using Prism.BoundTree;
-using Prism.Constants;
 using Prism.Lowering;
 using Prism.Mir;
 using Prism.Semantic;
+using Prism.Semantic.Constants;
 using Prism.Symbols;
 using Prism.Utils;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Codegen.Mir;
 

@@ -6,7 +6,7 @@
 using System.Diagnostics;
 using MagicArchive;
 
-namespace Prism.Constants;
+namespace Prism.Semantic.Constants;
 
 internal enum ConstantKind : byte
 {

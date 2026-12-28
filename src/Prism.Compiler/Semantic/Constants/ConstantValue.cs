@@ -3,7 +3,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using MagicArchive;
 
-namespace Prism.Constants;
+namespace Prism.Semantic.Constants;
 
 public readonly record struct NullConstant;
 

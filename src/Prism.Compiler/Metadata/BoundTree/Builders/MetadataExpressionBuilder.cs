@@ -4,8 +4,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using Prism.Constants;
 using Prism.Metadata.Builders;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Metadata.BoundTree.Builders;
 

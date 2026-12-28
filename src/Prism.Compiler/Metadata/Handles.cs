@@ -6,12 +6,12 @@
 using System.Text;
 using JetBrains.Annotations;
 using MagicArchive;
-using Prism.Constants;
-using CharacterConstant = Prism.Constants.CharacterConstant;
-using ConstantHeader = Prism.Constants.ConstantHeader;
-using ConstantValue = Prism.Constants.ConstantValue;
-using IntegerConstant = Prism.Constants.IntegerConstant;
-using IntegerKind = Prism.Constants.IntegerKind;
+using Prism.Semantic.Constants;
+using CharacterConstant = Prism.Semantic.Constants.CharacterConstant;
+using ConstantHeader = Prism.Semantic.Constants.ConstantHeader;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
+using IntegerKind = Prism.Semantic.Constants.IntegerKind;
 
 namespace Prism.Metadata;
 

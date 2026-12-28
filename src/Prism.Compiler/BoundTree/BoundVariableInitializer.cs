@@ -1,9 +1,9 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
-using Prism.Constants;
 using Prism.Diagnostics;
 using Prism.Symbols;
 using Prism.Utils;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.BoundTree;
 

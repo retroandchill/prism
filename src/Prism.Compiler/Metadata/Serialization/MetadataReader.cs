@@ -1,11 +1,11 @@
 ﻿using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Collections.Immutable;
-using Prism.Constants;
 using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
 using Prism.Utils;
 using ZLinq;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Metadata.Serialization;
 

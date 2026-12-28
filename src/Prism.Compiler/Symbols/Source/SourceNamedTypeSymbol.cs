@@ -8,7 +8,6 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Binding;
-using Prism.Constants;
 using Prism.Declarations;
 using Prism.Diagnostics;
 using Prism.Semantic;
@@ -18,6 +17,7 @@ using Prism.Syntax;
 using Prism.Utils;
 using Singulink.Enums;
 using ZLinq;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Source;
 

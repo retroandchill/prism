@@ -5,9 +5,9 @@
 
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using Prism.Constants;
 using Prism.Symbols.Data;
 using Prism.Utils;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Synthesized;
 

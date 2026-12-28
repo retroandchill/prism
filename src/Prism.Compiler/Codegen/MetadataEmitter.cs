@@ -8,13 +8,13 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Prism.BoundTree;
 using Prism.Configuration;
-using Prism.Constants;
 using Prism.Mappers;
 using Prism.Metadata;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
 using Prism.Symbols;
 using Prism.Utils;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Codegen;
 

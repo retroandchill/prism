@@ -4,7 +4,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Globalization;
-using Prism.Constants;
+using Prism.Semantic.Constants;
+using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using FloatConstant = Prism.Semantic.Constants.FloatConstant;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Tests.Constants;
 

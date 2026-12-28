@@ -6,12 +6,12 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.BoundTree;
-using Prism.Constants;
 using Prism.Semantic;
 using Prism.Symbols;
 using Prism.Symbols.Synthesized;
 using Prism.Utils;
 using CommonEnumMappers = Prism.Mappers.CommonEnumMappers;
+using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Lowering;
 
