@@ -1,7 +1,5 @@
 ﻿using DotMake.CommandLine;
 using Prism.Build.Workspaces;
-using Prism.Compiler;
-using Prism.Compiler.Host;
 
 namespace Prism.Facet;
 

@@ -1,6 +1,5 @@
 ﻿using System.Collections.Immutable;
 using NUnit.Framework.Constraints;
-using Prism.Compiler;
 using Prism.Syntax;
 
 namespace Prism.Tests.Helpers;

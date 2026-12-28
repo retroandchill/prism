@@ -7,6 +7,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Prism.Codegen;
+using Prism.Codegen.Llvm;
+using Prism.Codegen.Mir;
 using Prism.Metadata;
 using Prism.References;
 

@@ -5,8 +5,6 @@
 
 using System.Collections.Immutable;
 using JetBrains.Annotations;
-using Prism.Compiler;
-using Prism.Compiler.Host;
 using Prism.Configuration;
 using Prism.Syntax;
 using ZLinq;

@@ -8,7 +8,6 @@ using System.Runtime.InteropServices;
 using DotMake.CommandLine;
 using Prism.Codegen;
 using Prism.Compiler.Codegen;
-using Prism.Compiler.Host;
 using Prism.Configuration;
 using Prism.Syntax;
 

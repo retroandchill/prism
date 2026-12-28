@@ -1,5 +1,4 @@
-﻿using Prism.Compiler;
-using Prism.Tests.Helpers;
+﻿using Prism.Tests.Helpers;
 
 namespace Prism.Tests.Generics;
 

@@ -1,7 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.Codegen.Mir;
-using Prism.Compiler;
 using Prism.Mir.Analysis;
 using Prism.Semantic.Symbols;
 using Prism.Symbols;

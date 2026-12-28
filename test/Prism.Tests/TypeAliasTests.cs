@@ -1,5 +1,4 @@
-﻿using Prism.Compiler;
-using Prism.Configuration;
+﻿using Prism.Configuration;
 using Prism.Semantic.Symbols;
 using Prism.Syntax;
 using Prism.Tests.Helpers;

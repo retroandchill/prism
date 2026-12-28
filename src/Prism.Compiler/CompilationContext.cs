@@ -6,6 +6,8 @@
 using System.IO.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Prism.Codegen;
+using Prism.Codegen.Llvm;
+using Prism.Codegen.Mir;
 using Prism.Metadata;
 using Prism.References;
 using Prism.Utils;
@@ -15,6 +17,8 @@ namespace Prism;
 public sealed class CompilationContext : IDisposable
 {
     private readonly IServiceProvider _serviceProvider;
+
+    private static readonly FileSystem DefaultFilesystem = new();
 
     internal CompilationContext(IServiceProvider serviceProvider)
     {
@@ -69,6 +73,21 @@ public sealed class CompilationContext : IDisposable
                 p.GetRequiredService<IMirEmitterFactory>()
             );
         }
+    }
+
+    public static CompilationContextBuilder CreateBuilder()
+    {
+        return new CompilationContextBuilder()
+            .UseCodeEmitterFactory<LlvmCodeEmitterFactory>()
+            .UseMirEmitterFactory<MirEmitterFactory>()
+            .UseAssemblyLoader<DefaultAssemblyLoader>()
+            .UseReferenceResolver<FileSystemReferenceResolver>()
+            .UseFileSystem(DefaultFilesystem);
+    }
+
+    public static CompilationContext CreateDefault()
+    {
+        return CreateBuilder().Build();
     }
 
     public void Dispose()

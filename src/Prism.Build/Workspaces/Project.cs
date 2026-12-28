@@ -2,7 +2,6 @@
 using System.Runtime.InteropServices;
 using Prism.Build.Manifest;
 using Prism.Codegen;
-using Prism.Compiler;
 using Prism.Compiler.Codegen;
 using Prism.Configuration;
 using Prism.Syntax;
