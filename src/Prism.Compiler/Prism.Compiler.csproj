@@ -41,9 +41,6 @@
         <InternalsVisibleTo Include="Prism.Tests" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\Prism.Diagnostics\Prism.Diagnostics.csproj" />
-        <ProjectReference Include="..\Prism.Core\Prism.Core.csproj" />
-        <ProjectReference Include="..\Prism.Utils\Prism.Utils.csproj" />
         <ProjectReference
                 Include="..\Prism.SourceGenerator\Prism.SourceGenerator.csproj"
                 OutputItemType="Analyzer"

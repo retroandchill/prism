@@ -10,7 +10,7 @@ public static class VolatileExtensions
         public static T Read<T>(ref T value)
             where T : unmanaged, Enum
         {
-            return sizeof(T) switch
+            return Unsafe.SizeOf<T>() switch
             {
                 1 => Unsafe.BitCast<byte, T>(Volatile.Read(ref Unsafe.As<T, byte>(ref value))),
                 2 => Unsafe.BitCast<short, T>(Volatile.Read(ref Unsafe.As<T, short>(ref value))),
