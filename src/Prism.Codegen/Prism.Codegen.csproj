@@ -7,7 +7,6 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="..\Prism.Compiler\Prism.Compiler.csproj" />
-        <ProjectReference Include="..\Prism.Mir\Prism.Mir.csproj" />
         <ProjectReference
                 Include="..\Prism.SourceGenerator\Prism.SourceGenerator.csproj"
                 OutputItemType="Analyzer"
