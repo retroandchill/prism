@@ -6,16 +6,11 @@
 using System.Collections.Immutable;
 using Prism.Semantic.Symbols;
 
-namespace Prism.BoundTree.Analysis;
+namespace Prism.FlowAnalysis;
 
-internal sealed class FunctionBodyAnalysis
+internal sealed class FunctionBodyAnalysis(ImmutableHashSet<Symbol> addressTakenSymbols)
 {
-    public ImmutableHashSet<Symbol> AddressTakenSymbols { get; }
-
-    public FunctionBodyAnalysis(ImmutableHashSet<Symbol> addressTakenSymbols)
-    {
-        AddressTakenSymbols = addressTakenSymbols;
-    }
+    public ImmutableHashSet<Symbol> AddressTakenSymbols { get; } = addressTakenSymbols;
 
     public bool IsAddressTaken(Symbol symbol)
     {

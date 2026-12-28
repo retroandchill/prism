@@ -5,7 +5,6 @@
 
 using System.Collections.Immutable;
 using Prism.BoundTree;
-using Prism.BoundTree.Symbols;
 using Prism.Constants;
 using Prism.Metadata.Symbols;
 using Prism.Semantic.Symbols;

@@ -5,7 +5,7 @@
 
 using Prism.Semantic.Symbols.Data;
 
-namespace Prism.BoundTree.Symbols.Intermediate;
+namespace Prism.Symbols.Intermediate;
 
 internal sealed class UnboundNullTypeSymbol : IntermediateBindingTypeSymbol, ITypeSymbolData
 {

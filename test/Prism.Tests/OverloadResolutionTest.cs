@@ -4,10 +4,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using Prism.BoundTree;
-using Prism.BoundTree.Symbols;
 using Prism.Compiler;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
+using Prism.Symbols;
 using Prism.Syntax;
 using Prism.Tests.Helpers;
 

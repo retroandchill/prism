@@ -1,12 +1,12 @@
 ﻿using System.Collections.Immutable;
 using Cysharp.Text;
-using Prism.BoundTree.Symbols.Intermediate;
 using Prism.Configuration;
 using Prism.Constants;
 using Prism.Semantic;
 using Prism.Semantic.Conversions;
 using Prism.Semantic.Mappers;
 using Prism.Semantic.Symbols;
+using Prism.Symbols.Intermediate;
 using Prism.Utils;
 using Riok.Mapperly.Abstractions;
 

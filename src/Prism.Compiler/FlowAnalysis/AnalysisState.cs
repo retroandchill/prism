@@ -7,7 +7,7 @@ using System.Collections.Immutable;
 using Prism.Semantic.Symbols;
 using Prism.Utils;
 
-namespace Prism.BoundTree.Analysis;
+namespace Prism.FlowAnalysis;
 
 internal enum InitializationState : byte
 {

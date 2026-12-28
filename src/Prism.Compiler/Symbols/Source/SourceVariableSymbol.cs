@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
 using Prism.Binding;
 using Prism.BoundTree;
-using Prism.BoundTree.Symbols;
 using Prism.Constants;
 using Prism.Diagnostics;
 using Prism.Semantic.Symbols;

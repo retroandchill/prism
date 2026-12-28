@@ -7,7 +7,7 @@ using System.Collections.Immutable;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
 
-namespace Prism.BoundTree.Symbols.Intermediate;
+namespace Prism.Symbols.Intermediate;
 
 internal closed class IntermediateBindingTypeSymbol : INamedTypeSymbolData
 {

@@ -7,7 +7,6 @@ using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using System.Text;
 using Prism.BoundTree;
-using Prism.BoundTree.Symbols;
 using Prism.Codegen;
 using Prism.Configuration;
 using Prism.Constants;

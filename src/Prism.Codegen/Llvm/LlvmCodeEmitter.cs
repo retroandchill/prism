@@ -14,7 +14,6 @@ using LLVMSharp;
 using LLVMSharp.Interop;
 using Prism.Abi;
 using Prism.Binding;
-using Prism.BoundTree.Symbols;
 using Prism.Configuration;
 using Prism.Constants;
 using Prism.Diagnostics;

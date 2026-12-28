@@ -8,7 +8,6 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using ConcurrentCollections;
 using Prism.BoundTree;
-using Prism.BoundTree.Symbols;
 using Prism.Constants;
 using Prism.Lowering;
 using Prism.Mir;

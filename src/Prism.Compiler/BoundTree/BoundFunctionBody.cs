@@ -1,7 +1,7 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
-using Prism.BoundTree.Analysis;
 using Prism.Diagnostics;
+using Prism.FlowAnalysis;
 using Prism.Semantic.Symbols;
 using Prism.Utils;
 

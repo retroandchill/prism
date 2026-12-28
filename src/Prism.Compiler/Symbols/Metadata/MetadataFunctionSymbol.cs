@@ -6,7 +6,6 @@
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
-using Prism.BoundTree.Symbols;
 using Prism.Semantic;
 using Prism.Semantic.Symbols;
 using Prism.Semantic.Symbols.Data;
