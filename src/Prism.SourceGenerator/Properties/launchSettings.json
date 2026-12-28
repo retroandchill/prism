@@ -2,7 +2,7 @@
   "profiles": {
     "Prism.SourceGenerator": {
       "commandName": "DebugRoslynComponent",
-      "targetProject": "..\\Prism.Compiler\\Prism.Compiler.csproj"
+      "targetProject": "..\\Prism.Core\\Prism.Core.csproj"
     }
   }
 }
