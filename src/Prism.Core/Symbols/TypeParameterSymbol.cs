@@ -1,28 +1,24 @@
 ﻿using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Semantic.Layout;
-using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols;
 
-public sealed class TypeParameterSymbol : TypeSymbol
+public abstract class TypeParameterSymbol : TypeSymbol, IGenericParameterSymbol
 {
-    internal TypeParameterSymbol(ITypeParameterSymbolData data)
-        : base(data) { }
+    public abstract FunctionSymbol? ContainingFunction { get; }
 
-    internal new ITypeParameterSymbolData Data => Unsafe.As<ITypeParameterSymbolData>(base.Data);
-
-    public FunctionSymbol? ContainingFunction => Data.ContainingFunction;
-
-    public int Ordinal => Data.Ordinal;
+    public abstract int Ordinal { get; }
 
     public override bool IsOrContainsGenericParameters => true;
 
-    public new TypeParameterSymbol OriginalDefinition => Data.OriginalDefinition;
+    public new TypeParameterSymbol OriginalDefinition => GetOriginalDefinition();
+    GenericParameterSymbol IGenericParameterSymbol.OriginalDefinition => OriginalDefinition;
 
-    public ImmutableArray<TypeSymbol> ConstraintTypes => Data.ConstraintTypes;
+    protected override TypeParameterSymbol GetOriginalDefinition() => this;
+
+    public abstract ImmutableArray<TypeSymbol> ConstraintTypes { get; }
 
     internal ImmutableArray<TypeSymbol> AllEffectiveInterfaces
     {
@@ -82,13 +78,13 @@ public sealed class TypeParameterSymbol : TypeSymbol
         return ContainingSymbol.RequireNonNull().Equals(other.ContainingSymbol, kind) && Ordinal == other.Ordinal;
     }
 
-    protected override int GetHashCodeCore(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return HashCode.Combine(ContainingSymbol.RequireNonNull().GetHashCode(kind), Ordinal);
     }
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {
-        builder.Append(Data.Name);
+        builder.Append(Name);
     }
 }

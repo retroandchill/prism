@@ -4,7 +4,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using Prism.Metadata.Symbols;
-using Prism.Symbols.Data;
+using Prism.Symbols;
 using Riok.Mapperly.Abstractions;
 
 namespace Prism.Mappers;

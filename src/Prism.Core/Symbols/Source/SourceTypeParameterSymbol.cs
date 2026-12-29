@@ -6,13 +6,15 @@
 using System.Collections.Immutable;
 using Prism.Binding;
 using Prism.Diagnostics;
-using Prism.Symbols.Data;
 using Prism.Syntax;
 
 namespace Prism.Symbols.Source;
 
-internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, ITypeParameterSymbolData
+internal sealed class SourceTypeParameterSymbol : TypeParameterSymbol
 {
+    private SymbolCompletionState _completionState;
+    private ImmutableArray<AttributeData> _attributes;
+    private readonly TypeParameterSyntax _syntax;
     private readonly TypeConstraintClauseSyntax? _constraintClause;
     private TypeConstraints? _typeConstraints;
 
@@ -30,15 +32,24 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
         Symbol containingSymbol,
         int ordinal
     )
-        : base(declaringCompilation, syntax, containingSymbol, ordinal)
     {
+        DeclaringCompilation = declaringCompilation;
+        _syntax = syntax;
         _constraintClause = constraintClause;
-        PublicSymbol = new TypeParameterSymbol(this);
+        ContainingSymbol = containingSymbol;
+        Ordinal = ordinal;
     }
 
-    public new TypeParameterSymbol PublicSymbol { get; }
+    internal override Compilation DeclaringCompilation { get; }
 
-    public ImmutableArray<TypeSymbol> ConstraintTypes => GetTypeConstraints().Types;
+    public override string Name => _syntax.Name.IdentifierName;
+
+    public override Symbol ContainingSymbol { get; }
+    public override FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
+
+    public override int Ordinal { get; }
+
+    public override ImmutableArray<TypeSymbol> ConstraintTypes => GetTypeConstraints().Types;
 
     private TypeConstraints GetTypeConstraints()
     {
@@ -49,7 +60,7 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
             static (@this, context) =>
             {
                 @this.AddDeclarationDiagnostics(context);
-                @this.CompletionState.MarkPartComplete(CompletionPart.GenericConstraints);
+                @this._completionState.MarkPartComplete(CompletionPart.GenericConstraints);
             }
         );
     }
@@ -86,27 +97,46 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
         return new TypeConstraints { Types = builder.DrainToImmutable() };
     }
 
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+    public ImmutableArray<AttributeData> GetAttributes()
+    {
+        return LazySymbols.LazyCompute(
+            ref _attributes,
+            this,
+            static (@this, context) => @this.ComputeAttributes(context),
+            static (@this, context) =>
+            {
+                @this.AddDeclarationDiagnostics(context);
+                @this._completionState.MarkPartComplete(CompletionPart.Attributes);
+            }
+        );
+    }
 
-    public TypeSizeKind SizeKind => TypeSizeKind.SizedByConstraint;
-    public bool IsDefaultConstructible => false;
-    public SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
+    private ImmutableArray<AttributeData> ComputeAttributes(BindingContext context)
+    {
+        var semanticModel = DeclaringCompilation.GetSemanticModel(_syntax.SyntaxTree);
+        var binder = semanticModel.GetBinder(_syntax);
+        return binder.BindAttributes(_syntax.Attributes, context);
+    }
 
-    protected override GenericParameterSymbol GetPublicSymbol() => PublicSymbol;
+    public override TypeSizeKind SizeKind => TypeSizeKind.SizedByConstraint;
+    public override bool IsDefaultConstructible => false;
+    public override SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
 
-    public override void ForceComplete(
+    private protected override bool IsCompletable => false;
+
+    internal override void ForceComplete(
         SourceLocation? location,
         Predicate<Symbol>? filter,
         CancellationToken cancellationToken
     )
     {
-        if (filter?.Invoke(PublicSymbol) == false)
+        if (filter?.Invoke(this) == false)
             return;
 
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var incompletePart = CompletionState.NextIncompletePart;
+            var incompletePart = _completionState.NextIncompletePart;
             switch (incompletePart)
             {
                 case CompletionPart.Attributes:
@@ -118,11 +148,16 @@ internal sealed class SourceTypeParameterSymbol : SourceGenericParameterSymbol, 
                 case CompletionPart.None:
                     return;
                 default:
-                    CompletionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.TypeParameterAll);
+                    _completionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.TypeParameterAll);
                     break;
             }
 
-            CompletionState.WaitPartComplete(incompletePart, cancellationToken);
+            _completionState.WaitPartComplete(incompletePart, cancellationToken);
         }
+    }
+
+    internal override bool IsComplete(CompletionPart part)
+    {
+        return _completionState.IsComplete(part);
     }
 }

@@ -1,33 +1,23 @@
 ﻿using System.Collections.Immutable;
 using Prism.Metadata.Symbols;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Utils;
 using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataEnumOrdinalSymbol
-    : IEnumOrdinalSymbolData,
-        ILocatableSymbolData,
-        IAttributeHolderSymbolData
+internal sealed class MetadataEnumOrdinalSymbol(
+    EnumOrdinalDefinition definition,
+    MetadataAssemblySymbol containingAssembly
+) : EnumOrdinalSymbol
 {
     private ImmutableArray<AttributeData> _attributes;
-    private readonly EnumOrdinalDefinition _definition;
-    private readonly MetadataAssemblySymbol _containingAssembly;
+    private readonly EnumOrdinalDefinition _definition = definition;
+    private readonly MetadataAssemblySymbol _containingAssembly = containingAssembly;
     private PublicationOnlyValue<ConstantValue> _value;
 
-    public MetadataEnumOrdinalSymbol(EnumOrdinalDefinition definition, MetadataAssemblySymbol containingAssembly)
-    {
-        _definition = definition;
-        _containingAssembly = containingAssembly;
-        PublicSymbol = new EnumOrdinalSymbol(this);
-    }
-
-    public EnumOrdinalSymbol PublicSymbol { get; }
-
-    public ConstantValue Value
+    public override ConstantValue Value
     {
         get { return _value.GetOrInitialize(this, static @this =>
             {
@@ -37,21 +27,19 @@ internal sealed class MetadataEnumOrdinalSymbol
             }); }
     }
 
-    public int Ordinal => _definition.Ordinal;
+    public override int Ordinal => _definition.Ordinal;
 
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-    public TypeSymbol Type => ContainingType;
-    public bool IsMutable => false;
+    public override TypeSymbol Type => ContainingType;
+    public override bool IsMutable => false;
 
-    public string Name => _definition.Name;
-    public ImmutableArray<Location> Locations => ContainingAssembly.Locations;
+    public override string Name => _definition.Name;
+    public override ImmutableArray<Location> Locations => ContainingAssembly.Locations;
 
-    public Symbol ContainingSymbol => ContainingType;
+    public override Symbol ContainingSymbol => ContainingType;
 
-    public MemberContainerSymbol ContainingMemberContainer => ContainingType;
+    public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
 
-    public NamedTypeSymbol? ContainingType
+    public override NamedTypeSymbol ContainingType
     {
         get
         {
@@ -62,9 +50,9 @@ internal sealed class MetadataEnumOrdinalSymbol
             return field;
         }
     }
-    public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
+    public override AssemblySymbol ContainingAssembly => _containingAssembly;
 
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
             return _attributes;

@@ -12,13 +12,12 @@ using Prism.Metadata.BoundTree;
 using Prism.Metadata.Symbols;
 using Prism.References;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILocatableSymbolData, ISemanticContext
+internal sealed class MetadataAssemblySymbol : AssemblySymbol, ISemanticContext
 {
     private readonly ConcurrentDictionary<AssemblyReference, AssemblySymbol> _referencedAssemblySymbols = new();
     private readonly ConcurrentDictionary<NamespaceDefinition, MetadataNamespaceSymbol> _ownedNamespaces = new();
@@ -28,7 +27,7 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
     private readonly ConcurrentDictionary<
         GenericParameterDefinition,
-        MetadataGenericParameterSymbol
+        IMetadataGenericParameterSymbol
     > _ownedGenericParameters = new();
 
     private readonly ConcurrentDictionary<NamespaceReference, NamespaceSymbol> _referencedNamespaces = new();
@@ -57,34 +56,30 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
     {
         _definition = definition;
         _referenceManager = referenceManager;
-        PublicSymbol = new AssemblySymbol(this);
         _mapper = new MetadataBoundNodeMapper(this);
-        _declaredSymbolLocator = new DeclaredSymbolLocator(PublicSymbol);
+        _declaredSymbolLocator = new DeclaredSymbolLocator(this);
     }
 
-    public AssemblySymbol PublicSymbol { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    public override string Name => _definition.Identity.Name;
 
-    public string Name => _definition.Identity.Name;
+    public override Symbol? ContainingSymbol => null;
 
-    public Symbol? ContainingSymbol => null;
-
-    public ImmutableArray<Location> Locations
+    public override ImmutableArray<Location> Locations
     {
         get
         {
             if (!field.IsDefault)
                 return field;
 
-            ImmutableInterlocked.InterlockedInitialize(ref field, [new MetadataLocation(PublicSymbol)]);
+            ImmutableInterlocked.InterlockedInitialize(ref field, [new MetadataLocation(this)]);
             return field;
         }
     }
 
-    public AssemblyIdentity Identity => _definition.Identity;
-    public TargetInfo TargetInfo => _definition.TargetInfo;
+    public override AssemblyIdentity Identity => _definition.Identity;
+    public override TargetInfo TargetInfo => _definition.TargetInfo;
 
-    public AssemblySymbol StandardLibrary
+    internal override AssemblySymbol StandardLibrary
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeStandardLibrary()); }
     }
@@ -92,15 +87,15 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
     private AssemblySymbol ComputeStandardLibrary()
     {
         if (Name == CommonNames.StdLib)
-            return PublicSymbol;
+            return this;
 
         return References
             .UnifiedAssemblies.Select(a => a.TargetAssembly)
             .FirstOrDefault(a => a.Name == CommonNames.StdLib)
-            ?? new MissingAssemblySymbol(new AssemblyIdentity(CommonNames.StdLib), TargetInfo).PublicSymbol;
+            ?? new MissingAssemblySymbol(new AssemblyIdentity(CommonNames.StdLib), TargetInfo);
     }
 
-    public AssemblyReferences References
+    private protected override AssemblyReferences References
     {
         get
         {
@@ -110,7 +105,7 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
         }
     }
 
-    public NamespaceSymbol GlobalNamespace
+    public override NamespaceSymbol GlobalNamespace
     {
         get
         {
@@ -125,35 +120,29 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
         }
     }
 
-    public NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
+    protected override NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
     {
         return _declaredSymbolLocator.GetDeclaredSpecialType(specialType);
     }
 
-    public NamedTypeSymbol? GetDeclaredWellKnownAttributeType(WellKnownAttribute attribute)
+    internal override NamedTypeSymbol? GetDeclaredWellKnownAttributeType(WellKnownAttribute attribute)
     {
         return _declaredSymbolLocator.GetWellKnownAttribute(attribute);
     }
 
     internal NamespaceSymbol GetOrAddNamespace(NamespaceDefinition ns)
     {
-        return _ownedNamespaces
-            .GetOrAdd(ns, static (d, @this) => new MetadataNamespaceSymbol(d, @this), this)
-            .PublicSymbol;
+        return _ownedNamespaces.GetOrAdd(ns, static (d, @this) => new MetadataNamespaceSymbol(d, @this), this);
     }
 
     internal NamedTypeSymbol GetOrAddType(TypeDefinition type)
     {
-        return _ownedNamedTypes
-            .GetOrAdd(type, static (d, @this) => new MetadataNamedTypeSymbol(d, @this), this)
-            .PublicSymbol;
+        return _ownedNamedTypes.GetOrAdd(type, static (d, @this) => new MetadataNamedTypeSymbol(d, @this), this);
     }
 
     internal TypeAliasSymbol GetOrAddTypeAlias(TypeAlias typeAlias)
     {
-        return _ownedTypeAliases
-            .GetOrAdd(typeAlias, static (d, @this) => new MetadataTypeAliasSymbol(d, @this), this)
-            .PublicSymbol;
+        return _ownedTypeAliases.GetOrAdd(typeAlias, static (d, @this) => new MetadataTypeAliasSymbol(d, @this), this);
     }
 
     internal MemberContainerSymbol GetOrAddMemberContainer(MemberContainerDefinition container)
@@ -192,8 +181,8 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
     internal GenericParameterSymbol GetOrAddGenericParameter(GenericParameterDefinition definition)
     {
-        return _ownedGenericParameters
-            .GetOrAdd(
+        return UnionMarshal.AsUnion<GenericParameterSymbol>(
+            _ownedGenericParameters.GetOrAdd(
                 definition,
                 static (definition, @this) =>
                 {
@@ -205,7 +194,7 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
                 },
                 this
             )
-            .PublicSymbol;
+        );
     }
 
     internal Symbol GetGenericContainer(GenericContainerDefinition definition)
@@ -268,7 +257,7 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
                         @this.GetArraySize(array.Size)
                     ),
                     ReferenceTypeSpecification reference => new ReferenceTypeSymbol(
-                        @this.PublicSymbol,
+                        @this,
                         @this.GetReferencedType(reference.ElementType),
                         reference.IsMutable
                     ),
@@ -294,9 +283,7 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
     internal VariableSymbol GetOrAddVariable(VariableDefinition variable)
     {
-        return _ownedVariables
-            .GetOrAdd(variable, static (d, @this) => new MetadataVariableSymbol(d, @this), this)
-            .PublicSymbol;
+        return _ownedVariables.GetOrAdd(variable, static (d, @this) => new MetadataVariableSymbol(d, @this), this);
     }
 
     internal VariableSymbol GetReferencedVariable(VariableDescriptor descriptor)
@@ -324,16 +311,16 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
     public VariableSymbol GetOrAddLocalVariable(LocalVariableDefinition definition)
     {
-        return _localVariables
-            .GetOrAdd(definition, static (d, @this) => new MetadataLocalVariableSymbol(d, @this), this)
-            .PublicSymbol;
+        return _localVariables.GetOrAdd(
+            definition,
+            static (d, @this) => new MetadataLocalVariableSymbol(d, @this),
+            this
+        );
     }
 
     internal FunctionSymbol GetOrAddFunction(FunctionDefinition function)
     {
-        return _ownedFunctions
-            .GetOrAdd(function, static (d, @this) => new MetadataFunctionSymbol(d, @this), this)
-            .PublicSymbol;
+        return _ownedFunctions.GetOrAdd(function, static (d, @this) => new MetadataFunctionSymbol(d, @this), this);
     }
 
     internal FunctionSymbol GetReferencedFunction(FunctionDescriptor function)
@@ -377,16 +364,12 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
     internal ParameterSymbol GetOrAddParameter(ParameterDefinition parameter)
     {
-        return _ownedParameters
-            .GetOrAdd(parameter, static (d, @this) => new MetadataParameterSymbol(d, @this), this)
-            .PublicSymbol;
+        return _ownedParameters.GetOrAdd(parameter, static (d, @this) => new MetadataParameterSymbol(d, @this), this);
     }
 
     internal PropertySymbol GetOrAddProperty(PropertyDefinition property)
     {
-        return _ownedProperties
-            .GetOrAdd(property, static (d, @this) => new MetadataPropertySymbol(d, @this), this)
-            .PublicSymbol;
+        return _ownedProperties.GetOrAdd(property, static (d, @this) => new MetadataPropertySymbol(d, @this), this);
     }
 
     internal PropertySymbol GetReferencedProperty(PropertyDescriptor property)
@@ -413,9 +396,11 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
     internal EnumOrdinalSymbol GetOrAddEnumOrdinal(EnumOrdinalDefinition parameter)
     {
-        return _ownedEnumOrdinals
-            .GetOrAdd(parameter, static (d, @this) => new MetadataEnumOrdinalSymbol(d, @this), this)
-            .PublicSymbol;
+        return _ownedEnumOrdinals.GetOrAdd(
+            parameter,
+            static (d, @this) => new MetadataEnumOrdinalSymbol(d, @this),
+            this
+        );
     }
 
     internal ImmutableArray<AttributeData> GetAttributes(IAttributeHolderDefinition holder)
@@ -448,13 +433,11 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
     internal LabelSymbol GetOrAddLabel(LabelDefinition definition)
     {
-        return _labels
-            .GetOrAdd(
-                definition,
-                static (definition, containingAssembly) => new MetadataLabelSymbol(definition, containingAssembly),
-                this
-            )
-            .PublicSymbol;
+        return _labels.GetOrAdd(
+            definition,
+            static (definition, containingAssembly) => new MetadataLabelSymbol(definition, containingAssembly),
+            this
+        );
     }
 
     internal BoundVariableInitializer GetBoundInitializer(VariableSymbol symbol, VariableDefinition variable)
@@ -480,6 +463,6 @@ internal sealed class MetadataAssemblySymbol : IAttributeSearchAssemblyData, ILo
 
     NamedTypeSymbol ISemanticContext.GetSpecialType(SpecialType specialType)
     {
-        return PublicSymbol.GetSpecialType(specialType);
+        return GetSpecialType(specialType);
     }
 }

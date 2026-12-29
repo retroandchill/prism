@@ -4,13 +4,12 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Symbols.Wrapped;
 using Prism.Utils;
 
 namespace Prism.Symbols.Substituted;
 
-internal sealed class SubstitutedParameterSymbol : WrappedParameterSymbol, IEquatableSymbolData
+internal sealed class SubstitutedParameterSymbol : WrappedParameterSymbol
 {
     private MapOrType _mapOrType;
     private readonly ISpecializationContext _specializationContext;
@@ -90,17 +89,14 @@ internal sealed class SubstitutedParameterSymbol : WrappedParameterSymbol, IEqua
         return substituted;
     }
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
-        if (ReferenceEquals(this, other))
-            return true;
-
         return other is SubstitutedParameterSymbol otherParam
             && Ordinal == otherParam.Ordinal
             && ContainingSymbol.Equals(otherParam.ContainingSymbol, kind);
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return HashCode.Combine(ContainingSymbol.GetHashCode(kind), OriginalDefinition.Ordinal);
     }

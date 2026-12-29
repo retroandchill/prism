@@ -6,38 +6,58 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Prism.Metadata.Symbols;
-using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataTypeParameterSymbol : MetadataGenericParameterSymbol, ITypeParameterSymbolData
+internal sealed class MetadataTypeParameterSymbol(
+    TypeParameterDefinition definition,
+    MetadataAssemblySymbol containingAssembly
+) : TypeParameterSymbol, IMetadataGenericParameterSymbol
 {
-    public MetadataTypeParameterSymbol(TypeParameterDefinition definition, MetadataAssemblySymbol containingAssembly)
-        : base(definition, containingAssembly)
+    private ImmutableArray<AttributeData> _attributes;
+
+    public override AssemblySymbol ContainingAssembly => _containingAssembly;
+
+    private readonly TypeParameterDefinition _definition = definition;
+    private readonly MetadataAssemblySymbol _containingAssembly = containingAssembly;
+
+    public override string Name => _definition.Name;
+
+    public override FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
+    public override int Ordinal => _definition.Ordinal;
+
+    public override Symbol? ContainingSymbol
     {
-        PublicSymbol = new TypeParameterSymbol(this);
+        get
+        {
+            return LazyComputation.LazyCompute(ref field, this, static @this =>
+                @this._containingAssembly.GetGenericContainer(@this._definition.Parent)
+            );
+        }
     }
 
-    private new TypeParameterDefinition Definition => Unsafe.As<TypeParameterDefinition>(base.Definition);
+    public override ImmutableArray<Location> Locations => ContainingAssembly.Locations;
 
-    public new TypeParameterSymbol PublicSymbol
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
-        get => Unsafe.As<TypeParameterSymbol>(base.PublicSymbol.Value);
-        private init => base.PublicSymbol = value;
+        return LazyComputation.LazyCompute(ref _attributes, this, static @this =>
+            @this._containingAssembly.GetAttributes(@this._definition)
+        );
     }
 
-    public ImmutableArray<TypeSymbol> ConstraintTypes
+    public override ImmutableArray<TypeSymbol> ConstraintTypes
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
-                return [.. @this.Definition.ConstraintTypes.Select(t => @this.ContainingAssembly.GetReferencedType(t))];
+                return
+                [
+                    .. @this._definition.ConstraintTypes.Select(t => @this._containingAssembly.GetReferencedType(t)),
+                ];
             }); }
     }
 
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
-
-    public TypeSizeKind SizeKind => TypeSizeKind.SizedByConstraint;
-    public bool IsDefaultConstructible => false;
-    public SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
+    public override TypeSizeKind SizeKind => TypeSizeKind.SizedByConstraint;
+    public override bool IsDefaultConstructible => false;
+    public override SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
 }

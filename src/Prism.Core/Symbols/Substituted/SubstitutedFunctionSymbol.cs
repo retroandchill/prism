@@ -6,14 +6,13 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Symbols.Wrapped;
 using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Symbols.Substituted;
 
-internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymbolData
+internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol
 {
     private readonly SubstitutionMap _inputMap;
     private PublicationOnlyValue<TypeSymbol?> _receiverType;
@@ -40,9 +39,10 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         SubstitutionMap map,
         FunctionSymbol originalDefinition,
         FunctionSymbol? constructedFrom = null,
-        ISpecializationContext? outerContext = null
+        ISpecializationContext? outerContext = null,
+        ImmutableArray<GenericArgument> genericArguments = default
     )
-        : base(originalDefinition)
+        : base(originalDefinition, genericArguments)
     {
         Debug.Assert(originalDefinition.IsDefinition);
         ContainingMemberContainer = containingSymbol;
@@ -56,12 +56,12 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         }
         else
         {
-            ConstructedFrom = PublicSymbol;
+            ConstructedFrom = this;
         }
         _specializationContext = new SpecializationContext(this, outerContext);
     }
 
-    public SubstitutionMap SubstitutionMap
+    internal override SubstitutionMap SubstitutionMap
     {
         get
         {
@@ -109,7 +109,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         var newParameters = new ParameterSymbol[originalParameters.Length];
         foreach (var (i, param) in originalParameters.AsValueEnumerable().Index())
         {
-            newParameters[i] = param.Substitute(PublicSymbol, _specializationContext);
+            newParameters[i] = param.Substitute(this, _specializationContext);
         }
 
         return ImmutableCollectionsMarshal.AsImmutableArray(newParameters);
@@ -133,10 +133,10 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
             return;
         }
 
-        Debug.Assert(ReferenceEquals(ConstructedFrom, PublicSymbol));
+        Debug.Assert(ReferenceEquals(ConstructedFrom, this));
         var (newMap, genericParameters) = _inputMap.WithAlphaRename(
             OriginalDefinition,
-            PublicSymbol,
+            this,
             false,
             _specializationContext
         );
@@ -161,7 +161,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         return UnderlyingSymbol;
     }
 
-    public override BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
+    internal override BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
     {
         return LazyComputation.LazyCompute(ref _boundFunctionBody, (this, cancellationToken), static t =>
         {
@@ -176,27 +176,27 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         EnsureMapAndTypeParameters();
         if (!original.HasBody)
         {
-            return new BoundFunctionBody(PublicSymbol, original.Location, original.Diagnostics);
+            return new BoundFunctionBody(this, original.Location, original.Diagnostics);
         }
 
         var newBody = BoundSubstitutionRewriter.Rewrite(original.Body, _lazyMap, _specializationContext);
         var newAnalysis = BoundSubstitutionRewriter.Rewrite(original.Analysis, _lazyMap, _specializationContext);
-        return new BoundFunctionBody(PublicSymbol, original.Location, newBody, newAnalysis, original.Diagnostics);
+        return new BoundFunctionBody(this, original.Location, newBody, newAnalysis, original.Diagnostics);
     }
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
-        if (other is not (IFunctionSymbolData and IGenericSymbolData genericSymbolData))
+        if (other is not (FunctionSymbol { IsGeneric: true } genericSymbolData))
             return false;
 
         if (OriginalDefinition != other.OriginalDefinition)
             return false;
 
-        if (!Symbol.Equals(ContainingMemberContainer, other.ContainingMemberContainer, kind))
+        if (!Equals(ContainingMemberContainer, other.ContainingMemberContainer, kind))
             return false;
 
-        var selfIsDeclaration = ReferenceEquals(PublicSymbol, OriginalDefinition);
-        var otherIsDeclaration = ReferenceEquals(other.PublicSymbol, other.OriginalDefinition);
+        var selfIsDeclaration = ReferenceEquals(this, OriginalDefinition);
+        var otherIsDeclaration = ReferenceEquals(other, other.OriginalDefinition);
         if (selfIsDeclaration || otherIsDeclaration)
         {
             return selfIsDeclaration && otherIsDeclaration;
@@ -211,7 +211,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         return true;
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return ImmutableInterlocked.GetOrAdd(
             ref _cachedHashCodes,
@@ -227,7 +227,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
         hashCode.Add(OriginalDefinition.GetHashCode(kind));
         hashCode.Add(ContainingSymbol.GetHashCode(kind));
 
-        if (ConstructedFrom == PublicSymbol)
+        if (ConstructedFrom == this)
             return hashCode.ToHashCode();
 
         foreach (var param in GenericArguments)
@@ -274,10 +274,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
                     SymbolMapping.GetOrAdd(
                         label,
                         static (label, @this) =>
-                            new SubstitutedLabelSymbol(
-                                Unsafe.As<LabelSymbol>(label),
-                                @this._functionSymbol.PublicSymbol
-                            ).PublicSymbol,
+                            new SubstitutedLabelSymbol(Unsafe.As<LabelSymbol>(label), @this._functionSymbol),
                         this
                     ),
                 VariableSymbol { IsLocal: true, ContainingFunction: var containingFunction } variable
@@ -285,7 +282,7 @@ internal class SubstitutedFunctionSymbol : WrappedFunctionSymbol, IEquatableSymb
                     SymbolMapping.GetOrAdd(
                         variable,
                         static (variable, @this) =>
-                            Unsafe.As<VariableSymbol>(variable).Substitute(@this._functionSymbol.PublicSymbol, @this),
+                            Unsafe.As<VariableSymbol>(variable).Substitute(@this._functionSymbol, @this),
                         this
                     ),
                 _ => outerContext?.GetRemappedSymbol(originalSymbol),

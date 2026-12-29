@@ -6,21 +6,13 @@
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using Prism.BoundTree;
-using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 using FunctionDefinition = Prism.Metadata.Symbols.FunctionDefinition;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataFunctionSymbol
-    : IFunctionSymbolData,
-        ILocatableSymbolData,
-        IGenericSymbolData<FunctionSymbol>,
-        IAttributeHolderSymbolData<FunctionWellKnownAttributeData>,
-        IVisibilityGuardedSymbolData,
-        IBoundFunctionSymbolData
+internal sealed class MetadataFunctionSymbol : FunctionSymbol
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly FunctionDefinition _definition;
@@ -31,24 +23,14 @@ internal sealed class MetadataFunctionSymbol
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
-        PublicSymbol = new FunctionSymbol(this);
     }
 
-    public FunctionSymbol PublicSymbol { get; }
+    public override string Name => _definition.Name;
+    public override ImmutableArray<Location> Locations => ContainingAssembly.Locations;
 
-    public FunctionSymbol Construct(params ImmutableArray<GenericArgument> arguments)
-    {
-        return SymbolConstruction.Construct(PublicSymbol, arguments);
-    }
+    public override Symbol ContainingSymbol => ContainingMemberContainer;
 
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-
-    public string Name => _definition.Name;
-    public ImmutableArray<Location> Locations => ContainingAssembly.Locations;
-
-    public Symbol ContainingSymbol => ContainingMemberContainer;
-
-    public MemberContainerSymbol ContainingMemberContainer
+    public override MemberContainerSymbol ContainingMemberContainer
     {
         get
         {
@@ -63,11 +45,11 @@ internal sealed class MetadataFunctionSymbol
             return field;
         }
     }
-    public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
+    public override AssemblySymbol ContainingAssembly => _containingAssembly;
 
-    public bool IsDefaultDefined => _definition.IsDefaultDefined;
+    public override bool IsDefaultDefined => _definition.IsDefaultDefined;
 
-    public TypeSymbol ReturnType
+    public override TypeSymbol ReturnType
     {
         get
         {
@@ -79,9 +61,9 @@ internal sealed class MetadataFunctionSymbol
         }
     }
 
-    public ReceiverQualifier ReceiverQualifier => _definition.ReceiverQualifier;
+    public override ReceiverQualifier ReceiverQualifier => _definition.ReceiverQualifier;
 
-    public TypeSymbol? ReceiverType
+    public override TypeSymbol? ReceiverType
     {
         get
         {
@@ -96,7 +78,7 @@ internal sealed class MetadataFunctionSymbol
         }
     }
 
-    public TypeSymbol? LoweredReceiverType
+    public override TypeSymbol? LoweredReceiverType
     {
         get
         {
@@ -111,7 +93,7 @@ internal sealed class MetadataFunctionSymbol
         }
     }
 
-    public Symbol? AssociatedSymbol
+    public override Symbol? AssociatedSymbol
     {
         get
         {
@@ -130,7 +112,7 @@ internal sealed class MetadataFunctionSymbol
         }
     }
 
-    public ImmutableArray<ParameterSymbol> Parameters
+    public override ImmutableArray<ParameterSymbol> Parameters
     {
         get
         {
@@ -151,18 +133,18 @@ internal sealed class MetadataFunctionSymbol
         }
     }
 
-    public BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
+    internal override BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
     {
         return LazyComputation.LazyCompute(ref _boundBody, this, static @this =>
-            @this._containingAssembly.GetBoundBody(@this.PublicSymbol, @this._definition)
+            @this._containingAssembly.GetBoundBody(@this, @this._definition)
         );
     }
 
-    public bool IsGeneric => !_definition.GenericParameters.IsEmpty;
-    public bool IsConcrete => false;
-    public int Arity => _definition.GenericParameters.Length;
+    public override bool IsGeneric => !_definition.GenericParameters.IsEmpty;
+    public override bool IsConcrete => false;
+    public override int Arity => _definition.GenericParameters.Length;
 
-    public ImmutableArray<GenericParameterSymbol> GenericParameters
+    public override ImmutableArray<GenericParameterSymbol> GenericParameters
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -175,7 +157,7 @@ internal sealed class MetadataFunctionSymbol
             }); }
     }
 
-    public ImmutableArray<GenericArgument> GenericArguments
+    public override ImmutableArray<GenericArgument> GenericArguments
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -183,11 +165,11 @@ internal sealed class MetadataFunctionSymbol
             }); }
     }
 
-    public FunctionKind Kind => _definition.Kind;
-    public AbiKind AbiKind => WellKnownAttributeData.Abi;
-    public bool IsExtern => _definition.IsExtern;
+    public override FunctionKind Kind => _definition.Kind;
+    public override AbiKind AbiKind => WellKnownAttributeData.Abi;
+    public override bool IsExtern => _definition.IsExtern;
 
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
             return _attributes;
@@ -196,13 +178,6 @@ internal sealed class MetadataFunctionSymbol
         return _attributes;
     }
 
-    public FunctionWellKnownAttributeData WellKnownAttributeData =>
-        LazyComputation.LazyCompute(
-            ref field,
-            PublicSymbol,
-            WellKnownAttributeDataBuilder.BuildFunctionWellKnownAttributeData
-        );
-
-    public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
-    public bool IsFileLocal => _definition.IsFileLocal;
+    public override DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public override bool IsFileLocal => _definition.IsFileLocal;
 }

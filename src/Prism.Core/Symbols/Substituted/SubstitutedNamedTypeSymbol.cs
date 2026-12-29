@@ -10,14 +10,13 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Symbols.Wrapped;
 using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Symbols.Substituted;
 
-internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEquatableSymbolData
+internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol
 {
     private SubstitutionMap? _lazyMap;
     private readonly ISpecializationContext _specializationContext;
@@ -31,9 +30,10 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
         NamedTypeSymbol underlyingSymbol,
         SubstitutionMap map,
         NamedTypeSymbol? constructedFrom = null,
-        ISpecializationContext? outerContext = null
+        ISpecializationContext? outerContext = null,
+        ImmutableArray<GenericArgument> genericArguments = default
     )
-        : base(underlyingSymbol)
+        : base(underlyingSymbol, genericArguments)
     {
         ContainingMemberContainer = newContainer;
         _inputMap = map;
@@ -46,12 +46,12 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
         }
         else
         {
-            ConstructedFrom = PublicSymbol;
+            ConstructedFrom = this;
         }
         _specializationContext = new SpecializationContext(this, outerContext);
     }
 
-    public SubstitutionMap SubstitutionMap
+    internal override SubstitutionMap SubstitutionMap
     {
         get
         {
@@ -74,7 +74,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
 
     private ImmutableArray<NamedTypeSymbol> ComputeNestedTypes()
     {
-        return [.. OriginalDefinition.NestedTypes.Select(x => x.Substitute(PublicSymbol, _specializationContext))];
+        return [.. OriginalDefinition.NestedTypes.Select(x => x.Substitute(this, _specializationContext))];
     }
 
     public sealed override ImmutableArray<TypeAliasSymbol> TypeAliases
@@ -84,7 +84,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
 
     private ImmutableArray<TypeAliasSymbol> ComputeTypeAliases()
     {
-        return [.. OriginalDefinition.TypeAliases.Select(x => x.Substitute(PublicSymbol, _specializationContext))];
+        return [.. OriginalDefinition.TypeAliases.Select(x => x.Substitute(this, _specializationContext))];
     }
 
     public sealed override ImmutableArray<VariableSymbol> Fields
@@ -94,7 +94,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
 
     private ImmutableArray<VariableSymbol> ComputeFields()
     {
-        return [.. OriginalDefinition.Fields.Select(x => x.Substitute(PublicSymbol, _specializationContext))];
+        return [.. OriginalDefinition.Fields.Select(x => x.Substitute(this, _specializationContext))];
     }
 
     public sealed override ImmutableArray<FunctionSymbol> Methods
@@ -104,7 +104,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
 
     private ImmutableArray<FunctionSymbol> ComputeMethods()
     {
-        return [.. OriginalDefinition.Methods.Select(x => x.Substitute(PublicSymbol, _specializationContext))];
+        return [.. OriginalDefinition.Methods.Select(x => x.Substitute(this, _specializationContext))];
     }
 
     public sealed override ImmutableArray<PropertySymbol> Properties
@@ -114,7 +114,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
 
     private ImmutableArray<PropertySymbol> ComputeProperties()
     {
-        return [.. OriginalDefinition.Properties.Select(x => x.Substitute(PublicSymbol, _specializationContext))];
+        return [.. OriginalDefinition.Properties.Select(x => x.Substitute(this, _specializationContext))];
     }
 
     public sealed override ImmutableArray<EnumOrdinalSymbol> EnumOrdinals
@@ -124,7 +124,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
 
     private ImmutableArray<EnumOrdinalSymbol> ComputeEnumOrdinals()
     {
-        return [.. OriginalDefinition.EnumOrdinals.Select(x => x.Substitute(PublicSymbol))];
+        return [.. OriginalDefinition.EnumOrdinals.Select(x => x.Substitute(this))];
     }
 
     public sealed override ImmutableArray<ParameterSymbol> AttributeParameters
@@ -143,10 +143,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
 
     private ImmutableArray<ParameterSymbol> ComputeAttributeParameters()
     {
-        return
-        [
-            .. OriginalDefinition.AttributeParameters.Select(x => x.Substitute(PublicSymbol, _specializationContext)),
-        ];
+        return [.. OriginalDefinition.AttributeParameters.Select(x => x.Substitute(this, _specializationContext))];
     }
 
     public sealed override ImmutableArray<Symbol> GetMembers()
@@ -200,10 +197,10 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
             return;
         }
 
-        Debug.Assert(ReferenceEquals(ConstructedFrom, PublicSymbol));
+        Debug.Assert(ReferenceEquals(ConstructedFrom, this));
         var (newMap, genericParameters) = _inputMap.WithAlphaRename(
             OriginalDefinition,
-            PublicSymbol,
+            this,
             false,
             _specializationContext
         );
@@ -221,9 +218,9 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
         Debug.Assert(_lazyMap is not null);
     }
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)
     {
-        if (other is not (INamedTypeSymbolData and IGenericSymbolData genericSymbolData))
+        if (other is not (NamedTypeSymbol { IsGeneric: true } genericSymbolData))
             return false;
 
         if (OriginalDefinition != other.OriginalDefinition)
@@ -232,8 +229,8 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
         if (!Symbol.Equals(ContainingMemberContainer, other.ContainingMemberContainer, kind))
             return false;
 
-        var selfIsDeclaration = ReferenceEquals(PublicSymbol, OriginalDefinition);
-        var otherIsDeclaration = ReferenceEquals(other.PublicSymbol, other.OriginalDefinition);
+        var selfIsDeclaration = ReferenceEquals(this, OriginalDefinition);
+        var otherIsDeclaration = ReferenceEquals(other, other.OriginalDefinition);
         if (selfIsDeclaration || otherIsDeclaration)
         {
             return selfIsDeclaration && otherIsDeclaration;
@@ -248,7 +245,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
         return true;
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return ImmutableInterlocked.GetOrAdd(
             ref _cachedHashCodes,
@@ -264,7 +261,7 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
         hashCode.Add(OriginalDefinition.GetHashCode(kind));
         hashCode.Add(ContainingSymbol.GetHashCode(kind));
 
-        if (ConstructedFrom == PublicSymbol)
+        if (ConstructedFrom == this)
             return hashCode.ToHashCode();
 
         foreach (var param in GenericArguments)
@@ -318,10 +315,10 @@ internal abstract class SubstitutedNamedTypeSymbol : WrappedNamedTypeSymbol, IEq
                         {
                             @this._typeSymbol.EnsureMapAndTypeParameters();
                             return new SubstitutedFieldSymbol(
-                                @this._typeSymbol.PublicSymbol,
+                                @this._typeSymbol,
                                 Unsafe.As<VariableSymbol>(field),
                                 @this
-                            ).PublicSymbol;
+                            );
                         },
                         this
                     ),

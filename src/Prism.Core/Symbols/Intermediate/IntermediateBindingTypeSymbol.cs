@@ -4,33 +4,22 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Intermediate;
 
-internal closed class IntermediateBindingTypeSymbol : INamedTypeSymbolData
+internal closed class IntermediateBindingTypeSymbol : NamedTypeSymbol
 {
-    public abstract string Name { get; }
-    public abstract NamedTypeKind Kind { get; }
-    public ImmutableArray<TypeSymbol> Concepts => [];
-    public bool IsConcrete => false;
-    public ImmutableArray<NamedTypeSymbol> NestedTypes => [];
-    public ImmutableArray<TypeAliasSymbol> TypeAliases => [];
-    public ImmutableArray<VariableSymbol> Fields => [];
-    public ImmutableArray<FunctionSymbol> Methods => [];
-    public ImmutableArray<PropertySymbol> Properties => [];
+    public sealed override ImmutableArray<TypeSymbol> Concepts => [];
+    public sealed override bool IsConcrete => false;
+    public sealed override ImmutableArray<NamedTypeSymbol> NestedTypes => [];
+    public sealed override ImmutableArray<TypeAliasSymbol> TypeAliases => [];
+    public sealed override ImmutableArray<VariableSymbol> Fields => [];
+    public sealed override ImmutableArray<FunctionSymbol> Methods => [];
+    public sealed override ImmutableArray<PropertySymbol> Properties => [];
 
-    public Symbol? ContainingSymbol => null;
+    public sealed override Symbol? ContainingSymbol => null;
 
-    public TypeSizeKind SizeKind => TypeSizeKind.Indeterminate;
-    public bool IsDefaultConstructible => false;
-    public SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
-    public NamedTypeSymbol PublicSymbol { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
-
-    protected IntermediateBindingTypeSymbol()
-    {
-        PublicSymbol = new NamedTypeSymbol(this);
-    }
+    public sealed override TypeSizeKind SizeKind => TypeSizeKind.Indeterminate;
+    public sealed override bool IsDefaultConstructible => false;
+    public sealed override SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
 }

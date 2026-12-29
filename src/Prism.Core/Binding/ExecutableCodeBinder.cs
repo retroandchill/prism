@@ -102,7 +102,7 @@ internal sealed class ExecutableCodeBinder(Binder next, SyntaxNode syntax) : Bin
         }
 
         return statement.Parent is not LabeledStatementSyntax labeledStatement
-            ? new SynthesizedLabelSymbol(Compilation, function).PublicSymbol
-            : new SourceLabelSymbol(Compilation, function, labeledStatement).PublicSymbol;
+            ? new SynthesizedLabelSymbol(Compilation, function)
+            : new SourceLabelSymbol(Compilation, function, labeledStatement);
     }
 }

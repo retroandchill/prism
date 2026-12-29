@@ -4,45 +4,41 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols;
 
 public closed class MemberContainerSymbol : Symbol
 {
-    private protected MemberContainerSymbol(ISymbolData data)
-        : base(data) { }
-
-    public ImmutableArray<Symbol> GetMembers()
+    public virtual ImmutableArray<Symbol> GetMembers()
     {
-        return Data is IMemberContainerSymbolData container ? container.GetMembers() : [];
+        return [];
     }
 
-    public ImmutableArray<Symbol> GetMembers(string name)
+    public virtual ImmutableArray<Symbol> GetMembers(string name)
     {
-        return Data is IMemberContainerSymbolData container ? container.GetMembers(name) : [];
+        return GetMembers(name.AsSpan());
     }
 
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
+    public virtual ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
     {
-        return Data is IMemberContainerSymbolData container ? container.GetMembers(name) : [];
+        return [];
     }
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
+    public virtual ImmutableArray<TSymbol> GetMembers<TSymbol>()
         where TSymbol : Symbol
     {
-        return Data is IMemberContainerSymbolData container ? container.GetMembers<TSymbol>() : [];
+        return [];
     }
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(string name)
+    public virtual ImmutableArray<TSymbol> GetMembers<TSymbol>(string name)
         where TSymbol : Symbol
     {
-        return Data is IMemberContainerSymbolData container ? container.GetMembers<TSymbol>(name) : [];
+        return GetMembers<TSymbol>(name.AsSpan());
     }
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+    public virtual ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
         where TSymbol : Symbol
     {
-        return Data is IMemberContainerSymbolData container ? container.GetMembers<TSymbol>(name) : [];
+        return [];
     }
 }

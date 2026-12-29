@@ -3,46 +3,24 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.BoundTree;
 using Prism.FlowAnalysis;
 
 namespace Prism.Symbols.Synthesized;
 
-internal abstract class SynthesizedFunction : SynthesizedSymbol, IBoundFunctionSymbolData
+internal abstract class SynthesizedFunction(Compilation declaringCompilation) : FunctionSymbol
 {
-    protected SynthesizedFunction(Compilation declaringCompilation)
-        : base(declaringCompilation)
-    {
-        PublicSymbol = new FunctionSymbol(this);
-    }
+    internal override Compilation DeclaringCompilation { get; } = declaringCompilation;
 
-    public new FunctionSymbol PublicSymbol
-    {
-        get => Unsafe.As<FunctionSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
-
-    public abstract FunctionKind Kind { get; }
-    public abstract AbiKind AbiKind { get; }
-    public abstract bool IsExtern { get; }
-    public abstract bool IsDefaultDefined { get; }
-    public virtual bool IsConcrete => true;
-    public abstract TypeSymbol ReturnType { get; }
-    public abstract ReceiverQualifier ReceiverQualifier { get; }
-    public abstract TypeSymbol? ReceiverType { get; }
-    public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
-
-    public BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
+    internal override BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
     {
         var body = GenerateStatementBody(cancellationToken);
         if (body is null)
-            return new BoundFunctionBody(PublicSymbol, null, []);
+            return new BoundFunctionBody(this, null, []);
 
-        var analysis = FunctionAnalysisBuilder.Build(PublicSymbol, body, BindingContext.Discarded, cancellationToken);
-        return new BoundFunctionBody(PublicSymbol, null, body, analysis, []);
+        var analysis = FunctionAnalysisBuilder.Build(this, body, BindingContext.Discarded, cancellationToken);
+        return new BoundFunctionBody(this, null, body, analysis, []);
     }
 
     protected abstract BoundStatement? GenerateStatementBody(CancellationToken cancellationToken);

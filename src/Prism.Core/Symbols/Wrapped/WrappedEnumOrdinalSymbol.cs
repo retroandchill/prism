@@ -3,36 +3,44 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
+using System.Collections.Immutable;
+using Prism.Syntax;
+using Prism.Text;
 using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Wrapped;
 
-internal abstract class WrappedEnumOrdinalSymbol : WrappedSymbol, IEnumOrdinalSymbolData
+internal abstract class WrappedEnumOrdinalSymbol(EnumOrdinalSymbol underlyingSymbol) : EnumOrdinalSymbol
 {
-    protected WrappedEnumOrdinalSymbol(EnumOrdinalSymbol underlyingSymbol)
-        : base(underlyingSymbol)
+    protected EnumOrdinalSymbol UnderlyingSymbol { get; } = underlyingSymbol;
+
+    public override string Name => UnderlyingSymbol.Name;
+    public override string MetadataName => UnderlyingSymbol.MetadataName;
+    public override Symbol? ContainingSymbol => UnderlyingSymbol.ContainingSymbol;
+
+    public override ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
+
+    public override DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public override bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
+    public override bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
+
+    public override bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        PublicSymbol = new EnumOrdinalSymbol(this);
+        return UnderlyingSymbol.IsDefinedInSourceTree(tree, definedWithin);
     }
 
-    protected new EnumOrdinalSymbol UnderlyingSymbol => Unsafe.As<EnumOrdinalSymbol>(base.UnderlyingSymbol);
-
-    public new EnumOrdinalSymbol PublicSymbol
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
-        get => Unsafe.As<EnumOrdinalSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        return UnderlyingSymbol.GetAttributes();
     }
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
 
-    public new EnumOrdinalSymbol OriginalDefinition => GetOriginalDefinition();
-    ValueSymbol IValueSymbolData.OriginalDefinition => OriginalDefinition;
+    internal override Compilation? DeclaringCompilation => UnderlyingSymbol.DeclaringCompilation;
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
+        UnderlyingSymbol.DeclaringSyntaxReferences;
 
     protected abstract override EnumOrdinalSymbol GetOriginalDefinition();
 
-    public abstract TypeSymbol Type { get; }
-    public virtual ConstantValue Value => UnderlyingSymbol.Value;
-    public virtual int Ordinal => UnderlyingSymbol.Ordinal;
-    public virtual bool IsMutable => UnderlyingSymbol.IsMutable;
+    public override ConstantValue Value => UnderlyingSymbol.Value;
+    public override int Ordinal => UnderlyingSymbol.Ordinal;
+    public override bool IsMutable => UnderlyingSymbol.IsMutable;
 }

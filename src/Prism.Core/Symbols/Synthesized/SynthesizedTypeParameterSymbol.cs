@@ -23,7 +23,7 @@ internal sealed class SynthesizedTypeParameterSymbol : SubstitutedTypeParameterS
 
     public override bool IsImplicitlyDeclared => true;
 
-    protected override TypeParameterSymbol GetOriginalDefinition() => PublicSymbol;
+    protected override TypeParameterSymbol GetOriginalDefinition() => this;
 
     public override ImmutableArray<AttributeData> GetAttributes()
     {

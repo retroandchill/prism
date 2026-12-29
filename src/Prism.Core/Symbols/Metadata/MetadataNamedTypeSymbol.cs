@@ -8,27 +8,18 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.Metadata.Symbols;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataNamedTypeSymbol
-    : IMemberContainerSymbolData,
-        ILocatableSymbolData,
-        IVisibilityGuardedSymbolData,
-        IAttributeHolderSymbolData,
-        IWellKnownAttributeSymbolData,
-        IConceptImplementingTypeSymbolData,
-        IGenericSymbolData<NamedTypeSymbol>
+internal sealed class MetadataNamedTypeSymbol : NamedTypeSymbol
 {
     private ImmutableArray<Symbol> _members;
     private ImmutableArray<AttributeData> _attributes;
     private ThreeState _isDefaultConstructible;
     private readonly TypeDefinition _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
-    private PublicationOnlyValue<WellKnownAttribute> _attributeType;
     private readonly NamedTypeMemberCache _memberCache;
     private ConceptImplementations? _conceptImplementations;
     private PublicationOnlyValue<TypeSizeKind> _sizeKind;
@@ -38,27 +29,20 @@ internal sealed class MetadataNamedTypeSymbol
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
-        PublicSymbol = new NamedTypeSymbol(this);
-        _memberCache = new NamedTypeMemberCache(PublicSymbol);
+        _memberCache = new NamedTypeMemberCache(this);
     }
 
-    public NamedTypeSymbol PublicSymbol { get; }
+    public override string Name => _definition.Name;
+    public override DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public override bool IsFileLocal => _definition.IsFileLocal;
+    public override NamedTypeKind Kind => _definition.Kind;
 
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
+    public override SpecialType SpecialType => _definition.SpecialType;
+    public override ImmutableArray<Location> Locations => _containingAssembly.Locations;
 
-    public string Name => _definition.Name;
-    public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
-    public bool IsFileLocal => _definition.IsFileLocal;
-    public NamedTypeKind Kind => _definition.Kind;
+    public override Symbol ContainingSymbol => ContainingMemberContainer;
 
-    public SpecialType SpecialType => _definition.SpecialType;
-    public ImmutableArray<Location> Locations => _containingAssembly.Locations;
-
-    public Symbol ContainingSymbol => ContainingMemberContainer;
-
-    public MemberContainerSymbol ContainingMemberContainer
+    public override MemberContainerSymbol ContainingMemberContainer
     {
         get
         {
@@ -74,9 +58,9 @@ internal sealed class MetadataNamedTypeSymbol
         }
     }
 
-    public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
+    public override AssemblySymbol ContainingAssembly => _containingAssembly;
 
-    public TypeSymbol? EnumUnderlyingType
+    public override TypeSymbol? EnumUnderlyingType
     {
         get
         {
@@ -92,7 +76,7 @@ internal sealed class MetadataNamedTypeSymbol
         }
     }
 
-    public ImmutableArray<TypeSymbol> Concepts
+    public override ImmutableArray<TypeSymbol> Concepts
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -103,11 +87,11 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
-    public bool IsGeneric => Arity > 0;
-    public bool IsConcrete => !IsGeneric;
-    public int Arity => _definition.GenericParameters.Length;
+    public override bool IsGeneric => Arity > 0;
+    public override bool IsConcrete => !IsGeneric;
+    public override int Arity => _definition.GenericParameters.Length;
 
-    public ImmutableArray<GenericParameterSymbol> GenericParameters
+    public override ImmutableArray<GenericParameterSymbol> GenericParameters
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -119,7 +103,8 @@ internal sealed class MetadataNamedTypeSymbol
                 ];
             }); }
     }
-    public ImmutableArray<GenericArgument> GenericArguments
+
+    public override ImmutableArray<GenericArgument> GenericArguments
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -127,12 +112,7 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
-    public NamedTypeSymbol Construct(params ImmutableArray<GenericArgument> arguments)
-    {
-        return SymbolConstruction.Construct(PublicSymbol, arguments);
-    }
-
-    public ImmutableArray<NamedTypeSymbol> NestedTypes
+    public override ImmutableArray<NamedTypeSymbol> NestedTypes
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -143,7 +123,7 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
-    public ImmutableArray<TypeAliasSymbol> TypeAliases
+    public override ImmutableArray<TypeAliasSymbol> TypeAliases
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -154,7 +134,7 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
-    public ImmutableArray<VariableSymbol> Fields
+    public override ImmutableArray<VariableSymbol> Fields
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -165,7 +145,7 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
-    public ImmutableArray<FunctionSymbol> Methods
+    public override ImmutableArray<FunctionSymbol> Methods
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -176,7 +156,7 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
-    public ImmutableArray<PropertySymbol> Properties
+    public override ImmutableArray<PropertySymbol> Properties
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -187,7 +167,7 @@ internal sealed class MetadataNamedTypeSymbol
             }); }
     }
 
-    public ImmutableArray<Symbol> GetMembers()
+    public override ImmutableArray<Symbol> GetMembers()
     {
         if (!_members.IsDefault)
             return _members;
@@ -196,24 +176,22 @@ internal sealed class MetadataNamedTypeSymbol
         return _members;
     }
 
-    public ImmutableArray<Symbol> GetMembers(string name)
+    public override ImmutableArray<Symbol> GetMembers(string name)
     {
         return MembersByName.GetValueOrDefault(name, []);
     }
 
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
+    public override ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
     {
         return MembersByName.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var value) ? value : [];
     }
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
-        where TSymbol : Symbol
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>()
     {
         return _memberCache.GetMembers<TSymbol>();
     }
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
-        where TSymbol : Symbol
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
     {
         return _memberCache.GetMembersByName<TSymbol>(name);
     }
@@ -230,7 +208,7 @@ internal sealed class MetadataNamedTypeSymbol
         }
     }
 
-    public ImmutableArray<EnumOrdinalSymbol> EnumOrdinals
+    public override ImmutableArray<EnumOrdinalSymbol> EnumOrdinals
     {
         get
         {
@@ -243,7 +221,7 @@ internal sealed class MetadataNamedTypeSymbol
         }
     }
 
-    public ImmutableArray<ParameterSymbol> AttributeParameters
+    public override ImmutableArray<ParameterSymbol> AttributeParameters
     {
         get
         {
@@ -255,9 +233,6 @@ internal sealed class MetadataNamedTypeSymbol
             );
         }
     }
-
-    public WellKnownAttribute WellKnownAttribute =>
-        _attributeType.GetOrInitialize(PublicSymbol, WellKnownAttributeDataBuilder.GetWellKnownAttributeKind);
 
     private ImmutableArray<Symbol> ComputeMembers()
     {
@@ -281,7 +256,7 @@ internal sealed class MetadataNamedTypeSymbol
             .ToFrozenDictionary(x => x.Key, x => x.ToImmutableArray());
     }
 
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
             return _attributes;
@@ -290,12 +265,12 @@ internal sealed class MetadataNamedTypeSymbol
         return _attributes;
     }
 
-    public TypeSizeKind SizeKind
+    public override TypeSizeKind SizeKind
     {
-        get { return _sizeKind.GetOrInitialize(PublicSymbol, p => p.ComputeSizeKind()); }
+        get { return _sizeKind.GetOrInitialize(this, p => p.ComputeSizeKind()); }
     }
 
-    public bool IsDefaultConstructible
+    public override bool IsDefaultConstructible
     {
         get
         {
@@ -308,12 +283,12 @@ internal sealed class MetadataNamedTypeSymbol
         }
     }
 
-    public SpecialOperationKind DestructorKind
+    public override SpecialOperationKind DestructorKind
     {
-        get { return _destructorKind.GetOrInitialize(PublicSymbol, p => p.ComputeDestructorKind()); }
+        get { return _destructorKind.GetOrInitialize(this, p => p.ComputeDestructorKind()); }
     }
 
-    public ConceptImplementations GetConceptImplementations()
+    internal override ConceptImplementations GetConceptImplementations()
     {
         return LazyComputation.LazyCompute(ref _conceptImplementations, this, static @this =>
         {

@@ -5,14 +5,12 @@
 
 using System.Collections.Immutable;
 using Prism.BoundTree;
-using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols.Synthesized;
 
 internal sealed class SynthesizedDefaultDestructor(Compilation compilation, NamedTypeSymbol containingType)
-    : SynthesizedFunction(compilation),
-        IFunctionSymbolData
+    : SynthesizedFunction(compilation)
 {
     public override string Name => CommonNames.Dtor;
     public override Symbol ContainingSymbol => ContainingType;
@@ -32,7 +30,7 @@ internal sealed class SynthesizedDefaultDestructor(Compilation compilation, Name
         }
     }
 
-    public TypeSymbol LoweredReceiverType
+    public override TypeSymbol LoweredReceiverType
     {
         get
         {
@@ -48,6 +46,8 @@ internal sealed class SynthesizedDefaultDestructor(Compilation compilation, Name
     {
         return GeneratedMembers.SynthesizeDefaultDestructor(ContainingType, DeclaringCompilation);
     }
+
+    public override bool IsConcrete => ContainingType.IsConcrete;
 
     public override FunctionKind Kind => FunctionKind.Constructor;
     public override AbiKind AbiKind => AbiKind.Internal;

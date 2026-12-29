@@ -8,7 +8,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Semantic;
 using Prism.Semantic.Layout;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols;
 
@@ -22,22 +21,19 @@ public enum TypeSizeKind : byte
 
 public closed class TypeSymbol : MemberContainerSymbol
 {
-    private protected TypeSymbol(ITypeSymbolData data)
-        : base(data) { }
+    public virtual SpecialType SpecialType => SpecialType.None;
 
-    internal new ITypeSymbolData Data => Unsafe.As<ITypeSymbolData>(base.Data);
-
-    public SpecialType SpecialType => Data.SpecialType;
-
-    public bool IsErrorType => Data.IsErrorType;
+    public virtual bool IsErrorType => false;
 
     public virtual bool IsAttribute => false;
 
-    public bool IsNullType => Data.IsNullType;
+    public virtual bool IsNullType => false;
+
+    internal virtual bool IsPartial => false;
 
     public bool IsVoid => SpecialType == SpecialType.Void;
 
-    public TypeSizeKind SizeKind => Data.SizeKind;
+    public abstract TypeSizeKind SizeKind { get; }
 
     public bool IsFixedSize => SizeKind == TypeSizeKind.Fixed;
     public bool IsDynamicallySized => SizeKind == TypeSizeKind.Dynamic;
@@ -46,21 +42,28 @@ public closed class TypeSymbol : MemberContainerSymbol
 
     public bool HasConcreteLayout => SizeKind == TypeSizeKind.Fixed;
 
-    public bool IsDefaultConstructible => Data.IsDefaultConstructible;
+    public abstract bool IsDefaultConstructible { get; }
 
     public bool IsTriviallyDestructible => DestructorKind == SpecialOperationKind.Trivial;
 
-    public SpecialOperationKind DestructorKind => Data.DestructorKind;
+    public abstract SpecialOperationKind DestructorKind { get; }
 
     public virtual bool IsOrContainsGenericParameters => false;
 
-    public ImmutableArray<TypeSymbol> AllConcepts => Data.AllConcepts;
+    public virtual ImmutableArray<TypeSymbol> AllConcepts => [];
 
-    public new TypeSymbol OriginalDefinition => Data.OriginalDefinition;
+    public new TypeSymbol OriginalDefinition => GetOriginalDefinition();
+
+    protected abstract override TypeSymbol GetOriginalDefinition();
 
     public TypeLayout GetLayout(CancellationToken cancellationToken = default)
     {
         return TryGetLayout(cancellationToken) ?? throw new InvalidOperationException("Cannot get the layout of type");
+    }
+
+    internal virtual ConceptImplementations GetConceptImplementations()
+    {
+        return ConceptImplementations.Empty;
     }
 
     public abstract TypeLayout? TryGetLayout(CancellationToken cancellationToken = default);
@@ -76,22 +79,24 @@ public closed class TypeSymbol : MemberContainerSymbol
         return typeSymbol;
     }
 
+    private protected virtual ConceptImplementations? GetConceptImplementation()
+    {
+        return null;
+    }
+
     public TSymbol? FindImplementingMember<TSymbol>(TSymbol symbol)
         where TSymbol : Symbol
     {
-        if (Data is not IConceptImplementingTypeSymbolData implementingType)
+        var conceptImplementations = GetConceptImplementation();
+        if (conceptImplementations is null)
         {
             return null;
         }
 
         return symbol switch
         {
-            FunctionSymbol f => Unsafe.As<TSymbol>(
-                implementingType.GetConceptImplementations().Methods.GetValueOrDefault(f)
-            ),
-            PropertySymbol p => Unsafe.As<TSymbol>(
-                implementingType.GetConceptImplementations().Properties.GetValueOrDefault(p)
-            ),
+            FunctionSymbol f => Unsafe.As<TSymbol>(conceptImplementations.Methods.GetValueOrDefault(f)),
+            PropertySymbol p => Unsafe.As<TSymbol>(conceptImplementations.Properties.GetValueOrDefault(p)),
             _ => null,
         };
     }
@@ -117,9 +122,6 @@ public closed class TypeSymbol : MemberContainerSymbol
             return false;
 
         other = other.UnwrapTypeAlias();
-        if (Data is IEquatableSymbolData data)
-            return data.EqualsSymbolData(other.Data, kind);
-
         return EqualsCore(other, kind);
     }
 

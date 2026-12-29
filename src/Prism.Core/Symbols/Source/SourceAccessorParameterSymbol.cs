@@ -15,5 +15,5 @@ internal sealed class SourceAccessorParameterSymbol(ParameterSymbol underlyingSy
     public override Symbol ContainingSymbol => ContainingFunction;
     public override FunctionSymbol ContainingFunction { get; } = accessor;
 
-    protected override ParameterSymbol GetOriginalDefinition() => PublicSymbol;
+    protected override ParameterSymbol GetOriginalDefinition() => this;
 }

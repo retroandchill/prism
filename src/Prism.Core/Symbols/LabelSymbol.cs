@@ -6,21 +6,14 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols;
 
-public sealed class LabelSymbol : Symbol
+public abstract class LabelSymbol : Symbol
 {
-    internal LabelSymbol(ILabelSymbolData data)
-        : base(data)
-    {
-        Debug.Assert(data.ContainingFunction is not null);
-    }
+    public sealed override Symbol ContainingSymbol => ContainingFunction;
 
-    internal new ILabelSymbolData Data => Unsafe.As<ILabelSymbolData>(base.Data);
-
-    public FunctionSymbol ContainingFunction => Data.ContainingFunction;
+    public abstract FunctionSymbol ContainingFunction { get; }
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {

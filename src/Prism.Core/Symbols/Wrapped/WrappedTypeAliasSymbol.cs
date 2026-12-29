@@ -4,63 +4,40 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
+using Prism.Syntax;
+using Prism.Text;
 
 namespace Prism.Symbols.Wrapped;
 
-internal abstract class WrappedTypeAliasSymbol : WrappedSymbol, ITypeAliasSymbolData, IMemberContainerSymbolData
+internal abstract class WrappedTypeAliasSymbol(TypeAliasSymbol underlyingSymbol) : TypeAliasSymbol
 {
-    protected WrappedTypeAliasSymbol(TypeAliasSymbol underlyingSymbol)
-        : base(underlyingSymbol)
+    protected TypeAliasSymbol UnderlyingSymbol { get; } = underlyingSymbol;
+
+    public override string Name => UnderlyingSymbol.Name;
+    public override string MetadataName => UnderlyingSymbol.MetadataName;
+    public override Symbol? ContainingSymbol => UnderlyingSymbol.ContainingSymbol;
+
+    public override ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
+
+    public override DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public override bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
+    public override bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
+
+    public override bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        PublicSymbol = new TypeAliasSymbol(this);
+        return UnderlyingSymbol.IsDefinedInSourceTree(tree, definedWithin);
     }
 
-    protected new TypeAliasSymbol UnderlyingSymbol => Unsafe.As<TypeAliasSymbol>(base.UnderlyingSymbol);
-
-    public new TypeAliasSymbol PublicSymbol
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
-        get => Unsafe.As<TypeAliasSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        return UnderlyingSymbol.GetAttributes();
     }
 
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
-
-    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
-
-    TypeSymbol ITypeSymbolData.OriginalDefinition => OriginalDefinition;
-    public new TypeAliasSymbol OriginalDefinition => GetOriginalDefinition();
+    internal override Compilation? DeclaringCompilation => UnderlyingSymbol.DeclaringCompilation;
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
+        UnderlyingSymbol.DeclaringSyntaxReferences;
 
     protected abstract override TypeAliasSymbol GetOriginalDefinition();
 
-    public virtual TypeSymbol AliasedType => UnderlyingSymbol.AliasedType;
-
-    public virtual TypeSizeKind SizeKind => UnderlyingSymbol.SizeKind;
-    public virtual bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
-    public virtual SpecialOperationKind DestructorKind => UnderlyingSymbol.DestructorKind;
-
-    public ImmutableArray<Symbol> GetMembers() => AliasedType.GetMembers();
-
-    public ImmutableArray<Symbol> GetMembers(string name) => AliasedType.GetMembers(name);
-
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => AliasedType.GetMembers(name);
-
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
-        where TSymbol : Symbol
-    {
-        return AliasedType.GetMembers<TSymbol>();
-    }
-
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(string name)
-        where TSymbol : Symbol
-    {
-        return AliasedType.GetMembers<TSymbol>(name);
-    }
-
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
-        where TSymbol : Symbol
-    {
-        return AliasedType.GetMembers<TSymbol>(name);
-    }
+    public override TypeSymbol AliasedType => UnderlyingSymbol.AliasedType;
 }

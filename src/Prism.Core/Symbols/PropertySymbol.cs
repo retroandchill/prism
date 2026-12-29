@@ -1,33 +1,28 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using Cysharp.Text;
-using Prism.Symbols.Data;
+using Prism.Semantic;
+using Prism.Utils;
 
 namespace Prism.Symbols;
 
-public sealed class PropertySymbol : ValueSymbol
+public abstract class PropertySymbol : ValueSymbol
 {
-    internal PropertySymbol(IPropertySymbolData data)
-        : base(data) { }
+    public abstract bool IsStatic { get; }
 
-    internal new IPropertySymbolData Data => Unsafe.As<IPropertySymbolData>(base.Data);
-
-    public bool IsStatic => Data.IsStatic;
-
-    public bool IsReadOnly => Data.IsReadOnly;
+    public abstract bool IsReadOnly { get; }
 
     [MemberNotNullWhen(true, nameof(SetMethod))]
-    public bool IsWriteOnly => Data.IsWriteOnly;
+    public abstract bool IsWriteOnly { get; }
 
     [MemberNotNullWhen(true, nameof(BackingField))]
     public bool HasBackingField => BackingField is not null;
 
-    public bool IsIndexer => Data.IsIndexer;
+    public abstract bool IsIndexer { get; }
 
-    public bool HasInitializer => Data.HasInitializer;
+    public abstract bool HasInitializer { get; }
 
-    public ImmutableArray<ParameterSymbol> Parameters => Data.Parameters;
+    public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
 
     internal ImmutableArray<TypeSymbol> ParameterTypes
     {
@@ -41,11 +36,22 @@ public sealed class PropertySymbol : ValueSymbol
         }
     }
 
-    public ImmutableArray<FunctionSymbol> GetMethods => Data.GetMethods;
+    public new PropertySymbol OriginalDefinition => GetOriginalDefinition();
 
-    public FunctionSymbol? SetMethod => Data.SetMethod;
+    protected override PropertySymbol GetOriginalDefinition() => this;
 
-    public VariableSymbol? BackingField => Data.BackingField;
+    public abstract ImmutableArray<FunctionSymbol> GetMethods { get; }
+
+    public abstract FunctionSymbol? SetMethod { get; }
+
+    public abstract VariableSymbol? BackingField { get; }
+
+    internal PropertyWellKnownAttributeData WellKnownAttributeData =>
+        LazyComputation.LazyCompute(ref field, this, WellKnownAttributeDataBuilder.BuildPropertyWellKnownAttributeData);
+
+    internal IntrinsicProperty IntrinsicProperty => WellKnownAttributeData.IntrinsicKind;
+
+    internal bool IsIntrinsic => IntrinsicProperty != IntrinsicProperty.None;
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {

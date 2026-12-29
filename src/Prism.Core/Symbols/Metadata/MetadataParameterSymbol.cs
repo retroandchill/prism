@@ -6,83 +6,71 @@
 using System.Collections.Immutable;
 using Prism.Mappers;
 using Prism.Metadata.Symbols;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataParameterSymbol : IParameterSymbolData, ILocatableSymbolData, IAttributeHolderSymbolData
+internal sealed class MetadataParameterSymbol(ParameterDefinition definition, MetadataAssemblySymbol containingAssembly)
+    : ParameterSymbol
 {
     private ImmutableArray<AttributeData> _attributes;
-    private readonly ParameterDefinition _definition;
-    private readonly MetadataAssemblySymbol _containingAssembly;
 
-    public MetadataParameterSymbol(ParameterDefinition definition, MetadataAssemblySymbol containingAssembly)
-    {
-        _definition = definition;
-        _containingAssembly = containingAssembly;
-        PublicSymbol = new ParameterSymbol(this);
-    }
+    public override int Ordinal => definition.Ordinal;
+    public override string Name => definition.Name;
+    public override ImmutableArray<Location> Locations => containingAssembly.Locations;
 
-    public ParameterSymbol PublicSymbol { get; }
-    public int Ordinal => _definition.Ordinal;
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-    public string Name => _definition.Name;
-    public ImmutableArray<Location> Locations => _containingAssembly.Locations;
-
-    public Symbol ContainingSymbol
+    public override Symbol ContainingSymbol
     {
         get
         {
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(ref field, _containingAssembly.GetParameterOwner(_definition.Parent), null);
+            Interlocked.CompareExchange(ref field, containingAssembly.GetParameterOwner(definition.Parent), null);
             return field;
         }
     }
 
-    public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
+    public override AssemblySymbol ContainingAssembly => containingAssembly;
 
-    public TypeSymbol Type
+    public override TypeSymbol Type
     {
         get
         {
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(ref field, _containingAssembly.GetReferencedType(_definition.Type), null);
+            Interlocked.CompareExchange(ref field, containingAssembly.GetReferencedType(definition.Type), null);
             return field;
         }
     }
 
-    public bool IsMutable => false;
+    public override bool IsMutable => false;
 
-    public FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
-    public PropertySymbol? ContainingProperty => ContainingSymbol as PropertySymbol;
+    public override FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
+    public override PropertySymbol? ContainingProperty => ContainingSymbol as PropertySymbol;
 
-    public bool HasDefaultValue => _definition.DefaultValue is not null;
-    public ParameterDefault? DefaultValue
+    public override bool HasDefaultValue => definition.DefaultValue is not null;
+    public override ParameterDefault? DefaultValue
     {
         get
         {
-            if (_definition.DefaultValue is null)
+            if (definition.DefaultValue is null)
                 return null;
 
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(ref field, _definition.DefaultValue.ToSymbol(), null);
+            Interlocked.CompareExchange(ref field, definition.DefaultValue.ToSymbol(), null);
             return field;
         }
     }
 
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
             return _attributes;
 
-        ImmutableInterlocked.InterlockedInitialize(ref _attributes, _containingAssembly.GetAttributes(_definition));
+        ImmutableInterlocked.InterlockedInitialize(ref _attributes, containingAssembly.GetAttributes(definition));
         return _attributes;
     }
 }

@@ -7,29 +7,74 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Semantic.Layout;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols;
 
 public sealed class ArrayTypeSymbol : TypeSymbol
 {
     internal ArrayTypeSymbol(TypeSymbol elementType, ArraySize size = default)
-        : base(new DataInternal(elementType, size))
     {
-        Data.PublicSymbol = this;
+        ElementType = elementType;
+        Size = size;
     }
 
-    private new DataInternal Data => Unsafe.As<DataInternal>(base.Data);
+    public override string Name => $"{ElementType.Name}[{Size}]";
 
-    public TypeSymbol ElementType => Data.ElementType;
+    public override Symbol? ContainingSymbol => null;
+
+    public TypeSymbol ElementType { get; }
 
     [MemberNotNullWhen(false, nameof(Size))]
     public new bool IsDynamicallySized => base.IsDynamicallySized;
 
-    public ArraySize Size => Data.Size;
+    public ArraySize Size { get; }
 
     public override bool IsOrContainsGenericParameters =>
         ElementType.IsOrContainsGenericParameters || Size.ContainsGenericParameters;
+
+    public override TypeSizeKind SizeKind
+    {
+        get
+        {
+            return Size switch
+            {
+                null => TypeSizeKind.Dynamic,
+                ulong => TypeSizeKind.Fixed,
+                IUnevaluatedExpression => TypeSizeKind.SizedByConstraint,
+            };
+        }
+    }
+
+    public override bool IsDefaultConstructible => Size is ulong s && (s == 0 || ElementType.IsDefaultConstructible);
+
+    public override SpecialOperationKind DestructorKind
+    {
+        get
+        {
+            if (Size is not ulong s)
+            {
+                return SpecialOperationKind.NonApplicable;
+            }
+
+            if (s == 0)
+            {
+                return SpecialOperationKind.Trivial;
+            }
+
+            return ElementType.DestructorKind switch
+            {
+                SpecialOperationKind.Trivial => SpecialOperationKind.Trivial,
+                SpecialOperationKind.NonTrivialImplicit or SpecialOperationKind.UserDefined =>
+                    SpecialOperationKind.NonTrivialImplicit,
+                SpecialOperationKind.NonApplicable => SpecialOperationKind.NonApplicable,
+                _ => throw new ArgumentOutOfRangeException(),
+            };
+        }
+    }
+
+    public new ArrayTypeSymbol OriginalDefinition => this;
+
+    protected override ArrayTypeSymbol GetOriginalDefinition() => OriginalDefinition;
 
     public override TypeLayout? TryGetLayout(CancellationToken cancellationToken = default)
     {
@@ -61,56 +106,8 @@ public sealed class ArrayTypeSymbol : TypeSymbol
         return other is not null && ElementType.Equals(other.ElementType, kind) && Size.Equals(other.Size, kind);
     }
 
-    protected override int GetHashCodeCore(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return HashCode.Combine(ElementType.GetHashCode(kind), Size);
-    }
-
-    private sealed record DataInternal(TypeSymbol ElementType, ArraySize Size) : ITypeSymbolData
-    {
-        Symbol ISymbolData.PublicSymbol => PublicSymbol;
-        public TypeSymbol PublicSymbol { get; set; } = null!;
-        public string Name => $"{ElementType.Name}[{Size}]";
-        public Symbol? ContainingSymbol => null;
-
-        public TypeSizeKind SizeKind
-        {
-            get
-            {
-                return Size switch
-                {
-                    null => TypeSizeKind.Dynamic,
-                    ulong => TypeSizeKind.Fixed,
-                    IUnevaluatedExpression => TypeSizeKind.SizedByConstraint,
-                };
-            }
-        }
-
-        public bool IsDefaultConstructible => Size is ulong s && (s == 0 || ElementType.IsDefaultConstructible);
-
-        public SpecialOperationKind DestructorKind
-        {
-            get
-            {
-                if (Size is not ulong s)
-                {
-                    return SpecialOperationKind.NonApplicable;
-                }
-
-                if (s == 0)
-                {
-                    return SpecialOperationKind.Trivial;
-                }
-
-                return ElementType.DestructorKind switch
-                {
-                    SpecialOperationKind.Trivial => SpecialOperationKind.Trivial,
-                    SpecialOperationKind.NonTrivialImplicit or SpecialOperationKind.UserDefined =>
-                        SpecialOperationKind.NonTrivialImplicit,
-                    SpecialOperationKind.NonApplicable => SpecialOperationKind.NonApplicable,
-                    _ => throw new ArgumentOutOfRangeException(),
-                };
-            }
-        }
     }
 }

@@ -4,35 +4,32 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
-using Prism.Symbols.Data;
+using Prism.Binding;
+using Prism.Syntax;
 using Prism.Text;
 
 namespace Prism.Symbols;
 
 public closed class Symbol : IEquatable<Symbol>
 {
-    private protected Symbol(ISymbolData data)
-    {
-        Data = data;
-    }
+    public abstract string Name { get; }
 
-    internal ISymbolData Data { get; }
+    public virtual string MetadataName => Name;
 
-    public string Name => Data.Name;
+    public virtual DeclaredVisibility DeclaredVisibility => DeclaredVisibility.NotApplicable;
 
-    public string MetadataName => Data.MetadataName;
+    public virtual bool IsFileLocal => false;
 
-    public DeclaredVisibility DeclaredVisibility =>
-        Data is IVisibilityGuardedSymbolData declaredData
-            ? declaredData.DeclaredVisibility
-            : DeclaredVisibility.NotApplicable;
+    public virtual ImmutableArray<Location> Locations => [];
 
-    public bool IsFileLocal => Data is IVisibilityGuardedSymbolData { IsFileLocal: true };
+    public virtual ImmutableArray<SyntaxReference> DeclaringSyntaxReferences => [];
 
-    public ImmutableArray<Location> Locations =>
-        Data is ILocatableSymbolData locatableData ? locatableData.Locations : [];
+    internal virtual Compilation? DeclaringCompilation => null;
+
+    internal virtual SubstitutionMap? SubstitutionMap => null;
 
     public Location FirstLocation()
     {
@@ -49,48 +46,119 @@ public closed class Symbol : IEquatable<Symbol>
         return TryGetFirstLocation() ?? Location.None;
     }
 
-    public bool IsImplicitlyDeclared => Data is IDeclaredSymbolData { IsImplicitlyDeclared: true };
+    public virtual bool IsImplicitlyDeclared => false;
 
-    public Symbol? ContainingSymbol => Data.ContainingSymbol;
+    public abstract Symbol? ContainingSymbol { get; }
 
-    public AssemblySymbol? ContainingAssembly => Data.ContainingAssembly;
+    public virtual AssemblySymbol? ContainingAssembly
+    {
+        get
+        {
+            var containing = ContainingSymbol;
+            var container = containing as AssemblySymbol;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingAssembly;
+        }
+    }
 
-    public NamespaceSymbol? ContainingNamespace => Data.ContainingNamespace;
+    public virtual NamespaceSymbol? ContainingNamespace
+    {
+        get
+        {
+            var containing = ContainingSymbol;
+            var container = containing as NamespaceSymbol;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingNamespace;
+        }
+    }
 
-    public NamedTypeSymbol? ContainingType => Data.ContainingType;
+    public virtual NamedTypeSymbol? ContainingType
+    {
+        get
+        {
+            var containing = ContainingSymbol;
+            var container = containing as NamedTypeSymbol;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingType;
+        }
+    }
 
-    public MemberContainerSymbol? ContainingMemberContainer => Data.ContainingMemberContainer;
+    public virtual MemberContainerSymbol? ContainingMemberContainer
+    {
+        get
+        {
+            var containing = ContainingSymbol;
+            var container = containing as MemberContainerSymbol;
+            return ReferenceEquals(containing, container) ? container : containing?.ContainingMemberContainer;
+        }
+    }
 
-    public Symbol OriginalDefinition => Data.OriginalDefinition;
+    public Symbol OriginalDefinition => GetOriginalDefinition();
+
+    protected virtual Symbol GetOriginalDefinition()
+    {
+        return this;
+    }
 
     public bool IsDefinition => this == OriginalDefinition;
 
-    public ImmutableArray<AttributeData> GetAttributes()
+    public virtual ImmutableArray<AttributeData> GetAttributes()
     {
-        return Data is IAttributeHolderSymbolData attributeHolderData ? attributeHolderData.GetAttributes() : [];
+        return [];
     }
 
-    public bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
+    public virtual bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        return Data is IDeclaredSymbolData declaredSymbolData
-            && declaredSymbolData.IsDefinedInSourceTree(tree, definedWithin);
+        return false;
     }
 
-    internal void ForceComplete(
+    internal LexicalSortKey GetLexicalSortKey()
+    {
+        var firstLocation = TryGetFirstLocation();
+        if (firstLocation is null)
+            return LexicalSortKey.NotInSource;
+
+        var declaringCompilation = DeclaringCompilation;
+        Debug.Assert(declaringCompilation is not null);
+        return new LexicalSortKey((SourceLocation)firstLocation, declaringCompilation);
+    }
+
+    private protected virtual bool IsCompletable => false;
+
+    internal virtual void ForceComplete(
         SourceLocation? location,
         Predicate<Symbol>? filter,
         CancellationToken cancellationToken
     )
     {
-        if (Data is ICompletableSymbolData completableSymbolData)
+        Debug.Assert(!IsCompletable);
+    }
+
+    internal virtual bool IsComplete(CompletionPart part)
+    {
+        Debug.Assert(!IsCompletable);
+        return true;
+    }
+
+    private protected static void ForceCompleteMemberConditionally(
+        SourceLocation? location,
+        Predicate<Symbol>? predicate,
+        Symbol member,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            location is null
+            || member.IsDefinedInSourceTree(location.SyntaxTree, location.SourceSpan)
+                && predicate?.Invoke(member) != false
+        )
         {
-            completableSymbolData.ForceComplete(location, filter, cancellationToken);
+            member.ForceComplete(location, predicate, cancellationToken);
         }
     }
 
-    internal bool IsComplete(CompletionPart part)
+    private protected void AddDeclarationDiagnostics(BindingContext diagnostics)
     {
-        return Data is not ICompletableSymbolData completableSymbolData || completableSymbolData.IsComplete(part);
+        var compilation = DeclaringCompilation;
+        Debug.Assert(compilation is not null);
+        compilation.DeclarationDiagnostics.AddRange(diagnostics.AccumulatedDiagnostics);
     }
 
     public abstract void WriteDisplayString(ref Utf16ValueStringBuilder builder);
@@ -145,13 +213,7 @@ public closed class Symbol : IEquatable<Symbol>
             return true;
         }
 
-        if (other is null)
-            return false;
-
-        if (Data is IEquatableSymbolData equatable)
-            return equatable.EqualsSymbolData(other.Data, kind);
-
-        return EqualsCore(other, kind);
+        return other is not null && EqualsCore(other, kind);
     }
 
     protected virtual bool EqualsCore(Symbol other, SymbolCompareKind kind)
@@ -164,12 +226,7 @@ public closed class Symbol : IEquatable<Symbol>
         return GetHashCode(SymbolCompareKind.ConsiderEverything);
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
-    {
-        return Data is IEquatableSymbolData equatable ? equatable.GetHashCode(kind) : GetHashCodeCore(kind);
-    }
-
-    protected virtual int GetHashCodeCore(SymbolCompareKind kind)
+    public virtual int GetHashCode(SymbolCompareKind kind)
     {
         return RuntimeHelpers.GetHashCode(this);
     }

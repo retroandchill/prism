@@ -1,32 +1,25 @@
-﻿using Prism.Symbols.Data;
-using Prism.Symbols.Wrapped;
+﻿using Prism.Symbols.Wrapped;
 
 namespace Prism.Symbols.Substituted;
 
 internal sealed class SubstitutedLabelSymbol(LabelSymbol underlyingSymbol, FunctionSymbol containingFunction)
-    : WrappedLabelSymbol(underlyingSymbol),
-        IEquatableSymbolData
+    : WrappedLabelSymbol(underlyingSymbol)
 {
     protected override Symbol GetOriginalDefinition()
     {
         return UnderlyingSymbol;
     }
 
-    public override Symbol ContainingSymbol => ContainingFunction;
-
     public override FunctionSymbol ContainingFunction { get; } = containingFunction;
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
-        if (ReferenceEquals(this, other))
-            return true;
-
         return other is SubstitutedLabelSymbol otherLabel
             && OriginalDefinition.Equals(otherLabel.OriginalDefinition, kind)
             && ContainingFunction.Equals(otherLabel.ContainingFunction, kind);
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return HashCode.Combine(ContainingFunction.GetHashCode(kind), OriginalDefinition.GetHashCode(kind));
     }

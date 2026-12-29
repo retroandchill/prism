@@ -6,30 +6,32 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols;
 
-public sealed class NamespaceSymbol : MemberContainerSymbol
+public enum NamespaceKind
 {
-    internal NamespaceSymbol(INamespaceSymbolData data)
-        : base(data) { }
+    Assembly,
+    Compilation,
+}
 
-    internal new INamespaceSymbolData Data => Unsafe.As<INamespaceSymbolData>(base.Data);
-
+public abstract class NamespaceSymbol : MemberContainerSymbol
+{
     public bool IsGlobal => Name == CommonNames.Global;
 
-    public NamespaceKind NamespaceKind => Data.NamespaceKind;
+    public abstract NamespaceKind NamespaceKind { get; }
 
-    public ImmutableArray<NamespaceSymbol> NestedNamespaces => Data.NestedNamespaces;
+    public abstract ImmutableArray<NamespaceSymbol> NestedNamespaces { get; }
 
-    public ImmutableArray<NamedTypeSymbol> Types => Data.Types;
+    public abstract ImmutableArray<NamedTypeSymbol> Types { get; }
 
-    public ImmutableArray<TypeAliasSymbol> TypeAliases => Data.TypeAliases;
+    public abstract ImmutableArray<TypeAliasSymbol> TypeAliases { get; }
 
-    public ImmutableArray<VariableSymbol> GlobalVariables => Data.GlobalVariables;
+    public abstract ImmutableArray<VariableSymbol> GlobalVariables { get; }
 
-    public ImmutableArray<FunctionSymbol> Functions => Data.Functions;
+    public abstract ImmutableArray<FunctionSymbol> Functions { get; }
+
+    public virtual Compilation? ContainingCompilation => null;
 
     public NamespaceSymbol? GetNestedNamespace(string name)
     {

@@ -4,31 +4,31 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using Cysharp.Text;
-using Prism.Symbols.Data;
+using Prism.Semantic.Constants;
 
 namespace Prism.Symbols;
 
-public sealed class ParameterSymbol : ValueSymbol
+public closed record ParameterDefault;
+
+public sealed record ConstantParameterDefault(ConstantValue Value) : ParameterDefault;
+
+public abstract class ParameterSymbol : ValueSymbol
 {
-    internal ParameterSymbol(IParameterSymbolData data)
-        : base(data) { }
+    public abstract int Ordinal { get; }
 
-    internal new IParameterSymbolData Data => Unsafe.As<IParameterSymbolData>(base.Data);
+    public abstract FunctionSymbol? ContainingFunction { get; }
 
-    public int Ordinal => Data.Ordinal;
-
-    public FunctionSymbol? ContainingFunction => Data.ContainingFunction;
-
-    public PropertySymbol? ContainingProperty => Data.ContainingProperty;
+    public abstract PropertySymbol? ContainingProperty { get; }
 
     [MemberNotNullWhen(true, nameof(DefaultValue))]
-    public bool HasDefaultValue => Data.HasDefaultValue;
+    public abstract bool HasDefaultValue { get; }
 
-    public ParameterDefault? DefaultValue => Data.DefaultValue;
+    public abstract ParameterDefault? DefaultValue { get; }
 
-    public new ParameterSymbol OriginalDefinition => Data.OriginalDefinition;
+    public new ParameterSymbol OriginalDefinition => GetOriginalDefinition();
+
+    protected override ParameterSymbol GetOriginalDefinition() => this;
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {

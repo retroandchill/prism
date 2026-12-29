@@ -15,10 +15,10 @@ internal sealed class ConstructedFunctionSymbol : SubstitutedFunctionSymbol
                 genericArguments
             ),
             constructedFrom.OriginalDefinition,
-            constructedFrom
+            constructedFrom,
+            genericArguments: genericArguments
         )
     {
-        GenericArguments = genericArguments;
         IsConcrete = GenericArguments.All(g => g.IsConcrete);
     }
 

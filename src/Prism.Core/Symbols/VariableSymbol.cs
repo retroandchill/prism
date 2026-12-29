@@ -4,24 +4,17 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using Cysharp.Text;
-using Prism.Symbols.Data;
+using Prism.BoundTree;
 using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols;
 
-public sealed class VariableSymbol : ValueSymbol
+public abstract class VariableSymbol : ValueSymbol
 {
-    internal VariableSymbol(IVariableSymbolData data)
-        : base(data) { }
+    public virtual FunctionSymbol? ContainingFunction => null;
 
-    internal new IVariableSymbolData Data => Unsafe.As<IVariableSymbolData>(base.Data);
-
-    public FunctionSymbol? ContainingFunction =>
-        Data is ILocalVariableSymbolData local ? local.ContainingFunction : null;
-
-    public VariableKind Kind => Data.Kind;
+    public abstract VariableKind Kind { get; }
 
     public bool IsStaticStorage => Kind is VariableKind.Global or VariableKind.Class;
 
@@ -29,16 +22,23 @@ public sealed class VariableSymbol : ValueSymbol
 
     public bool IsLocal => Kind == VariableKind.Local;
 
-    public bool HasInitializer => Data.HasInitializer;
+    public abstract bool HasInitializer { get; }
 
     [MemberNotNullWhen(true, nameof(ConstantValue))]
     public bool IsConst => ConstantValue is not null;
 
-    public ConstantValue? ConstantValue => Data.ConstantValue;
+    public abstract ConstantValue? ConstantValue { get; }
 
-    public Symbol? AssociatedSymbol => Data.AssociatedSymbol;
+    public virtual Symbol? AssociatedSymbol => null;
 
-    public new VariableSymbol OriginalDefinition => Data.OriginalDefinition;
+    public new VariableSymbol OriginalDefinition => GetOriginalDefinition();
+
+    protected override VariableSymbol GetOriginalDefinition() => this;
+
+    internal virtual BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
+    {
+        return new BoundVariableInitializer(this, null, []);
+    }
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {

@@ -1,42 +1,35 @@
 ﻿using System.Collections.Immutable;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Error;
 
-internal sealed class ErrorNamespaceSymbol : INamespaceSymbolData, IEquatableSymbolData
+internal sealed class ErrorNamespaceSymbol : NamespaceSymbol
 {
     internal ErrorNamespaceSymbol(string name, Symbol? containingSymbol)
     {
         Name = name;
         ContainingSymbol = containingSymbol;
-        PublicSymbol = new NamespaceSymbol(this);
     }
 
-    public NamespaceSymbol PublicSymbol { get; }
-    public ImmutableArray<NamespaceSymbol> NestedNamespaces => [];
-    public ImmutableArray<NamedTypeSymbol> Types => [];
-    public ImmutableArray<TypeAliasSymbol> TypeAliases => [];
-    public ImmutableArray<VariableSymbol> GlobalVariables => [];
-    public ImmutableArray<FunctionSymbol> Functions => [];
-    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    public string Name { get; }
+    public override string Name { get; }
+    public override Symbol? ContainingSymbol { get; }
 
-    public Symbol? ContainingSymbol { get; }
+    public override ImmutableArray<NamespaceSymbol> NestedNamespaces => [];
+    public override ImmutableArray<NamedTypeSymbol> Types => [];
+    public override ImmutableArray<TypeAliasSymbol> TypeAliases => [];
+    public override ImmutableArray<VariableSymbol> GlobalVariables => [];
+    public override ImmutableArray<FunctionSymbol> Functions => [];
 
-    public ImmutableArray<Symbol> GetMembers() => [];
+    public override ImmutableArray<Symbol> GetMembers() => [];
 
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => [];
+    public override ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => [];
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
-        where TSymbol : Symbol => [];
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>() => [];
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
-        where TSymbol : Symbol => [];
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name) => [];
 
-    public NamespaceKind NamespaceKind => NamespaceKind.Assembly;
+    public override NamespaceKind NamespaceKind => NamespaceKind.Assembly;
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
         return other is ErrorTypeSymbol && other.Name == Name && CompareContainingSymbols();
 
@@ -51,7 +44,7 @@ internal sealed class ErrorNamespaceSymbol : INamespaceSymbolData, IEquatableSym
         }
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         var hashCode = new HashCode();
         hashCode.Add(Name);

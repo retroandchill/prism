@@ -4,20 +4,16 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols;
 
 public closed class ValueSymbol : Symbol
 {
-    private protected ValueSymbol(IValueSymbolData data)
-        : base(data) { }
+    public abstract TypeSymbol Type { get; }
 
-    internal new IValueSymbolData Data => Unsafe.As<IValueSymbolData>(base.Data);
+    public abstract bool IsMutable { get; }
 
-    public TypeSymbol Type => Data.Type;
+    public new ValueSymbol OriginalDefinition => GetOriginalDefinition();
 
-    public bool IsMutable => Data.IsMutable;
-
-    public new ValueSymbol OriginalDefinition => Data.OriginalDefinition;
+    protected abstract override ValueSymbol GetOriginalDefinition();
 }

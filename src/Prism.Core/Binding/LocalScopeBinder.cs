@@ -84,13 +84,7 @@ internal abstract class LocalScopeBinder(Binder next) : Binder(next)
     {
         var containing = ContainingSymbol as FunctionSymbol;
         Debug.Assert(containing is not null);
-        return new SourceLocalVariableSymbol(
-            Compilation,
-            containing,
-            declaration,
-            this,
-            initializerBinder
-        ).PublicSymbol;
+        return new SourceLocalVariableSymbol(Compilation, containing, declaration, this, initializerBinder);
     }
 
     protected override void LookupLocal(

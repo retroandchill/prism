@@ -1,6 +1,5 @@
 ﻿using Prism.BoundTree;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Symbols.Wrapped;
 using Prism.Utils;
 
@@ -10,7 +9,7 @@ internal abstract class SubstitutedVariableSymbol(
     VariableSymbol underlyingSymbol,
     SubstitutionMap map,
     ISpecializationContext context
-) : WrappedVariableSymbol(underlyingSymbol), IEquatableSymbolData
+) : WrappedVariableSymbol(underlyingSymbol)
 {
     private readonly SubstitutionMap _map = map;
     private readonly ISpecializationContext _context = context;
@@ -30,7 +29,7 @@ internal abstract class SubstitutedVariableSymbol(
         }
     }
 
-    public override BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
+    internal override BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
     {
         return LazyComputation.LazyCompute(ref _variableInitializer, (this, cancellationToken), static t =>
         {
@@ -43,23 +42,20 @@ internal abstract class SubstitutedVariableSymbol(
     {
         var original = UnderlyingSymbol.GetBoundInitializer(cancellationToken);
         return new BoundVariableInitializer(
-            PublicSymbol,
+            this,
             BoundSubstitutionRewriter.Rewrite(original.Initializer, _map, _context),
             original.Diagnostics
         );
     }
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
-        if (ReferenceEquals(this, other))
-            return true;
-
-        return other is SubstitutedParameterSymbol otherParam
-            && OriginalDefinition.Equals(other.PublicSymbol, kind)
+        return other is SubstitutedVariableSymbol otherParam
+            && OriginalDefinition.Equals(other, kind)
             && ContainingSymbol.Equals(otherParam.ContainingSymbol, kind);
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return HashCode.Combine(ContainingSymbol.GetHashCode(kind), OriginalDefinition.GetHashCode(kind));
     }
@@ -80,11 +76,9 @@ internal sealed class SubstitutedLocalVariableSymbol(
     VariableSymbol underlyingSymbol,
     FunctionSymbol containingFunction,
     ISpecializationContext context
-)
-    : SubstitutedVariableSymbol(underlyingSymbol, containingFunction.SubstitutionMap.RequireNonNull(), context),
-        ILocalVariableSymbolData
+) : SubstitutedVariableSymbol(underlyingSymbol, containingFunction.SubstitutionMap.RequireNonNull(), context)
 {
     public override Symbol ContainingSymbol => ContainingFunction;
 
-    public FunctionSymbol ContainingFunction { get; } = containingFunction;
+    public override FunctionSymbol ContainingFunction { get; } = containingFunction;
 }

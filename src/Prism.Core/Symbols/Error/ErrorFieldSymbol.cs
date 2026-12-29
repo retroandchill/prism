@@ -1,38 +1,32 @@
-﻿using Prism.Symbols.Data;
-using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+﻿using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Error;
 
-internal sealed class ErrorFieldSymbol : IVariableSymbolData, IEquatableSymbolData
+internal sealed class ErrorFieldSymbol : VariableSymbol
 {
-    internal ErrorFieldSymbol(string name, TypeSymbol containingSymbol)
+    internal ErrorFieldSymbol(string name, NamedTypeSymbol containingSymbol)
     {
         Name = name;
         ContainingType = containingSymbol;
-        PublicSymbol = new VariableSymbol(this);
     }
 
-    public VariableSymbol PublicSymbol { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
+    public override string Name { get; }
 
-    public string Name { get; }
+    public override Symbol ContainingSymbol => ContainingType;
+    public override MemberContainerSymbol? ContainingMemberContainer => ContainingType;
+    public override NamedTypeSymbol ContainingType { get; }
+    public override TypeSymbol Type => ErrorTypeSymbol.Unnamed;
+    public override bool IsMutable => false;
+    public override VariableKind Kind => VariableKind.Instance;
+    public override bool HasInitializer => false;
+    public override ConstantValue? ConstantValue => null;
 
-    public Symbol ContainingSymbol => ContainingType;
-    public MemberContainerSymbol? ContainingMemberContainer => ContainingType;
-    public TypeSymbol ContainingType { get; }
-    public TypeSymbol Type => ErrorTypeSymbol.Unnamed.PublicSymbol;
-    public bool IsMutable => false;
-    public VariableKind Kind => VariableKind.Instance;
-    public bool HasInitializer => false;
-    public ConstantValue? ConstantValue => null;
-
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
         return other is ErrorTypeSymbol && other.Name == Name && ContainingSymbol.Equals(other.ContainingSymbol, kind);
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         var hashCode = new HashCode();
         hashCode.Add(Name);

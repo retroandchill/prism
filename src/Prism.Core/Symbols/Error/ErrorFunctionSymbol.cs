@@ -1,41 +1,35 @@
 ﻿using System.Collections.Immutable;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Error;
 
-internal sealed class ErrorFunctionSymbol : IFunctionSymbolData, IEquatableSymbolData
+internal sealed class ErrorFunctionSymbol : FunctionSymbol
 {
     private ErrorFunctionSymbol(string name, Symbol? containingSymbol = null, TypeSymbol? returnType = null)
     {
         Name = name;
         ContainingSymbol = containingSymbol;
-        ReturnType = returnType ?? ErrorTypeSymbol.Unnamed.PublicSymbol;
-        PublicSymbol = new FunctionSymbol(this);
+        ReturnType = returnType ?? ErrorTypeSymbol.Unnamed;
     }
 
     private ErrorFunctionSymbol()
         : this("") { }
 
-    public FunctionSymbol PublicSymbol { get; }
-
     public static readonly ErrorFunctionSymbol Unnamed = new();
 
-    public string Name { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    public override string Name { get; }
 
-    public Symbol? ContainingSymbol { get; }
-    public bool IsDefaultDefined => false;
-    public bool IsConcrete => true;
-    public TypeSymbol ReturnType { get; }
-    public ReceiverQualifier ReceiverQualifier => ReceiverQualifier.None;
-    public TypeSymbol? ReceiverType => null;
-    public ImmutableArray<ParameterSymbol> Parameters => [];
-    public FunctionSymbol OriginalDefinition => PublicSymbol;
-    public FunctionKind Kind => FunctionKind.Ordinary;
-    public AbiKind AbiKind => AbiKind.Internal;
-    public bool IsExtern => false;
+    public override Symbol? ContainingSymbol { get; }
+    public override bool IsDefaultDefined => false;
+    public override bool IsConcrete => true;
+    public override TypeSymbol ReturnType { get; }
+    public override ReceiverQualifier ReceiverQualifier => ReceiverQualifier.None;
+    public override TypeSymbol? ReceiverType => null;
+    public override ImmutableArray<ParameterSymbol> Parameters => [];
+    public override FunctionKind Kind => FunctionKind.Ordinary;
+    public override AbiKind AbiKind => AbiKind.Internal;
+    public override bool IsExtern => false;
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
         return other is ErrorTypeSymbol && other.Name == Name && CompareContainingSymbols();
 
@@ -50,7 +44,7 @@ internal sealed class ErrorFunctionSymbol : IFunctionSymbolData, IEquatableSymbo
         }
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         var hashCode = new HashCode();
         hashCode.Add(Name);

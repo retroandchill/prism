@@ -8,7 +8,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.BoundTree;
-using Prism.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
 
@@ -19,9 +18,7 @@ internal sealed class SourceConstructorSymbol(
     NamedTypeSymbol containingSymbol,
     ConstructorDeclarationSyntax syntax,
     BindingContext context
-)
-    : SourceFunctionSymbolBase(compilation, containingSymbol, syntax, MakeModifiers(containingSymbol, syntax, context)),
-        IFunctionSymbolData
+) : SourceFunctionSymbolBase(compilation, containingSymbol, syntax, MakeModifiers(containingSymbol, syntax, context))
 {
     public new ConstructorDeclarationSyntax Syntax => Unsafe.As<ConstructorDeclarationSyntax>(base.Syntax);
 
@@ -36,7 +33,7 @@ internal sealed class SourceConstructorSymbol(
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(ref field, ProduceMetadataName(Syntax.SyntaxTree), null);
+            Interlocked.CompareExchange(ref field, this.ProduceMetadataName(Syntax.SyntaxTree), null);
             return field;
         }
     }
@@ -49,7 +46,7 @@ internal sealed class SourceConstructorSymbol(
 
     public override ReceiverQualifier ReceiverQualifier => ReceiverQualifier.None;
 
-    public TypeSymbol? LoweredReceiverType
+    public override TypeSymbol? LoweredReceiverType
     {
         get
         {

@@ -3,31 +3,21 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using Prism.Symbols.Data;
-
 namespace Prism.Symbols.Error;
 
-internal sealed class ErrorLabelSymbol : ILabelSymbolData, IEquatableSymbolData
+internal sealed class ErrorLabelSymbol(string name, FunctionSymbol containingFunction) : LabelSymbol
 {
-    public ErrorLabelSymbol(string name, FunctionSymbol containingFunction)
+    public override string Name { get; } = name;
+    public override FunctionSymbol ContainingFunction { get; } = containingFunction;
+
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
-        Name = name;
-        ContainingFunction = containingFunction;
-        PublicSymbol = new LabelSymbol(this);
+        return other is ErrorLabelSymbol otherLabel
+            && otherLabel.Name == Name
+            && otherLabel.ContainingFunction.Equals(ContainingFunction, kind);
     }
 
-    public LabelSymbol PublicSymbol { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    public string Name { get; }
-    public Symbol ContainingSymbol => ContainingFunction;
-    public FunctionSymbol ContainingFunction { get; }
-
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
-    {
-        throw new NotImplementedException();
-    }
-
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return HashCode.Combine(Name, ContainingFunction.GetHashCode(kind));
     }

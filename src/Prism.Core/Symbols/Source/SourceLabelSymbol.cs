@@ -3,35 +3,37 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
+using System.Collections.Immutable;
 using Prism.Binding;
-using Prism.Symbols.Data;
 using Prism.Syntax;
+using Prism.Utils;
 
 namespace Prism.Symbols.Source;
 
-internal sealed class SourceLabelSymbol : SourceSyntaxSymbol, ILabelSymbolData
+internal sealed class SourceLabelSymbol(
+    Compilation compilation,
+    FunctionSymbol containingFunction,
+    LabeledStatementSyntax syntax
+) : LabelSymbol
 {
-    private new LabeledStatementSyntax Syntax => Unsafe.As<LabeledStatementSyntax>(base.Syntax);
+    private readonly LabeledStatementSyntax _syntax = syntax;
 
-    public SourceLabelSymbol(Compilation compilation, FunctionSymbol containingFunction, LabeledStatementSyntax syntax)
-        : base(compilation, syntax)
+    internal override Compilation DeclaringCompilation { get; } = compilation;
+
+    public override ImmutableArray<Location> Locations
     {
-        ContainingFunction = containingFunction;
-        PublicSymbol = new LabelSymbol(this);
+        get
+        {
+            return LazyComputation.LazyCompute(ref field, this, static @this => [@this._syntax.Identifier.Location]);
+        }
     }
 
-    public new LabelSymbol PublicSymbol
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
     {
-        get => Unsafe.As<LabelSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        get { return LazyComputation.LazyCompute(ref field, _syntax, static s => [new SyntaxReference(s)]); }
     }
 
-    public override string Name => Syntax.Identifier.IdentifierName;
+    public override string Name => _syntax.Identifier.IdentifierName;
 
-    public FunctionSymbol ContainingFunction { get; }
-
-    public override Symbol ContainingSymbol => ContainingFunction;
-
-    protected override Location NameLocation => Syntax.Location;
+    public override FunctionSymbol ContainingFunction { get; } = containingFunction;
 }

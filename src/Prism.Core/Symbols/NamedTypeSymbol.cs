@@ -10,7 +10,7 @@ using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Configuration;
 using Prism.Semantic.Layout;
-using Prism.Symbols.Data;
+using Prism.Symbols.Generics;
 using Prism.Utils;
 using ZLinq;
 using FloatKind = Prism.Semantic.Layout.FloatKind;
@@ -18,16 +18,11 @@ using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Symbols;
 
-public sealed class NamedTypeSymbol : TypeSymbol
+public abstract class NamedTypeSymbol : TypeSymbol
 {
     private TypeLayout? _layout;
 
-    internal NamedTypeSymbol(INamedTypeSymbolData data)
-        : base(data) { }
-
-    internal new INamedTypeSymbolData Data => Unsafe.As<INamedTypeSymbolData>(base.Data);
-
-    public NamedTypeKind Kind => Data.Kind;
+    public abstract NamedTypeKind Kind { get; }
 
     public bool IsClass => Kind == NamedTypeKind.Class;
 
@@ -38,13 +33,13 @@ public sealed class NamedTypeSymbol : TypeSymbol
 
     public override bool IsAttribute => Kind == NamedTypeKind.Attribute;
 
-    public TypeSymbol? EnumUnderlyingType => Data.EnumUnderlyingType;
+    public virtual TypeSymbol? EnumUnderlyingType => null;
 
-    public ImmutableArray<TypeSymbol> Concepts => Data.Concepts;
+    public abstract ImmutableArray<TypeSymbol> Concepts { get; }
 
-    public bool IsGeneric => Data is IGenericSymbolData { IsGeneric: true };
+    public virtual bool IsGeneric => false;
 
-    public bool IsConcrete => Data.IsConcrete;
+    public abstract bool IsConcrete { get; }
 
     public override bool IsOrContainsGenericParameters
     {
@@ -59,39 +54,48 @@ public sealed class NamedTypeSymbol : TypeSymbol
         }
     }
 
-    public int Arity => Data is IGenericSymbolData data ? data.Arity : 0;
+    public virtual int Arity => 0;
 
-    public ImmutableArray<GenericParameterSymbol> GenericParameters =>
-        Data is IGenericSymbolData data ? data.GenericParameters : [];
+    public virtual ImmutableArray<GenericParameterSymbol> GenericParameters => [];
 
-    public ImmutableArray<GenericArgument> GenericArguments =>
-        Data is IGenericSymbolData data ? data.GenericArguments : [];
+    public virtual ImmutableArray<GenericArgument> GenericArguments => [];
 
-    public NamedTypeSymbol ConstructedFrom =>
-        Data is IGenericSymbolData<NamedTypeSymbol> { ConstructedFrom: { } constructedFrom } ? constructedFrom : this;
+    public virtual NamedTypeSymbol ConstructedFrom => this;
 
     public NamedTypeSymbol Construct(params ImmutableArray<GenericArgument> arguments)
     {
-        return Data is IGenericSymbolData<NamedTypeSymbol> data
-            ? data.Construct(arguments)
-            : throw new InvalidOperationException("Not a generic function");
+        if (!ReferenceEquals(this, ConstructedFrom) || !IsGeneric)
+            throw new InvalidOperationException();
+
+        var parameters = GenericParameters;
+        ArgumentOutOfRangeException.ThrowIfNotEqual(parameters.Length, arguments.Length, nameof(arguments));
+
+        if (SymbolConstruction.GenericParametersMatchGenericArguments(parameters, arguments))
+            return this;
+
+        SymbolConstruction.ThrowIfArgTypesMismatch(parameters, arguments);
+        return new ConstructedNamedTypeSymbol(this, arguments);
     }
 
-    public ImmutableArray<NamedTypeSymbol> NestedTypes => Data.NestedTypes;
+    public abstract ImmutableArray<NamedTypeSymbol> NestedTypes { get; }
 
-    public ImmutableArray<TypeAliasSymbol> TypeAliases => Data.TypeAliases;
+    public abstract ImmutableArray<TypeAliasSymbol> TypeAliases { get; }
 
-    public ImmutableArray<VariableSymbol> Fields => Data.Fields;
+    public abstract ImmutableArray<VariableSymbol> Fields { get; }
 
-    public ImmutableArray<FunctionSymbol> Methods => Data.Methods;
+    public abstract ImmutableArray<FunctionSymbol> Methods { get; }
 
-    public ImmutableArray<PropertySymbol> Properties => Data.Properties;
+    public abstract ImmutableArray<PropertySymbol> Properties { get; }
 
-    public ImmutableArray<EnumOrdinalSymbol> EnumOrdinals => Data.EnumOrdinals;
+    public virtual ImmutableArray<EnumOrdinalSymbol> EnumOrdinals => [];
 
-    public ImmutableArray<ParameterSymbol> AttributeParameters => Data.AttributeParameters;
+    public virtual ImmutableArray<ParameterSymbol> AttributeParameters => [];
 
-    public new NamedTypeSymbol OriginalDefinition => Data.OriginalDefinition;
+    public new NamedTypeSymbol OriginalDefinition => GetOriginalDefinition();
+
+    protected override NamedTypeSymbol GetOriginalDefinition() => this;
+
+    internal WellKnownAttribute WellKnownAttribute => WellKnownAttribute.None;
 
     public override TypeLayout? TryGetLayout(CancellationToken cancellationToken = default)
     {

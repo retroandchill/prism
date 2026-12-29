@@ -145,7 +145,7 @@ internal sealed partial class BoundUnfixedIntegerLiteral(
     IBoundSource syntax,
     RawIntegerLiteralData data,
     TypeSymbol defaultType
-) : BoundSpeculativeExpression(semanticContext, syntax, UnfixedIntegerTypeSymbol.Instance.PublicSymbol, defaultType)
+) : BoundSpeculativeExpression(semanticContext, syntax, UnfixedIntegerTypeSymbol.Instance, defaultType)
 {
     public RawIntegerLiteralData Data { get; } = data;
 
@@ -159,7 +159,7 @@ internal sealed partial class BoundUnfixedFloatLiteral(
     IBoundSource syntax,
     RawFloatLiteralData data,
     TypeSymbol defaultType
-) : BoundSpeculativeExpression(semanticContext, syntax, UnfixedFloatTypeSymbol.Instance.PublicSymbol, defaultType)
+) : BoundSpeculativeExpression(semanticContext, syntax, UnfixedFloatTypeSymbol.Instance, defaultType)
 {
     public RawFloatLiteralData Data { get; } = data;
 
@@ -688,7 +688,7 @@ internal sealed partial class BoundSpeculativeCollectionExpression : BoundSpecul
         ImmutableArray<BoundExpression> expressions,
         TypeSymbol defaultType
     )
-        : base(semanticContext, syntax, UndeterminedCollectionTypeSymbol.Instance.PublicSymbol, defaultType)
+        : base(semanticContext, syntax, UndeterminedCollectionTypeSymbol.Instance, defaultType)
     {
         Expressions = expressions;
 
@@ -764,7 +764,7 @@ internal sealed partial class BoundSpeculativeDefaultExpression(
     ISemanticContext semanticContext,
     IBoundSource syntax,
     TypeSymbol type
-) : BoundSpeculativeExpression(semanticContext, syntax, type, UndeterminedObjectTypeSymbol.Instance.PublicSymbol)
+) : BoundSpeculativeExpression(semanticContext, syntax, type, UndeterminedObjectTypeSymbol.Instance)
 {
     public override bool IsTerminal => true;
 }

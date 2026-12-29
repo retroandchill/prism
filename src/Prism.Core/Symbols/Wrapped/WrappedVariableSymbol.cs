@@ -3,46 +3,56 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
+using System.Collections.Immutable;
 using Prism.BoundTree;
-using Prism.Symbols.Data;
+using Prism.Syntax;
+using Prism.Text;
 using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Wrapped;
 
-internal abstract class WrappedVariableSymbol : WrappedSymbol, IBoundVariableSymbolData
+internal abstract class WrappedVariableSymbol(VariableSymbol underlyingSymbol) : VariableSymbol
 {
-    protected WrappedVariableSymbol(VariableSymbol underlyingSymbol)
-        : base(underlyingSymbol)
+    protected VariableSymbol UnderlyingSymbol { get; } = underlyingSymbol;
+
+    public override string Name => UnderlyingSymbol.Name;
+    public override string MetadataName => UnderlyingSymbol.MetadataName;
+    public override Symbol? ContainingSymbol => UnderlyingSymbol.ContainingSymbol;
+
+    public override ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
+
+    public override DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public override bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
+    public override bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
+
+    public override bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        PublicSymbol = new VariableSymbol(this);
+        return UnderlyingSymbol.IsDefinedInSourceTree(tree, definedWithin);
     }
 
-    protected new VariableSymbol UnderlyingSymbol => Unsafe.As<VariableSymbol>(base.UnderlyingSymbol);
-
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-    public new VariableSymbol PublicSymbol
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
-        get => Unsafe.As<VariableSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        return UnderlyingSymbol.GetAttributes();
     }
-    ValueSymbol IValueSymbolData.OriginalDefinition => OriginalDefinition;
-    public new VariableSymbol OriginalDefinition => GetOriginalDefinition();
+
+    internal override Compilation? DeclaringCompilation => UnderlyingSymbol.DeclaringCompilation;
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
+        UnderlyingSymbol.DeclaringSyntaxReferences;
 
     protected abstract override VariableSymbol GetOriginalDefinition();
 
-    public virtual TypeSymbol Type => UnderlyingSymbol.Type;
-    public virtual bool IsMutable => UnderlyingSymbol.IsMutable;
+    public override TypeSymbol Type => UnderlyingSymbol.Type;
+    public override bool IsMutable => UnderlyingSymbol.IsMutable;
 
-    public virtual VariableKind Kind => UnderlyingSymbol.Kind;
-    public virtual bool HasInitializer => UnderlyingSymbol.HasInitializer;
-    public virtual ConstantValue? ConstantValue => UnderlyingSymbol.ConstantValue;
+    public override VariableKind Kind => UnderlyingSymbol.Kind;
+    public override bool HasInitializer => UnderlyingSymbol.HasInitializer;
+    public override ConstantValue? ConstantValue => UnderlyingSymbol.ConstantValue;
 
-    public virtual Symbol? AssociatedSymbol => UnderlyingSymbol.AssociatedSymbol;
+    public override Symbol? AssociatedSymbol => UnderlyingSymbol.AssociatedSymbol;
 
-    public virtual BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
+    internal override BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
     {
         var original = UnderlyingSymbol.GetBoundInitializer(cancellationToken);
-        return new BoundVariableInitializer(PublicSymbol, original.Initializer, original.Diagnostics);
+        return new BoundVariableInitializer(this, original.Initializer, original.Diagnostics);
     }
 }

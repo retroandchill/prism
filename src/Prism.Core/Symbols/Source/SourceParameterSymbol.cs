@@ -10,45 +10,31 @@ using Prism.Binding;
 using Prism.BoundTree;
 using Prism.Diagnostics;
 using Prism.Semantic.Constants;
-using Prism.Symbols.Data;
 using Prism.Syntax;
 
 namespace Prism.Symbols.Source;
 
-internal closed class SourceParameterSymbol
-    : SourceSymbol,
-        IParameterSymbolData,
-        IAttributeHolderSymbolData,
-        ICompletableSymbolData
+internal abstract class SourceParameterSymbol : ParameterSymbol
 {
     protected ParameterSyntax Syntax { get; }
     private SymbolCompletionState _completionState;
     private ImmutableArray<AttributeData> _attributes;
 
     internal SourceParameterSymbol(Compilation compilation, ParameterSyntax syntax, int ordinal)
-        : base(compilation)
     {
+        DeclaringCompilation = compilation;
         Syntax = syntax;
         Ordinal = ordinal;
-        PublicSymbol = new ParameterSymbol(this);
-        DeclaringCompilation.CacheSymbol(Syntax, PublicSymbol);
+        DeclaringCompilation.CacheSymbol(Syntax, this);
     }
 
-    public new ParameterSymbol PublicSymbol
-    {
-        get => Unsafe.As<ParameterSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
-
-    public int Ordinal { get; }
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
+    internal sealed override Compilation DeclaringCompilation { get; }
 
     public sealed override string Name => Syntax.Name.IdentifierName;
+    public sealed override int Ordinal { get; }
 
-    public abstract bool IsMutable { get; }
-
-    public virtual FunctionSymbol? ContainingFunction => null;
-    public virtual PropertySymbol? ContainingProperty => null;
+    public override FunctionSymbol? ContainingFunction => null;
+    public override PropertySymbol? ContainingProperty => null;
 
     public sealed override ImmutableArray<Location> Locations
     {
@@ -74,7 +60,7 @@ internal closed class SourceParameterSymbol
         }
     }
 
-    public TypeSymbol Type
+    public override TypeSymbol Type
     {
         get
         {
@@ -102,9 +88,9 @@ internal closed class SourceParameterSymbol
         return binder.ResolveType(Syntax.TypeSpecifier.Type, context);
     }
 
-    public bool HasDefaultValue => Syntax.DefaultValue is not null;
+    public override bool HasDefaultValue => Syntax.DefaultValue is not null;
 
-    public ParameterDefault? DefaultValue
+    public override ParameterDefault? DefaultValue
     {
         get
         {
@@ -147,7 +133,7 @@ internal closed class SourceParameterSymbol
         }
     }
 
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
             return _attributes;
@@ -170,9 +156,15 @@ internal closed class SourceParameterSymbol
         return binder.BindAttributes(Syntax.Attributes, context);
     }
 
-    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
+    private protected override bool IsCompletable => true;
+
+    internal override void ForceComplete(
+        SourceLocation? location,
+        Predicate<Symbol>? filter,
+        CancellationToken cancellationToken
+    )
     {
-        if (filter?.Invoke(PublicSymbol) == false)
+        if (filter?.Invoke(this) == false)
             return;
 
         while (true)
@@ -202,7 +194,7 @@ internal closed class SourceParameterSymbol
         }
     }
 
-    public bool IsComplete(CompletionPart part)
+    internal override bool IsComplete(CompletionPart part)
     {
         return _completionState.IsComplete(part);
     }
@@ -229,7 +221,7 @@ internal sealed class SourceAttributeParameterSymbol(
     int ordinal
 ) : SourceParameterSymbol(compilation, syntax, ordinal)
 {
-    public override NamedTypeSymbol? ContainingType { get; } = containingSymbol;
+    public override NamedTypeSymbol ContainingType { get; } = containingSymbol;
 
     public override Symbol ContainingSymbol => ContainingType;
 

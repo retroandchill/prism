@@ -3,43 +3,58 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Prism.Metadata.Symbols;
-using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataConstantParameterSymbol : MetadataGenericParameterSymbol, IConstantParameterSymbolData
+internal sealed class MetadataConstantParameterSymbol(
+    ConstantParameterDefinition definition,
+    MetadataAssemblySymbol containingAssembly
+) : ConstantParameterSymbol, IMetadataGenericParameterSymbol
 {
-    public MetadataConstantParameterSymbol(
-        ConstantParameterDefinition definition,
-        MetadataAssemblySymbol containingAssembly
-    )
-        : base(definition, containingAssembly)
-    {
-        PublicSymbol = new ConstantParameterSymbol(this);
-    }
+    private ImmutableArray<AttributeData> _attributes;
 
-    private new ConstantParameterDefinition Definition => Unsafe.As<ConstantParameterDefinition>(base.Definition);
+    public override AssemblySymbol ContainingAssembly => _containingAssembly;
 
-    public new ConstantParameterSymbol PublicSymbol
-    {
-        get => Unsafe.As<ConstantParameterSymbol>(base.PublicSymbol.Value);
-        private init => base.PublicSymbol = value;
-    }
+    private readonly ConstantParameterDefinition _definition = definition;
+    private readonly MetadataAssemblySymbol _containingAssembly = containingAssembly;
 
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
+    public override string Name => _definition.Name;
 
-    public TypeSymbol Type
+    public override FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
+    public override int Ordinal => _definition.Ordinal;
+
+    public override Symbol? ContainingSymbol
     {
         get
         {
             return LazyComputation.LazyCompute(ref field, this, static @this =>
-                @this.ContainingAssembly.GetReferencedType(@this.Definition.Type)
+                @this._containingAssembly.GetGenericContainer(@this._definition.Parent)
             );
         }
     }
 
-    public bool IsMutable => false;
+    public override ImmutableArray<Location> Locations => ContainingAssembly.Locations;
+
+    public override ImmutableArray<AttributeData> GetAttributes()
+    {
+        return LazyComputation.LazyCompute(ref _attributes, this, static @this =>
+            @this._containingAssembly.GetAttributes(@this._definition)
+        );
+    }
+
+    public override TypeSymbol Type
+    {
+        get
+        {
+            return LazyComputation.LazyCompute(ref field, this, static @this =>
+                @this._containingAssembly.GetReferencedType(@this._definition.Type)
+            );
+        }
+    }
+
+    public override bool IsMutable => false;
 }

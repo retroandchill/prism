@@ -2,19 +2,14 @@
 using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.Diagnostics;
-using Prism.Symbols.Data;
 using Prism.Symbols.Error;
 using Prism.Syntax;
+using Prism.Utils;
 using Singulink.Enums;
 
 namespace Prism.Symbols.Source;
 
-internal sealed class SourceTypeAliasSymbol
-    : SourceSyntaxSymbol,
-        IMemberContainerSymbolData,
-        ITypeAliasSymbolData,
-        ICompletableSymbolData,
-        IVisibilityGuardedSymbolData
+internal sealed class SourceTypeAliasSymbol : TypeAliasSymbol
 {
     private SymbolCompletionState _completionState;
     private readonly DeclarationModifiers _modifiers;
@@ -26,35 +21,37 @@ internal sealed class SourceTypeAliasSymbol
         Location location,
         BindingContext context
     )
-        : base(compilation, syntax)
     {
+        DeclaringCompilation = compilation;
+        Syntax = syntax;
         _modifiers = MakeModifiers(container, syntax, location, false, context);
         ContainingMemberContainer = container;
-        PublicSymbol = new TypeAliasSymbol(this);
     }
 
-    private new TypeAliasDeclarationSyntax Syntax => Unsafe.As<TypeAliasDeclarationSyntax>(base.Syntax);
-
-    public new TypeAliasSymbol PublicSymbol
-    {
-        get => Unsafe.As<TypeAliasSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
-
-    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+    internal override Compilation DeclaringCompilation { get; }
+    private readonly TypeAliasDeclarationSyntax Syntax;
 
     public override string Name => Syntax.Identifier.IdentifierName;
     public override Symbol ContainingSymbol => ContainingMemberContainer;
 
-    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
-    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
+    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public override bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 
     public override MemberContainerSymbol ContainingMemberContainer { get; }
 
-    protected override Location NameLocation => Syntax.Identifier.Location;
+    public sealed override ImmutableArray<Location> Locations
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => [@this.NameLocation]); }
+    }
 
-    public TypeSymbol AliasedType
+    private Location NameLocation => Syntax.Identifier.Location;
+
+    public sealed override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
+    {
+        get { return LazyComputation.LazyCompute(ref field, Syntax, static s => [new SyntaxReference(s)]); }
+    }
+
+    public override TypeSymbol AliasedType
     {
         get
         {
@@ -68,10 +65,8 @@ internal sealed class SourceTypeAliasSymbol
                     if (@this.Syntax.Type is not null)
                         return binder.ResolveType(@this.Syntax.Type, context);
 
-                    context.Diagnostics?.Add(
-                        Diagnostic.TypeAliasMustSpecifyType(@this.Syntax.Location, @this.PublicSymbol)
-                    );
-                    return ErrorTypeSymbol.Unnamed.PublicSymbol;
+                    context.Diagnostics?.Add(Diagnostic.TypeAliasMustSpecifyType(@this.Syntax.Location, @this));
+                    return ErrorTypeSymbol.Unnamed;
                 },
                 static (@this, context) =>
                 {
@@ -80,34 +75,6 @@ internal sealed class SourceTypeAliasSymbol
                 }
             );
         }
-    }
-
-    public TypeSizeKind SizeKind => AliasedType.SizeKind;
-    public bool IsDefaultConstructible => AliasedType.IsDefaultConstructible;
-    public SpecialOperationKind DestructorKind => AliasedType.DestructorKind;
-
-    public ImmutableArray<Symbol> GetMembers() => AliasedType.GetMembers();
-
-    public ImmutableArray<Symbol> GetMembers(string name) => AliasedType.GetMembers(name);
-
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => AliasedType.GetMembers(name);
-
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
-        where TSymbol : Symbol
-    {
-        return AliasedType.GetMembers<TSymbol>();
-    }
-
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(string name)
-        where TSymbol : Symbol
-    {
-        return AliasedType.GetMembers<TSymbol>(name);
-    }
-
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
-        where TSymbol : Symbol
-    {
-        return AliasedType.GetMembers<TSymbol>(name);
     }
 
     private static DeclarationModifiers MakeModifiers(
@@ -156,9 +123,15 @@ internal sealed class SourceTypeAliasSymbol
         return result;
     }
 
-    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
+    private protected override bool IsCompletable => true;
+
+    internal override void ForceComplete(
+        SourceLocation? location,
+        Predicate<Symbol>? filter,
+        CancellationToken cancellationToken
+    )
     {
-        if (filter?.Invoke(PublicSymbol) == false)
+        if (filter?.Invoke(this) == false)
             return;
 
         while (true)
@@ -181,7 +154,7 @@ internal sealed class SourceTypeAliasSymbol
         }
     }
 
-    public bool IsComplete(CompletionPart part)
+    internal override bool IsComplete(CompletionPart part)
     {
         return _completionState.IsComplete(part);
     }

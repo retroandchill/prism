@@ -16,7 +16,7 @@ internal sealed class DeclaredSymbolLocator(AssemblySymbol assembly)
             static (specialType, @this) =>
             {
                 var type = @this.GetTypeByMetadataName(specialType.MetadataName);
-                return type ?? new ErrorTypeSymbol(specialType.BuiltInTypeName).PublicSymbol;
+                return type ?? new ErrorTypeSymbol(specialType.BuiltInTypeName);
             },
             this
         );

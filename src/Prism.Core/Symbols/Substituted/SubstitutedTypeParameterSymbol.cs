@@ -24,7 +24,7 @@ internal abstract class SubstitutedTypeParameterSymbolBase : WrappedTypeParamete
 
     public override int Ordinal { get; }
 
-    public override Compilation? DeclaringCompilation => ContainingSymbol.DeclaringCompilation;
+    internal override Compilation? DeclaringCompilation => ContainingSymbol.DeclaringCompilation;
 }
 
 internal sealed class SubstitutedTypeParameterSymbol : SubstitutedTypeParameterSymbolBase

@@ -5,85 +5,71 @@
 
 using System.Collections.Immutable;
 using Prism.Configuration;
-using Prism.Symbols.Data;
 using Prism.Symbols.Error;
 
 namespace Prism.Symbols;
 
-internal sealed class MissingAssemblySymbol : IAssemblySymbolData, IEquatableSymbolData
+internal sealed class MissingAssemblySymbol : AssemblySymbol
 {
     public MissingAssemblySymbol(AssemblyIdentity identity, TargetInfo targetInfo)
     {
         Identity = identity;
         TargetInfo = targetInfo;
-        PublicSymbol = new AssemblySymbol(this);
-        GlobalNamespace = new MissingGlobalNamespace(PublicSymbol).PublicSymbol;
+        GlobalNamespace = new MissingGlobalNamespace(this);
     }
 
-    public AssemblySymbol PublicSymbol { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    public override string Name => Identity.Name;
 
-    public string Name => Identity.Name;
+    public override Symbol? ContainingSymbol => null;
+    public override AssemblyIdentity Identity { get; }
+    public override TargetInfo TargetInfo { get; }
+    internal override AssemblySymbol StandardLibrary => this;
+    private protected override AssemblyReferences References => AssemblyReferences.Empty;
+    public override NamespaceSymbol GlobalNamespace { get; }
 
-    public Symbol? ContainingSymbol => null;
-    public AssemblyIdentity Identity { get; }
-    public TargetInfo TargetInfo { get; }
-    public AssemblySymbol StandardLibrary => PublicSymbol;
-    public AssemblyReferences References => AssemblyReferences.Empty;
-    public NamespaceSymbol GlobalNamespace { get; }
-
-    public NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
+    protected override NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
     {
-        return new ErrorTypeSymbol(specialType.BuiltInTypeName).PublicSymbol;
+        return new ErrorTypeSymbol(specialType.BuiltInTypeName);
     }
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    internal override NamedTypeSymbol? GetDeclaredWellKnownAttributeType(WellKnownAttribute attribute) => null;
+
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
         return other is MissingAssemblySymbol otherAssembly
             && otherAssembly.Identity == Identity
             && otherAssembly.TargetInfo == TargetInfo;
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return HashCode.Combine(Identity, TargetInfo);
     }
 }
 
-internal sealed class MissingGlobalNamespace : INamespaceSymbolData
+internal sealed class MissingGlobalNamespace(AssemblySymbol containingAssembly) : NamespaceSymbol
 {
-    public MissingGlobalNamespace(AssemblySymbol containingAssembly)
-    {
-        ContainingAssembly = containingAssembly;
-        PublicSymbol = new NamespaceSymbol(this);
-    }
+    public override ImmutableArray<NamespaceSymbol> NestedNamespaces => [];
+    public override ImmutableArray<NamedTypeSymbol> Types => [];
+    public override ImmutableArray<TypeAliasSymbol> TypeAliases => [];
+    public override ImmutableArray<VariableSymbol> GlobalVariables => [];
+    public override ImmutableArray<FunctionSymbol> Functions => [];
 
-    public NamespaceSymbol PublicSymbol { get; }
-    public ImmutableArray<NamespaceSymbol> NestedNamespaces => [];
-    public ImmutableArray<NamedTypeSymbol> Types => [];
-    public ImmutableArray<TypeAliasSymbol> TypeAliases => [];
-    public ImmutableArray<VariableSymbol> GlobalVariables => [];
-    public ImmutableArray<FunctionSymbol> Functions => [];
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
+    public override string Name => CommonNames.Global;
 
-    public string Name => CommonNames.Global;
+    public override Symbol ContainingSymbol => ContainingAssembly;
+    public override AssemblySymbol ContainingAssembly { get; } = containingAssembly;
+    public override NamedTypeSymbol? ContainingType => null;
+    public override NamespaceSymbol? ContainingNamespace => null;
+    public override MemberContainerSymbol? ContainingMemberContainer => null;
 
-    public Symbol ContainingSymbol => ContainingAssembly;
-    public AssemblySymbol ContainingAssembly { get; }
-    public TypeSymbol? ContainingType => null;
-    public NamespaceSymbol? ContainingNamespace => null;
-    public MemberContainerSymbol? ContainingMemberContainer => null;
+    public override ImmutableArray<Symbol> GetMembers() => [];
 
-    public ImmutableArray<Symbol> GetMembers() => [];
+    public override ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => [];
 
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => [];
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>() => [];
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
-        where TSymbol : Symbol => [];
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name) => [];
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
-        where TSymbol : Symbol => [];
-
-    public NamespaceKind NamespaceKind => NamespaceKind.Assembly;
+    public override NamespaceKind NamespaceKind => NamespaceKind.Assembly;
 }

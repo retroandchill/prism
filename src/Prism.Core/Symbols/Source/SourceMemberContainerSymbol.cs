@@ -9,80 +9,14 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Prism.Binding;
 using Prism.Diagnostics;
-using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Symbols.Source;
 
-internal abstract class SourceMemberContainerSymbol(Compilation declaringCompilation)
-    : SourceSymbol(declaringCompilation),
-        IMemberContainerSymbolData,
-        ICompletableSymbolData
+internal static class SourceMemberContainerSymbol
 {
-    private SymbolCompletionState _completionState;
-    private ImmutableArray<Symbol> _members;
-    private FrozenDictionary<string, ImmutableArray<Symbol>>? _nameToMembersMap;
-
-    protected ref SymbolCompletionState CompletionState => ref _completionState;
-
-    public new MemberContainerSymbol PublicSymbol
-    {
-        get => Unsafe.As<MemberContainerSymbol>(base.PublicSymbol);
-        protected init => base.PublicSymbol = value;
-    }
-
-    public ImmutableArray<Symbol> GetMembers()
-    {
-        if (!_members.IsDefault)
-            return _members;
-
-        ImmutableInterlocked.InterlockedCompareExchange(ref _members, ComputeMembers(), default);
-        return _members;
-    }
-
-    public ImmutableArray<Symbol> GetMembers(string name)
-    {
-        return GetNameToMembersMap().GetValueOrDefault(name, []);
-    }
-
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
-    {
-        return GetNameToMembersMap().GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var value)
-            ? value
-            : [];
-    }
-
-    public abstract ImmutableArray<TSymbol> GetMembers<TSymbol>()
-        where TSymbol : Symbol;
-
-    public abstract ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
-        where TSymbol : Symbol;
-
-    private ImmutableArray<Symbol> ComputeMembers()
-    {
-        var members = GetNameToMembersMap().Values.AsValueEnumerable().SelectMany(v => v.AsValueEnumerable()).ToArray();
-        Array.Sort(members, SymbolLocationComparer.Get(DeclaringCompilation));
-        return ImmutableCollectionsMarshal.AsImmutableArray(members);
-    }
-
-    protected FrozenDictionary<string, ImmutableArray<Symbol>> GetNameToMembersMap()
-    {
-        if (_nameToMembersMap is not null)
-            return _nameToMembersMap;
-
-        using var context = BindingContext.Create();
-        if (Interlocked.CompareExchange(ref _nameToMembersMap, MakeNameToMembersMap(), null) is not null)
-            return _nameToMembersMap;
-
-        AddDeclarationDiagnostics(context);
-        _completionState.MarkPartComplete(CompletionPart.Members);
-        return _nameToMembersMap;
-    }
-
-    protected abstract FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap();
-
-    private protected static void ValidateMembers(string name, ImmutableArray<Symbol> members, BindingContext context)
+    public static void ValidateMembers(string name, ImmutableArray<Symbol> members, BindingContext context)
     {
         if (members.Length == 1)
             return;
@@ -131,16 +65,5 @@ internal abstract class SourceMemberContainerSymbol(Compilation declaringCompila
                 name
             )
         );
-    }
-
-    public abstract void ForceComplete(
-        SourceLocation? location,
-        Predicate<Symbol>? filter,
-        CancellationToken cancellationToken
-    );
-
-    public bool IsComplete(CompletionPart part)
-    {
-        return _completionState.IsComplete(part);
     }
 }

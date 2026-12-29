@@ -91,7 +91,7 @@ public class Compilation : IAbiLookup, ISemanticContext
 
             Interlocked.CompareExchange(
                 ref field,
-                new SourceAssemblySymbol(this, _referenceManager.ResolveAssemblyReferences(References)).PublicSymbol,
+                new SourceAssemblySymbol(this, _referenceManager.ResolveAssemblyReferences(References)),
                 null
             );
             return field;
@@ -192,7 +192,7 @@ public class Compilation : IAbiLookup, ISemanticContext
         return Cache.CreateErrorNamespaceSymbol(containingNamespace, name);
     }
 
-    internal VariableSymbol CreateErrorFieldSymbol(TypeSymbol containingType, string name)
+    internal VariableSymbol CreateErrorFieldSymbol(NamedTypeSymbol containingType, string name)
     {
         return Cache.CreateErrorFieldSymbol(containingType, name);
     }

@@ -3,7 +3,6 @@ using System.Diagnostics;
 using Prism.Binding;
 using Prism.Binding.Semantics;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Symbols.Source;
 using Prism.Symbols.Substituted;
 using Prism.Syntax;
@@ -32,23 +31,6 @@ internal static class SymbolHelpers
                 VariableSymbol variable => variable.IsInstance,
                 _ => false,
             };
-
-        internal LexicalSortKey GetLexicalSortKey()
-        {
-            var firstLocation = symbol.TryGetFirstLocation();
-            if (firstLocation is null)
-                return LexicalSortKey.NotInSource;
-
-            var declaringCompilation = symbol.DeclaringCompilation;
-            Debug.Assert(declaringCompilation is not null);
-            return new LexicalSortKey((SourceLocation)firstLocation, declaringCompilation);
-        }
-
-        public ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
-            symbol.Data is ICompiledSymbolData compiledSymbol ? compiledSymbol.DeclaringSyntaxReferences : [];
-
-        internal Compilation? DeclaringCompilation =>
-            symbol.Data is ICompiledSymbolData compiledSymbol ? compiledSymbol.DeclaringCompilation : null;
 
         public bool IsAsRestrictive(Symbol other, BindingContext context)
         {
@@ -224,12 +206,6 @@ internal static class SymbolHelpers
         }
     }
 
-    extension(NamespaceSymbol ns)
-    {
-        public Compilation? ContainingCompilation =>
-            ns.Data is MergedNamespaceSymbol mergedNamespace ? mergedNamespace.ContainingCompilation : null;
-    }
-
     extension(SpecialType type)
     {
         public string BuiltInTypeName
@@ -266,50 +242,34 @@ internal static class SymbolHelpers
         }
     }
 
-    public static bool ComputeIsDefaultConstructible<T>(this T data)
-        where T : INamedTypeSymbolData, IMemberContainerSymbolData
-    {
-        return data.Kind switch
-        {
-            NamedTypeKind.Class => data.SpecialType switch
-            {
-                SpecialType.None => data
-                    .Fields.Where(x => x.IsInstance)
-                    .All(x => x.HasInitializer || x.Type.IsDefaultConstructible),
-                { IsNumeric: true } => true,
-                { IsCharacter: true } => true,
-                _ => false,
-            },
-            NamedTypeKind.Interface => false,
-            NamedTypeKind.Concept => false,
-            NamedTypeKind.Enum => data.EnumOrdinals.Any(o => o.Value is IntegerConstant { IsZero: true }),
-            NamedTypeKind.Variant => throw new NotImplementedException(),
-            NamedTypeKind.Attribute => false,
-            _ => throw new InvalidOperationException("Unknown named type kind"),
-        };
-    }
-
-    extension(TypeSymbol type)
-    {
-        public bool IsPartial => type.Data is SourceNamedTypeSymbol { IsPartial: true };
-    }
-
     extension(NamedTypeSymbol type)
     {
-        public SubstitutionMap? SubstitutionMap =>
-            type.Data is SubstitutedNamedTypeSymbol { SubstitutionMap: var map } ? map : null;
-
         public bool IsAccessibleViaInheritance(NamedTypeSymbol subType, BindingContext context)
         {
             // TODO: Inheritance/interfaces/concepts aren't a thing yet, so this is just a stub
             return false;
         }
 
-        public ConceptImplementations GetConceptImplementations()
+        public bool ComputeIsDefaultConstructible()
         {
-            return type.Data is IConceptImplementingTypeSymbolData data
-                ? data.GetConceptImplementations()
-                : ConceptImplementations.Empty;
+            return type.Kind switch
+            {
+                NamedTypeKind.Class => type.SpecialType switch
+                {
+                    SpecialType.None => type
+                        .Fields.Where(x => x.IsInstance)
+                        .All(x => x.HasInitializer || x.Type.IsDefaultConstructible),
+                    { IsNumeric: true } => true,
+                    { IsCharacter: true } => true,
+                    _ => false,
+                },
+                NamedTypeKind.Interface => false,
+                NamedTypeKind.Concept => false,
+                NamedTypeKind.Enum => type.EnumOrdinals.Any(o => o.Value is IntegerConstant { IsZero: true }),
+                NamedTypeKind.Variant => throw new NotImplementedException(),
+                NamedTypeKind.Attribute => false,
+                _ => throw new InvalidOperationException("Unknown named type kind"),
+            };
         }
 
         public TypeSizeKind ComputeSizeKind()
@@ -364,7 +324,7 @@ internal static class SymbolHelpers
     {
         public NamedTypeSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
         {
-            return new SubstitutedNestedNamedTypeSymbol(containingType, namedType, context).PublicSymbol;
+            return new SubstitutedNestedNamedTypeSymbol(containingType, namedType, context);
         }
     }
 
@@ -372,18 +332,15 @@ internal static class SymbolHelpers
     {
         public TypeAliasSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
         {
-            return new SubstitutedTypeAliasSymbol(containingType, typeAlias, context).PublicSymbol;
+            return new SubstitutedTypeAliasSymbol(containingType, typeAlias, context);
         }
     }
 
     extension(FunctionSymbol function)
     {
-        public SubstitutionMap? SubstitutionMap =>
-            function.Data is SubstitutedFunctionSymbol f ? f.SubstitutionMap : null;
-
         public FunctionSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
         {
-            return new SubstitutedFunctionSymbol(containingType, function, context).PublicSymbol;
+            return new SubstitutedFunctionSymbol(containingType, function, context);
         }
     }
 
@@ -392,12 +349,12 @@ internal static class SymbolHelpers
         public VariableSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
         {
             Debug.Assert(variable.Kind is VariableKind.Class or VariableKind.Instance);
-            return new SubstitutedFieldSymbol(containingType, variable, context).PublicSymbol;
+            return new SubstitutedFieldSymbol(containingType, variable, context);
         }
 
         public VariableSymbol Substitute(FunctionSymbol containingFunction, ISpecializationContext context)
         {
-            return new SubstitutedLocalVariableSymbol(variable, containingFunction, @context).PublicSymbol;
+            return new SubstitutedLocalVariableSymbol(variable, containingFunction, context);
         }
     }
 
@@ -405,28 +362,25 @@ internal static class SymbolHelpers
     {
         public ParameterSymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
         {
-            return new SubstitutedParameterSymbol(containingType, parameter, context).PublicSymbol;
+            return new SubstitutedParameterSymbol(containingType, parameter, context);
         }
 
         public ParameterSymbol Substitute(PropertySymbol containingProperty, ISpecializationContext context)
         {
-            return new SubstitutedParameterSymbol(containingProperty, parameter, context).PublicSymbol;
+            return new SubstitutedParameterSymbol(containingProperty, parameter, context);
         }
 
         public ParameterSymbol Substitute(FunctionSymbol containingFunction, ISpecializationContext context)
         {
-            return new SubstitutedParameterSymbol(containingFunction, parameter, context).PublicSymbol;
+            return new SubstitutedParameterSymbol(containingFunction, parameter, context);
         }
     }
 
     extension(PropertySymbol property)
     {
-        public SubstitutionMap? SubstitutionMap =>
-            property.Data is SubstitutedPropertySymbol sps ? sps.SubstitutionMap : null;
-
         public PropertySymbol Substitute(NamedTypeSymbol containingType, ISpecializationContext context)
         {
-            return new SubstitutedPropertySymbol(containingType, property, context).PublicSymbol;
+            return new SubstitutedPropertySymbol(containingType, property, context);
         }
     }
 
@@ -434,7 +388,7 @@ internal static class SymbolHelpers
     {
         public EnumOrdinalSymbol Substitute(NamedTypeSymbol containingType)
         {
-            return new SubstitutedEnumOrdinalSymbol(containingType, ordinal).PublicSymbol;
+            return new SubstitutedEnumOrdinalSymbol(containingType, ordinal);
         }
     }
 

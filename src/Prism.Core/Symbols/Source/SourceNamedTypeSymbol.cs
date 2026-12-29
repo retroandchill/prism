@@ -7,11 +7,11 @@ using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Prism.Binding;
 using Prism.Declarations;
 using Prism.Diagnostics;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Symbols.Synthesized;
 using Prism.Syntax;
 using Prism.Utils;
@@ -21,13 +21,7 @@ using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Source;
 
-internal sealed class SourceNamedTypeSymbol
-    : SourceMemberContainerSymbol,
-        IAttributeHolderSymbolData,
-        IVisibilityGuardedSymbolData,
-        IWellKnownAttributeSymbolData,
-        IConceptImplementingTypeSymbolData,
-        IGenericSymbolData<NamedTypeSymbol>
+internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
 {
     private sealed class DeclaredBases
     {
@@ -49,11 +43,13 @@ internal sealed class SourceNamedTypeSymbol
         public required ImmutableArray<TypeAliasSymbol> TypeAliases { get; init; }
     }
 
+    private SymbolCompletionState _completionState;
+    private ImmutableArray<Symbol> _members;
+    private FrozenDictionary<string, ImmutableArray<Symbol>>? _nameToMembersMap;
     private readonly MergedTypeDeclaration _mergedDeclaration;
     private readonly DeclarationModifiers _modifiers;
     private ImmutableArray<AttributeData> _attributes;
     private ThreeState _isDefaultConstructible;
-    private PublicationOnlyValue<WellKnownAttribute> _attributeType;
     private DeclaredMembers? _declaredMembers;
     private DeclaredBases? _declaredBases;
     private ConceptImplementations? _conceptImplementations;
@@ -67,12 +63,11 @@ internal sealed class SourceNamedTypeSymbol
         MemberContainerSymbol containingSymbol,
         BindingContext context
     )
-        : base(compilation)
     {
+        DeclaringCompilation = compilation;
         _mergedDeclaration = mergedDeclaration;
         ContainingMemberContainer = containingSymbol;
         SpecialType = SpecialTypeFacts.FromMetadataName(mergedDeclaration.Name, containingSymbol as NamespaceSymbol);
-        PublicSymbol = new NamedTypeSymbol(this);
 
         var modifiers = MakeModifiers(Kind, context);
         var access = modifiers & DeclarationModifiers.AccessibilityMask;
@@ -82,7 +77,7 @@ internal sealed class SourceNamedTypeSymbol
             if (modifiers.HasFlag(DeclarationModifiers.Partial))
             {
                 context.Diagnostics?.Add(
-                    Diagnostic.DifferentAccessibility(Locations[0], Locations[1..], Kind.ToString(), PublicSymbol)
+                    Diagnostic.DifferentAccessibility(Locations[0], Locations[1..], Kind.ToString(), this)
                 );
             }
 
@@ -97,12 +92,15 @@ internal sealed class SourceNamedTypeSymbol
             context.Diagnostics?.AddRange(singleDeclaration.Diagnostics);
         }
 
-        _memberCache = new NamedTypeMemberCache(PublicSymbol);
+        _memberCache = new NamedTypeMemberCache(this);
         foreach (var decl in _mergedDeclaration.Declarations)
         {
-            DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, PublicSymbol);
+            DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, this);
         }
     }
+
+    internal override Compilation DeclaringCompilation { get; }
+    public override AssemblySymbol? ContainingAssembly => DeclaringCompilation.Assembly;
 
     private DeclarationModifiers MakeModifiers(NamedTypeKind kind, BindingContext context)
     {
@@ -136,20 +134,16 @@ internal sealed class SourceNamedTypeSymbol
         {
             if (mods.HasAllFlags(DeclarationModifiers.Abstract | DeclarationModifiers.Open))
             {
-                context.Diagnostics?.Add(Diagnostic.AbstractExplicitlyOpen(PublicSymbol.FirstLocation(), PublicSymbol));
+                context.Diagnostics?.Add(Diagnostic.AbstractExplicitlyOpen(this.FirstLocation(), this));
             }
 
             if (mods.HasFlag(DeclarationModifiers.Closed))
             {
                 if (mods.HasFlag(DeclarationModifiers.Open))
-                    context.Diagnostics?.Add(
-                        Diagnostic.ClosedExplicitlyOpen(PublicSymbol.FirstLocation(), PublicSymbol)
-                    );
+                    context.Diagnostics?.Add(Diagnostic.ClosedExplicitlyOpen(this.FirstLocation(), this));
 
                 if (mods.HasFlag(DeclarationModifiers.Abstract))
-                    context.Diagnostics?.Add(
-                        Diagnostic.ClosedExplicitlyAbstract(PublicSymbol.FirstLocation(), PublicSymbol)
-                    );
+                    context.Diagnostics?.Add(Diagnostic.ClosedExplicitlyAbstract(this.FirstLocation(), this));
             }
         }
 
@@ -209,12 +203,7 @@ internal sealed class SourceNamedTypeSymbol
 
                 if (!modifierErrors)
                 {
-                    modifierErrors = ModifierUtils.CheckAccessibility(
-                        mods,
-                        PublicSymbol,
-                        context,
-                        PublicSymbol.FirstLocation()
-                    );
+                    modifierErrors = ModifierUtils.CheckAccessibility(mods, this, context, this.FirstLocation());
                 }
             }
 
@@ -227,7 +216,7 @@ internal sealed class SourceNamedTypeSymbol
         }
         else if (result.HasFlag(DeclarationModifiers.File))
         {
-            context.Diagnostics?.Add(Diagnostic.FileNoExplicitAccessibility(PublicSymbol.FirstLocation()));
+            context.Diagnostics?.Add(Diagnostic.FileNoExplicitAccessibility(this.FirstLocation()));
         }
 
         if (missingPartial)
@@ -264,22 +253,14 @@ internal sealed class SourceNamedTypeSymbol
         return (result, modifierErrors);
     }
 
-    public new NamedTypeSymbol PublicSymbol
-    {
-        get => Unsafe.As<NamedTypeSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = Unsafe.As<NamedTypeSymbol>(value);
-    }
-
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
-
     public override string Name => _mergedDeclaration.Name;
 
     public override Symbol ContainingSymbol => ContainingMemberContainer;
 
     public override MemberContainerSymbol ContainingMemberContainer { get; }
 
-    public NamedTypeKind Kind => GetTypeKind(_mergedDeclaration);
-    public SpecialType SpecialType { get; }
+    public override NamedTypeKind Kind => GetTypeKind(_mergedDeclaration);
+    public override SpecialType SpecialType { get; }
 
     private static NamedTypeKind GetTypeKind(MergedTypeDeclaration declaration)
     {
@@ -325,21 +306,18 @@ internal sealed class SourceNamedTypeSymbol
             return field;
         }
     }
-    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
 
-    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
+    public override bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 
-    public bool IsPartial => _modifiers.HasFlag(DeclarationModifiers.Partial);
+    internal override bool IsPartial => _modifiers.HasFlag(DeclarationModifiers.Partial);
 
-    public SpecialOperationKind DestructorKind
+    public override SpecialOperationKind DestructorKind
     {
-        get
-        {
-            return _destructorKind.GetOrInitialize(this, static @this => @this.PublicSymbol.ComputeDestructorKind());
-        }
+        get { return _destructorKind.GetOrInitialize(this, static @this => @this.ComputeDestructorKind()); }
     }
 
-    public ImmutableArray<TypeSymbol> AllConcepts
+    public override ImmutableArray<TypeSymbol> AllConcepts
     {
         get { return LazyComputation.LazyCompute(ref field, this, static t => t.ComputeAllConcepts()); }
     }
@@ -369,19 +347,19 @@ internal sealed class SourceNamedTypeSymbol
         return builder.DrainToImmutable();
     }
 
-    public ImmutableArray<TypeSymbol> Concepts => GetDeclaredBases().Concepts;
+    public override ImmutableArray<TypeSymbol> Concepts => GetDeclaredBases().Concepts;
 
-    public bool IsGeneric =>
+    public override bool IsGeneric =>
         _mergedDeclaration.Declarations[0].SyntaxReference.Syntax
             is IGenericSyntaxDeclaration { GenericParameters: not null };
-    public bool IsConcrete => !IsGeneric;
-    public int Arity =>
+    public override bool IsConcrete => !IsGeneric;
+    public override int Arity =>
         _mergedDeclaration.Declarations[0].SyntaxReference.Syntax
             is IGenericSyntaxDeclaration { GenericParameters.Parameters.Count: var count }
             ? count
             : 0;
 
-    public ImmutableArray<GenericParameterSymbol> GenericParameters
+    public override ImmutableArray<GenericParameterSymbol> GenericParameters
     {
         get
         {
@@ -413,10 +391,10 @@ internal sealed class SourceNamedTypeSymbol
             .Select(d => d.Constraints)
             .FirstOrDefault(d => d is not null);
 
-        return ComputeGenericParameterSymbols(parameters, constraintsSource?.Constraints ?? [], context);
+        return this.ComputeGenericParameterSymbols(parameters, constraintsSource?.Constraints ?? [], context);
     }
 
-    public ImmutableArray<GenericArgument> GenericArguments
+    public override ImmutableArray<GenericArgument> GenericArguments
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -424,12 +402,7 @@ internal sealed class SourceNamedTypeSymbol
             }); }
     }
 
-    public NamedTypeSymbol Construct(params ImmutableArray<GenericArgument> arguments)
-    {
-        return SymbolConstruction.Construct(PublicSymbol, arguments);
-    }
-
-    public ImmutableArray<NamedTypeSymbol> NestedTypes
+    public override ImmutableArray<NamedTypeSymbol> NestedTypes
     {
         get
         {
@@ -450,7 +423,7 @@ internal sealed class SourceNamedTypeSymbol
         return [.. _mergedDeclaration.Members.Select(m => BuildSymbol(m, context))];
     }
 
-    public ImmutableArray<TypeAliasSymbol> TypeAliases
+    public override ImmutableArray<TypeAliasSymbol> TypeAliases
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeTypeAliases()); }
     }
@@ -464,12 +437,12 @@ internal sealed class SourceNamedTypeSymbol
             return builder?.DrainToImmutable() ?? declaredAliases;
 
         builder ??= declaredAliases.ToBuilder();
-        builder.Add(new SynthesizedEnumUnderlyingType(DeclaringCompilation, PublicSymbol).PublicSymbol);
+        builder.Add(new SynthesizedEnumUnderlyingType(DeclaringCompilation, this));
 
         return builder.DrainToImmutable();
     }
 
-    public ImmutableArray<VariableSymbol> Fields
+    public override ImmutableArray<VariableSymbol> Fields
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeFields()); }
     }
@@ -495,7 +468,7 @@ internal sealed class SourceNamedTypeSymbol
         return builder?.DrainToImmutable() ?? declaredFields;
     }
 
-    public ImmutableArray<FunctionSymbol> Methods
+    public override ImmutableArray<FunctionSymbol> Methods
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeMethods()); }
     }
@@ -527,20 +500,20 @@ internal sealed class SourceNamedTypeSymbol
             if (!declaredMethods.Any(x => x.Name == CommonNames.Ctor))
             {
                 builder ??= declaredMethods.ToBuilder();
-                builder.Add(new SynthesizedDefaultConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol);
+                builder.Add(new SynthesizedDefaultConstructor(DeclaringCompilation, this));
             }
 
             if (!declaredMethods.Any(x => x.Name == CommonNames.Dtor))
             {
                 builder ??= declaredMethods.ToBuilder();
-                builder.Add(new SynthesizedDefaultDestructor(DeclaringCompilation, PublicSymbol).PublicSymbol);
+                builder.Add(new SynthesizedDefaultDestructor(DeclaringCompilation, this));
             }
         }
 
         return builder?.DrainToImmutable() ?? declaredMethods;
     }
 
-    public ImmutableArray<PropertySymbol> Properties
+    public override ImmutableArray<PropertySymbol> Properties
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeProperties()); }
     }
@@ -550,7 +523,7 @@ internal sealed class SourceNamedTypeSymbol
         return GetDeclaredMembers().Properties;
     }
 
-    public ImmutableArray<EnumOrdinalSymbol> EnumOrdinals
+    public override ImmutableArray<EnumOrdinalSymbol> EnumOrdinals
     {
         get
         {
@@ -593,15 +566,15 @@ internal sealed class SourceNamedTypeSymbol
 
             foreach (var (i, ordinal) in declaration.Ordinals.AsValueEnumerable().Index())
             {
-                current = new SourceEnumOrdinalSymbol(DeclaringCompilation, ordinal, PublicSymbol, i, current);
-                builder.Add(current.PublicSymbol);
+                current = new SourceEnumOrdinalSymbol(DeclaringCompilation, ordinal, this, i, current);
+                builder.Add(current);
             }
         }
 
         return builder.DrainToImmutable();
     }
 
-    public ImmutableArray<ParameterSymbol> AttributeParameters
+    public override ImmutableArray<ParameterSymbol> AttributeParameters
     {
         get
         {
@@ -634,12 +607,7 @@ internal sealed class SourceNamedTypeSymbol
         {
             var name = parameter.Name.IdentifierName;
 
-            var symbol = new SourceAttributeParameterSymbol(
-                DeclaringCompilation,
-                PublicSymbol,
-                parameter,
-                i
-            ).PublicSymbol;
+            var symbol = new SourceAttributeParameterSymbol(DeclaringCompilation, this, parameter, i);
             builder.Add(symbol);
 
             if (symbol.HasDefaultValue)
@@ -779,7 +747,7 @@ internal sealed class SourceNamedTypeSymbol
                             reportedBaseTypeMismatch = true;
                             Debug.Assert(baseTypeLocation is not null);
                             context.Diagnostics?.Add(
-                                Diagnostic.BaseTypeMismatch(typeSyntax.Location, [baseTypeLocation], PublicSymbol)
+                                Diagnostic.BaseTypeMismatch(typeSyntax.Location, [baseTypeLocation], this)
                             );
                         }
                         break;
@@ -806,6 +774,27 @@ internal sealed class SourceNamedTypeSymbol
         return new DeclaredBases { Base = baseType, Concepts = concepts.DrainToImmutable() };
     }
 
+    public override ImmutableArray<Symbol> GetMembers()
+    {
+        if (!_members.IsDefault)
+            return _members;
+
+        ImmutableInterlocked.InterlockedCompareExchange(ref _members, ComputeMembers(), default);
+        return _members;
+    }
+
+    public override ImmutableArray<Symbol> GetMembers(string name)
+    {
+        return GetNameToMembersMap().GetValueOrDefault(name, []);
+    }
+
+    public override ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
+    {
+        return GetNameToMembersMap().GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var value)
+            ? value
+            : [];
+    }
+
     public override ImmutableArray<TSymbol> GetMembers<TSymbol>()
     {
         return _memberCache.GetMembers<TSymbol>();
@@ -816,7 +805,28 @@ internal sealed class SourceNamedTypeSymbol
         return _memberCache.GetMembersByName<TSymbol>(name);
     }
 
-    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap()
+    private ImmutableArray<Symbol> ComputeMembers()
+    {
+        var members = GetNameToMembersMap().Values.AsValueEnumerable().SelectMany(v => v.AsValueEnumerable()).ToArray();
+        Array.Sort(members, SymbolLocationComparer.Get(DeclaringCompilation));
+        return ImmutableCollectionsMarshal.AsImmutableArray(members);
+    }
+
+    private FrozenDictionary<string, ImmutableArray<Symbol>> GetNameToMembersMap()
+    {
+        if (_nameToMembersMap is not null)
+            return _nameToMembersMap;
+
+        using var context = BindingContext.Create();
+        if (Interlocked.CompareExchange(ref _nameToMembersMap, MakeNameToMembersMap(), null) is not null)
+            return _nameToMembersMap;
+
+        AddDeclarationDiagnostics(context);
+        _completionState.MarkPartComplete(CompletionPart.Members);
+        return _nameToMembersMap;
+    }
+
+    private FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap()
     {
         var builder = new Dictionary<string, ImmutableArray<Symbol>.Builder>();
 
@@ -871,24 +881,18 @@ internal sealed class SourceNamedTypeSymbol
 
     private NamedTypeSymbol BuildSymbol(MergedTypeDeclaration declaration, BindingContext context)
     {
-        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol, context).PublicSymbol;
+        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, this, context);
     }
 
     private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration, BindingContext context)
     {
         var location = typeAliasDeclaration.Identifier.Location;
-        return new SourceTypeAliasSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            typeAliasDeclaration,
-            location,
-            context
-        ).PublicSymbol;
+        return new SourceTypeAliasSymbol(DeclaringCompilation, this, typeAliasDeclaration, location, context);
     }
 
     private VariableSymbol BuildSymbol(FieldDeclarationSyntax fieldDeclaration, BindingContext context)
     {
-        return new SourceFieldSymbol(DeclaringCompilation, PublicSymbol, fieldDeclaration, context).PublicSymbol;
+        return new SourceFieldSymbol(DeclaringCompilation, this, fieldDeclaration, context);
     }
 
     private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration, BindingContext context)
@@ -896,52 +900,36 @@ internal sealed class SourceNamedTypeSymbol
         var location = functionDeclaration.Identifier.Location;
         return new SourceFunctionSymbol(
             DeclaringCompilation,
-            PublicSymbol,
+            this,
             FunctionKind.Ordinary,
             location,
             functionDeclaration,
             context
-        ).PublicSymbol;
+        );
     }
 
     private FunctionSymbol BuildSymbol(ConstructorDeclarationSyntax constructorDeclaration, BindingContext context)
     {
-        return new SourceConstructorSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            constructorDeclaration,
-            context
-        ).PublicSymbol;
+        return new SourceConstructorSymbol(DeclaringCompilation, this, constructorDeclaration, context);
     }
 
     private FunctionSymbol BuildSymbol(DestructorDeclarationSyntax constructorDeclaration, BindingContext context)
     {
-        return new SourceDestructorSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            constructorDeclaration,
-            context
-        ).PublicSymbol;
+        return new SourceDestructorSymbol(DeclaringCompilation, this, constructorDeclaration, context);
     }
 
     private PropertySymbol BuildSymbol(PropertyDeclarationSyntax propertyDeclaration, BindingContext context)
     {
         var location = propertyDeclaration.Identifier.Location;
-        return new SourcePropertySymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            propertyDeclaration,
-            location,
-            context
-        ).PublicSymbol;
+        return new SourcePropertySymbol(DeclaringCompilation, this, propertyDeclaration, location, context);
     }
 
     private void LazyMemberChecks()
     {
-        if (CompletionState.IsComplete(CompletionPart.FinishChecks))
+        if (_completionState.IsComplete(CompletionPart.FinishChecks))
             return;
 
-        if (!CompletionState.MarkPartComplete(CompletionPart.StartChecks))
+        if (!_completionState.MarkPartComplete(CompletionPart.StartChecks))
             return;
 
         using var context = BindingContext.Create();
@@ -949,7 +937,7 @@ internal sealed class SourceNamedTypeSymbol
         {
             foreach (var (name, members) in GetNameToMembersMap())
             {
-                ValidateMembers(name, members, context);
+                SourceMemberContainerSymbol.ValidateMembers(name, members, context);
             }
 
             switch (Kind)
@@ -976,7 +964,7 @@ internal sealed class SourceNamedTypeSymbol
         }
         finally
         {
-            CompletionState.MarkPartComplete(CompletionPart.FinishChecks);
+            _completionState.MarkPartComplete(CompletionPart.FinishChecks);
         }
     }
 
@@ -1034,7 +1022,7 @@ internal sealed class SourceNamedTypeSymbol
                 return field;
 
             AddDeclarationDiagnostics(context);
-            CompletionState.MarkPartComplete(CompletionPart.EnumUnderlyingType);
+            _completionState.MarkPartComplete(CompletionPart.EnumUnderlyingType);
             return field;
         }
     }
@@ -1086,7 +1074,7 @@ internal sealed class SourceNamedTypeSymbol
         Debug.Assert(primaryLocation is not null);
         if (secondaryLocations is not null)
         {
-            context.Diagnostics?.Add(Diagnostic.BaseTypeMismatch(primaryLocation, secondaryLocations, PublicSymbol));
+            context.Diagnostics?.Add(Diagnostic.BaseTypeMismatch(primaryLocation, secondaryLocations, this));
         }
 
         if (
@@ -1097,16 +1085,16 @@ internal sealed class SourceNamedTypeSymbol
             return underlyingType;
         }
 
-        context.Diagnostics?.Add(Diagnostic.InvalidEnumBaseType(primaryLocation, PublicSymbol));
+        context.Diagnostics?.Add(Diagnostic.InvalidEnumBaseType(primaryLocation, this));
         return DeclaringCompilation.GetSpecialType(defaultUnderlyingType);
     }
 
-    public TypeSizeKind SizeKind
+    public override TypeSizeKind SizeKind
     {
-        get { return _sizeKind.GetOrInitialize(PublicSymbol, p => p.ComputeSizeKind()); }
+        get { return _sizeKind.GetOrInitialize(this, p => p.ComputeSizeKind()); }
     }
 
-    public bool IsDefaultConstructible
+    public override bool IsDefaultConstructible
     {
         get
         {
@@ -1119,10 +1107,7 @@ internal sealed class SourceNamedTypeSymbol
         }
     }
 
-    public WellKnownAttribute WellKnownAttribute =>
-        _attributeType.GetOrInitialize(PublicSymbol, WellKnownAttributeDataBuilder.GetWellKnownAttributeKind);
-
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
             return _attributes;
@@ -1132,7 +1117,7 @@ internal sealed class SourceNamedTypeSymbol
             return _attributes;
 
         AddDeclarationDiagnostics(context);
-        CompletionState.MarkPartComplete(CompletionPart.Attributes);
+        _completionState.MarkPartComplete(CompletionPart.Attributes);
         return _attributes;
     }
 
@@ -1152,19 +1137,26 @@ internal sealed class SourceNamedTypeSymbol
             .ToImmutableArray();
     }
 
-    public override void ForceComplete(
+    private protected override bool IsCompletable => true;
+
+    internal override bool IsComplete(CompletionPart part)
+    {
+        return _completionState.IsComplete(part);
+    }
+
+    internal override void ForceComplete(
         SourceLocation? location,
         Predicate<Symbol>? filter,
         CancellationToken cancellationToken
     )
     {
-        if (filter?.Invoke(PublicSymbol) == false)
+        if (filter?.Invoke(this) == false)
             return;
 
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var incompletePart = CompletionState.NextIncompletePart;
+            var incompletePart = _completionState.NextIncompletePart;
             switch (incompletePart)
             {
                 case CompletionPart.Attributes:
@@ -1172,27 +1164,27 @@ internal sealed class SourceNamedTypeSymbol
                     break;
                 case CompletionPart.BaseTypeStarted:
                 case CompletionPart.BaseTypeCompleted:
-                    if (CompletionState.MarkPartComplete(CompletionPart.BaseTypeStarted))
+                    if (_completionState.MarkPartComplete(CompletionPart.BaseTypeStarted))
                     {
                         using var context = BindingContext.Create();
                         CheckBaseType(context);
                         AddDeclarationDiagnostics(context);
-                        CompletionState.MarkPartComplete(CompletionPart.BaseTypeCompleted);
+                        _completionState.MarkPartComplete(CompletionPart.BaseTypeCompleted);
                     }
                     break;
                 case CompletionPart.InterfacesStarted:
                 case CompletionPart.InterfacesCompleted:
-                    if (CompletionState.MarkPartComplete(CompletionPart.InterfacesStarted))
+                    if (_completionState.MarkPartComplete(CompletionPart.InterfacesStarted))
                     {
                         using var context = BindingContext.Create();
                         CheckInterfaces(context);
                         AddDeclarationDiagnostics(context);
-                        CompletionState.MarkPartComplete(CompletionPart.InterfacesCompleted);
+                        _completionState.MarkPartComplete(CompletionPart.InterfacesCompleted);
                     }
                     break;
                 case CompletionPart.EnumUnderlyingType:
                     _ = EnumUnderlyingType;
-                    CompletionState.MarkPartComplete(CompletionPart.EnumUnderlyingType);
+                    _completionState.MarkPartComplete(CompletionPart.EnumUnderlyingType);
                     break;
                 case CompletionPart.Members:
                     _ = GetNameToMembersMap();
@@ -1209,14 +1201,14 @@ internal sealed class SourceNamedTypeSymbol
 
                     if (allCompleted)
                     {
-                        CompletionState.MarkPartComplete(CompletionPart.MembersCompleted);
+                        _completionState.MarkPartComplete(CompletionPart.MembersCompleted);
                         break;
                     }
                     var allParts =
                         location is null && filter is null
                             ? CompletionPart.TypeAll
                             : CompletionPart.TypeAll & ~CompletionPart.MembersCompleted;
-                    CompletionState.MarkPartComplete(allParts);
+                    _completionState.MarkPartComplete(allParts);
                     return;
                 }
                 case CompletionPart.StartChecks or CompletionPart.FinishChecks:
@@ -1226,11 +1218,11 @@ internal sealed class SourceNamedTypeSymbol
                     return;
                 default:
                     // Any other values are for other kinds of symbols
-                    CompletionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.TypeAll);
+                    _completionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.TypeAll);
                     break;
             }
 
-            CompletionState.WaitPartComplete(incompletePart, cancellationToken);
+            _completionState.WaitPartComplete(incompletePart, cancellationToken);
         }
     }
 
@@ -1245,7 +1237,7 @@ internal sealed class SourceNamedTypeSymbol
         _ = Concepts;
     }
 
-    public ConceptImplementations GetConceptImplementations()
+    internal override ConceptImplementations GetConceptImplementations()
     {
         return LazySymbols.LazyCompute(
             ref _conceptImplementations,
@@ -1328,9 +1320,7 @@ internal sealed class SourceNamedTypeSymbol
             var (concept, member) in missingMembers.AsValueEnumerable().SelectMany(m => m.Value, (k, v) => (k.Key, v))
         )
         {
-            context.Diagnostics?.Add(
-                Diagnostic.MissingMember(Locations[0], Locations[1..], PublicSymbol, member, concept)
-            );
+            context.Diagnostics?.Add(Diagnostic.MissingMember(Locations[0], Locations[1..], this, member, concept));
         }
 
         return new ConceptImplementations
@@ -1345,7 +1335,7 @@ internal sealed class SourceNamedTypeSymbol
             if (requirement.ReturnType != candidate.ReturnType)
             {
                 context.Diagnostics?.Add(
-                    Diagnostic.ReturnTypeMismatch(candidate.FirstLocation(), PublicSymbol, requirement, concept)
+                    Diagnostic.ReturnTypeMismatch(candidate.FirstLocation(), this, requirement, concept)
                 );
             }
 
@@ -1354,7 +1344,7 @@ internal sealed class SourceNamedTypeSymbol
                 context.Diagnostics?.Add(
                     Diagnostic.ImplicitImplementationsMustBePublic(
                         candidate.FirstLocation(),
-                        PublicSymbol,
+                        this,
                         requirement,
                         concept
                     )
@@ -1368,7 +1358,7 @@ internal sealed class SourceNamedTypeSymbol
             if (requirement.Type != candidate.Type)
             {
                 context.Diagnostics?.Add(
-                    Diagnostic.PropertyTypeMismatch(candidate.FirstLocation(), PublicSymbol, requirement, concept)
+                    Diagnostic.PropertyTypeMismatch(candidate.FirstLocation(), this, requirement, concept)
                 );
             }
 
@@ -1378,7 +1368,7 @@ internal sealed class SourceNamedTypeSymbol
                 context.Diagnostics?.Add(
                     Diagnostic.ImplicitImplementationsMustBePublic(
                         candidate.FirstLocation(),
-                        PublicSymbol,
+                        this,
                         requirement,
                         concept
                     )
@@ -1391,7 +1381,7 @@ internal sealed class SourceNamedTypeSymbol
                 if (candidate.SetMethod is null)
                 {
                     context.Diagnostics?.Add(
-                        Diagnostic.MissingSetter(candidate.FirstLocation(), PublicSymbol, requirement, concept)
+                        Diagnostic.MissingSetter(candidate.FirstLocation(), this, requirement, concept)
                     );
                 }
                 else if (!checkedAccessibility && candidate.SetMethod.DeclaredVisibility != DeclaredVisibility.Public)
@@ -1399,7 +1389,7 @@ internal sealed class SourceNamedTypeSymbol
                     context.Diagnostics?.Add(
                         Diagnostic.ImplicitImplementationsAccessorsMustBePublic(
                             candidate.FirstLocation(),
-                            PublicSymbol,
+                            this,
                             requirement,
                             "set",
                             concept
@@ -1416,7 +1406,7 @@ internal sealed class SourceNamedTypeSymbol
                     context.Diagnostics?.Add(
                         Diagnostic.MissingGetter(
                             candidate.FirstLocation(),
-                            PublicSymbol,
+                            this,
                             GetterName(requiredGetter.Kind),
                             requirement,
                             concept
@@ -1428,7 +1418,7 @@ internal sealed class SourceNamedTypeSymbol
                     context.Diagnostics?.Add(
                         Diagnostic.ImplicitImplementationsAccessorsMustBePublic(
                             candidate.FirstLocation(),
-                            PublicSymbol,
+                            this,
                             requirement,
                             GetterName(match.Kind),
                             concept

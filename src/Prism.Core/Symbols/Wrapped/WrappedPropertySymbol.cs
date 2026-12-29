@@ -5,41 +5,46 @@
 
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
+using Prism.Syntax;
+using Prism.Text;
 
 namespace Prism.Symbols.Wrapped;
 
-internal abstract class WrappedPropertySymbol : WrappedSymbol, IPropertySymbolData
+internal abstract class WrappedPropertySymbol(PropertySymbol underlyingSymbol) : PropertySymbol
 {
-    protected WrappedPropertySymbol(PropertySymbol underlyingSymbol)
-        : base(underlyingSymbol)
+    protected PropertySymbol UnderlyingSymbol { get; } = underlyingSymbol;
+
+    public override string Name => UnderlyingSymbol.Name;
+    public override string MetadataName => UnderlyingSymbol.MetadataName;
+    public override Symbol? ContainingSymbol => UnderlyingSymbol.ContainingSymbol;
+
+    public override ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
+
+    public override DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public override bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
+    public override bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
+
+    public override bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        PublicSymbol = new PropertySymbol(this);
+        return UnderlyingSymbol.IsDefinedInSourceTree(tree, definedWithin);
     }
 
-    protected new PropertySymbol UnderlyingSymbol => Unsafe.As<PropertySymbol>(base.UnderlyingSymbol);
-
-    public new PropertySymbol PublicSymbol
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
-        get => Unsafe.As<PropertySymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        return UnderlyingSymbol.GetAttributes();
     }
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
 
-    public new PropertySymbol OriginalDefinition => GetOriginalDefinition();
-    ValueSymbol IValueSymbolData.OriginalDefinition => OriginalDefinition;
+    internal override Compilation? DeclaringCompilation => UnderlyingSymbol.DeclaringCompilation;
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
+        UnderlyingSymbol.DeclaringSyntaxReferences;
 
     protected abstract override PropertySymbol GetOriginalDefinition();
 
-    public virtual TypeSymbol Type => UnderlyingSymbol.Type;
-    public virtual bool IsMutable => UnderlyingSymbol.IsMutable;
-    public virtual bool IsStatic => UnderlyingSymbol.IsStatic;
-    public virtual bool IsReadOnly => UnderlyingSymbol.IsReadOnly;
-    public virtual bool IsWriteOnly => UnderlyingSymbol.IsWriteOnly;
-    public virtual bool IsIndexer => UnderlyingSymbol.IsIndexer;
-    public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
-    public abstract ImmutableArray<FunctionSymbol> GetMethods { get; }
-    public abstract FunctionSymbol? SetMethod { get; }
-    public abstract VariableSymbol? BackingField { get; }
-    public virtual bool HasInitializer => UnderlyingSymbol.HasInitializer;
+    public override TypeSymbol Type => UnderlyingSymbol.Type;
+    public override bool IsMutable => UnderlyingSymbol.IsMutable;
+    public override bool IsStatic => UnderlyingSymbol.IsStatic;
+    public override bool IsReadOnly => UnderlyingSymbol.IsReadOnly;
+    public override bool IsWriteOnly => UnderlyingSymbol.IsWriteOnly;
+    public override bool IsIndexer => UnderlyingSymbol.IsIndexer;
+    public override bool HasInitializer => UnderlyingSymbol.HasInitializer;
 }

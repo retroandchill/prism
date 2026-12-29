@@ -4,39 +4,25 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
 using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Synthesized;
 
-internal sealed class SynthesizedLocalVariableSymbol : SynthesizedSymbol, ILocalVariableSymbolData
+internal sealed class SynthesizedLocalVariableSymbol(
+    Compilation declaringCompilation,
+    TypeSymbol type,
+    FunctionSymbol containingFunction
+) : VariableSymbol
 {
-    public SynthesizedLocalVariableSymbol(
-        Compilation declaringCompilation,
-        TypeSymbol type,
-        FunctionSymbol containingFunction
-    )
-        : base(declaringCompilation)
-    {
-        Type = type;
-        ContainingFunction = containingFunction;
-        PublicSymbol = new VariableSymbol(this);
-    }
+    internal override Compilation DeclaringCompilation { get; } = declaringCompilation;
 
     public override string Name => "tmp";
 
-    public new VariableSymbol PublicSymbol
-    {
-        get => Unsafe.As<VariableSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-
-    public VariableKind Kind => VariableKind.Local;
-    public bool HasInitializer => false;
-    public ConstantValue? ConstantValue => null;
-    public TypeSymbol Type { get; }
-    public bool IsMutable => true;
+    public override VariableKind Kind => VariableKind.Local;
+    public override bool HasInitializer => false;
+    public override ConstantValue? ConstantValue => null;
+    public override TypeSymbol Type { get; } = type;
+    public override bool IsMutable => true;
     public override Symbol ContainingSymbol => ContainingFunction;
-    public FunctionSymbol ContainingFunction { get; }
+    public override FunctionSymbol ContainingFunction { get; } = containingFunction;
 }

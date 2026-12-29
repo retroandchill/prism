@@ -1,26 +1,17 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Prism.Binding;
 using Prism.BoundTree;
 using Prism.Diagnostics;
 using Prism.FlowAnalysis;
-using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Symbols.Source;
 
-internal closed class SourceFunctionSymbolBase
-    : SourceSyntaxSymbol,
-        IBoundFunctionSymbolData,
-        IAttributeHolderSymbolData<FunctionWellKnownAttributeData>,
-        IVisibilityGuardedSymbolData,
-        ICompletableSymbolData,
-        IGenericSymbolData<FunctionSymbol>
+internal closed class SourceFunctionSymbolBase : FunctionSymbol
 {
     private SymbolCompletionState _completionState;
     protected DeclarationModifiers Modifiers { get; }
@@ -35,43 +26,43 @@ internal closed class SourceFunctionSymbolBase
         DeclarationModifiers modifiers,
         bool cacheSymbol = true
     )
-        : base(compilation, syntax)
     {
+        Syntax = syntax;
+        DeclaringCompilation = compilation;
         ContainingMemberContainer = containingSymbol;
         Modifiers = modifiers;
 
-        PublicSymbol = new FunctionSymbol(this);
         if (cacheSymbol)
         {
-            DeclaringCompilation.CacheSymbol(syntax, PublicSymbol);
+            DeclaringCompilation.CacheSymbol(syntax, this);
         }
     }
 
-    public new FunctionSymbol PublicSymbol
+    internal sealed override Compilation DeclaringCompilation { get; }
+    public override AssemblySymbol? ContainingAssembly => DeclaringCompilation.Assembly;
+
+    public sealed override ImmutableArray<Location> Locations
     {
-        get => Unsafe.As<FunctionSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => [@this.NameLocation]); }
     }
 
-    public FunctionSymbol Construct(params ImmutableArray<GenericArgument> genericArguments)
-    {
-        return SymbolConstruction.Construct(PublicSymbol, genericArguments);
-    }
+    protected abstract Location NameLocation { get; }
 
-    public abstract FunctionKind Kind { get; }
+    public sealed override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
+    {
+        get { return LazyComputation.LazyCompute(ref field, Syntax, static s => [new SyntaxReference(s)]); }
+    }
 
     public sealed override Symbol ContainingSymbol => ContainingMemberContainer;
 
     public sealed override MemberContainerSymbol ContainingMemberContainer { get; }
 
-    protected new DeclarationSyntax Syntax => Unsafe.As<DeclarationSyntax>(base.Syntax);
+    protected DeclarationSyntax Syntax { get; }
 
-    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(Modifiers);
-    public bool IsFileLocal => Modifiers.HasFlag(DeclarationModifiers.File);
+    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(Modifiers);
+    public override bool IsFileLocal => Modifiers.HasFlag(DeclarationModifiers.File);
 
-    public abstract bool IsDefaultDefined { get; }
-
-    public TypeSymbol ReturnType
+    public override TypeSymbol ReturnType
     {
         get
         {
@@ -88,11 +79,9 @@ internal closed class SourceFunctionSymbolBase
         }
     }
 
-    public abstract ReceiverQualifier ReceiverQualifier { get; }
-
     protected abstract TypeSymbol ComputeReturnType(BindingContext context);
 
-    public TypeSymbol? ReceiverType
+    public override TypeSymbol? ReceiverType
     {
         get { return _receiverType.GetOrInitialize(this, static @this => @this.ComputeReceiverType()); }
     }
@@ -114,7 +103,7 @@ internal closed class SourceFunctionSymbolBase
         };
     }
 
-    public ImmutableArray<ParameterSymbol> Parameters
+    public override ImmutableArray<ParameterSymbol> Parameters
     {
         get
         {
@@ -130,7 +119,7 @@ internal closed class SourceFunctionSymbolBase
         }
     }
 
-    public BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
+    internal override BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
     {
         return LazyComputation.LazyCompute(ref _boundBody, (this, cancellationToken), static t =>
         {
@@ -150,10 +139,10 @@ internal closed class SourceFunctionSymbolBase
         }
 
         if (body is null)
-            return new BoundFunctionBody(PublicSymbol, Syntax.Location, context.CollectDiagnostics());
+            return new BoundFunctionBody(this, Syntax.Location, context.CollectDiagnostics());
 
-        var analysis = FunctionAnalysisBuilder.Build(PublicSymbol, body, context, cancellationToken);
-        return new BoundFunctionBody(PublicSymbol, Syntax.Location, body, analysis, context.CollectDiagnostics());
+        var analysis = FunctionAnalysisBuilder.Build(this, body, context, cancellationToken);
+        return new BoundFunctionBody(this, Syntax.Location, body, analysis, context.CollectDiagnostics());
     }
 
     protected abstract BoundStatement? GenerateStatementBody(
@@ -161,8 +150,8 @@ internal closed class SourceFunctionSymbolBase
         CancellationToken cancellationToken
     );
 
-    public AbiKind AbiKind => WellKnownAttributeData.Abi;
-    public bool IsExtern => Modifiers.HasFlag(DeclarationModifiers.Extern);
+    public override AbiKind AbiKind => WellKnownAttributeData.Abi;
+    public override bool IsExtern => Modifiers.HasFlag(DeclarationModifiers.Extern);
 
     protected abstract ImmutableArray<ParameterSymbol> ComputeParameters(BindingContext context);
 
@@ -182,7 +171,7 @@ internal closed class SourceFunctionSymbolBase
             var name = syntax.Name.IdentifierName;
             var list = parametersByName.GetOrAdd(name, () => []);
             list.Add(syntax);
-            var param = new SourceFunctionParameterSymbol(DeclaringCompilation, PublicSymbol, syntax, i).PublicSymbol;
+            var param = new SourceFunctionParameterSymbol(DeclaringCompilation, this, syntax, i);
             parameters[i] = param;
 
             if (param.HasDefaultValue)
@@ -208,12 +197,12 @@ internal closed class SourceFunctionSymbolBase
         return ImmutableCollectionsMarshal.AsImmutableArray(parameters);
     }
 
-    public virtual bool IsGeneric => false;
+    public override bool IsGeneric => false;
 
-    public bool IsConcrete => !IsGeneric;
-    public virtual int Arity => 0;
+    public override bool IsConcrete => !IsGeneric;
+    public override int Arity => 0;
 
-    public ImmutableArray<GenericParameterSymbol> GenericParameters
+    public override ImmutableArray<GenericParameterSymbol> GenericParameters
     {
         get
         {
@@ -234,7 +223,7 @@ internal closed class SourceFunctionSymbolBase
         return [];
     }
 
-    public ImmutableArray<GenericArgument> GenericArguments
+    public override ImmutableArray<GenericArgument> GenericArguments
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -242,7 +231,7 @@ internal closed class SourceFunctionSymbolBase
             }); }
     }
 
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
             return _attributes;
@@ -282,16 +271,15 @@ internal closed class SourceFunctionSymbolBase
         builder.Add(new AttributeData(attribute, [new AttributeArgument(parameter, defaultValue.Value)]));
     }
 
-    public FunctionWellKnownAttributeData WellKnownAttributeData =>
-        LazyComputation.LazyCompute(
-            ref field,
-            PublicSymbol,
-            WellKnownAttributeDataBuilder.BuildFunctionWellKnownAttributeData
-        );
+    private protected override bool IsCompletable => true;
 
-    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
+    internal override void ForceComplete(
+        SourceLocation? location,
+        Predicate<Symbol>? filter,
+        CancellationToken cancellationToken
+    )
     {
-        if (filter?.Invoke(PublicSymbol) == false)
+        if (filter?.Invoke(this) == false)
             return;
 
         while (true)
@@ -358,7 +346,7 @@ internal closed class SourceFunctionSymbolBase
 
     protected abstract void FunctionChecks(BindingContext context);
 
-    public bool IsComplete(CompletionPart part)
+    internal override bool IsComplete(CompletionPart part)
     {
         return _completionState.IsComplete(part);
     }

@@ -6,39 +6,37 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
-using Prism.Symbols.Data;
+using Prism.BoundTree;
+using Prism.Semantic;
+using Prism.Symbols.Generics;
+using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Symbols;
 
-public sealed class FunctionSymbol : Symbol
+public abstract class FunctionSymbol : Symbol
 {
-    internal FunctionSymbol(IFunctionSymbolData data)
-        : base(data) { }
+    public abstract FunctionKind Kind { get; }
 
-    internal new IFunctionSymbolData Data => Unsafe.As<IFunctionSymbolData>(base.Data);
+    public abstract AbiKind AbiKind { get; }
 
-    public FunctionKind Kind => Data.Kind;
+    public abstract bool IsExtern { get; }
 
-    public AbiKind AbiKind => Data.AbiKind;
+    public virtual Symbol? AssociatedSymbol => null;
 
-    public bool IsExtern => Data.IsExtern;
+    public abstract TypeSymbol ReturnType { get; }
 
-    public Symbol? AssociatedSymbol => Data.AssociatedSymbol;
+    public abstract ReceiverQualifier ReceiverQualifier { get; }
 
-    public TypeSymbol ReturnType => Data.ReturnType;
+    public abstract TypeSymbol? ReceiverType { get; }
 
-    public ReceiverQualifier ReceiverQualifier => Data.ReceiverQualifier;
+    public virtual TypeSymbol? LoweredReceiverType => ReceiverType;
 
-    public TypeSymbol? ReceiverType => Data.ReceiverType;
-
-    public TypeSymbol? LoweredReceiverType => Data.LoweredReceiverType;
-
-    public ImmutableArray<ParameterSymbol> Parameters => Data.Parameters;
+    public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
 
     public bool ReturnsVoid => ReturnType.IsVoid;
 
-    public bool IsDefaultDefined => Data.IsDefaultDefined;
+    public abstract bool IsDefaultDefined { get; }
 
     internal ImmutableArray<TypeSymbol> ParameterTypes
     {
@@ -52,29 +50,57 @@ public sealed class FunctionSymbol : Symbol
         }
     }
 
-    public bool IsGeneric => Data is IGenericSymbolData { IsGeneric: true };
+    public virtual bool IsGeneric => false;
 
-    public bool IsConcrete => Data.IsConcrete;
+    public abstract bool IsConcrete { get; }
 
-    public int Arity => Data is IGenericSymbolData data ? data.Arity : 0;
+    public virtual int Arity => 0;
 
-    public ImmutableArray<GenericParameterSymbol> GenericParameters =>
-        Data is IGenericSymbolData data ? data.GenericParameters : [];
+    public virtual ImmutableArray<GenericParameterSymbol> GenericParameters => [];
 
-    public ImmutableArray<GenericArgument> GenericArguments =>
-        Data is IGenericSymbolData data ? data.GenericArguments : [];
+    public virtual ImmutableArray<GenericArgument> GenericArguments => [];
 
-    public FunctionSymbol ConstructedFrom =>
-        Data is IGenericSymbolData<FunctionSymbol> { ConstructedFrom: { } constructedFrom } ? constructedFrom : this;
+    public virtual FunctionSymbol ConstructedFrom => this;
 
     public FunctionSymbol Construct(params ImmutableArray<GenericArgument> arguments)
     {
-        return Data is IGenericSymbolData<FunctionSymbol> data
-            ? data.Construct(arguments)
-            : throw new InvalidOperationException("Not a generic function");
+        if (!ReferenceEquals(this, ConstructedFrom) || !IsGeneric)
+            throw new InvalidOperationException();
+
+        var parameters = GenericParameters;
+        ArgumentOutOfRangeException.ThrowIfNotEqual(parameters.Length, arguments.Length, nameof(arguments));
+
+        if (SymbolConstruction.GenericParametersMatchGenericArguments(parameters, arguments))
+            return this;
+
+        SymbolConstruction.ThrowIfArgTypesMismatch(parameters, arguments);
+        return new ConstructedFunctionSymbol(this, arguments);
     }
 
-    public new FunctionSymbol OriginalDefinition => Data.OriginalDefinition;
+    internal virtual bool ShouldEmit(CancellationToken cancellationToken = default)
+    {
+        return true;
+    }
+
+    public new FunctionSymbol OriginalDefinition => GetOriginalDefinition();
+
+    protected override FunctionSymbol GetOriginalDefinition() => this;
+
+    internal FunctionWellKnownAttributeData WellKnownAttributeData =>
+        LazyComputation.LazyCompute(ref field, this, WellKnownAttributeDataBuilder.BuildFunctionWellKnownAttributeData);
+
+    internal IntrinsicFunction IntrinsicFunction => WellKnownAttributeData.IntrinsicKind;
+
+    internal bool IsIntrinsic => IntrinsicFunction != IntrinsicFunction.None;
+
+    internal Inlining? InliningMode => WellKnownAttributeData.Inlining;
+
+    internal string? LinkageName => WellKnownAttributeData.LinkageName;
+
+    internal virtual BoundFunctionBody GetBoundBody(CancellationToken cancellationToken = default)
+    {
+        return new BoundFunctionBody(this, null, []);
+    }
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {

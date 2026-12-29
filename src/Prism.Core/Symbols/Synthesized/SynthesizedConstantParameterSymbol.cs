@@ -25,7 +25,7 @@ internal sealed class SynthesizedConstantParameterSymbol : SubstitutedConstantPa
 
     public override bool IsImplicitlyDeclared => true;
 
-    protected override ConstantParameterSymbol GetOriginalDefinition() => PublicSymbol;
+    protected override ConstantParameterSymbol GetOriginalDefinition() => this;
 
     public override ImmutableArray<AttributeData> GetAttributes()
     {

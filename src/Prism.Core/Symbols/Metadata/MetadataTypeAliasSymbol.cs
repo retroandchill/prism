@@ -1,15 +1,10 @@
 ﻿using System.Collections.Immutable;
-using Prism.Symbols.Data;
 using Prism.Utils;
 using TypeAlias = Prism.Metadata.Symbols.TypeAlias;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataTypeAliasSymbol
-    : ITypeAliasSymbolData,
-        IMemberContainerSymbolData,
-        ILocatableSymbolData,
-        IVisibilityGuardedSymbolData
+internal sealed class MetadataTypeAliasSymbol : TypeAliasSymbol
 {
     private readonly TypeAlias _definition;
     private readonly MetadataAssemblySymbol _containingAssembly;
@@ -18,21 +13,15 @@ internal sealed class MetadataTypeAliasSymbol
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
-        PublicSymbol = new TypeAliasSymbol(this);
     }
 
-    public TypeAliasSymbol PublicSymbol { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
-    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
+    public override ImmutableArray<Location> Locations => _containingAssembly.Locations;
 
-    public ImmutableArray<Location> Locations => _containingAssembly.Locations;
+    public override string Name => _definition.Name;
 
-    public string Name => _definition.Name;
+    public override Symbol ContainingSymbol => ContainingMemberContainer;
 
-    public Symbol ContainingSymbol => ContainingMemberContainer;
-
-    public MemberContainerSymbol ContainingMemberContainer
+    public override MemberContainerSymbol ContainingMemberContainer
     {
         get
         {
@@ -48,13 +37,9 @@ internal sealed class MetadataTypeAliasSymbol
         }
     }
 
-    public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
+    public override AssemblySymbol ContainingAssembly => _containingAssembly;
 
-    public TypeSizeKind SizeKind => AliasedType.SizeKind;
-    public bool IsDefaultConstructible => AliasedType.IsDefaultConstructible;
-    public SpecialOperationKind DestructorKind => AliasedType.DestructorKind;
-
-    public TypeSymbol AliasedType
+    public override TypeSymbol AliasedType
     {
         get
         {
@@ -64,30 +49,6 @@ internal sealed class MetadataTypeAliasSymbol
         }
     }
 
-    public ImmutableArray<Symbol> GetMembers() => AliasedType.GetMembers();
-
-    public ImmutableArray<Symbol> GetMembers(string name) => AliasedType.GetMembers(name);
-
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name) => AliasedType.GetMembers(name);
-
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
-        where TSymbol : Symbol
-    {
-        return AliasedType.GetMembers<TSymbol>();
-    }
-
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(string name)
-        where TSymbol : Symbol
-    {
-        return AliasedType.GetMembers<TSymbol>(name);
-    }
-
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
-        where TSymbol : Symbol
-    {
-        return AliasedType.GetMembers<TSymbol>(name);
-    }
-
-    public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
-    public bool IsFileLocal { get; }
+    public override DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public override bool IsFileLocal => _definition.IsFileLocal;
 }

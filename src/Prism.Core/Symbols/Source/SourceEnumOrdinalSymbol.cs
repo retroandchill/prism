@@ -5,20 +5,16 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.Diagnostics;
 using Prism.Semantic;
 using Prism.Semantic.Constants;
-using Prism.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
-using ConstantValue = Prism.Semantic.Constants.ConstantValue;
-using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
 
 namespace Prism.Symbols.Source;
 
-internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbolData
+internal sealed class SourceEnumOrdinalSymbol : EnumOrdinalSymbol
 {
     private SymbolCompletionState _completionState;
     private readonly EnumOrdinalDeclarationSyntax _syntax;
@@ -33,28 +29,24 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
         int ordinal,
         SourceEnumOrdinalSymbol? previous
     )
-        : base(declaringCompilation)
     {
         _syntax = syntax;
+        DeclaringCompilation = declaringCompilation;
         ContainingType = containingType;
         _previous = previous;
         Ordinal = ordinal;
-        PublicSymbol = new EnumOrdinalSymbol(this);
     }
 
-    public new EnumOrdinalSymbol PublicSymbol
-    {
-        get => Unsafe.As<EnumOrdinalSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-    public TypeSymbol Type => ContainingType;
-    public bool IsMutable => false;
+    internal override Compilation DeclaringCompilation { get; }
+    public override AssemblySymbol ContainingAssembly => DeclaringCompilation.Assembly;
+
+    public override TypeSymbol Type => ContainingType;
+    public override bool IsMutable => false;
 
     public override string Name => _syntax.Identifier.IdentifierName;
     public override Symbol ContainingSymbol => ContainingType;
 
-    public int Ordinal { get; }
+    public override int Ordinal { get; }
 
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
 
@@ -84,7 +76,7 @@ internal sealed class SourceEnumOrdinalSymbol : SourceSymbol, IEnumOrdinalSymbol
         }
     }
 
-    public ConstantValue Value
+    public override ConstantValue Value
     {
         get
         {

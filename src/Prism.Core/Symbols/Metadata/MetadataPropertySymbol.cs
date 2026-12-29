@@ -1,16 +1,10 @@
 ﻿using System.Collections.Immutable;
 using Prism.Metadata.Symbols;
-using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataPropertySymbol
-    : IPropertySymbolData,
-        ILocatableSymbolData,
-        IAttributeHolderSymbolData<PropertyWellKnownAttributeData>,
-        IVisibilityGuardedSymbolData
+internal sealed class MetadataPropertySymbol : PropertySymbol
 {
     private ImmutableArray<AttributeData> _attributes;
     private readonly PropertyDefinition _definition;
@@ -20,18 +14,14 @@ internal sealed class MetadataPropertySymbol
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
-        PublicSymbol = new PropertySymbol(this);
     }
 
-    public PropertySymbol PublicSymbol { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-    public string Name => _definition.Name;
-    public ImmutableArray<Location> Locations => _containingAssembly.Locations;
+    public override string Name => _definition.Name;
+    public override ImmutableArray<Location> Locations => _containingAssembly.Locations;
 
-    public Symbol ContainingSymbol => ContainingMemberContainer;
+    public override Symbol ContainingSymbol => ContainingMemberContainer;
 
-    public MemberContainerSymbol ContainingMemberContainer
+    public override MemberContainerSymbol ContainingMemberContainer
     {
         get
         {
@@ -41,9 +31,9 @@ internal sealed class MetadataPropertySymbol
         }
     }
 
-    public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
+    public override AssemblySymbol ContainingAssembly => _containingAssembly;
 
-    public TypeSymbol Type
+    public override TypeSymbol Type
     {
         get
         {
@@ -55,16 +45,16 @@ internal sealed class MetadataPropertySymbol
         }
     }
 
-    public bool IsMutable => !IsReadOnly;
-    public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
-    public bool IsFileLocal => _definition.IsFileLocal;
+    public override bool IsMutable => !IsReadOnly;
+    public override DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public override bool IsFileLocal => _definition.IsFileLocal;
 
-    public bool IsStatic => _definition.IsStatic;
-    public bool IsReadOnly => _definition is { SetMethod: null, GetMethods: not [] };
+    public override bool IsStatic => _definition.IsStatic;
+    public override bool IsReadOnly => _definition is { SetMethod: null, GetMethods: not [] };
 
-    public bool IsWriteOnly => _definition is { SetMethod: not null, GetMethods: [] };
-    public bool IsIndexer => _definition.IsIndexer;
-    public ImmutableArray<ParameterSymbol> Parameters
+    public override bool IsWriteOnly => _definition is { SetMethod: not null, GetMethods: [] };
+    public override bool IsIndexer => _definition.IsIndexer;
+    public override ImmutableArray<ParameterSymbol> Parameters
     {
         get
         {
@@ -74,7 +64,7 @@ internal sealed class MetadataPropertySymbol
         }
     }
 
-    public ImmutableArray<FunctionSymbol> GetMethods
+    public override ImmutableArray<FunctionSymbol> GetMethods
     {
         get
         {
@@ -84,7 +74,7 @@ internal sealed class MetadataPropertySymbol
         }
     }
 
-    public FunctionSymbol? SetMethod
+    public override FunctionSymbol? SetMethod
     {
         get
         {
@@ -99,7 +89,7 @@ internal sealed class MetadataPropertySymbol
         }
     }
 
-    public VariableSymbol? BackingField
+    public override VariableSymbol? BackingField
     {
         get
         {
@@ -118,16 +108,9 @@ internal sealed class MetadataPropertySymbol
         }
     }
 
-    public bool HasInitializer => BackingField?.HasInitializer ?? false;
+    public override bool HasInitializer => BackingField?.HasInitializer ?? false;
 
-    public PropertyWellKnownAttributeData WellKnownAttributeData =>
-        LazyComputation.LazyCompute(
-            ref field,
-            PublicSymbol,
-            WellKnownAttributeDataBuilder.BuildPropertyWellKnownAttributeData
-        );
-
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
             return _attributes;

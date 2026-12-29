@@ -6,7 +6,6 @@
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Semantic.Layout;
-using Prism.Symbols.Data;
 using ZLinq;
 
 namespace Prism.Symbols;
@@ -18,14 +17,27 @@ public sealed class NullableTypeSymbol : TypeSymbol
     [];
 
     internal NullableTypeSymbol(TypeSymbol elementType)
-        : base(new DataInternal(elementType))
     {
-        Data.PublicSymbol = this;
+        ElementType = elementType;
     }
 
-    private new DataInternal Data => Unsafe.As<DataInternal>(base.Data);
+    public override string Name => $"{ElementType.Name}?";
 
-    public TypeSymbol ElementType => Data.ElementType;
+    public TypeSymbol ElementType { get; }
+
+    public override Symbol? ContainingSymbol => null;
+    public override TypeSizeKind SizeKind => TypeSizeKind.Fixed;
+    public override bool IsDefaultConstructible => true;
+
+    public override SpecialOperationKind DestructorKind =>
+        ElementType.DestructorKind switch
+        {
+            SpecialOperationKind.Trivial => SpecialOperationKind.Trivial,
+            SpecialOperationKind.NonTrivialImplicit or SpecialOperationKind.UserDefined =>
+                SpecialOperationKind.NonTrivialImplicit,
+            SpecialOperationKind.NonApplicable => SpecialOperationKind.NonApplicable,
+            _ => throw new ArgumentOutOfRangeException(),
+        };
 
     public override bool IsOrContainsGenericParameters => ElementType.IsOrContainsGenericParameters;
 
@@ -34,6 +46,8 @@ public sealed class NullableTypeSymbol : TypeSymbol
         ElementType.WriteDisplayString(ref builder);
         builder.Append('?');
     }
+
+    protected override NullableTypeSymbol GetOriginalDefinition() => this;
 
     public override TypeLayout TryGetLayout(CancellationToken cancellationToken = default)
     {
@@ -54,27 +68,7 @@ public sealed class NullableTypeSymbol : TypeSymbol
         return other is not null && ElementType.Equals(other.ElementType, kind);
     }
 
-    protected override int GetHashCodeCore(SymbolCompareKind kind) => HashCode.Combine(ElementType.GetHashCode(kind));
-
-    private sealed record DataInternal(TypeSymbol ElementType) : ITypeSymbolData
-    {
-        public string Name => $"{ElementType.Name}?";
-        Symbol ISymbolData.PublicSymbol => PublicSymbol;
-        public TypeSymbol PublicSymbol { get; set; } = null!;
-        public Symbol? ContainingSymbol => null;
-        public TypeSizeKind SizeKind => TypeSizeKind.Fixed;
-        public bool IsDefaultConstructible => true;
-
-        public SpecialOperationKind DestructorKind =>
-            ElementType.DestructorKind switch
-            {
-                SpecialOperationKind.Trivial => SpecialOperationKind.Trivial,
-                SpecialOperationKind.NonTrivialImplicit or SpecialOperationKind.UserDefined =>
-                    SpecialOperationKind.NonTrivialImplicit,
-                SpecialOperationKind.NonApplicable => SpecialOperationKind.NonApplicable,
-                _ => throw new ArgumentOutOfRangeException(),
-            };
-    }
+    public override int GetHashCode(SymbolCompareKind kind) => HashCode.Combine(ElementType.GetHashCode(kind));
 
     private static NullableLayout MakeNullableLayout(TypeLayout innerLayout, CancellationToken cancellationToken)
     {

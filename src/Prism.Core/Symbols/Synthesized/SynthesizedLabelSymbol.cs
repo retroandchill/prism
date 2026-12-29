@@ -4,28 +4,14 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Synthesized;
 
-internal sealed class SynthesizedLabelSymbol : SynthesizedSymbol, ILabelSymbolData
+internal sealed class SynthesizedLabelSymbol(Compilation compilation, FunctionSymbol containingFunction) : LabelSymbol
 {
-    public SynthesizedLabelSymbol(Compilation compilation, FunctionSymbol containingFunction)
-        : base(compilation)
-    {
-        ContainingFunction = containingFunction;
-        PublicSymbol = new LabelSymbol(this);
-    }
-
-    public new LabelSymbol PublicSymbol
-    {
-        get => Unsafe.As<LabelSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
+    internal override Compilation? DeclaringCompilation { get; } = compilation;
 
     public override string Name => "";
 
-    public FunctionSymbol ContainingFunction { get; }
-
-    public override Symbol ContainingSymbol => ContainingFunction;
+    public override FunctionSymbol ContainingFunction { get; } = containingFunction;
 }

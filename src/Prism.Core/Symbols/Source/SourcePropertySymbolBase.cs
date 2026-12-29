@@ -1,10 +1,8 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.Diagnostics;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Symbols.Synthesized;
 using Prism.Syntax;
 using Prism.Text;
@@ -14,12 +12,7 @@ using ZLinq;
 
 namespace Prism.Symbols.Source;
 
-internal abstract class SourcePropertySymbolBase
-    : SourceSyntaxSymbol,
-        IPropertySymbolData,
-        IAttributeHolderSymbolData<PropertyWellKnownAttributeData>,
-        ICompletableSymbolData,
-        IVisibilityGuardedSymbolData
+internal abstract class SourcePropertySymbolBase : PropertySymbol
 {
     private sealed record AssociatedSymbols(
         ImmutableArray<FunctionSymbol> Getters,
@@ -40,34 +33,40 @@ internal abstract class SourcePropertySymbolBase
         Location location,
         BindingContext context
     )
-        : base(declaringCompilation, syntax)
     {
+        DeclaringCompilation = declaringCompilation;
+        Syntax = syntax;
         _modifiers = MakeModifiers(containingSymbol, syntax, location, false, context);
         ContainingMemberContainer = containingSymbol;
         NameLocation = location;
-        PublicSymbol = new PropertySymbol(this);
-        declaringCompilation.CacheSymbol(syntax, PublicSymbol);
+        DeclaringCompilation.CacheSymbol(syntax, this);
     }
 
-    public new PropertySymbol PublicSymbol
-    {
-        get => Unsafe.As<PropertySymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
+    internal sealed override Compilation DeclaringCompilation { get; }
 
-    public DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
 
-    public bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
+    public override bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 
-    public bool IsStatic =>
+    public override bool IsStatic =>
         _modifiers.HasFlag(DeclarationModifiers.Static) || ContainingMemberContainer is NamespaceSymbol;
 
-    protected sealed override Location NameLocation { get; }
+    public sealed override ImmutableArray<Location> Locations
+    {
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => [@this.NameLocation]); }
+    }
+
+    protected Location NameLocation { get; }
+
+    public sealed override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
+    {
+        get { return LazyComputation.LazyCompute(ref field, Syntax, static s => [new SyntaxReference(s)]); }
+    }
 
     public sealed override Symbol ContainingSymbol => ContainingMemberContainer;
     public sealed override MemberContainerSymbol ContainingMemberContainer { get; }
 
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         return LazySymbols.LazyCompute(
             ref _attributes,
@@ -90,10 +89,9 @@ internal abstract class SourcePropertySymbolBase
         return binder.BindAttributes(Syntax.Attributes, context);
     }
 
-    protected new PropertyDeclarationBaseSyntax Syntax => Unsafe.As<PropertyDeclarationBaseSyntax>(base.Syntax);
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
+    protected PropertyDeclarationBaseSyntax Syntax { get; }
 
-    public TypeSymbol Type
+    public override TypeSymbol Type
     {
         get
         {
@@ -119,9 +117,9 @@ internal abstract class SourcePropertySymbolBase
         return binder.ResolveType(Syntax.Type.Type, context);
     }
 
-    public bool IsMutable => !IsReadOnly;
+    public override bool IsMutable => !IsReadOnly;
 
-    public bool IsReadOnly
+    public override bool IsReadOnly
     {
         get { return LazyComputation.LazyCompute(ref _isReadOnly, this, static t => t.ComputeIsReadOnly()); }
     }
@@ -135,7 +133,7 @@ internal abstract class SourcePropertySymbolBase
         return Syntax.AccessorList.Accessors.AsValueEnumerable().All(a => a.Keyword.Kind != SyntaxKind.SetKeyword);
     }
 
-    public bool IsWriteOnly
+    public override bool IsWriteOnly
     {
         get { return LazyComputation.LazyCompute(ref _isWriteOnly, this, static t => t.ComputeIsWriteOnly()); }
     }
@@ -148,9 +146,6 @@ internal abstract class SourcePropertySymbolBase
         Debug.Assert(Syntax.AccessorList is not null);
         return Syntax.AccessorList.Accessors.AsValueEnumerable().All(a => a.Keyword.Kind == SyntaxKind.SetKeyword);
     }
-
-    public abstract bool IsIndexer { get; }
-    public abstract ImmutableArray<ParameterSymbol> Parameters { get; }
 
     private AssociatedSymbols AccessorsAndBackingField
     {
@@ -181,10 +176,10 @@ internal abstract class SourcePropertySymbolBase
                     DeclaringCompilation,
                     GetterName(),
                     NameLocation,
-                    PublicSymbol,
+                    this,
                     _modifiers,
                     Syntax
-                ).PublicSymbol,
+                ),
             ];
             setter = null;
         }
@@ -240,7 +235,7 @@ internal abstract class SourcePropertySymbolBase
                     DeclaringCompilation,
                     name,
                     accessorKind,
-                    PublicSymbol,
+                    this,
                     location,
                     _modifiers,
                     accessor,
@@ -248,12 +243,12 @@ internal abstract class SourcePropertySymbolBase
                 );
                 if (accessorKind == AccessorKind.Set)
                 {
-                    setter = symbolData.PublicSymbol;
+                    setter = symbolData;
                 }
                 else
                 {
                     getterBuilder ??= ImmutableArray.CreateBuilder<FunctionSymbol>(Syntax.AccessorList.Accessors.Count);
-                    getterBuilder.Add(symbolData.PublicSymbol);
+                    getterBuilder.Add(symbolData);
                 }
             }
 
@@ -294,7 +289,7 @@ internal abstract class SourcePropertySymbolBase
             needsBackingField = Syntax.AccessorList.Accessors.AsValueEnumerable().Any(CheckAccessor);
         }
 
-        return needsBackingField ? new SynthesizedBackingField(DeclaringCompilation, PublicSymbol).PublicSymbol : null;
+        return needsBackingField ? new SynthesizedBackingField(DeclaringCompilation, this) : null;
 
         static bool ScanForFieldExpression(SyntaxNode node)
         {
@@ -380,21 +375,13 @@ internal abstract class SourcePropertySymbolBase
         return result;
     }
 
-    public ImmutableArray<FunctionSymbol> GetMethods => AccessorsAndBackingField.Getters;
+    public override ImmutableArray<FunctionSymbol> GetMethods => AccessorsAndBackingField.Getters;
 
-    public FunctionSymbol? SetMethod => AccessorsAndBackingField.Setter;
+    public override FunctionSymbol? SetMethod => AccessorsAndBackingField.Setter;
 
     protected abstract bool GeneratesBackingField { get; }
 
-    public VariableSymbol? BackingField => AccessorsAndBackingField.BackingField;
-    public abstract bool HasInitializer { get; }
-
-    public PropertyWellKnownAttributeData WellKnownAttributeData =>
-        LazyComputation.LazyCompute(
-            ref field,
-            PublicSymbol,
-            WellKnownAttributeDataBuilder.BuildPropertyWellKnownAttributeData
-        );
+    public override VariableSymbol? BackingField => AccessorsAndBackingField.BackingField;
 
     private void LazyPropertyChecks()
     {
@@ -449,9 +436,15 @@ internal abstract class SourcePropertySymbolBase
 
     protected abstract void AdditionalPropertyChecks(BindingContext context);
 
-    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
+    private protected override bool IsCompletable => true;
+
+    internal override void ForceComplete(
+        SourceLocation? location,
+        Predicate<Symbol>? filter,
+        CancellationToken cancellationToken
+    )
     {
-        if (filter?.Invoke(PublicSymbol) == false)
+        if (filter?.Invoke(this) == false)
             return;
 
         while (true)
@@ -497,7 +490,7 @@ internal abstract class SourcePropertySymbolBase
         }
     }
 
-    public bool IsComplete(CompletionPart part)
+    internal override bool IsComplete(CompletionPart part)
     {
         return _completionState.IsComplete(part);
     }

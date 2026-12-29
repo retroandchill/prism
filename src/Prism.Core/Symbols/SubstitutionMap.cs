@@ -72,7 +72,7 @@ internal sealed class SubstitutionMap : BaseSubstitutionMap
 
     private static (TypeMapping, ConstantMapping) ForMemberContainer(MemberContainerSymbol memberContainer)
     {
-        if (memberContainer.Data is not SubstitutedNamedTypeSymbol substitutedNamedType)
+        if (memberContainer is not SubstitutedNamedTypeSymbol substitutedNamedType)
         {
             return (
                 new TypeMapping(ReferenceEqualityComparer.Instance),
@@ -140,22 +140,16 @@ internal sealed class SubstitutionMap : BaseSubstitutionMap
             {
                 case TypeParameterSymbol typeParam:
                 {
-                    var newParam = synthesized
-                        ? new SynthesizedTypeParameterSymbol(
-                            newOwner,
-                            result,
-                            typeParam,
-                            ordinal,
-                            propagateAttributes
-                        ).PublicSymbol
-                        : new SubstitutedTypeParameterSymbol(newOwner, result, typeParam, ordinal).PublicSymbol;
+                    TypeParameterSymbol newParam = synthesized
+                        ? new SynthesizedTypeParameterSymbol(newOwner, result, typeParam, ordinal, propagateAttributes)
+                        : new SubstitutedTypeParameterSymbol(newOwner, result, typeParam, ordinal);
                     result._typeMapping.Add(typeParam, newParam);
                     newGenericParameters[ordinal] = newParam;
                     break;
                 }
                 case ConstantParameterSymbol constantParam:
                 {
-                    var newParam = synthesized
+                    ConstantParameterSymbol newParam = synthesized
                         ? new SynthesizedConstantParameterSymbol(
                             newOwner,
                             result,
@@ -163,14 +157,14 @@ internal sealed class SubstitutionMap : BaseSubstitutionMap
                             ordinal,
                             propagateAttributes,
                             specializationContext
-                        ).PublicSymbol
+                        )
                         : new SubstitutedConstantParameterSymbol(
                             newOwner,
                             result,
                             constantParam,
                             ordinal,
                             specializationContext
-                        ).PublicSymbol;
+                        );
                     result._constantMapping.Add(constantParam, newParam);
                     newGenericParameters[ordinal] = newParam;
                     break;

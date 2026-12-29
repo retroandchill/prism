@@ -62,15 +62,10 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
         var builder = prelude.ToBuilder();
 
         var oldTemp = new SynthesizedLocalVariableSymbol(compilation, node.Operand.Type, containingFunction);
-        var oldDeclaration = new BoundVariableDeclaration(
-            node.SemanticContext,
-            node.Syntax,
-            oldTemp.PublicSymbol,
-            read
-        );
+        var oldDeclaration = new BoundVariableDeclaration(node.SemanticContext, node.Syntax, oldTemp, read);
         builder.Add(oldDeclaration);
 
-        var oldAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, oldTemp.PublicSymbol);
+        var oldAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, oldTemp);
         var binaryOp = new BoundBinaryOperation(
             node.SemanticContext,
             node.Syntax,
@@ -80,15 +75,10 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
             operation
         );
         var newTemp = new SynthesizedLocalVariableSymbol(compilation, node.Operand.Type, containingFunction);
-        var newDeclaration = new BoundVariableDeclaration(
-            node.SemanticContext,
-            node.Syntax,
-            newTemp.PublicSymbol,
-            binaryOp
-        );
+        var newDeclaration = new BoundVariableDeclaration(node.SemanticContext, node.Syntax, newTemp, binaryOp);
         builder.Add(newDeclaration);
 
-        var newAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, newTemp.PublicSymbol);
+        var newAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, newTemp);
         builder.Add(writeFactory(newAccess));
 
         return Visit(new BoundSequence(node.SemanticContext, node.Syntax, builder.DrainToImmutable(), newAccess));
@@ -108,15 +98,10 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
         var builder = prelude.ToBuilder();
 
         var oldTemp = new SynthesizedLocalVariableSymbol(compilation, node.Operand.Type, containingFunction);
-        var oldDeclaration = new BoundVariableDeclaration(
-            node.SemanticContext,
-            node.Syntax,
-            oldTemp.PublicSymbol,
-            read
-        );
+        var oldDeclaration = new BoundVariableDeclaration(node.SemanticContext, node.Syntax, oldTemp, read);
         builder.Add(oldDeclaration);
 
-        var oldAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, oldTemp.PublicSymbol);
+        var oldAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, oldTemp);
         var binaryOp = new BoundBinaryOperation(
             node.SemanticContext,
             node.Syntax,
@@ -126,15 +111,10 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
             operation
         );
         var newTemp = new SynthesizedLocalVariableSymbol(compilation, node.Operand.Type, containingFunction);
-        var newDeclaration = new BoundVariableDeclaration(
-            node.SemanticContext,
-            node.Syntax,
-            newTemp.PublicSymbol,
-            binaryOp
-        );
+        var newDeclaration = new BoundVariableDeclaration(node.SemanticContext, node.Syntax, newTemp, binaryOp);
         builder.Add(newDeclaration);
 
-        var newAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, newTemp.PublicSymbol);
+        var newAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, newTemp);
         builder.Add(writeFactory(newAccess));
 
         return Visit(new BoundSequence(node.SemanticContext, node.Syntax, builder.DrainToImmutable(), oldAccess));
@@ -149,15 +129,10 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
             var builder = prelude.ToBuilder();
 
             var oldTemp = new SynthesizedLocalVariableSymbol(compilation, node.Left.Type, containingFunction);
-            var oldDeclaration = new BoundVariableDeclaration(
-                node.SemanticContext,
-                node.Syntax,
-                oldTemp.PublicSymbol,
-                read
-            );
+            var oldDeclaration = new BoundVariableDeclaration(node.SemanticContext, node.Syntax, oldTemp, read);
             builder.Add(oldDeclaration);
 
-            var oldAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, oldTemp.PublicSymbol);
+            var oldAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, oldTemp);
             var binaryOp = new BoundBinaryOperation(
                 node.SemanticContext,
                 node.Syntax,
@@ -167,15 +142,10 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
                 CommonEnumMappers.ToBinaryOperation(node.Operation)
             );
             var newTemp = new SynthesizedLocalVariableSymbol(compilation, node.Left.Type, containingFunction);
-            var newDeclaration = new BoundVariableDeclaration(
-                node.SemanticContext,
-                node.Syntax,
-                newTemp.PublicSymbol,
-                binaryOp
-            );
+            var newDeclaration = new BoundVariableDeclaration(node.SemanticContext, node.Syntax, newTemp, binaryOp);
             builder.Add(newDeclaration);
 
-            var newAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, newTemp.PublicSymbol);
+            var newAccess = new BoundVariableAccess(node.SemanticContext, node.Syntax, newTemp);
             builder.Add(writeFactory(newAccess));
 
             return Visit(new BoundSequence(node.SemanticContext, node.Syntax, builder.DrainToImmutable(), oldAccess));
@@ -259,7 +229,7 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
         var referenceType = new ReferenceTypeSymbol(expression.Type, true, expression.SemanticContext.PointerWidth);
 
         var temp = new SynthesizedLocalVariableSymbol(compilation, referenceType, containingFunction);
-        var tempAccess = new BoundVariableAccess(expression.SemanticContext, expression.Syntax, temp.PublicSymbol);
+        var tempAccess = new BoundVariableAccess(expression.SemanticContext, expression.Syntax, temp);
 
         var address = new BoundAddressOf(
             expression.SemanticContext,
@@ -269,12 +239,7 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
             true
         );
 
-        var declaration = new BoundVariableDeclaration(
-            expression.SemanticContext,
-            expression.Syntax,
-            temp.PublicSymbol,
-            address
-        );
+        var declaration = new BoundVariableDeclaration(expression.SemanticContext, expression.Syntax, temp, address);
 
         var read = new BoundDereference(
             expression.SemanticContext,
@@ -331,14 +296,9 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
         }
 
         var temp = new SynthesizedLocalVariableSymbol(compilation, property.Owner.Type, containingFunction);
-        var tempAccess = new BoundVariableAccess(property.SemanticContext, property.Syntax, temp.PublicSymbol);
+        var tempAccess = new BoundVariableAccess(property.SemanticContext, property.Syntax, temp);
 
-        var declaration = new BoundVariableDeclaration(
-            property.SemanticContext,
-            property.Syntax,
-            temp.PublicSymbol,
-            property.Owner
-        );
+        var declaration = new BoundVariableDeclaration(property.SemanticContext, property.Syntax, temp, property.Owner);
 
         var cachedProperty = property.Update(
             tempAccess,
@@ -402,14 +362,9 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
 
                 var builder = ImmutableArray.CreateBuilder<BoundStatement>();
                 var temp = new SynthesizedLocalVariableSymbol(compilation, node.Type, containingFunction);
-                var declaration = new BoundVariableDeclaration(
-                    node.SemanticContext,
-                    node.Syntax,
-                    temp.PublicSymbol,
-                    null
-                );
+                var declaration = new BoundVariableDeclaration(node.SemanticContext, node.Syntax, temp, null);
                 builder.Add(declaration);
-                var accessTemp = new BoundVariableAccess(node.SemanticContext, node.Syntax, temp.PublicSymbol);
+                var accessTemp = new BoundVariableAccess(node.SemanticContext, node.Syntax, temp);
                 var type = node.Type;
 
                 var initializers = ImmutableArray.CreateBuilder<BoundExpression>();
@@ -472,11 +427,11 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
             var declaration = new BoundVariableDeclaration(
                 node.SemanticContext,
                 node.Syntax,
-                temp.PublicSymbol,
+                temp,
                 new BoundNewExpression(node.SemanticContext, node.Syntax, node.Type, node.Constructor, node.Arguments)
             );
             builder.Add(declaration);
-            var accessTemp = new BoundVariableAccess(node.SemanticContext, node.Syntax, temp.PublicSymbol);
+            var accessTemp = new BoundVariableAccess(node.SemanticContext, node.Syntax, temp);
 
             foreach (var initializer in node.Initializers)
             {

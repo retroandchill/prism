@@ -7,7 +7,6 @@ using System.Diagnostics;
 using Cysharp.Text;
 using Prism.Configuration;
 using Prism.Semantic.Layout;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols;
 
@@ -17,18 +16,24 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         : this(referencedType, isMutable, declaringAssembly.TargetInfo.PointerWidth) { }
 
     internal ReferenceTypeSymbol(TypeSymbol referencedType, bool isMutable, PointerWidth pointerWidth)
-        : base(new DataInternal(referencedType, isMutable, pointerWidth))
     {
-        Data.PublicSymbol = this;
+        ReferencedType = referencedType;
+        IsMutable = isMutable;
+        PointerWidth = pointerWidth;
     }
 
-    private new DataInternal Data => (DataInternal)base.Data;
+    public override string Name => $"{ReferencedType.Name}{(IsMutable ? " mut" : "")}&";
 
-    public TypeSymbol ReferencedType => Data.ReferencedType;
+    public TypeSymbol ReferencedType { get; }
 
-    public bool IsMutable => Data.IsMutable;
+    public bool IsMutable { get; }
 
-    internal PointerWidth PointerWidth => Data.PointerWidth;
+    internal PointerWidth PointerWidth { get; }
+
+    public override Symbol? ContainingSymbol => null;
+    public override TypeSizeKind SizeKind => TypeSizeKind.Fixed;
+    public override bool IsDefaultConstructible => false;
+    public override SpecialOperationKind DestructorKind => SpecialOperationKind.Trivial;
 
     public override bool IsOrContainsGenericParameters => ReferencedType.IsOrContainsGenericParameters;
 
@@ -38,11 +43,13 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         builder.Append(IsMutable ? " mut&" : "&");
     }
 
+    protected override ReferenceTypeSymbol GetOriginalDefinition() => this;
+
     public override TypeLayout TryGetLayout(CancellationToken cancellationToken = default)
     {
         if (ReferencedType.IsDynamicallySized)
         {
-            return Data.PointerWidth switch
+            return PointerWidth switch
             {
                 PointerWidth.X32 => Slice32,
                 PointerWidth.X64 => Slice64,
@@ -50,7 +57,7 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
             };
         }
 
-        return Data.PointerWidth switch
+        return PointerWidth switch
         {
             PointerWidth.X32 => Reference32,
             PointerWidth.X64 => Reference64,
@@ -79,7 +86,7 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         return IsMutable == other.IsMutable;
     }
 
-    protected override int GetHashCodeCore(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         var hashCode = new HashCode();
 
@@ -91,18 +98,6 @@ public sealed class ReferenceTypeSymbol : TypeSymbol
         }
 
         return hashCode.ToHashCode();
-    }
-
-    private sealed record DataInternal(TypeSymbol ReferencedType, bool IsMutable, PointerWidth PointerWidth)
-        : ITypeSymbolData
-    {
-        public string Name => $"{ReferencedType.Name}{(IsMutable ? " mut" : "")}&";
-        Symbol ISymbolData.PublicSymbol => PublicSymbol;
-        public TypeSymbol PublicSymbol { get; set; } = null!;
-        public Symbol? ContainingSymbol => null;
-        public TypeSizeKind SizeKind => TypeSizeKind.Fixed;
-        public bool IsDefaultConstructible => false;
-        public SpecialOperationKind DestructorKind => SpecialOperationKind.Trivial;
     }
 
     private static readonly PointerLayout Reference32 = new(PointerWidth.X32, true);

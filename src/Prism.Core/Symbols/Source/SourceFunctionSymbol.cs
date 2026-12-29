@@ -33,7 +33,7 @@ internal sealed class SourceFunctionSymbol(
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(ref field, ProduceMetadataName(Syntax.SyntaxTree), null);
+            Interlocked.CompareExchange(ref field, this.ProduceMetadataName(Syntax.SyntaxTree), null);
             return field;
         }
     }
@@ -124,7 +124,7 @@ internal sealed class SourceFunctionSymbol(
             return [];
         }
 
-        return ComputeGenericParameterSymbols(parameters, Syntax.Constraints?.Constraints ?? [], context);
+        return this.ComputeGenericParameterSymbols(parameters, Syntax.Constraints?.Constraints ?? [], context);
     }
 
     protected override void SynthesizeAttribute(ImmutableArray<AttributeData>.Builder builder)
@@ -215,15 +215,15 @@ internal sealed class SourceFunctionSymbol(
         switch (this)
         {
             case { IsExtern: true, Syntax.Body: not null }:
-                context.Diagnostics?.Add(Diagnostic.ExternFunctionWithBody(Syntax.Location, PublicSymbol));
+                context.Diagnostics?.Add(Diagnostic.ExternFunctionWithBody(Syntax.Location, this));
                 break;
             case {
                 IsExtern: false,
                 Syntax.Body: null,
-                PublicSymbol.IsIntrinsic: false,
+                IsIntrinsic: false,
                 ContainingType: not { Kind: NamedTypeKind.Interface or NamedTypeKind.Concept }
             }:
-                context.Diagnostics?.Add(Diagnostic.FunctionWithoutBody(Syntax.Location, PublicSymbol));
+                context.Diagnostics?.Add(Diagnostic.FunctionWithoutBody(Syntax.Location, this));
                 break;
         }
     }

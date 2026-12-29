@@ -5,42 +5,47 @@
 
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
+using Prism.Syntax;
+using Prism.Text;
 
 namespace Prism.Symbols.Wrapped;
 
-internal abstract class WrappedTypeParameterSymbol : WrappedSymbol, ITypeParameterSymbolData
+internal abstract class WrappedTypeParameterSymbol(TypeParameterSymbol underlyingSymbol) : TypeParameterSymbol
 {
-    protected WrappedTypeParameterSymbol(TypeParameterSymbol underlyingSymbol)
-        : base(underlyingSymbol)
+    protected TypeParameterSymbol UnderlyingSymbol { get; } = underlyingSymbol;
+
+    public override string Name => UnderlyingSymbol.Name;
+    public override string MetadataName => UnderlyingSymbol.MetadataName;
+    public override Symbol? ContainingSymbol => UnderlyingSymbol.ContainingSymbol;
+
+    public override ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
+
+    public override DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public override bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
+    public override bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
+
+    public override bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        PublicSymbol = new TypeParameterSymbol(this);
+        return UnderlyingSymbol.IsDefinedInSourceTree(tree, definedWithin);
     }
 
-    protected new TypeParameterSymbol UnderlyingSymbol => Unsafe.As<TypeParameterSymbol>(base.UnderlyingSymbol);
-
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
-    GenericParameterSymbol IGenericParameterSymbolData.PublicSymbol => PublicSymbol;
-
-    public new TypeParameterSymbol PublicSymbol
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
-        get => Unsafe.As<TypeParameterSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        return UnderlyingSymbol.GetAttributes();
     }
 
-    GenericParameterSymbol IGenericParameterSymbolData.OriginalDefinition => OriginalDefinition;
-    public virtual ImmutableArray<TypeSymbol> ConstraintTypes => UnderlyingSymbol.ConstraintTypes;
-
-    TypeSymbol ITypeSymbolData.OriginalDefinition => OriginalDefinition;
-    public new TypeParameterSymbol OriginalDefinition => GetOriginalDefinition();
+    internal override Compilation? DeclaringCompilation => UnderlyingSymbol.DeclaringCompilation;
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
+        UnderlyingSymbol.DeclaringSyntaxReferences;
 
     protected abstract override TypeParameterSymbol GetOriginalDefinition();
 
-    public virtual int Ordinal => UnderlyingSymbol.Ordinal;
+    public override int Ordinal => UnderlyingSymbol.Ordinal;
 
-    public virtual FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
+    public override FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
 
-    public virtual TypeSizeKind SizeKind => UnderlyingSymbol.SizeKind;
-    public virtual bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
-    public virtual SpecialOperationKind DestructorKind => UnderlyingSymbol.DestructorKind;
+    public override TypeSizeKind SizeKind => UnderlyingSymbol.SizeKind;
+    public override bool IsDefaultConstructible => UnderlyingSymbol.IsDefaultConstructible;
+    public override SpecialOperationKind DestructorKind => UnderlyingSymbol.DestructorKind;
+    public override ImmutableArray<TypeSymbol> ConstraintTypes => UnderlyingSymbol.ConstraintTypes;
 }

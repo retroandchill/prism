@@ -5,7 +5,6 @@
 
 using System.Collections.Frozen;
 using Prism.Symbols;
-using Prism.Symbols.Data;
 
 namespace Prism.Semantic;
 
@@ -16,9 +15,4 @@ internal sealed class ConceptImplementations
     public required FrozenDictionary<PropertySymbol, PropertySymbol> Properties { get; init; }
 
     public static ConceptImplementations Empty { get; } = new() { Methods = [], Properties = [] };
-}
-
-internal interface IConceptImplementingTypeSymbolData : ITypeSymbolData
-{
-    ConceptImplementations GetConceptImplementations();
 }

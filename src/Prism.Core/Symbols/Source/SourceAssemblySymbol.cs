@@ -1,43 +1,35 @@
 ﻿using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
-using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Syntax;
 using Prism.Text;
 using TargetInfo = Prism.Configuration.TargetInfo;
 
 namespace Prism.Symbols.Source;
 
-internal sealed class SourceAssemblySymbol : SourceSymbol, IAttributeSearchAssemblyData, ICompletableSymbolData
+internal sealed class SourceAssemblySymbol : AssemblySymbol
 {
     private SymbolCompletionState _completionState;
     private readonly DeclaredSymbolLocator _declaredSymbolLocator;
 
     public SourceAssemblySymbol(Compilation compilation, AssemblyReferences? references = null)
-        : base(compilation)
     {
+        DeclaringCompilation = compilation;
         References = references ?? AssemblyReferences.Empty;
-        PublicSymbol = new AssemblySymbol(this);
-        _declaredSymbolLocator = new DeclaredSymbolLocator(PublicSymbol);
+        _declaredSymbolLocator = new DeclaredSymbolLocator(this);
 
         if (compilation.Settings.BuildingCoreLibrary)
         {
-            StandardLibrary = PublicSymbol;
+            StandardLibrary = this;
         }
         else
         {
             StandardLibrary = References
                 .UnifiedAssemblies.Select(a => a.TargetAssembly)
                 .FirstOrDefault(a => a.Name == CommonNames.StdLib)
-                ?? new MissingAssemblySymbol(new AssemblyIdentity(CommonNames.StdLib), TargetInfo).PublicSymbol;
+                ?? new MissingAssemblySymbol(new AssemblyIdentity(CommonNames.StdLib), TargetInfo);
         }
     }
 
-    public new AssemblySymbol PublicSymbol
-    {
-        get => Unsafe.As<AssemblySymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
+    internal override Compilation DeclaringCompilation { get; }
 
     public override ImmutableArray<Location> Locations
     {
@@ -65,7 +57,7 @@ internal sealed class SourceAssemblySymbol : SourceSymbol, IAttributeSearchAssem
         return false;
     }
 
-    public AssemblyIdentity Identity
+    public override AssemblyIdentity Identity
     {
         get
         {
@@ -77,11 +69,11 @@ internal sealed class SourceAssemblySymbol : SourceSymbol, IAttributeSearchAssem
         }
     }
 
-    public TargetInfo TargetInfo => DeclaringCompilation.TargetInfo;
-    public AssemblySymbol StandardLibrary { get; }
-    public AssemblyReferences References { get; }
+    public override TargetInfo TargetInfo => DeclaringCompilation.TargetInfo;
+    internal override AssemblySymbol StandardLibrary { get; }
+    private protected override AssemblyReferences References { get; }
 
-    public NamespaceSymbol GlobalNamespace
+    public override NamespaceSymbol GlobalNamespace
     {
         get
         {
@@ -92,9 +84,9 @@ internal sealed class SourceAssemblySymbol : SourceSymbol, IAttributeSearchAssem
                     new SourceNamespaceSymbol(
                         @this.DeclaringCompilation,
                         @this.DeclaringCompilation.MergedRootDeclaration,
-                        @this.PublicSymbol,
+                        @this,
                         context
-                    ).PublicSymbol,
+                    ),
                 static (@this, context) =>
                 {
                     @this.AddDeclarationDiagnostics(context);
@@ -103,19 +95,25 @@ internal sealed class SourceAssemblySymbol : SourceSymbol, IAttributeSearchAssem
         }
     }
 
-    public NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
+    protected override NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
     {
         return _declaredSymbolLocator.GetDeclaredSpecialType(specialType);
     }
 
-    public NamedTypeSymbol? GetDeclaredWellKnownAttributeType(WellKnownAttribute attribute)
+    internal override NamedTypeSymbol? GetDeclaredWellKnownAttributeType(WellKnownAttribute attribute)
     {
         return _declaredSymbolLocator.GetWellKnownAttribute(attribute);
     }
 
     public override string Name => Identity.Name;
 
-    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
+    private protected override bool IsCompletable => true;
+
+    internal override void ForceComplete(
+        SourceLocation? location,
+        Predicate<Symbol>? filter,
+        CancellationToken cancellationToken
+    )
     {
         while (true)
         {
@@ -142,7 +140,7 @@ internal sealed class SourceAssemblySymbol : SourceSymbol, IAttributeSearchAssem
         }
     }
 
-    public bool IsComplete(CompletionPart part)
+    internal override bool IsComplete(CompletionPart part)
     {
         return _completionState.IsComplete(part);
     }

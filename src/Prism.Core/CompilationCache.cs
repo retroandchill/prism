@@ -6,7 +6,6 @@ using Prism.Abi;
 using Prism.Binding;
 using Prism.Semantic;
 using Prism.Symbols;
-using Prism.Symbols.Data;
 using Prism.Symbols.Error;
 using Prism.Syntax;
 
@@ -66,21 +65,22 @@ internal sealed class CompilationCache(Compilation compilation)
     public NamedTypeSymbol CreateErrorTypeSymbol(Symbol? container, string name)
     {
         var key = new SymbolLookupKey(container, name);
-        return _errorTypes.GetOrAdd(key, static k => new ErrorTypeSymbol(k.Name, k.Container).PublicSymbol);
+        return _errorTypes.GetOrAdd(key, static k => new ErrorTypeSymbol(k.Name, k.Container));
     }
 
     public NamespaceSymbol CreateErrorNamespaceSymbol(NamespaceSymbol? container, string name)
     {
         var key = new SymbolLookupKey(container, name);
-        return _errorNamespaces.GetOrAdd(key, static k => new ErrorNamespaceSymbol(k.Name, k.Container).PublicSymbol);
+        return _errorNamespaces.GetOrAdd(key, static k => new ErrorNamespaceSymbol(k.Name, k.Container));
     }
 
-    internal VariableSymbol CreateErrorFieldSymbol(TypeSymbol container, string name)
+    internal VariableSymbol CreateErrorFieldSymbol(NamedTypeSymbol container, string name)
     {
         var key = new SymbolLookupKey(container, name);
-        return _errorVariables.GetOrAdd(key, static k =>
-            new ErrorFieldSymbol(k.Name, Unsafe.As<TypeSymbol>(k.Container)!).PublicSymbol
-        );
+        return _errorVariables.GetOrAdd(key, static k => new ErrorFieldSymbol(
+            k.Name,
+            Unsafe.As<NamedTypeSymbol>(k.Container)!
+        ));
     }
 
     public BinderFactory GetBinderFactory(SyntaxTree syntaxTree)

@@ -4,11 +4,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Synthesized;
 
-internal sealed class SynthesizedValueParameterSymbol : SynthesizedSymbol, IParameterSymbolData
+internal sealed class SynthesizedValueParameterSymbol : ParameterSymbol
 {
     private readonly PropertySymbol _associatedProperty;
 
@@ -18,29 +17,23 @@ internal sealed class SynthesizedValueParameterSymbol : SynthesizedSymbol, IPara
         PropertySymbol associatedProperty,
         int ordinal
     )
-        : base(declaringCompilation)
     {
+        DeclaringCompilation = declaringCompilation;
         ContainingFunction = functionSymbol;
         _associatedProperty = associatedProperty;
-        PublicSymbol = new ParameterSymbol(this);
         Ordinal = ordinal;
     }
 
+    internal override Compilation DeclaringCompilation { get; }
+
     public override string Name => CommonNames.Value;
 
-    public new ParameterSymbol PublicSymbol
-    {
-        get => Unsafe.As<ParameterSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-
-    public int Ordinal { get; }
-    public bool HasDefaultValue => false;
-    public ParameterDefault? DefaultValue => null;
+    public override int Ordinal { get; }
+    public override bool HasDefaultValue => false;
+    public override ParameterDefault? DefaultValue => null;
     public override Symbol ContainingSymbol => ContainingFunction;
-    public FunctionSymbol ContainingFunction { get; }
-    public PropertySymbol? ContainingProperty => null;
-    public TypeSymbol Type => _associatedProperty.Type;
-    public bool IsMutable => false;
+    public override FunctionSymbol ContainingFunction { get; }
+    public override PropertySymbol? ContainingProperty => null;
+    public override TypeSymbol Type => _associatedProperty.Type;
+    public override bool IsMutable => false;
 }

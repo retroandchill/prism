@@ -3,34 +3,45 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
+using System.Collections.Immutable;
 using Prism.Binding;
-using Prism.Symbols.Data;
 using Prism.Syntax;
+using Prism.Utils;
 
 namespace Prism.Symbols.Source;
 
-internal sealed class SourceConstantParameterSymbol : SourceGenericParameterSymbol, IConstantParameterSymbolData
+internal sealed class SourceConstantParameterSymbol(
+    Compilation declaringCompilation,
+    ConstantParameterSyntax syntax,
+    Symbol containingSymbol,
+    int ordinal
+) : ConstantParameterSymbol
 {
-    public SourceConstantParameterSymbol(
-        Compilation declaringCompilation,
-        ConstantParameterSyntax syntax,
-        Symbol containingSymbol,
-        int ordinal
-    )
-        : base(declaringCompilation, syntax, containingSymbol, ordinal)
+    private SymbolCompletionState _completionState;
+    private ImmutableArray<AttributeData> _attributes;
+    private readonly ConstantParameterSyntax _syntax = syntax;
+
+    public override string Name => _syntax.Name.IdentifierName;
+
+    internal override Compilation DeclaringCompilation { get; } = declaringCompilation;
+
+    public override Symbol ContainingSymbol { get; } = containingSymbol;
+
+    public override FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
+
+    public override ImmutableArray<Location> Locations
     {
-        PublicSymbol = new ConstantParameterSymbol(this);
+        get { return LazyComputation.LazyCompute(ref field, this, static @this => [@this._syntax.Name.Location]); }
     }
 
-    private new ConstantParameterSyntax Syntax => Unsafe.As<ConstantParameterSyntax>(base.Syntax);
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
+    {
+        get { return LazyComputation.LazyCompute(ref field, _syntax, static s => [new SyntaxReference(s)]); }
+    }
 
-    public new ConstantParameterSymbol PublicSymbol { get; }
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
+    public override int Ordinal { get; } = ordinal;
 
-    protected override GenericParameterSymbol GetPublicSymbol() => PublicSymbol;
-
-    public TypeSymbol Type
+    public override TypeSymbol Type
     {
         get
         {
@@ -41,7 +52,7 @@ internal sealed class SourceConstantParameterSymbol : SourceGenericParameterSymb
                 static (@this, context) =>
                 {
                     @this.AddDeclarationDiagnostics(context);
-                    @this.CompletionState.MarkPartComplete(CompletionPart.Type);
+                    @this._completionState.MarkPartComplete(CompletionPart.Type);
                 }
             );
         }
@@ -49,26 +60,49 @@ internal sealed class SourceConstantParameterSymbol : SourceGenericParameterSymb
 
     private TypeSymbol ComputeType(BindingContext context)
     {
-        var factory = DeclaringCompilation.GetBinderFactory(Syntax.SyntaxTree);
-        var binder = factory.GetBinder(Syntax);
-        return binder.ResolveType(Syntax.Type.Type, context);
+        var factory = DeclaringCompilation.GetBinderFactory(_syntax.SyntaxTree);
+        var binder = factory.GetBinder(_syntax);
+        return binder.ResolveType(_syntax.Type.Type, context);
     }
 
-    public bool IsMutable => false;
+    public override bool IsMutable => false;
 
-    public override void ForceComplete(
+    public ImmutableArray<AttributeData> GetAttributes()
+    {
+        return LazySymbols.LazyCompute(
+            ref _attributes,
+            this,
+            static (@this, context) => @this.ComputeAttributes(context),
+            static (@this, context) =>
+            {
+                @this.AddDeclarationDiagnostics(context);
+                @this._completionState.MarkPartComplete(CompletionPart.Attributes);
+            }
+        );
+    }
+
+    private ImmutableArray<AttributeData> ComputeAttributes(BindingContext context)
+    {
+        var semanticModel = DeclaringCompilation.GetSemanticModel(_syntax.SyntaxTree);
+        var binder = semanticModel.GetBinder(_syntax);
+        return binder.BindAttributes(_syntax.Attributes, context);
+    }
+
+    private protected override bool IsCompletable => true;
+
+    internal override void ForceComplete(
         SourceLocation? location,
         Predicate<Symbol>? filter,
         CancellationToken cancellationToken
     )
     {
-        if (filter?.Invoke(PublicSymbol) == false)
+        if (filter?.Invoke(this) == false)
             return;
 
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var incompletePart = CompletionState.NextIncompletePart;
+            var incompletePart = _completionState.NextIncompletePart;
             switch (incompletePart)
             {
                 case CompletionPart.Attributes:
@@ -80,11 +114,16 @@ internal sealed class SourceConstantParameterSymbol : SourceGenericParameterSymb
                 case CompletionPart.None:
                     return;
                 default:
-                    CompletionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.ConstantParameterAll);
+                    _completionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.ConstantParameterAll);
                     break;
             }
 
-            CompletionState.WaitPartComplete(incompletePart, cancellationToken);
+            _completionState.WaitPartComplete(incompletePart, cancellationToken);
         }
+    }
+
+    internal override bool IsComplete(CompletionPart part)
+    {
+        return _completionState.IsComplete(part);
     }
 }

@@ -1,23 +1,33 @@
-﻿using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
+﻿using System.Collections.Immutable;
+using Prism.Syntax;
+using Prism.Text;
 
 namespace Prism.Symbols.Wrapped;
 
-internal abstract class WrappedLabelSymbol : WrappedSymbol, ILabelSymbolData
+internal abstract class WrappedLabelSymbol(LabelSymbol underlyingSymbol) : LabelSymbol
 {
-    protected WrappedLabelSymbol(LabelSymbol underlyingSymbol)
-        : base(underlyingSymbol)
+    protected LabelSymbol UnderlyingSymbol { get; } = underlyingSymbol;
+
+    public override string Name => UnderlyingSymbol.Name;
+    public override string MetadataName => UnderlyingSymbol.MetadataName;
+
+    public override ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
+
+    public override DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public override bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
+    public override bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
+
+    public override bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        PublicSymbol = new LabelSymbol(this);
+        return UnderlyingSymbol.IsDefinedInSourceTree(tree, definedWithin);
     }
 
-    protected new LabelSymbol UnderlyingSymbol => Unsafe.As<LabelSymbol>(base.UnderlyingSymbol);
-
-    public new LabelSymbol PublicSymbol
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
-        get => Unsafe.As<LabelSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        return UnderlyingSymbol.GetAttributes();
     }
 
-    public abstract FunctionSymbol ContainingFunction { get; }
+    internal override Compilation? DeclaringCompilation => UnderlyingSymbol.DeclaringCompilation;
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
+        UnderlyingSymbol.DeclaringSyntaxReferences;
 }

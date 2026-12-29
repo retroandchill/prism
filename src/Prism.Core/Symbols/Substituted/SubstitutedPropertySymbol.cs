@@ -18,7 +18,7 @@ internal sealed class SubstitutedPropertySymbol(
     ISpecializationContext specializationContext
 ) : WrappedPropertySymbol(originalDefinition)
 {
-    public SubstitutionMap SubstitutionMap { get; } = containingType.SubstitutionMap.RequireNonNull();
+    internal override SubstitutionMap SubstitutionMap { get; } = containingType.SubstitutionMap.RequireNonNull();
     private PublicationOnlyValue<FunctionSymbol?> _setter;
     private PublicationOnlyValue<VariableSymbol?> _backingField;
     private readonly ISpecializationContext _specializationContext = specializationContext;
@@ -51,7 +51,7 @@ internal sealed class SubstitutedPropertySymbol(
         var newParameters = new ParameterSymbol[originalParameters.Length];
         foreach (var (i, param) in originalParameters.AsValueEnumerable().Index())
         {
-            newParameters[i] = param.Substitute(PublicSymbol, _specializationContext);
+            newParameters[i] = param.Substitute(this, _specializationContext);
         }
 
         return ImmutableCollectionsMarshal.AsImmutableArray(newParameters);
@@ -88,4 +88,16 @@ internal sealed class SubstitutedPropertySymbol(
     }
 
     protected override PropertySymbol GetOriginalDefinition() => UnderlyingSymbol;
+
+    protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
+    {
+        return other is SubstitutedParameterSymbol otherParam
+            && UnderlyingSymbol.Equals(otherParam.UnderlyingSymbol, kind)
+            && ContainingType.Equals(otherParam.ContainingType, kind);
+    }
+
+    public override int GetHashCode(SymbolCompareKind kind)
+    {
+        return HashCode.Combine(ContainingType.GetHashCode(kind), UnderlyingSymbol.GetHashCode(kind));
+    }
 }

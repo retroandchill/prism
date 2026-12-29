@@ -2,14 +2,13 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using Prism.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
 using ZLinq;
 
 namespace Prism.Symbols;
 
-internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletableSymbolData, ILocatableSymbolData
+internal sealed class MergedNamespaceSymbol : NamespaceSymbol
 {
     private readonly ImmutableArray<NamespaceSymbol> _namespaces;
     private ImmutableArray<Symbol> _members;
@@ -26,15 +25,12 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         ContainingCompilation = compilation;
         ContainingSymbol = containingSymbol;
         _namespaces = namespaces;
-        PublicSymbol = new NamespaceSymbol(this);
-        _memberCache = new NamespaceMemberCache(PublicSymbol);
+        _memberCache = new NamespaceMemberCache(this);
     }
 
-    public string Name => _namespaces[0].Name;
+    public override string Name => _namespaces[0].Name;
 
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-
-    public ImmutableArray<NamespaceSymbol> NestedNamespaces
+    public override ImmutableArray<NamespaceSymbol> NestedNamespaces
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeNestedNamespaces()); }
     }
@@ -54,14 +50,14 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         {
             if (emittedNamespaces.Add(member.Name))
             {
-                mergedMembers.Add(Create(ContainingCompilation, PublicSymbol, namespaceGroups[member.Name]));
+                mergedMembers.Add(Create(ContainingCompilation, this, namespaceGroups[member.Name]));
             }
         }
 
         return mergedMembers.DrainToImmutable();
     }
 
-    public ImmutableArray<NamedTypeSymbol> Types
+    public override ImmutableArray<NamedTypeSymbol> Types
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -72,7 +68,7 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
             }); }
     }
 
-    public ImmutableArray<TypeAliasSymbol> TypeAliases
+    public override ImmutableArray<TypeAliasSymbol> TypeAliases
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -83,7 +79,7 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
             }); }
     }
 
-    public ImmutableArray<VariableSymbol> GlobalVariables
+    public override ImmutableArray<VariableSymbol> GlobalVariables
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -93,7 +89,7 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
                     .ToImmutableArray();
             }); }
     }
-    public ImmutableArray<FunctionSymbol> Functions
+    public override ImmutableArray<FunctionSymbol> Functions
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -104,11 +100,7 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
             }); }
     }
 
-    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
-
-    public NamespaceSymbol PublicSymbol { get; }
-
-    public Symbol? ContainingSymbol { get; }
+    public override Symbol? ContainingSymbol { get; }
 
     public static NamespaceSymbol Create(
         Compilation compilation,
@@ -121,10 +113,10 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         if (namespaces.Length == 1)
             return namespaces[0];
 
-        return new MergedNamespaceSymbol(containingSymbol, compilation, namespaces).PublicSymbol;
+        return new MergedNamespaceSymbol(containingSymbol, compilation, namespaces);
     }
 
-    public ImmutableArray<Location> Locations
+    public override ImmutableArray<Location> Locations
     {
         get
         {
@@ -140,7 +132,7 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         }
     }
 
-    public ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences
     {
         get
         {
@@ -156,7 +148,7 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         }
     }
 
-    public ImmutableArray<Symbol> GetMembers()
+    public override ImmutableArray<Symbol> GetMembers()
     {
         if (!_members.IsDefault)
             return _members;
@@ -173,13 +165,13 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         return _members;
     }
 
-    public ImmutableArray<Symbol> GetMembers(string name)
+    public override ImmutableArray<Symbol> GetMembers(string name)
     {
         EnsureNameToMembers();
         return _nameToMembers.GetValueOrDefault(name, []);
     }
 
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
+    public override ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
     {
         EnsureNameToMembers();
         var lookup = _nameToMembers.GetAlternateLookup<ReadOnlySpan<char>>();
@@ -200,22 +192,26 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         Interlocked.CompareExchange(ref _nameToMembers, mapping, null);
     }
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
-        where TSymbol : Symbol
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>()
     {
         return _memberCache.GetMembers<TSymbol>();
     }
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
-        where TSymbol : Symbol
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
     {
         return _memberCache.GetMembersByName<TSymbol>(name);
     }
 
-    public NamespaceKind NamespaceKind => NamespaceKind.Compilation;
+    public override NamespaceKind NamespaceKind => NamespaceKind.Compilation;
     public Compilation ContainingCompilation { get; }
 
-    public void ForceComplete(SourceLocation? location, Predicate<Symbol>? filter, CancellationToken cancellationToken)
+    private protected override bool IsCompletable => true;
+
+    internal override void ForceComplete(
+        SourceLocation? location,
+        Predicate<Symbol>? filter,
+        CancellationToken cancellationToken
+    )
     {
         foreach (var ns in _namespaces)
         {
@@ -223,7 +219,7 @@ internal sealed class MergedNamespaceSymbol : INamespaceSymbolData, ICompletable
         }
     }
 
-    public bool IsComplete(CompletionPart part)
+    internal override bool IsComplete(CompletionPart part)
     {
         return _namespaces.All(ns => ns.IsComplete(part));
     }

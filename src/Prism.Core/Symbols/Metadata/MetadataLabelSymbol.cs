@@ -1,27 +1,17 @@
 ﻿using System.Collections.Immutable;
 using Prism.Metadata.Symbols;
-using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataLabelSymbol : ILabelSymbolData, ILocatableSymbolData
+internal sealed class MetadataLabelSymbol(LabelDefinition definition, MetadataAssemblySymbol containingAssembly)
+    : LabelSymbol
 {
-    private readonly LabelDefinition _definition;
-    private readonly MetadataAssemblySymbol _containingAssembly;
+    private readonly LabelDefinition _definition = definition;
+    private readonly MetadataAssemblySymbol _containingAssembly = containingAssembly;
 
-    public MetadataLabelSymbol(LabelDefinition definition, MetadataAssemblySymbol containingAssembly)
-    {
-        _definition = definition;
-        _containingAssembly = containingAssembly;
-        PublicSymbol = new LabelSymbol(this);
-    }
-
-    public string Name => _definition.Name;
-    public LabelSymbol PublicSymbol { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    public Symbol ContainingSymbol => ContainingFunction;
-    public FunctionSymbol ContainingFunction
+    public override string Name => _definition.Name;
+    public override FunctionSymbol ContainingFunction
     {
         get
         {
@@ -30,5 +20,5 @@ internal sealed class MetadataLabelSymbol : ILabelSymbolData, ILocatableSymbolDa
             );
         }
     }
-    public ImmutableArray<Location> Locations => _containingAssembly.Locations;
+    public override ImmutableArray<Location> Locations => _containingAssembly.Locations;
 }

@@ -4,116 +4,22 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Prism.Binding;
 using Prism.Diagnostics;
-using Prism.Symbols.Data;
 using Prism.Syntax;
 using Prism.Text;
 using ZLinq;
 
 namespace Prism.Symbols.Source;
 
-internal abstract class SourceSymbol(Compilation declaringCompilation)
-    : ICompiledSymbolData,
-        IDeclaredSymbolData,
-        ILocatableSymbolData
+internal static class SourceSymbol
 {
-    public Compilation DeclaringCompilation { get; } = declaringCompilation;
-
-    public Symbol PublicSymbol { get; protected init; } = null!;
-
-    public abstract string Name { get; }
-
-    public virtual string MetadataName => Name;
-
-    public abstract Symbol? ContainingSymbol { get; }
-
-    public virtual AssemblySymbol? ContainingAssembly => DeclaringCompilation.Assembly;
-
-    public virtual NamespaceSymbol? ContainingNamespace
-    {
-        get
-        {
-            var containing = ContainingSymbol;
-            var container = containing as NamespaceSymbol;
-            return ReferenceEquals(containing, container) ? container : containing?.ContainingNamespace;
-        }
-    }
-
-    public virtual NamedTypeSymbol? ContainingType
-    {
-        get
-        {
-            var containing = ContainingSymbol;
-            var container = containing as NamedTypeSymbol;
-            return ReferenceEquals(containing, container) ? container : containing?.ContainingType;
-        }
-    }
-
-    public virtual MemberContainerSymbol? ContainingMemberContainer
-    {
-        get
-        {
-            var containing = ContainingSymbol;
-            var container = containing as MemberContainerSymbol;
-            return ReferenceEquals(containing, container) ? container : containing?.ContainingMemberContainer;
-        }
-    }
-
-    public abstract ImmutableArray<Location> Locations { get; }
-
-    public abstract ImmutableArray<SyntaxReference> DeclaringSyntaxReferences { get; }
-
-    public bool IsImplicitlyDeclared => false;
-
-    public virtual bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
-    {
-        // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
-        foreach (var reference in DeclaringSyntaxReferences)
-        {
-            if (IsDefinedInSourceTree(reference, tree, definedWithin))
-                return true;
-        }
-
-        return false;
-    }
-
-    protected static bool IsDefinedInSourceTree(
-        SyntaxReference reference,
-        ISourceDocument tree,
-        TextSpan? definedWithin
-    )
+    public static bool IsDefinedInSourceTree(SyntaxReference reference, ISourceDocument tree, TextSpan? definedWithin)
     {
         return ReferenceEquals(reference.SyntaxTree, tree)
             && (definedWithin is null || reference.SourceSpan.IntersectsWith(definedWithin.Value));
-    }
-
-    protected string ProduceMetadataName(SyntaxTree syntaxTree)
-    {
-        return this is not IVisibilityGuardedSymbolData { IsFileLocal: true } ? Name : $"{Name}_{syntaxTree.Md5Hash}";
-    }
-
-    protected void AddDeclarationDiagnostics(BindingContext diagnostics)
-    {
-        DeclaringCompilation.DeclarationDiagnostics.AddRange(diagnostics.AccumulatedDiagnostics);
-    }
-
-    protected static void ForceCompleteMemberConditionally(
-        SourceLocation? location,
-        Predicate<Symbol>? predicate,
-        Symbol member,
-        CancellationToken cancellationToken
-    )
-    {
-        if (
-            location is null
-            || member.IsDefinedInSourceTree(location.SyntaxTree, location.SourceSpan)
-                && predicate?.Invoke(member) != false
-        )
-        {
-            member.ForceComplete(location, predicate, cancellationToken);
-        }
     }
 
     private enum GenericParamType : byte
@@ -122,85 +28,96 @@ internal abstract class SourceSymbol(Compilation declaringCompilation)
         Constant,
     }
 
-    protected ImmutableArray<GenericParameterSymbol> ComputeGenericParameterSymbols(
-        SeparatedSyntaxList<GenericParameterSyntax> parameters,
-        SeparatedSyntaxList<ConstraintClauseSyntax> constraints,
-        BindingContext context
-    )
+    extension(Symbol target)
     {
-        var genericParameters = parameters
-            .AsValueEnumerable()
-            .ToFrozenDictionary(
-                x => x.Name.IdentifierName,
-                x =>
-                    x switch
-                    {
-                        TypeParameterSyntax => GenericParamType.Type,
-                        ConstantParameterSyntax => GenericParamType.Constant,
-                    }
-            );
-
-        var constraintClauses = new Dictionary<string, TypeConstraintClauseSyntax>(constraints.Count);
-
-        var seenInvalidNames = new HashSet<string>();
-        foreach (var constraint in constraints)
+        public string ProduceMetadataName(SyntaxTree syntaxTree)
         {
-            if (constraint is not TypeConstraintClauseSyntax typeConstraint)
-                continue;
+            return !target.IsFileLocal ? target.Name : $"{target.Name}_{syntaxTree.Md5Hash}";
+        }
 
-            var name = typeConstraint.Type.IdentifierName;
-            if (!genericParameters.TryGetValue(name, out var paramType))
-            {
-                if (seenInvalidNames.Add(name))
-                {
-                    context.Diagnostics?.Add(Diagnostic.UnresolvedSymbol(typeConstraint.Type.Location, name));
-                }
-                continue;
-            }
+        public ImmutableArray<GenericParameterSymbol> ComputeGenericParameterSymbols(
+            SeparatedSyntaxList<GenericParameterSyntax> parameters,
+            SeparatedSyntaxList<ConstraintClauseSyntax> constraints,
+            BindingContext context
+        )
+        {
+            var declaringCompilation = target.DeclaringCompilation;
+            Debug.Assert(declaringCompilation is not null);
 
-            if (paramType != GenericParamType.Type)
-            {
-                context.Diagnostics?.Add(Diagnostic.ConstraintOnConstantParam(typeConstraint.Type.Location, name));
-                continue;
-            }
-
-            if (!constraintClauses.TryAdd(typeConstraint.Type.IdentifierName, typeConstraint))
-            {
-                context.Diagnostics?.Add(
-                    Diagnostic.MultipleConstraintsForTheSameType(typeConstraint.Type.Location, name)
+            var genericParameters = parameters
+                .AsValueEnumerable()
+                .ToFrozenDictionary(
+                    x => x.Name.IdentifierName,
+                    x =>
+                        x switch
+                        {
+                            TypeParameterSyntax => GenericParamType.Type,
+                            ConstantParameterSyntax => GenericParamType.Constant,
+                        }
                 );
-            }
-        }
 
-        var result = new GenericParameterSymbol[parameters.Count];
+            var constraintClauses = new Dictionary<string, TypeConstraintClauseSyntax>(constraints.Count);
 
-        var seenNames = new HashSet<string>();
-        foreach (var (i, parameter) in parameters.AsValueEnumerable().Index())
-        {
-            GenericParameterSymbol symbol = parameter switch
+            var seenInvalidNames = new HashSet<string>();
+            foreach (var constraint in constraints)
             {
-                TypeParameterSyntax typeParam => new SourceTypeParameterSymbol(
-                    DeclaringCompilation,
-                    typeParam,
-                    constraintClauses.GetValueOrDefault(typeParam.Name.IdentifierName),
-                    PublicSymbol,
-                    i
-                ).PublicSymbol,
-                ConstantParameterSyntax constParam => new SourceConstantParameterSymbol(
-                    DeclaringCompilation,
-                    constParam,
-                    PublicSymbol,
-                    i
-                ).PublicSymbol,
-            };
-            result[i] = symbol;
+                if (constraint is not TypeConstraintClauseSyntax typeConstraint)
+                    continue;
 
-            if (!seenNames.Add(symbol.Name))
-            {
-                context.Diagnostics?.Add(Diagnostic.DuplicateDeclaration(symbol.FirstLocation(), symbol.Name));
+                var name = typeConstraint.Type.IdentifierName;
+                if (!genericParameters.TryGetValue(name, out var paramType))
+                {
+                    if (seenInvalidNames.Add(name))
+                    {
+                        context.Diagnostics?.Add(Diagnostic.UnresolvedSymbol(typeConstraint.Type.Location, name));
+                    }
+                    continue;
+                }
+
+                if (paramType != GenericParamType.Type)
+                {
+                    context.Diagnostics?.Add(Diagnostic.ConstraintOnConstantParam(typeConstraint.Type.Location, name));
+                    continue;
+                }
+
+                if (!constraintClauses.TryAdd(typeConstraint.Type.IdentifierName, typeConstraint))
+                {
+                    context.Diagnostics?.Add(
+                        Diagnostic.MultipleConstraintsForTheSameType(typeConstraint.Type.Location, name)
+                    );
+                }
             }
-        }
 
-        return ImmutableCollectionsMarshal.AsImmutableArray(result);
+            var result = new GenericParameterSymbol[parameters.Count];
+
+            var seenNames = new HashSet<string>();
+            foreach (var (i, parameter) in parameters.AsValueEnumerable().Index())
+            {
+                GenericParameterSymbol symbol = parameter switch
+                {
+                    TypeParameterSyntax typeParam => new SourceTypeParameterSymbol(
+                        declaringCompilation,
+                        typeParam,
+                        constraintClauses.GetValueOrDefault(typeParam.Name.IdentifierName),
+                        target,
+                        i
+                    ),
+                    ConstantParameterSyntax constParam => new SourceConstantParameterSymbol(
+                        declaringCompilation,
+                        constParam,
+                        target,
+                        i
+                    ),
+                };
+                result[i] = symbol;
+
+                if (!seenNames.Add(symbol.Name))
+                {
+                    context.Diagnostics?.Add(Diagnostic.DuplicateDeclaration(symbol.FirstLocation(), symbol.Name));
+                }
+            }
+
+            return ImmutableCollectionsMarshal.AsImmutableArray(result);
+        }
     }
 }

@@ -6,39 +6,25 @@
 using System.Collections.Immutable;
 using Prism.BoundTree;
 using Prism.Metadata.Symbols;
-using Prism.Symbols.Data;
+using Prism.Semantic.Constants;
 using Prism.Utils;
-using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataVariableSymbol
-    : IBoundVariableSymbolData,
-        ILocatableSymbolData,
-        IAttributeHolderSymbolData,
-        IVisibilityGuardedSymbolData
+internal sealed class MetadataVariableSymbol(VariableDefinition definition, MetadataAssemblySymbol containingAssembly)
+    : VariableSymbol
 {
     private ImmutableArray<AttributeData> _attributes;
-    private readonly VariableDefinition _definition;
-    private readonly MetadataAssemblySymbol _containingAssembly;
+    private readonly VariableDefinition _definition = definition;
+    private readonly MetadataAssemblySymbol _containingAssembly = containingAssembly;
     private BoundVariableInitializer? _boundInitializer;
 
-    public MetadataVariableSymbol(VariableDefinition definition, MetadataAssemblySymbol containingAssembly)
-    {
-        _definition = definition;
-        _containingAssembly = containingAssembly;
-        PublicSymbol = new VariableSymbol(this);
-    }
+    public override string Name => _definition.Name;
+    public override ImmutableArray<Location> Locations => _containingAssembly.Locations;
 
-    public VariableSymbol PublicSymbol { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-    public string Name => _definition.Name;
-    public ImmutableArray<Location> Locations => _containingAssembly.Locations;
+    public override Symbol ContainingSymbol => ContainingMemberContainer;
 
-    public Symbol ContainingSymbol => ContainingMemberContainer;
-
-    public MemberContainerSymbol ContainingMemberContainer
+    public override MemberContainerSymbol ContainingMemberContainer
     {
         get
         {
@@ -54,9 +40,9 @@ internal sealed class MetadataVariableSymbol
         }
     }
 
-    public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
+    public override AssemblySymbol ContainingAssembly => _containingAssembly;
 
-    public TypeSymbol Type
+    public override TypeSymbol Type
     {
         get
         {
@@ -68,14 +54,14 @@ internal sealed class MetadataVariableSymbol
         }
     }
 
-    public bool IsMutable => false;
-    public VariableKind Kind => _definition.Kind;
+    public override bool IsMutable => false;
+    public override VariableKind Kind => _definition.Kind;
 
-    public bool HasInitializer => _definition.Initializer is not null;
+    public override bool HasInitializer => _definition.Initializer is not null;
 
-    public ConstantValue? ConstantValue => _definition.ConstantValue;
+    public override ConstantValue? ConstantValue => _definition.ConstantValue;
 
-    public Symbol? AssociatedSymbol
+    public override Symbol? AssociatedSymbol
     {
         get
         {
@@ -94,14 +80,14 @@ internal sealed class MetadataVariableSymbol
         }
     }
 
-    public BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
+    internal override BoundVariableInitializer GetBoundInitializer(CancellationToken cancellationToken = default)
     {
         return LazyComputation.LazyCompute(ref _boundInitializer, this, static @this =>
-            @this._containingAssembly.GetBoundInitializer(@this.PublicSymbol, @this._definition)
+            @this._containingAssembly.GetBoundInitializer(@this, @this._definition)
         );
     }
 
-    public ImmutableArray<AttributeData> GetAttributes()
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
         if (!_attributes.IsDefault)
             return _attributes;
@@ -110,6 +96,6 @@ internal sealed class MetadataVariableSymbol
         return _attributes;
     }
 
-    public DeclaredVisibility DeclaredVisibility => _definition.Visibility;
-    public bool IsFileLocal => _definition.IsFileLocal;
+    public override DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public override bool IsFileLocal => _definition.IsFileLocal;
 }

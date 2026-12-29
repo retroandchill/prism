@@ -5,39 +5,9 @@ using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols;
 
-public static class SymbolConstruction
+internal static class SymbolConstruction
 {
-    public static NamedTypeSymbol Construct(NamedTypeSymbol symbol, params ImmutableArray<GenericArgument> arguments)
-    {
-        if (!ReferenceEquals(symbol, symbol.ConstructedFrom) || !symbol.IsGeneric)
-            throw new InvalidOperationException();
-
-        var parameters = symbol.GenericParameters;
-        ArgumentOutOfRangeException.ThrowIfNotEqual(parameters.Length, arguments.Length, nameof(arguments));
-
-        if (GenericParametersMatchGenericArguments(parameters, arguments))
-            return symbol;
-
-        ThrowIfArgTypesMismatch(parameters, arguments);
-        return new ConstructedNamedTypeSymbol(symbol, arguments).PublicSymbol;
-    }
-
-    public static FunctionSymbol Construct(FunctionSymbol symbol, params ImmutableArray<GenericArgument> arguments)
-    {
-        if (!ReferenceEquals(symbol, symbol.ConstructedFrom) || !symbol.IsGeneric)
-            throw new InvalidOperationException();
-
-        var parameters = symbol.GenericParameters;
-        ArgumentOutOfRangeException.ThrowIfNotEqual(parameters.Length, arguments.Length, nameof(arguments));
-
-        if (GenericParametersMatchGenericArguments(parameters, arguments))
-            return symbol;
-
-        ThrowIfArgTypesMismatch(parameters, arguments);
-        return new ConstructedFunctionSymbol(symbol, arguments).PublicSymbol;
-    }
-
-    private static void ThrowIfArgTypesMismatch(
+    public static void ThrowIfArgTypesMismatch(
         ImmutableArray<GenericParameterSymbol> parameters,
         ImmutableArray<GenericArgument> arguments
     )
@@ -58,7 +28,7 @@ public static class SymbolConstruction
         }
     }
 
-    private static bool GenericParametersMatchGenericArguments(
+    public static bool GenericParametersMatchGenericArguments(
         ImmutableArray<GenericParameterSymbol> parameters,
         ImmutableArray<GenericArgument> arguments
     )

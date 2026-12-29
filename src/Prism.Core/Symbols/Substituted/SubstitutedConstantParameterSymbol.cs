@@ -48,7 +48,7 @@ internal abstract class SubstitutedConstantParameterSymbolBase : WrappedConstant
         return substituted;
     }
 
-    public override Compilation? DeclaringCompilation => ContainingSymbol.DeclaringCompilation;
+    internal override Compilation? DeclaringCompilation => ContainingSymbol.DeclaringCompilation;
 }
 
 internal sealed class SubstitutedConstantParameterSymbol : SubstitutedConstantParameterSymbolBase

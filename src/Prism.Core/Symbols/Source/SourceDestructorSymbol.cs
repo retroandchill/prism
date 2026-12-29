@@ -8,7 +8,6 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Prism.Binding;
 using Prism.BoundTree;
-using Prism.Symbols.Data;
 using Prism.Syntax;
 using Prism.Utils;
 
@@ -19,9 +18,7 @@ internal sealed class SourceDestructorSymbol(
     NamedTypeSymbol containingSymbol,
     DestructorDeclarationSyntax syntax,
     BindingContext context
-)
-    : SourceFunctionSymbolBase(compilation, containingSymbol, syntax, MakeModifiers(containingSymbol, syntax, context)),
-        IFunctionSymbolData
+) : SourceFunctionSymbolBase(compilation, containingSymbol, syntax, MakeModifiers(containingSymbol, syntax, context))
 {
     public new DestructorDeclarationSyntax Syntax => Unsafe.As<DestructorDeclarationSyntax>(base.Syntax);
 
@@ -36,7 +33,7 @@ internal sealed class SourceDestructorSymbol(
             if (field is not null)
                 return field;
 
-            Interlocked.CompareExchange(ref field, ProduceMetadataName(Syntax.SyntaxTree), null);
+            Interlocked.CompareExchange(ref field, this.ProduceMetadataName(Syntax.SyntaxTree), null);
             return field;
         }
     }
@@ -49,7 +46,7 @@ internal sealed class SourceDestructorSymbol(
 
     public override ReceiverQualifier ReceiverQualifier => ReceiverQualifier.Reference;
 
-    public TypeSymbol LoweredReceiverType
+    public override TypeSymbol LoweredReceiverType
     {
         get
         {

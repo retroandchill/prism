@@ -20,10 +20,10 @@ internal sealed class ConstructedNamedTypeSymbol : SubstitutedNamedTypeSymbol
                 constructedFrom.GenericParameters,
                 genericArguments
             ),
-            constructedFrom
+            constructedFrom,
+            genericArguments: genericArguments
         )
     {
-        GenericArguments = genericArguments;
         IsConcrete = GenericArguments.All(g => g.IsConcrete);
     }
 

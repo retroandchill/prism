@@ -13,8 +13,7 @@ using ZLinq;
 namespace Prism.Symbols.Synthesized;
 
 internal sealed class SynthesizedGlobalConstructor(Compilation compilation, NamespaceSymbol containingNamespace)
-    : SynthesizedFunction(compilation),
-        IConditionallyEmittedSymbolData
+    : SynthesizedFunction(compilation)
 {
     private ThreeState _shouldEmit = ThreeState.Unknown;
 
@@ -28,6 +27,7 @@ internal sealed class SynthesizedGlobalConstructor(Compilation compilation, Name
 
     public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences => [];
     public override bool IsDefaultDefined => false;
+    public override bool IsConcrete => true;
 
     public override TypeSymbol ReturnType
     {
@@ -94,7 +94,7 @@ internal sealed class SynthesizedGlobalConstructor(Compilation compilation, Name
     public override AbiKind AbiKind => AbiKind.Internal;
     public override bool IsExtern => false;
 
-    public bool ShouldEmit(CancellationToken cancellationToken = default)
+    internal override bool ShouldEmit(CancellationToken cancellationToken = default)
     {
         if (_shouldEmit.HasValue)
             return _shouldEmit.Value;

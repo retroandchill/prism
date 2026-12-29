@@ -11,7 +11,6 @@ using Prism.Binding;
 using Prism.BoundTree;
 using Prism.Diagnostics;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Symbols.Synthesized;
 using Prism.Syntax;
 using Prism.Utils;
@@ -28,7 +27,7 @@ internal enum AccessorKind : byte
     Set,
 }
 
-internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, IFunctionSymbolData
+internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase
 {
     private readonly PropertySymbol _associatedProperty;
     private readonly AccessorKind _accessorKind;
@@ -113,7 +112,7 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
         }
     }
 
-    public Symbol AssociatedSymbol => _associatedProperty;
+    public override Symbol AssociatedSymbol => _associatedProperty;
     public override bool IsDefaultDefined => Syntax is AccessorDeclarationSyntax { Body: null, ExpressionBody: null };
 
     public override ReceiverQualifier ReceiverQualifier
@@ -259,17 +258,17 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase, I
 
         foreach (var (i, parameter) in _associatedProperty.Parameters.AsValueEnumerable().Index())
         {
-            parameters[i] = new SourceAccessorParameterSymbol(parameter, PublicSymbol).PublicSymbol;
+            parameters[i] = new SourceAccessorParameterSymbol(parameter, this);
         }
 
         if (_accessorKind == AccessorKind.Set)
         {
             parameters[^1] = new SynthesizedValueParameterSymbol(
                 DeclaringCompilation,
-                PublicSymbol,
+                this,
                 _associatedProperty,
                 parameters.Length - 1
-            ).PublicSymbol;
+            );
         }
 
         return ImmutableCollectionsMarshal.AsImmutableArray(parameters);

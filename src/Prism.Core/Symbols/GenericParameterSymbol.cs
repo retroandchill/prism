@@ -4,16 +4,24 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols;
+
+internal interface IGenericParameterSymbol
+{
+    FunctionSymbol? ContainingFunction { get; }
+
+    int Ordinal { get; }
+
+    GenericParameterSymbol OriginalDefinition { get; }
+}
 
 public readonly union GenericParameterSymbol(TypeParameterSymbol, ConstantParameterSymbol)
     : ISymbolWrapper<GenericParameterSymbol>
 {
     public Symbol WrappedSymbol => Unsafe.As<Symbol>(Value);
 
-    internal IGenericParameterSymbolData Data => Unsafe.As<IGenericParameterSymbolData>(WrappedSymbol.Data);
+    private IGenericParameterSymbol Data => Unsafe.As<IGenericParameterSymbol>(WrappedSymbol);
 
     public int Ordinal => Data.Ordinal;
 

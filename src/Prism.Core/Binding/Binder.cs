@@ -1253,7 +1253,7 @@ internal abstract class Binder : IOverloadResolutionHost
         }
 
         // We can short-circuit a double type computation here
-        if (variable.Data is SourceLocalVariableSymbol sourceSymbol)
+        if (variable is SourceLocalVariableSymbol sourceSymbol)
         {
             sourceSymbol.ForceSetType(initializer.Type);
         }
@@ -1421,8 +1421,8 @@ internal abstract class Binder : IOverloadResolutionHost
             return new BoundBreakStatement(Compilation, syntax, label);
 
         context.Diagnostics?.Add(Diagnostic.InvalidUseOfBreak(syntax.Location));
-        var enclosingFunction = ContainingSymbol as FunctionSymbol ?? ErrorFunctionSymbol.Unnamed.PublicSymbol;
-        label = new ErrorLabelSymbol(labelName, enclosingFunction).PublicSymbol;
+        var enclosingFunction = ContainingSymbol as FunctionSymbol ?? ErrorFunctionSymbol.Unnamed;
+        label = new ErrorLabelSymbol(labelName, enclosingFunction);
 
         return new BoundBreakStatement(Compilation, syntax, label);
     }
@@ -1435,8 +1435,8 @@ internal abstract class Binder : IOverloadResolutionHost
             return new BoundContinueStatement(Compilation, syntax, label);
 
         context.Diagnostics?.Add(Diagnostic.InvalidUseOfBreak(syntax.Location));
-        var enclosingFunction = ContainingSymbol as FunctionSymbol ?? ErrorFunctionSymbol.Unnamed.PublicSymbol;
-        label = new ErrorLabelSymbol(labelName, enclosingFunction).PublicSymbol;
+        var enclosingFunction = ContainingSymbol as FunctionSymbol ?? ErrorFunctionSymbol.Unnamed;
+        label = new ErrorLabelSymbol(labelName, enclosingFunction);
 
         return new BoundContinueStatement(Compilation, syntax, label);
     }
@@ -1467,7 +1467,7 @@ internal abstract class Binder : IOverloadResolutionHost
         if (ContainingSymbol is not FunctionSymbol { Kind: FunctionKind.Constructor })
         {
             context.Diagnostics?.Add(Diagnostic.InvalidInitStatement(syntax.Location));
-            target = new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
+            target = new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed);
             containingType = target.Type;
         }
         else
@@ -1642,12 +1642,7 @@ internal abstract class Binder : IOverloadResolutionHost
     {
         if (returnType is null)
         {
-            return new BoundLiteral(
-                Compilation,
-                syntax,
-                UnboundNullTypeSymbol.Instance.PublicSymbol,
-                new NullConstant()
-            );
+            return new BoundLiteral(Compilation, syntax, UnboundNullTypeSymbol.Instance, new NullConstant());
         }
 
         if (returnType is not NullableTypeSymbol)
@@ -1666,7 +1661,7 @@ internal abstract class Binder : IOverloadResolutionHost
         }
 
         context.Diagnostics?.Add(Diagnostic.InvalidThisAccess(syntax.Location));
-        return new BoundThisExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
+        return new BoundThisExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed);
     }
 
     private BoundTypeSize BindSizeOfExpression(SizeOfExpressionSyntax syntax, BindingContext context)
@@ -1694,7 +1689,7 @@ internal abstract class Binder : IOverloadResolutionHost
         }
 
         result.AddErrorIfExists(syntax.Value, syntax.Value.UnqualifiedName, context);
-        return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
+        return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed);
     }
 
     private BoundExpression CreateBoundIdentifierExpression(
@@ -1818,7 +1813,7 @@ internal abstract class Binder : IOverloadResolutionHost
         return new BoundBinaryOperation(
             Compilation,
             syntax,
-            targetType ?? ErrorTypeSymbol.Unnamed.PublicSymbol,
+            targetType ?? ErrorTypeSymbol.Unnamed,
             left,
             right,
             operation
@@ -2018,7 +2013,7 @@ internal abstract class Binder : IOverloadResolutionHost
         var whenTrue = BindExpression(syntax.WhenTrue, true, context, cancellationToken);
         var whenFalse = BindExpression(syntax.WhenFalse, true, context, cancellationToken);
 
-        var returnType = whenTrue.Type == whenFalse.Type ? whenTrue.Type : ErrorTypeSymbol.Unnamed.PublicSymbol;
+        var returnType = whenTrue.Type == whenFalse.Type ? whenTrue.Type : ErrorTypeSymbol.Unnamed;
         return new BoundSpeculativeConditional(Compilation, syntax, returnType, condition, whenTrue, whenFalse);
     }
 
@@ -2139,7 +2134,7 @@ internal abstract class Binder : IOverloadResolutionHost
         return new BoundInvocation(
             Compilation,
             syntax,
-            ErrorFunctionSymbol.Unnamed.PublicSymbol,
+            ErrorFunctionSymbol.Unnamed,
             null,
             null,
             ImmutableCollectionsMarshal.AsImmutableArray(unknownArguments)
@@ -2270,12 +2265,12 @@ internal abstract class Binder : IOverloadResolutionHost
                     return CreatePropertyAccess(propertySymbol);
                 default:
                     result.AddErrorIfExists(syntax, syntax.Name.UnqualifiedName, context);
-                    return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
+                    return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed);
             }
         }
 
         result.AddErrorIfExists(syntax.Name, syntax.Name.UnqualifiedName, context);
-        return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed.PublicSymbol);
+        return new BoundBadExpression(Compilation, syntax, ErrorTypeSymbol.Unnamed);
 
         BoundPropertyAccess CreatePropertyAccess(PropertySymbol propertySymbol)
         {
@@ -2313,7 +2308,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 index = AddConversionIfNecessary(index, Compilation.GetSpecialType(SpecialType.USize), context);
                 break;
             default:
-                targetType = ErrorTypeSymbol.Unnamed.PublicSymbol;
+                targetType = ErrorTypeSymbol.Unnamed;
                 break;
         }
 
@@ -2338,7 +2333,7 @@ internal abstract class Binder : IOverloadResolutionHost
             TypeSymbol defaultType =
                 expressions.Length > 0
                     ? Compilation.CreateArrayTypeSymbol(expressions[0].Type, (ulong)expressions.Length)
-                    : ErrorTypeSymbol.Unnamed.PublicSymbol;
+                    : ErrorTypeSymbol.Unnamed;
 
             return new BoundSpeculativeCollectionExpression(Compilation, syntax, expressions, defaultType);
         }
@@ -2396,7 +2391,7 @@ internal abstract class Binder : IOverloadResolutionHost
         else
         {
             context.Diagnostics?.Add(Diagnostic.CannotInferType(syntax.Location));
-            collectionType = ErrorTypeSymbol.Unnamed.PublicSymbol;
+            collectionType = ErrorTypeSymbol.Unnamed;
         }
 
         return new BoundCollectionExpression(Compilation, syntax, collectionType, expressions);
@@ -2436,6 +2431,7 @@ internal abstract class Binder : IOverloadResolutionHost
         CancellationToken cancellationToken
     )
     {
+        var targetType = (NamedTypeSymbol)constructedType.UnwrapTypeAlias();
         var items = new BoundExpression[initializer.Items.Count];
         foreach (var (i, item) in initializer.Items.AsValueEnumerable().Index())
         {
@@ -2455,7 +2451,7 @@ internal abstract class Binder : IOverloadResolutionHost
                 access = new BoundVariableAccess(
                     Compilation,
                     item.Name,
-                    Compilation.CreateErrorFieldSymbol(constructedType, item.Name.IdentifierName)
+                    Compilation.CreateErrorFieldSymbol(targetType, item.Name.IdentifierName)
                 );
                 fieldType = null;
             }
@@ -2468,7 +2464,7 @@ internal abstract class Binder : IOverloadResolutionHost
                     _ => new BoundVariableAccess(
                         Compilation,
                         item.Name,
-                        Compilation.CreateErrorFieldSymbol(constructedType, item.Name.IdentifierName)
+                        Compilation.CreateErrorFieldSymbol(targetType, item.Name.IdentifierName)
                     ),
                 };
                 fieldType = access.Type;
@@ -2520,16 +2516,12 @@ internal abstract class Binder : IOverloadResolutionHost
         }
         else if (isSpeculative)
         {
-            return new BoundSpeculativeDefaultExpression(
-                Compilation,
-                syntax,
-                UndeterminedObjectTypeSymbol.Instance.PublicSymbol
-            );
+            return new BoundSpeculativeDefaultExpression(Compilation, syntax, UndeterminedObjectTypeSymbol.Instance);
         }
         else
         {
             context.Diagnostics?.Add(Diagnostic.CannotInferType(syntax.Location));
-            type = ErrorTypeSymbol.Unnamed.PublicSymbol;
+            type = ErrorTypeSymbol.Unnamed;
             isErrorType = true;
         }
 
@@ -2837,7 +2829,7 @@ internal abstract class Binder : IOverloadResolutionHost
             context.Diagnostics?.Add(Diagnostic.CannotAssignExpression(syntax.Location));
         }
 
-        var finalType = resultType?.Type ?? ErrorTypeSymbol.Unnamed.PublicSymbol;
+        var finalType = resultType?.Type ?? ErrorTypeSymbol.Unnamed;
         return new BoundUnaryOperation(Compilation, syntax, finalType, operand, operation);
     }
 

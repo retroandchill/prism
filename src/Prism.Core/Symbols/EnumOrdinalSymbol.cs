@@ -3,25 +3,23 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
 using Cysharp.Text;
-using Prism.Symbols.Data;
-using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using Prism.Semantic.Constants;
 
 namespace Prism.Symbols;
 
-public sealed class EnumOrdinalSymbol : ValueSymbol
+public abstract class EnumOrdinalSymbol : ValueSymbol
 {
-    internal EnumOrdinalSymbol(IEnumOrdinalSymbolData data)
-        : base(data) { }
+    public abstract ConstantValue Value { get; }
 
-    internal new IEnumOrdinalSymbolData Data => Unsafe.As<IEnumOrdinalSymbolData>(base.Data);
+    public abstract int Ordinal { get; }
 
-    public ConstantValue Value => Data.Value;
+    public new EnumOrdinalSymbol OriginalDefinition => GetOriginalDefinition();
 
-    public int Ordinal => Data.Ordinal;
-
-    public new EnumOrdinalSymbol OriginalDefinition => Data.OriginalDefinition;
+    protected override EnumOrdinalSymbol GetOriginalDefinition()
+    {
+        return this;
+    }
 
     public override void WriteDisplayString(ref Utf16ValueStringBuilder builder)
     {

@@ -1,13 +1,12 @@
 ﻿using System.Collections.Frozen;
 using System.Collections.Immutable;
-using Prism.Symbols.Data;
 using Prism.Utils;
 using ZLinq;
 using NamespaceDefinition = Prism.Metadata.Symbols.NamespaceDefinition;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatableSymbolData
+internal sealed class MetadataNamespaceSymbol : NamespaceSymbol
 {
     private ImmutableArray<Symbol> _members;
     private readonly NamespaceDefinition _definition;
@@ -18,13 +17,10 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
     {
         _definition = definition;
         _containingAssembly = containingAssembly;
-        PublicSymbol = new NamespaceSymbol(this);
-        _membersCache = new NamespaceMemberCache(PublicSymbol);
+        _membersCache = new NamespaceMemberCache(this);
     }
 
-    public NamespaceSymbol PublicSymbol { get; }
-
-    public ImmutableArray<NamespaceSymbol> NestedNamespaces
+    public override ImmutableArray<NamespaceSymbol> NestedNamespaces
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -35,7 +31,7 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
             }); }
     }
 
-    public ImmutableArray<NamedTypeSymbol> Types
+    public override ImmutableArray<NamedTypeSymbol> Types
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -43,7 +39,7 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
             }); }
     }
 
-    public ImmutableArray<TypeAliasSymbol> TypeAliases
+    public override ImmutableArray<TypeAliasSymbol> TypeAliases
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -51,7 +47,7 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
             }); }
     }
 
-    public ImmutableArray<VariableSymbol> GlobalVariables
+    public override ImmutableArray<VariableSymbol> GlobalVariables
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -59,7 +55,7 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
             }); }
     }
 
-    public ImmutableArray<FunctionSymbol> Functions
+    public override ImmutableArray<FunctionSymbol> Functions
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this =>
             {
@@ -67,18 +63,15 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
             }); }
     }
 
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-    MemberContainerSymbol IMemberContainerSymbolData.PublicSymbol => PublicSymbol;
+    public override NamespaceKind NamespaceKind => NamespaceKind.Assembly;
 
-    public NamespaceKind NamespaceKind => NamespaceKind.Assembly;
+    public override string Name => _definition.Name;
 
-    public string Name => _definition.Name;
+    public override Symbol ContainingSymbol => (Symbol?)ContainingNamespace ?? ContainingAssembly;
+    public override AssemblySymbol ContainingAssembly => _containingAssembly;
+    public override ImmutableArray<Location> Locations => _containingAssembly.Locations;
 
-    public Symbol ContainingSymbol => (Symbol?)ContainingNamespace ?? ContainingAssembly;
-    public AssemblySymbol ContainingAssembly => _containingAssembly.PublicSymbol;
-    public ImmutableArray<Location> Locations => _containingAssembly.Locations;
-
-    public NamespaceSymbol? ContainingNamespace
+    public override NamespaceSymbol? ContainingNamespace
     {
         get
         {
@@ -93,11 +86,11 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
         }
     }
 
-    public TypeSymbol? ContainingType => null;
+    public override NamedTypeSymbol? ContainingType => null;
 
-    public MemberContainerSymbol? ContainingMemberContainer => ContainingNamespace;
+    public override MemberContainerSymbol? ContainingMemberContainer => ContainingNamespace;
 
-    public ImmutableArray<Symbol> GetMembers()
+    public override ImmutableArray<Symbol> GetMembers()
     {
         if (!_members.IsDefault)
             return _members;
@@ -106,24 +99,22 @@ internal sealed class MetadataNamespaceSymbol : INamespaceSymbolData, ILocatable
         return _members;
     }
 
-    public ImmutableArray<Symbol> GetMembers(string name)
+    public override ImmutableArray<Symbol> GetMembers(string name)
     {
         return MembersByName.GetValueOrDefault(name, []);
     }
 
-    public ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
+    public override ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
     {
         return MembersByName.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var value) ? value : [];
     }
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>()
-        where TSymbol : Symbol
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>()
     {
         return _membersCache.GetMembers<TSymbol>();
     }
 
-    public ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
-        where TSymbol : Symbol
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
     {
         return _membersCache.GetMembersByName<TSymbol>(name);
     }

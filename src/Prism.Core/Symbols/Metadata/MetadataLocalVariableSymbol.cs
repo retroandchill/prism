@@ -1,28 +1,19 @@
 ﻿using System.Collections.Immutable;
 using Prism.Metadata.Symbols;
-using Prism.Symbols.Data;
 using Prism.Utils;
 using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Metadata;
 
-internal sealed class MetadataLocalVariableSymbol : ILocalVariableSymbolData, ILocatableSymbolData
+internal sealed class MetadataLocalVariableSymbol(
+    LocalVariableDefinition definition,
+    MetadataAssemblySymbol containingAssembly
+) : VariableSymbol
 {
-    private readonly LocalVariableDefinition _definition;
-    private readonly MetadataAssemblySymbol _containingAssembly;
+    private readonly LocalVariableDefinition _definition = definition;
+    private readonly MetadataAssemblySymbol _containingAssembly = containingAssembly;
 
-    public MetadataLocalVariableSymbol(LocalVariableDefinition definition, MetadataAssemblySymbol containingAssembly)
-    {
-        _definition = definition;
-        _containingAssembly = containingAssembly;
-        PublicSymbol = new VariableSymbol(this);
-    }
-
-    public VariableSymbol PublicSymbol { get; }
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
-
-    public TypeSymbol Type
+    public override TypeSymbol Type
     {
         get
         {
@@ -32,17 +23,17 @@ internal sealed class MetadataLocalVariableSymbol : ILocalVariableSymbolData, IL
         }
     }
 
-    public bool IsMutable => false;
+    public override bool IsMutable => false;
 
-    public Symbol ContainingSymbol => ContainingFunction;
+    public override Symbol ContainingSymbol => ContainingFunction;
 
-    public string Name => _definition.Name;
+    public override string Name => _definition.Name;
 
-    public VariableKind Kind => VariableKind.Local;
-    public bool HasInitializer => false;
-    public ConstantValue? ConstantValue => null;
+    public override VariableKind Kind => VariableKind.Local;
+    public override bool HasInitializer => false;
+    public override ConstantValue? ConstantValue => null;
 
-    public FunctionSymbol ContainingFunction
+    public override FunctionSymbol ContainingFunction
     {
         get
         {
@@ -52,5 +43,5 @@ internal sealed class MetadataLocalVariableSymbol : ILocalVariableSymbolData, IL
         }
     }
 
-    public ImmutableArray<Location> Locations => _containingAssembly.Locations;
+    public override ImmutableArray<Location> Locations => _containingAssembly.Locations;
 }

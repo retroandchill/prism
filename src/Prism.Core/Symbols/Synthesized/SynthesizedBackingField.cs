@@ -4,25 +4,23 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
 using Prism.Utils;
 using ConstantValue = Prism.Semantic.Constants.ConstantValue;
 
 namespace Prism.Symbols.Synthesized;
 
-internal sealed class SynthesizedBackingField : SynthesizedSymbol, IVariableSymbolData, ILocatableSymbolData
+internal sealed class SynthesizedBackingField(Compilation declaringCompilation, PropertySymbol underlyingProperty)
+    : VariableSymbol
 {
-    private readonly PropertySymbol _underlyingProperty;
+    internal override Compilation DeclaringCompilation { get; } = declaringCompilation;
 
-    public SynthesizedBackingField(Compilation declaringCompilation, PropertySymbol underlyingProperty)
-        : base(declaringCompilation)
-    {
-        PublicSymbol = new VariableSymbol(this);
-        _underlyingProperty = underlyingProperty;
-        Name = $"<{underlyingProperty.Name}>k__BackingField";
+    public override string Name { get; } = $"<{underlyingProperty.Name}>k__BackingField";
 
-        Kind = underlyingProperty.IsStatic switch
+    // We give the backing field the same locations as the property, so that member ordering is consistent
+    public override ImmutableArray<Location> Locations => underlyingProperty.Locations;
+
+    public override VariableKind Kind { get; } =
+        underlyingProperty.IsStatic switch
         {
             false => VariableKind.Instance,
             true => underlyingProperty.ContainingMemberContainer.RequireNonNull() switch
@@ -31,26 +29,12 @@ internal sealed class SynthesizedBackingField : SynthesizedSymbol, IVariableSymb
                 TypeSymbol => VariableKind.Class,
             },
         };
-    }
 
-    public new VariableSymbol PublicSymbol
-    {
-        get => Unsafe.As<VariableSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-
-    public override string Name { get; }
-
-    // We give the backing field the same locations as the property, so that member ordering is consistent
-    public ImmutableArray<Location> Locations => _underlyingProperty.Locations;
-
-    public VariableKind Kind { get; }
-    public bool HasInitializer => _underlyingProperty.HasInitializer;
-    public ConstantValue? ConstantValue => null;
-    public Symbol AssociatedSymbol => _underlyingProperty;
-    public TypeSymbol Type => _underlyingProperty.Type;
-    public bool IsMutable => !_underlyingProperty.IsReadOnly;
+    public override bool HasInitializer => underlyingProperty.HasInitializer;
+    public override ConstantValue? ConstantValue => null;
+    public override Symbol AssociatedSymbol => underlyingProperty;
+    public override TypeSymbol Type => underlyingProperty.Type;
+    public override bool IsMutable => !underlyingProperty.IsReadOnly;
     public override Symbol? ContainingSymbol => ContainingMemberContainer;
-    public override MemberContainerSymbol? ContainingMemberContainer => _underlyingProperty.ContainingMemberContainer;
+    public override MemberContainerSymbol? ContainingMemberContainer => underlyingProperty.ContainingMemberContainer;
 }

@@ -3,39 +3,48 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
+using System.Collections.Immutable;
+using Prism.Syntax;
+using Prism.Text;
 
 namespace Prism.Symbols.Wrapped;
 
-internal abstract class WrappedParameterSymbol : WrappedSymbol, IParameterSymbolData
+internal abstract class WrappedParameterSymbol(ParameterSymbol underlyingSymbol) : ParameterSymbol
 {
-    protected WrappedParameterSymbol(ParameterSymbol underlyingSymbol)
-        : base(underlyingSymbol)
+    public ParameterSymbol UnderlyingSymbol { get; } = underlyingSymbol;
+
+    public override string Name => UnderlyingSymbol.Name;
+    public override string MetadataName => UnderlyingSymbol.MetadataName;
+    public override Symbol? ContainingSymbol => UnderlyingSymbol.ContainingSymbol;
+
+    public override ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
+
+    public override DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public override bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
+    public override bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
+
+    public override bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        PublicSymbol = new ParameterSymbol(this);
+        return UnderlyingSymbol.IsDefinedInSourceTree(tree, definedWithin);
     }
 
-    protected new ParameterSymbol UnderlyingSymbol => Unsafe.As<ParameterSymbol>(base.UnderlyingSymbol);
-
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-    public new ParameterSymbol PublicSymbol
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
-        get => Unsafe.As<ParameterSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        return UnderlyingSymbol.GetAttributes();
     }
 
-    ValueSymbol IValueSymbolData.OriginalDefinition => OriginalDefinition;
-    public new ParameterSymbol OriginalDefinition => GetOriginalDefinition();
+    internal override Compilation? DeclaringCompilation => UnderlyingSymbol.DeclaringCompilation;
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
+        UnderlyingSymbol.DeclaringSyntaxReferences;
 
     protected abstract override ParameterSymbol GetOriginalDefinition();
 
-    public virtual TypeSymbol Type => UnderlyingSymbol.Type;
-    public virtual bool IsMutable => UnderlyingSymbol.IsMutable;
+    public override TypeSymbol Type => UnderlyingSymbol.Type;
+    public override bool IsMutable => UnderlyingSymbol.IsMutable;
 
-    public virtual int Ordinal => UnderlyingSymbol.Ordinal;
-    public virtual bool HasDefaultValue => UnderlyingSymbol.HasDefaultValue;
-    public virtual ParameterDefault? DefaultValue => UnderlyingSymbol.DefaultValue;
-    public virtual FunctionSymbol? ContainingFunction => UnderlyingSymbol.ContainingFunction;
-    public virtual PropertySymbol? ContainingProperty => UnderlyingSymbol.ContainingProperty;
+    public override int Ordinal => UnderlyingSymbol.Ordinal;
+    public override bool HasDefaultValue => UnderlyingSymbol.HasDefaultValue;
+    public override ParameterDefault? DefaultValue => UnderlyingSymbol.DefaultValue;
+    public override FunctionSymbol? ContainingFunction => UnderlyingSymbol.ContainingFunction;
+    public override PropertySymbol? ContainingProperty => UnderlyingSymbol.ContainingProperty;
 }

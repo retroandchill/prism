@@ -4,45 +4,44 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Cysharp.Text;
 using Prism.Configuration;
-using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols;
 
-public sealed class AssemblySymbol : Symbol, IMetadataReferenceProvider
+public abstract class AssemblySymbol : Symbol, IMetadataReferenceProvider
 {
-    internal AssemblySymbol(IAssemblySymbolData data)
-        : base(data) { }
+    internal abstract AssemblySymbol StandardLibrary { get; }
 
-    internal new IAssemblySymbolData Data => Unsafe.As<IAssemblySymbolData>(base.Data);
+    public abstract AssemblyIdentity Identity { get; }
 
-    internal AssemblySymbol StandardLibrary => Data.StandardLibrary;
+    public abstract TargetInfo TargetInfo { get; }
 
-    public AssemblyIdentity Identity => Data.Identity;
-
-    public TargetInfo TargetInfo => Data.TargetInfo;
-
-    public NamespaceSymbol GlobalNamespace => Data.GlobalNamespace;
+    public abstract NamespaceSymbol GlobalNamespace { get; }
 
     internal NamedTypeSymbol GetSpecialType(SpecialType specialType)
     {
         return StandardLibrary.GetDeclaredSpecialType(specialType);
     }
 
-    private NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType)
+    protected abstract NamedTypeSymbol GetDeclaredSpecialType(SpecialType specialType);
+
+    internal abstract NamedTypeSymbol? GetDeclaredWellKnownAttributeType(WellKnownAttribute attribute);
+
+    internal NamedTypeSymbol? GetStdLibWellKnownAttributeType(WellKnownAttribute attribute)
     {
-        return Data.GetDeclaredSpecialType(specialType);
+        return StandardLibrary.GetDeclaredWellKnownAttributeType(attribute);
     }
 
-    internal ImmutableArray<AssemblyIdentity> ReferencedAssemblies => Data.References.Identities;
+    private protected abstract AssemblyReferences References { get; }
 
-    internal ImmutableArray<AssemblySymbol> ReferencedAssemblySymbols => Data.References.Symbols;
+    internal ImmutableArray<AssemblyIdentity> ReferencedAssemblies => References.Identities;
 
-    internal ImmutableArray<UnifiedAssembly> UnifiedAssemblies => Data.References.UnifiedAssemblies;
+    internal ImmutableArray<AssemblySymbol> ReferencedAssemblySymbols => References.Symbols;
+
+    internal ImmutableArray<UnifiedAssembly> UnifiedAssemblies => References.UnifiedAssemblies;
 
     internal IEnumerable<AssemblySymbol> GetAllReferencedAssemblies()
     {

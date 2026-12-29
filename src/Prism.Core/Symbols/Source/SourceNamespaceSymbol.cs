@@ -1,9 +1,9 @@
 ﻿using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Prism.Binding;
 using Prism.Declarations;
-using Prism.Symbols.Data;
 using Prism.Symbols.Synthesized;
 using Prism.Syntax;
 using Prism.Text;
@@ -12,9 +12,12 @@ using ZLinq;
 
 namespace Prism.Symbols.Source;
 
-internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, INamespaceSymbolData, ICompletableSymbolData
+internal sealed class SourceNamespaceSymbol : NamespaceSymbol
 {
+    private SymbolCompletionState _completionState;
     private readonly MergedNamespaceDeclaration _mergedDeclaration;
+    private ImmutableArray<Symbol> _members;
+    private FrozenDictionary<string, ImmutableArray<Symbol>>? _nameToMembersMap;
     private readonly Lock _memberChecksLock = new();
     private DeclaredMembers? _declaredMembers;
     private readonly NamespaceMemberCache _memberCache;
@@ -39,33 +42,28 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         BindingContext context,
         NamespaceSymbol? containingSymbol = null
     )
-        : base(compilation)
     {
+        DeclaringCompilation = compilation;
         _mergedDeclaration = declaration;
         ContainingAssembly = assembly;
         ContainingNamespace = containingSymbol;
 
-        PublicSymbol = new NamespaceSymbol(this);
-        _memberCache = new NamespaceMemberCache(PublicSymbol);
+        _memberCache = new NamespaceMemberCache(this);
         foreach (var decl in _mergedDeclaration.Declarations)
         {
             context.Diagnostics?.AddRange(decl.Diagnostics);
-            DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, PublicSymbol);
+            DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, this);
         }
     }
 
-    public new NamespaceSymbol PublicSymbol
-    {
-        get => Unsafe.As<NamespaceSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
-    }
+    internal override Compilation DeclaringCompilation { get; }
 
-    public ImmutableArray<NamespaceSymbol> NestedNamespaces => GetDeclaredMembers().NestedNamespaces;
-    public ImmutableArray<NamedTypeSymbol> Types => GetDeclaredMembers().NamedTypes;
+    public override ImmutableArray<NamespaceSymbol> NestedNamespaces => GetDeclaredMembers().NestedNamespaces;
+    public override ImmutableArray<NamedTypeSymbol> Types => GetDeclaredMembers().NamedTypes;
 
-    public ImmutableArray<TypeAliasSymbol> TypeAliases => GetDeclaredMembers().TypeAliases;
-    public ImmutableArray<VariableSymbol> GlobalVariables => GetDeclaredMembers().GlobalVariables;
-    public ImmutableArray<FunctionSymbol> Functions
+    public override ImmutableArray<TypeAliasSymbol> TypeAliases => GetDeclaredMembers().TypeAliases;
+    public override ImmutableArray<VariableSymbol> GlobalVariables => GetDeclaredMembers().GlobalVariables;
+    public override ImmutableArray<FunctionSymbol> Functions
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeFunctions()); }
     }
@@ -74,10 +72,10 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
     {
         var baseFunctions = GetDeclaredMembers().Functions;
 
-        if (!PublicSymbol.IsGlobal)
+        if (!IsGlobal)
             return baseFunctions;
 
-        var globalCtor = new SynthesizedGlobalConstructor(DeclaringCompilation, PublicSymbol).PublicSymbol;
+        var globalCtor = new SynthesizedGlobalConstructor(DeclaringCompilation, this);
         return baseFunctions.Add(globalCtor);
     }
 
@@ -111,7 +109,7 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
 
     public override bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        if (PublicSymbol.IsGlobal)
+        if (IsGlobal)
             return true;
 
         foreach (
@@ -132,19 +130,19 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         return false;
     }
 
-    public override void ForceComplete(
+    internal override void ForceComplete(
         SourceLocation? location,
         Predicate<Symbol>? filter,
         CancellationToken cancellationToken
     )
     {
-        if (filter?.Invoke(PublicSymbol) == false)
+        if (filter?.Invoke(this) == false)
             return;
 
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var incompletePart = CompletionState.NextIncompletePart;
+            var incompletePart = _completionState.NextIncompletePart;
             switch (incompletePart)
             {
                 case CompletionPart.Members:
@@ -162,14 +160,14 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
 
                     if (allCompleted)
                     {
-                        CompletionState.MarkPartComplete(CompletionPart.MembersCompleted);
+                        _completionState.MarkPartComplete(CompletionPart.MembersCompleted);
                         break;
                     }
                     var allParts =
                         location is null && filter is null
                             ? CompletionPart.NamespaceAll
                             : CompletionPart.NamespaceAll & ~CompletionPart.MembersCompleted;
-                    CompletionState.MarkPartComplete(allParts);
+                    _completionState.MarkPartComplete(allParts);
                     return;
                 }
                 case CompletionPart.StartChecks or CompletionPart.FinishChecks:
@@ -179,21 +177,21 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
                     return;
                 default:
                     // Any other values are for other kinds of symbols
-                    CompletionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.NamespaceAll);
+                    _completionState.MarkPartComplete(CompletionPart.All & ~CompletionPart.NamespaceAll);
                     break;
             }
 
-            CompletionState.WaitPartComplete(incompletePart, cancellationToken);
+            _completionState.WaitPartComplete(incompletePart, cancellationToken);
         }
     }
 
     private void LazyMemberChecks()
     {
-        if (CompletionState.IsComplete(CompletionPart.FinishChecks))
+        if (_completionState.IsComplete(CompletionPart.FinishChecks))
             return;
 
         using var scope = _memberChecksLock.EnterScope();
-        if (!CompletionState.MarkPartComplete(CompletionPart.StartChecks))
+        if (!_completionState.MarkPartComplete(CompletionPart.StartChecks))
             return;
 
         using var context = BindingContext.Create();
@@ -201,27 +199,47 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         {
             foreach (var (name, members) in GetNameToMembersMap())
             {
-                ValidateMembers(name, members, context);
+                SourceMemberContainerSymbol.ValidateMembers(name, members, context);
             }
             AddDeclarationDiagnostics(context);
         }
         finally
         {
-            CompletionState.MarkPartComplete(CompletionPart.FinishChecks);
+            _completionState.MarkPartComplete(CompletionPart.FinishChecks);
         }
     }
 
-    public override ImmutableArray<TSymbol> GetMembers<TSymbol>()
+    public override ImmutableArray<Symbol> GetMembers()
     {
-        return _memberCache.GetMembers<TSymbol>();
+        if (!_members.IsDefault)
+            return _members;
+
+        ImmutableInterlocked.InterlockedCompareExchange(ref _members, ComputeMembers(), default);
+        return _members;
     }
 
-    public override ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+    private ImmutableArray<Symbol> ComputeMembers()
     {
-        return _memberCache.GetMembersByName<TSymbol>(name);
+        var members = GetNameToMembersMap().Values.AsValueEnumerable().SelectMany(v => v.AsValueEnumerable()).ToArray();
+        Array.Sort(members, SymbolLocationComparer.Get(DeclaringCompilation));
+        return ImmutableCollectionsMarshal.AsImmutableArray(members);
     }
 
-    protected override FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap()
+    private FrozenDictionary<string, ImmutableArray<Symbol>> GetNameToMembersMap()
+    {
+        if (_nameToMembersMap is not null)
+            return _nameToMembersMap;
+
+        using var context = BindingContext.Create();
+        if (Interlocked.CompareExchange(ref _nameToMembersMap, MakeNameToMembersMap(), null) is not null)
+            return _nameToMembersMap;
+
+        AddDeclarationDiagnostics(context);
+        _completionState.MarkPartComplete(CompletionPart.Members);
+        return _nameToMembersMap;
+    }
+
+    private FrozenDictionary<string, ImmutableArray<Symbol>> MakeNameToMembersMap()
     {
         var result = new Dictionary<string, ImmutableArray<Symbol>.Builder>();
 
@@ -251,6 +269,28 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         }
 
         return result.ToFrozenDictionary(x => x.Key, x => x.Value.DrainToImmutable());
+    }
+
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>()
+    {
+        return _memberCache.GetMembers<TSymbol>();
+    }
+
+    public override ImmutableArray<TSymbol> GetMembers<TSymbol>(ReadOnlySpan<char> name)
+    {
+        return _memberCache.GetMembersByName<TSymbol>(name);
+    }
+
+    public override ImmutableArray<Symbol> GetMembers(string name)
+    {
+        return GetNameToMembersMap().GetValueOrDefault(name, []);
+    }
+
+    public override ImmutableArray<Symbol> GetMembers(ReadOnlySpan<char> name)
+    {
+        return GetNameToMembersMap().GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var value)
+            ? value
+            : [];
     }
 
     private static SyntaxList<DeclarationSyntax> GetSyntaxMembers(SingleNamespaceDeclaration x)
@@ -323,30 +363,19 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         };
     }
 
-    private NamespaceSymbol BuildSymbol(MergedNamespaceDeclaration declaration, BindingContext context)
+    private SourceNamespaceSymbol BuildSymbol(MergedNamespaceDeclaration declaration, BindingContext context)
     {
-        return new SourceNamespaceSymbol(
-            DeclaringCompilation,
-            declaration,
-            ContainingAssembly,
-            context,
-            PublicSymbol
-        ).PublicSymbol;
+        return new SourceNamespaceSymbol(DeclaringCompilation, declaration, ContainingAssembly, context, this);
     }
 
     private NamedTypeSymbol BuildSymbol(MergedTypeDeclaration declaration, BindingContext context)
     {
-        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, PublicSymbol, context).PublicSymbol;
+        return new SourceNamedTypeSymbol(DeclaringCompilation, declaration, this, context);
     }
 
     private VariableSymbol BuildSymbol(GlobalVariableDeclarationSyntax variableDeclaration, BindingContext context)
     {
-        return new SourceGlobalVariableSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            variableDeclaration,
-            context
-        ).PublicSymbol;
+        return new SourceGlobalVariableSymbol(DeclaringCompilation, this, variableDeclaration, context);
     }
 
     private FunctionSymbol BuildSymbol(FunctionDeclarationSyntax functionDeclaration, BindingContext context)
@@ -354,25 +383,19 @@ internal sealed class SourceNamespaceSymbol : SourceMemberContainerSymbol, IName
         var location = functionDeclaration.Identifier.Location;
         return new SourceFunctionSymbol(
             DeclaringCompilation,
-            PublicSymbol,
+            this,
             FunctionKind.Ordinary,
             location,
             functionDeclaration,
             context
-        ).PublicSymbol;
+        );
     }
 
     private TypeAliasSymbol BuildSymbol(TypeAliasDeclarationSyntax typeAliasDeclaration, BindingContext context)
     {
         var location = typeAliasDeclaration.Identifier.Location;
-        return new SourceTypeAliasSymbol(
-            DeclaringCompilation,
-            PublicSymbol,
-            typeAliasDeclaration,
-            location,
-            context
-        ).PublicSymbol;
+        return new SourceTypeAliasSymbol(DeclaringCompilation, this, typeAliasDeclaration, location, context);
     }
 
-    public NamespaceKind NamespaceKind => NamespaceKind.Assembly;
+    public override NamespaceKind NamespaceKind => NamespaceKind.Assembly;
 }

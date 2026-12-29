@@ -4,7 +4,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Symbols.Wrapped;
 using Prism.Utils;
 
@@ -14,7 +13,7 @@ internal sealed class SubstitutedTypeAliasSymbol(
     NamedTypeSymbol containingType,
     TypeAliasSymbol originalDefinition,
     ISpecializationContext specializationContext
-) : WrappedTypeAliasSymbol(originalDefinition), IEquatableSymbolData
+) : WrappedTypeAliasSymbol(originalDefinition)
 {
     private MapOrType _mapOrType = containingType.SubstitutionMap.RequireNonNull();
 
@@ -44,17 +43,14 @@ internal sealed class SubstitutedTypeAliasSymbol(
         return substituted;
     }
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)
     {
-        if (ReferenceEquals(this, other))
-            return true;
-
-        return other is SubstitutedParameterSymbol otherParam
-            && OriginalDefinition.Equals(other.PublicSymbol, kind)
+        return other is SubstitutedTypeParameterSymbol otherParam
+            && OriginalDefinition.Equals(other, kind)
             && ContainingSymbol.Equals(otherParam.ContainingSymbol, kind);
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return HashCode.Combine(ContainingSymbol.GetHashCode(kind), OriginalDefinition.GetHashCode(kind));
     }

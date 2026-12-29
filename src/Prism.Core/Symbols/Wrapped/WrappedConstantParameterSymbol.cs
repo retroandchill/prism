@@ -3,39 +3,46 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
-using Prism.Symbols.Data;
+using System.Collections.Immutable;
+using Prism.Syntax;
+using Prism.Text;
 
 namespace Prism.Symbols.Wrapped;
 
-internal abstract class WrappedConstantParameterSymbol : WrappedSymbol, IConstantParameterSymbolData
+internal abstract class WrappedConstantParameterSymbol(ConstantParameterSymbol underlyingSymbol)
+    : ConstantParameterSymbol
 {
-    protected WrappedConstantParameterSymbol(ConstantParameterSymbol underlyingSymbol)
-        : base(underlyingSymbol)
+    public override string Name => UnderlyingSymbol.Name;
+    public override string MetadataName => UnderlyingSymbol.MetadataName;
+    public override Symbol? ContainingSymbol => UnderlyingSymbol.ContainingSymbol;
+
+    public override ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
+
+    public override DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public override bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
+    public override bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
+
+    public override bool IsDefinedInSourceTree(ISourceDocument tree, TextSpan? definedWithin)
     {
-        PublicSymbol = new ConstantParameterSymbol(this);
+        return UnderlyingSymbol.IsDefinedInSourceTree(tree, definedWithin);
     }
 
-    protected new ConstantParameterSymbol UnderlyingSymbol => Unsafe.As<ConstantParameterSymbol>(base.UnderlyingSymbol);
-
-    GenericParameterSymbol IGenericParameterSymbolData.PublicSymbol => PublicSymbol;
-
-    ValueSymbol IValueSymbolData.PublicSymbol => PublicSymbol;
-    public new ConstantParameterSymbol PublicSymbol
+    public override ImmutableArray<AttributeData> GetAttributes()
     {
-        get => Unsafe.As<ConstantParameterSymbol>(base.PublicSymbol);
-        private init => base.PublicSymbol = value;
+        return UnderlyingSymbol.GetAttributes();
     }
 
-    GenericParameterSymbol IGenericParameterSymbolData.OriginalDefinition => OriginalDefinition;
-    ValueSymbol IValueSymbolData.OriginalDefinition => OriginalDefinition;
-    public new ConstantParameterSymbol OriginalDefinition => GetOriginalDefinition();
+    internal override Compilation? DeclaringCompilation => UnderlyingSymbol.DeclaringCompilation;
+    public override ImmutableArray<SyntaxReference> DeclaringSyntaxReferences =>
+        UnderlyingSymbol.DeclaringSyntaxReferences;
+
+    protected ConstantParameterSymbol UnderlyingSymbol { get; } = underlyingSymbol;
 
     protected abstract override ConstantParameterSymbol GetOriginalDefinition();
 
-    public virtual int Ordinal => UnderlyingSymbol.Ordinal;
-    public virtual FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
+    public override int Ordinal => UnderlyingSymbol.Ordinal;
+    public override FunctionSymbol? ContainingFunction => ContainingSymbol as FunctionSymbol;
 
-    public virtual TypeSymbol Type => UnderlyingSymbol.Type;
-    public virtual bool IsMutable => UnderlyingSymbol.IsMutable;
+    public override TypeSymbol Type => UnderlyingSymbol.Type;
+    public override bool IsMutable => UnderlyingSymbol.IsMutable;
 }

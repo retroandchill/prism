@@ -6,25 +6,25 @@
 using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Semantic;
-using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols;
 
-public sealed class ConstantParameterSymbol : ValueSymbol, IUnevaluatedExpression
+public abstract class ConstantParameterSymbol : ValueSymbol, IGenericParameterSymbol, IUnevaluatedExpression
 {
-    internal ConstantParameterSymbol(IConstantParameterSymbolData data)
-        : base(data) { }
+    public abstract FunctionSymbol? ContainingFunction { get; }
 
-    internal new IConstantParameterSymbolData Data => Unsafe.As<IConstantParameterSymbolData>(base.Data);
-
-    public FunctionSymbol? ContainingFunction => Data.ContainingFunction;
-
-    public int Ordinal => Data.Ordinal;
+    public abstract int Ordinal { get; }
 
     bool IUnevaluatedExpression.ContainsGenericParameters => true;
 
-    public new ConstantParameterSymbol OriginalDefinition => Data.OriginalDefinition;
+    public new ConstantParameterSymbol OriginalDefinition => GetOriginalDefinition();
+    GenericParameterSymbol IGenericParameterSymbol.OriginalDefinition => OriginalDefinition;
+
+    protected override ConstantParameterSymbol GetOriginalDefinition()
+    {
+        return this;
+    }
 
     protected override bool EqualsCore(Symbol other, SymbolCompareKind kind)
     {
@@ -40,7 +40,7 @@ public sealed class ConstantParameterSymbol : ValueSymbol, IUnevaluatedExpressio
         return ContainingSymbol.RequireNonNull().Equals(other.ContainingSymbol, kind) && Ordinal == other.Ordinal;
     }
 
-    protected override int GetHashCodeCore(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         return HashCode.Combine(ContainingSymbol.RequireNonNull().GetHashCode(kind), Ordinal);
     }

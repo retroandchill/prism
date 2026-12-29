@@ -65,13 +65,13 @@ internal sealed class ReferenceManager
 
                 var definition = @this._loader.LoadAssembly(path);
                 if (definition is not null)
-                    return new MetadataAssemblySymbol(definition, @this).PublicSymbol;
+                    return new MetadataAssemblySymbol(definition, @this);
 
                 if (identity is not null)
-                    return new MissingAssemblySymbol(identity, @this._targetInfo).PublicSymbol;
+                    return new MissingAssemblySymbol(identity, @this._targetInfo);
 
                 var baseName = @this._fileSystem.Path.GetFileNameWithoutExtension(path);
-                return new MissingAssemblySymbol(new AssemblyIdentity(baseName), @this._targetInfo).PublicSymbol;
+                return new MissingAssemblySymbol(new AssemblyIdentity(baseName), @this._targetInfo);
             },
             (this, identity)
         );

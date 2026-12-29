@@ -5,18 +5,16 @@
 
 using System.Collections.Immutable;
 using Prism.BoundTree;
-using Prism.Symbols.Data;
 using Prism.Utils;
 
 namespace Prism.Symbols.Synthesized;
 
 internal sealed class SynthesizedDefaultConstructor(Compilation compilation, NamedTypeSymbol containingType)
-    : SynthesizedFunction(compilation),
-        IFunctionSymbolData
+    : SynthesizedFunction(compilation)
 {
     public override string Name => CommonNames.Ctor;
     public override Symbol ContainingSymbol => ContainingType;
-    public override NamedTypeSymbol ContainingType => containingType;
+    public override NamedTypeSymbol ContainingType { get; } = containingType;
     public override MemberContainerSymbol ContainingMemberContainer => ContainingType;
     public override bool IsDefaultDefined => true;
     public override TypeSymbol ReturnType => DeclaringCompilation.GetSpecialType(SpecialType.Void);
@@ -24,7 +22,7 @@ internal sealed class SynthesizedDefaultConstructor(Compilation compilation, Nam
 
     public override TypeSymbol? ReceiverType => null;
 
-    public TypeSymbol? LoweredReceiverType
+    public override TypeSymbol? LoweredReceiverType
     {
         get
         {
@@ -35,6 +33,8 @@ internal sealed class SynthesizedDefaultConstructor(Compilation compilation, Nam
     }
 
     public override ImmutableArray<ParameterSymbol> Parameters => [];
+
+    public override bool IsConcrete => ContainingType.IsConcrete;
 
     protected override BoundStatement GenerateStatementBody(CancellationToken cancellationToken)
     {

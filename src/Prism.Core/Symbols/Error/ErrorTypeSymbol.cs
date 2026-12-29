@@ -1,49 +1,43 @@
 ﻿using System.Collections.Immutable;
-using Prism.Symbols.Data;
 
 namespace Prism.Symbols.Error;
 
-internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolData
+internal sealed class ErrorTypeSymbol : NamedTypeSymbol
 {
     internal ErrorTypeSymbol(string name, Symbol? containingSymbol = null, SpecialType specialType = SpecialType.None)
     {
         Name = name;
         ContainingSymbol = containingSymbol;
         SpecialType = specialType;
-        PublicSymbol = new NamedTypeSymbol(this);
     }
 
     private ErrorTypeSymbol()
         : this("<Error>") { }
 
-    public NamedTypeSymbol PublicSymbol { get; }
-    public string Name { get; }
-    Symbol ISymbolData.PublicSymbol => PublicSymbol;
+    public override string Name { get; }
 
-    TypeSymbol ITypeSymbolData.PublicSymbol => PublicSymbol;
+    public override Symbol? ContainingSymbol { get; }
 
-    public Symbol? ContainingSymbol { get; }
+    public override SpecialType SpecialType { get; }
 
-    public SpecialType SpecialType { get; }
-
-    public NamedTypeKind Kind => NamedTypeKind.Class;
-    public ImmutableArray<TypeSymbol> Concepts => [];
-    public bool IsConcrete => true;
-    public ImmutableArray<NamedTypeSymbol> NestedTypes => [];
-    public ImmutableArray<TypeAliasSymbol> TypeAliases => [];
-    public ImmutableArray<VariableSymbol> Fields => [];
-    public ImmutableArray<FunctionSymbol> Methods => [];
-    public ImmutableArray<PropertySymbol> Properties => [];
+    public override NamedTypeKind Kind => NamedTypeKind.Class;
+    public override ImmutableArray<TypeSymbol> Concepts => [];
+    public override bool IsConcrete => true;
+    public override ImmutableArray<NamedTypeSymbol> NestedTypes => [];
+    public override ImmutableArray<TypeAliasSymbol> TypeAliases => [];
+    public override ImmutableArray<VariableSymbol> Fields => [];
+    public override ImmutableArray<FunctionSymbol> Methods => [];
+    public override ImmutableArray<PropertySymbol> Properties => [];
 
     public static readonly ErrorTypeSymbol Unnamed = new();
 
-    public bool IsErrorType => true;
+    public override bool IsErrorType => true;
 
-    public TypeSizeKind SizeKind => TypeSizeKind.Indeterminate;
-    public bool IsDefaultConstructible => false;
-    public SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
+    public override TypeSizeKind SizeKind => TypeSizeKind.Indeterminate;
+    public override bool IsDefaultConstructible => false;
+    public override SpecialOperationKind DestructorKind => SpecialOperationKind.NonApplicable;
 
-    public bool EqualsSymbolData(ISymbolData other, SymbolCompareKind kind)
+    protected override bool EqualsCore(TypeSymbol other, SymbolCompareKind kind)
     {
         return other is ErrorTypeSymbol && other.Name == Name && CompareContainingSymbols();
 
@@ -58,7 +52,7 @@ internal sealed class ErrorTypeSymbol : INamedTypeSymbolData, IEquatableSymbolDa
         }
     }
 
-    public int GetHashCode(SymbolCompareKind kind)
+    public override int GetHashCode(SymbolCompareKind kind)
     {
         var hashCode = new HashCode();
         hashCode.Add(Name);

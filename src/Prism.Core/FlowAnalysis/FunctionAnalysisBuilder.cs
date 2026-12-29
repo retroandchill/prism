@@ -564,11 +564,11 @@ internal sealed class FunctionAnalysisBuilder
                 _bindingContext.Diagnostics?.Add(Diagnostic.CannotReassign(location, param.Name));
                 return state;
             case BoundVariableAccess { Symbol: var variable, Owner: var owner }:
-                if (variable.IsStaticStorage && _function.Data is SynthesizedGlobalConstructor)
+                if (variable.IsStaticStorage && _function is SynthesizedGlobalConstructor)
                     return state;
 
                 // TODO: Temp fix until we can actually repair the real issue which is that field assignment isn't working correctly
-                if (variable.IsInstance && _function.Data is SynthesizedDefaultConstructor)
+                if (variable.IsInstance && _function is SynthesizedDefaultConstructor)
                     return state;
 
                 if (variable.IsMutable || (owner is not null && owner.IsAssignable))
