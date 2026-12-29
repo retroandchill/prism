@@ -6,7 +6,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Prism.Binding;
 using Prism.Declarations;
@@ -52,6 +51,7 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
     private ThreeState _isDefaultConstructible;
     private DeclaredMembers? _declaredMembers;
     private DeclaredBases? _declaredBases;
+    private PublicationOnlyValue<WellKnownAttribute> _attributeType;
     private ConceptImplementations? _conceptImplementations;
     private readonly NamedTypeMemberCache _memberCache;
     private PublicationOnlyValue<TypeSizeKind> _sizeKind;
@@ -100,7 +100,7 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
     }
 
     internal override Compilation DeclaringCompilation { get; }
-    public override AssemblySymbol? ContainingAssembly => DeclaringCompilation.Assembly;
+    public override AssemblySymbol ContainingAssembly => DeclaringCompilation.Assembly;
 
     private DeclarationModifiers MakeModifiers(NamedTypeKind kind, BindingContext context)
     {
@@ -1005,9 +1005,7 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
         }
     }
 
-    public bool IsDynamicallySized => SpecialType == SpecialType.Str;
-
-    public TypeSymbol? EnumUnderlyingType
+    public override TypeSymbol? EnumUnderlyingType
     {
         get
         {
@@ -1106,6 +1104,9 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
             return isDefaultConstructible;
         }
     }
+
+    internal override WellKnownAttribute WellKnownAttribute =>
+        _attributeType.GetOrInitialize(this, WellKnownAttributeDataBuilder.GetWellKnownAttributeKind);
 
     public override ImmutableArray<AttributeData> GetAttributes()
     {

@@ -61,7 +61,7 @@ internal abstract class WrappedFunctionSymbol(
     public sealed override ImmutableArray<GenericArgument> GenericArguments
     {
         get { return LazyComputation.LazyCompute(ref field, this, static @this => @this.ComputeGenericArguments()); }
-    } = genericArguments.NullToEmpty();
+    } = genericArguments;
 
     protected virtual ImmutableArray<GenericArgument> ComputeGenericArguments()
     {

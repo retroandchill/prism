@@ -22,6 +22,7 @@ internal sealed class MetadataNamedTypeSymbol : NamedTypeSymbol
     private readonly MetadataAssemblySymbol _containingAssembly;
     private readonly NamedTypeMemberCache _memberCache;
     private ConceptImplementations? _conceptImplementations;
+    private PublicationOnlyValue<WellKnownAttribute> _attributeType;
     private PublicationOnlyValue<TypeSizeKind> _sizeKind;
     private PublicationOnlyValue<SpecialOperationKind> _destructorKind;
 
@@ -255,6 +256,9 @@ internal sealed class MetadataNamedTypeSymbol : NamedTypeSymbol
             .GroupBy(x => x.Name)
             .ToFrozenDictionary(x => x.Key, x => x.ToImmutableArray());
     }
+
+    internal override WellKnownAttribute WellKnownAttribute =>
+        _attributeType.GetOrInitialize(this, WellKnownAttributeDataBuilder.GetWellKnownAttributeKind);
 
     public override ImmutableArray<AttributeData> GetAttributes()
     {

@@ -298,6 +298,8 @@ internal sealed partial class MetadataRowMapper(
     [MapDerivedType<MetadataNewExpression, MetadataNewExpressionEntry>]
     [MapDerivedType<MetadataDefaultExpression, MetadataDefaultExpressionEntry>]
     [MapDerivedType<MetadataSequence, MetadataSequenceEntry>]
+    [MapDerivedType<MetadataSliceData, MetadataSliceDataEntry>]
+    [MapDerivedType<MetadataSliceLength, MetadataSliceLengthEntry>]
     public partial MetadataExpressionEntry Map(MetadataExpression expression);
 
     private BlobHandle MapConstantArray(ImmutableArray<ConstantValue> arguments)

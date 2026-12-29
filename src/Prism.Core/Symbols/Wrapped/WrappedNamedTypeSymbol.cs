@@ -18,7 +18,7 @@ internal abstract class WrappedNamedTypeSymbol : NamedTypeSymbol
     {
         UnderlyingSymbol = underlyingSymbol;
         _memberCache = new NamedTypeMemberCache(this);
-        GenericArguments = genericArguments.NullToEmpty();
+        GenericArguments = genericArguments;
     }
 
     protected NamedTypeSymbol UnderlyingSymbol { get; }

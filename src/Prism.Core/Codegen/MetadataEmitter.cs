@@ -12,6 +12,7 @@ using Prism.Mappers;
 using Prism.Metadata;
 using Prism.Metadata.Builders;
 using Prism.Metadata.Symbols;
+using Prism.Semantic;
 using Prism.Symbols;
 using Prism.Utils;
 using IntegerConstant = Prism.Semantic.Constants.IntegerConstant;
@@ -662,7 +663,7 @@ internal sealed class MetadataEmitter
         cancellationToken.ThrowIfCancellationRequested();
         foreach (var (type, builder) in _typeDefs)
         {
-            var implementations = type.GetConceptImplementations();
+            var implementations = type.GetConceptImplementations() ?? ConceptImplementations.Empty;
             foreach (var (original, implementor) in implementations.Methods)
             {
                 var originalBuilder = GetOrAddFunction(original);

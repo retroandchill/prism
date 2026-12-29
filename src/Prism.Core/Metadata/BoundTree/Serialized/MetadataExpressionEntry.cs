@@ -27,6 +27,8 @@ namespace Prism.Metadata.BoundTree.Serialized;
 [ArchivableUnion(ExpressionOffset + 16, typeof(MetadataNewExpressionEntry))]
 [ArchivableUnion(ExpressionOffset + 17, typeof(MetadataDefaultExpressionEntry))]
 [ArchivableUnion(ExpressionOffset + 18, typeof(MetadataSequenceEntry))]
+[ArchivableUnion(ExpressionOffset + 19, typeof(MetadataSliceDataEntry))]
+[ArchivableUnion(ExpressionOffset + 20, typeof(MetadataSliceLengthEntry))]
 internal closed partial class MetadataExpressionEntry : MetadataNodeEntry
 {
     private protected MetadataExpressionEntry(SyntaxLocationData location, TypeHandle type)
@@ -384,4 +386,28 @@ internal sealed partial class MetadataSequenceEntry : MetadataExpressionEntry
     public ImmutableArray<MetadataStatementEntry> Statements { get; }
 
     public MetadataExpressionEntry Expression { get; }
+}
+
+[Archivable]
+internal sealed partial class MetadataSliceDataEntry : MetadataExpressionEntry
+{
+    internal MetadataSliceDataEntry(SyntaxLocationData location, TypeHandle type, MetadataExpressionEntry operand)
+        : base(location, type)
+    {
+        Operand = operand;
+    }
+
+    public MetadataExpressionEntry Operand { get; }
+}
+
+[Archivable]
+internal sealed partial class MetadataSliceLengthEntry : MetadataExpressionEntry
+{
+    internal MetadataSliceLengthEntry(SyntaxLocationData location, TypeHandle type, MetadataExpressionEntry operand)
+        : base(location, type)
+    {
+        Operand = operand;
+    }
+
+    public MetadataExpressionEntry Operand { get; }
 }

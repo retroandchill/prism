@@ -4,9 +4,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
-using System.Linq.Expressions;
 using Prism.Metadata.Symbols;
-using ConstantValue = Prism.Semantic.Constants.ConstantValue;
+using Prism.Semantic.Constants;
 
 namespace Prism.Metadata.BoundTree;
 
@@ -344,4 +343,26 @@ public sealed class MetadataSequence : MetadataExpression
     public ImmutableArray<MetadataStatement> Statements { get; }
 
     public MetadataExpression Expression { get; }
+}
+
+public sealed class MetadataSliceData : MetadataExpression
+{
+    internal MetadataSliceData(SyntaxLocation location, TypeDescriptor type, MetadataExpression operand)
+        : base(location, type)
+    {
+        Operand = operand;
+    }
+
+    public MetadataExpression Operand { get; }
+}
+
+public sealed class MetadataSliceLength : MetadataExpression
+{
+    internal MetadataSliceLength(SyntaxLocation location, TypeDescriptor type, MetadataExpression operand)
+        : base(location, type)
+    {
+        Operand = operand;
+    }
+
+    public MetadataExpression Operand { get; }
 }

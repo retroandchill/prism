@@ -59,6 +59,8 @@ internal sealed partial class BoundNodeMetadataMapper(MetadataEmitter emitter)
     [MapDerivedType<BoundNewExpression, MetadataNewExpressionBuilder>]
     [MapDerivedType<BoundDefaultExpression, MetadataDefaultExpressionBuilder>]
     [MapDerivedType<BoundSequence, MetadataSequenceBuilder>]
+    [MapDerivedType<BoundSliceData, MetadataSliceDataBuilder>]
+    [MapDerivedType<BoundSliceLength, MetadataSliceLengthBuilder>]
     private partial MetadataExpressionBuilder MapInternal(BoundExpression expression);
 
     private TypeDescriptorBuilder MapType(TypeSymbol typeSymbol)

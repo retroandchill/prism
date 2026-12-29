@@ -61,11 +61,6 @@ public closed class TypeSymbol : MemberContainerSymbol
         return TryGetLayout(cancellationToken) ?? throw new InvalidOperationException("Cannot get the layout of type");
     }
 
-    internal virtual ConceptImplementations GetConceptImplementations()
-    {
-        return ConceptImplementations.Empty;
-    }
-
     public abstract TypeLayout? TryGetLayout(CancellationToken cancellationToken = default);
 
     public TypeSymbol UnwrapTypeAlias()
@@ -79,15 +74,12 @@ public closed class TypeSymbol : MemberContainerSymbol
         return typeSymbol;
     }
 
-    private protected virtual ConceptImplementations? GetConceptImplementation()
-    {
-        return null;
-    }
+    internal virtual ConceptImplementations? GetConceptImplementations() => null;
 
     public TSymbol? FindImplementingMember<TSymbol>(TSymbol symbol)
         where TSymbol : Symbol
     {
-        var conceptImplementations = GetConceptImplementation();
+        var conceptImplementations = GetConceptImplementations();
         if (conceptImplementations is null)
         {
             return null;

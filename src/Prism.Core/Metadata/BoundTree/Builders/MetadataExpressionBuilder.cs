@@ -233,3 +233,33 @@ public sealed class MetadataSequenceBuilder(
 
     public MetadataExpressionBuilder Expression { get; } = expression;
 }
+
+public sealed class MetadataSliceDataBuilder : MetadataExpressionBuilder
+{
+    internal MetadataSliceDataBuilder(
+        SourceLocation location,
+        TypeDescriptorBuilder type,
+        MetadataExpressionBuilder operand
+    )
+        : base(location, type)
+    {
+        Operand = operand;
+    }
+
+    public MetadataExpressionBuilder Operand { get; }
+}
+
+public sealed class MetadataSliceLengthBuilder : MetadataExpressionBuilder
+{
+    internal MetadataSliceLengthBuilder(
+        SourceLocation location,
+        TypeDescriptorBuilder type,
+        MetadataExpressionBuilder operand
+    )
+        : base(location, type)
+    {
+        Operand = operand;
+    }
+
+    public MetadataExpressionBuilder Operand { get; }
+}

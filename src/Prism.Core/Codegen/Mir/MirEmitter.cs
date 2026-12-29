@@ -561,6 +561,12 @@ internal sealed class MirEmitter : IMirEmitter
             case BoundInvocation invocation:
                 EmitCall(destination, invocation, lifetime, context, cancellationToken);
                 break;
+            case BoundSliceData sliceData:
+                EmitSliceData(destination, sliceData, lifetime, context, cancellationToken);
+                break;
+            case BoundSliceLength sliceLength:
+                EmitSliceLength(destination, sliceLength, lifetime, context, cancellationToken);
+                break;
             case BoundConversion conversion:
                 EmitConversion(destination, conversion, lifetime, context, cancellationToken);
                 break;
@@ -926,31 +932,6 @@ internal sealed class MirEmitter : IMirEmitter
         CancellationToken cancellationToken
     )
     {
-        var intrinsicFunction = call.Function.IntrinsicFunction;
-        switch (intrinsicFunction)
-        {
-            case IntrinsicFunction.None:
-            {
-                EmitDefaultCall(destination, call, lifetime, context, cancellationToken);
-                break;
-            }
-            case IntrinsicFunction.GetSliceData:
-                var receiver = EmitExpression(call.Arguments[0], lifetime, context, cancellationToken);
-                context.CurrentBlock.AddAssignment(destination, new DataRValue(receiver));
-                break;
-            default:
-                throw new InvalidOperationException($"Unsupported intrinsic function: {intrinsicFunction}");
-        }
-    }
-
-    private void EmitDefaultCall(
-        Place destination,
-        BoundInvocation call,
-        ExpressionLifetime lifetime,
-        EmissionContext context,
-        CancellationToken cancellationToken
-    )
-    {
         var returnPlace = !call.Function.ReturnsVoid ? destination : (Place?)null;
         var receiver = call.Receiver is not null
             ? EmitExpressionAsReceiver(
@@ -969,6 +950,30 @@ internal sealed class MirEmitter : IMirEmitter
         {
             EnqueueGenericInstantiation(call.Function);
         }
+    }
+
+    private void EmitSliceData(
+        Place destination,
+        BoundSliceData data,
+        ExpressionLifetime lifetime,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var receiver = EmitExpression(data.Operand, lifetime, context, cancellationToken);
+        context.CurrentBlock.AddAssignment(destination, new DataRValue(receiver));
+    }
+
+    private void EmitSliceLength(
+        Place destination,
+        BoundSliceLength length,
+        ExpressionLifetime lifetime,
+        EmissionContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var receiver = EmitExpression(length.Operand, lifetime, context, cancellationToken);
+        context.CurrentBlock.AddAssignment(destination, new LengthRValue(receiver));
     }
 
     private static void CreateCallInstruction(

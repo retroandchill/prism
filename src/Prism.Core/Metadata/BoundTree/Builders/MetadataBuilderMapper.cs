@@ -51,6 +51,8 @@ internal static partial class MetadataBuilderMapper
     [MapDerivedType<MetadataNewExpressionBuilder, MetadataNewExpression>]
     [MapDerivedType<MetadataDefaultExpressionBuilder, MetadataDefaultExpression>]
     [MapDerivedType<MetadataSequenceBuilder, MetadataSequence>]
+    [MapDerivedType<MetadataSliceDataBuilder, MetadataSliceData>]
+    [MapDerivedType<MetadataSliceLengthBuilder, MetadataSliceLength>]
     public static partial MetadataExpression Map(
         MetadataExpressionBuilder builder,
         [ReferenceHandler] IReferenceHandler referenceHandler

@@ -168,8 +168,17 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
 
     protected override BoundExpression VisitPropertyAccess(BoundPropertyAccess node)
     {
-        Debug.Assert(node.SelectedGetter is not null);
+        return node.Symbol.IntrinsicProperty switch
+        {
+            IntrinsicProperty.None => VisitDefaultPropertyAccess(node),
+            IntrinsicProperty.SliceLength => CreateSliceLength(node),
+            _ => throw new InvalidOperationException("Unknown intrinsic kind"),
+        };
+    }
 
+    private BoundExpression VisitDefaultPropertyAccess(BoundPropertyAccess node)
+    {
+        Debug.Assert(node.SelectedGetter is not null);
         var call = new BoundInvocation(
             node.SemanticContext,
             node.Syntax,
@@ -197,6 +206,29 @@ internal sealed class DesugaringRewriter(Compilation compilation, FunctionSymbol
             _ => call,
         };
         return Visit(result);
+    }
+
+    private BoundExpression CreateSliceLength(BoundPropertyAccess node)
+    {
+        var owner = node.Owner.RequireNonNull();
+        var referenceType = new ReferenceTypeSymbol(owner.Type, false, compilation.PointerWidth);
+        var boundAddress = new BoundAddressOf(node.SemanticContext, node.Syntax, owner, referenceType, false);
+        return Visit(new BoundSliceLength(node.SemanticContext, node.Syntax, node.Type, boundAddress));
+    }
+
+    protected override BoundExpression VisitInvocation(BoundInvocation node)
+    {
+        return node.Function.IntrinsicFunction switch
+        {
+            IntrinsicFunction.None => base.VisitInvocation(node),
+            IntrinsicFunction.GetSliceData => new BoundSliceData(
+                node.SemanticContext,
+                node.Syntax,
+                node.Type,
+                node.Arguments[0]
+            ),
+            _ => throw new InvalidOperationException("Unknown intrinsic kind"),
+        };
     }
 
     private LoweredAssignmentTarget LowerAssignmentTarget(BoundExpression target)

@@ -6,7 +6,6 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Runtime.CompilerServices;
 using Cysharp.Text;
 using Prism.Configuration;
 using Prism.Semantic.Layout;
@@ -95,7 +94,7 @@ public abstract class NamedTypeSymbol : TypeSymbol
 
     protected override NamedTypeSymbol GetOriginalDefinition() => this;
 
-    internal WellKnownAttribute WellKnownAttribute => WellKnownAttribute.None;
+    internal virtual WellKnownAttribute WellKnownAttribute => WellKnownAttribute.None;
 
     public override TypeLayout? TryGetLayout(CancellationToken cancellationToken = default)
     {

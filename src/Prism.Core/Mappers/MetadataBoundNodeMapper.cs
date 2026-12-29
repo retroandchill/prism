@@ -56,6 +56,8 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
     [MapDerivedType<MetadataNewExpression, BoundNewExpression>]
     [MapDerivedType<MetadataDefaultExpression, BoundDefaultExpression>]
     [MapDerivedType<MetadataSequence, BoundSequence>]
+    [MapDerivedType<MetadataSliceData, BoundSliceData>]
+    [MapDerivedType<MetadataSliceLength, BoundSliceLength>]
     public partial BoundExpression Map(MetadataExpression expression);
 
 #pragma warning disable CA1859

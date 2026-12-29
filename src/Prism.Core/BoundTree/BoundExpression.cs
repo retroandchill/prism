@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Text;
 using Cysharp.Text;
 using Prism.Configuration;
 using Prism.Semantic;
@@ -817,4 +818,42 @@ internal sealed partial class BoundSequence : BoundExpression
 
     public BoundExpression Expression { get; }
     public override bool IsTerminal => false;
+}
+
+internal sealed partial class BoundSliceData(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    TypeSymbol type,
+    BoundExpression operand
+) : BoundExpression(semanticContext, syntax, type)
+{
+    public BoundExpression Operand { get; } = operand;
+
+    public override bool IsTerminal => false;
+}
+
+internal sealed partial class BoundSliceLength(
+    ISemanticContext semanticContext,
+    IBoundSource syntax,
+    TypeSymbol type,
+    BoundExpression operand
+) : BoundExpression(semanticContext, syntax, type)
+{
+    public BoundExpression Operand { get; } = operand;
+
+    public override bool IsTerminal => false;
+
+    protected override ConstantValue? ComputeConstantValue()
+    {
+        if (Operand.ConstantValue is not string str)
+        {
+            return null;
+        }
+
+        var charCount = Encoding.UTF8.GetByteCount(str);
+        return IntegerConstant.Create(
+            SpecialType.USize.ToIntegerKind(SemanticContext.PointerWidth),
+            unchecked((UInt128)charCount)
+        );
+    }
 }
