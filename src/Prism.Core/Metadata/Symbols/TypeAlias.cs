@@ -45,7 +45,7 @@ public sealed partial class TypeAlias
 
     public MemberContainerDefHandle ParentHandle { get; private set; }
 
-    public DeclaredVisibility Visibility => Attributes.Visibility;
+    public Accessibility Accessibility => Attributes.Accessibility;
 
     public bool IsFileLocal => Attributes.IsFileLocal;
 

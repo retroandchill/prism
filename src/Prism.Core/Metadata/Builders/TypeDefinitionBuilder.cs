@@ -45,10 +45,10 @@ public sealed class TypeDefinitionBuilder(
         set => Attributes = Attributes with { Kind = value };
     }
 
-    public DeclaredVisibility Visibility
+    public Accessibility Accessibility
     {
-        get => Attributes.Visibility;
-        set => Attributes = Attributes with { Visibility = value };
+        get => Attributes.Accessibility;
+        set => Attributes = Attributes with { Accessibility = value };
     }
 
     public bool IsFileLocal

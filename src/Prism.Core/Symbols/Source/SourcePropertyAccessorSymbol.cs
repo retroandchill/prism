@@ -317,8 +317,8 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase
         if (hasErrors || !hasExplicitAccessModifier)
             return mods;
 
-        var visibility = DeclaredVisibility.FromDeclarationModifiers(mods);
-        if (!visibility.IsMoreRestrictiveThan(associatedProperty.DeclaredVisibility))
+        var visibility = Accessibility.FromDeclarationModifiers(mods);
+        if (!visibility.IsMoreRestrictiveThan(associatedProperty.DeclaredAccessibility))
         {
             context.Diagnostics?.Add(Diagnostic.PropertyAccessorMustBeLessVisible(location));
         }

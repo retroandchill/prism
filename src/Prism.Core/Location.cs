@@ -3,6 +3,8 @@
 // @copyright Copyright (c) 2026 Retro & Chill. All rights reserved.
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
+using Prism.Symbols;
+using Prism.Syntax;
 using Prism.Text;
 
 namespace Prism;
@@ -27,7 +29,7 @@ public sealed record SourceLocation(ISourceDocument SyntaxTree, TextSpan SourceS
     }
 }
 
-public sealed record MetadataLocation(IMetadataReferenceProvider Reference) : Location
+public sealed record MetadataLocation(AssemblySymbol Assembly) : Location
 {
-    public override string ToString() => Reference.Identity.FullName;
+    public override string ToString() => Assembly.Identity.FullName;
 }

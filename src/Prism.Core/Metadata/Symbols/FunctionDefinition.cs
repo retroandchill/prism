@@ -81,7 +81,7 @@ public sealed partial class FunctionDefinition : IAttributeHolderDefinition, IGe
 
     internal FunctionAttributes Attributes { get; }
 
-    public DeclaredVisibility Visibility => Attributes.Visibility;
+    public Accessibility Accessibility => Attributes.Accessibility;
 
     public bool IsExtern => Attributes.IsExtern;
 

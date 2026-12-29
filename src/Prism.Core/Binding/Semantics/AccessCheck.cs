@@ -45,20 +45,20 @@ internal static class AccessCheck
         Debug.Assert(targetSymbol is not null);
         do
         {
-            switch (targetSymbol.DeclaredVisibility)
+            switch (targetSymbol.DeclaredAccessibility)
             {
-                case DeclaredVisibility.Public:
-                case DeclaredVisibility.Protected:
-                case DeclaredVisibility.ProtectedOrInternal:
+                case Accessibility.Public:
+                case Accessibility.Protected:
+                case Accessibility.ProtectedOrInternal:
                     break;
-                case DeclaredVisibility.Internal:
-                case DeclaredVisibility.ProtectedAndInternal:
+                case Accessibility.Internal:
+                case Accessibility.ProtectedAndInternal:
                     isInternal = true;
                     break;
-                case DeclaredVisibility.Private:
+                case Accessibility.Private:
                     return false;
 
-                case DeclaredVisibility.NotApplicable:
+                case Accessibility.NotApplicable:
                 default:
                     throw new InvalidOperationException("Unexpected declared visibility");
             }
@@ -113,7 +113,7 @@ internal static class AccessCheck
                     {
                         return IsMemberAccessible(
                             symbol.ContainingType,
-                            symbol.DeclaredVisibility,
+                            symbol.DeclaredAccessibility,
                             within,
                             throughType,
                             out failedThroughTypeCheck,
@@ -124,7 +124,7 @@ internal static class AccessCheck
                     failedThroughTypeCheck = false;
                     return IsNonNestedSymbolAccessible(
                         symbol.ContainingAssembly.RequireNonNull(),
-                        symbol.DeclaredVisibility,
+                        symbol.DeclaredAccessibility,
                         within
                     );
 
@@ -143,41 +143,41 @@ internal static class AccessCheck
 
         var containingType = type.ContainingType;
         return containingType is null
-            ? IsNonNestedSymbolAccessible(type.ContainingAssembly.RequireNonNull(), type.DeclaredVisibility, within)
-            : IsMemberAccessible(containingType, type.DeclaredVisibility, within, null, out _, compilation);
+            ? IsNonNestedSymbolAccessible(type.ContainingAssembly.RequireNonNull(), type.DeclaredAccessibility, within)
+            : IsMemberAccessible(containingType, type.DeclaredAccessibility, within, null, out _, compilation);
     }
 
     private static bool IsNonNestedSymbolAccessible(
         AssemblySymbol assembly,
-        DeclaredVisibility declaredVisibility,
+        Accessibility declaredAccessibility,
         Symbol within
     )
     {
         Debug.Assert(within is NamedTypeSymbol or AssemblySymbol);
 
-        switch (declaredVisibility)
+        switch (declaredAccessibility)
         {
-            case DeclaredVisibility.NotApplicable:
-            case DeclaredVisibility.Public:
+            case Accessibility.NotApplicable:
+            case Accessibility.Public:
                 return true;
-            case DeclaredVisibility.Private:
-            case DeclaredVisibility.Protected:
-            case DeclaredVisibility.ProtectedAndInternal:
+            case Accessibility.Private:
+            case Accessibility.Protected:
+            case Accessibility.ProtectedAndInternal:
                 return false;
-            case DeclaredVisibility.Internal:
-            case DeclaredVisibility.ProtectedOrInternal:
+            case Accessibility.Internal:
+            case Accessibility.ProtectedOrInternal:
                 var withinAssembly = within is NamedTypeSymbol withinType
                     ? withinType.ContainingAssembly.RequireNonNull()
                     : (AssemblySymbol)within;
                 return withinAssembly.HasInternalAccessTo(assembly);
             default:
-                throw new ArgumentOutOfRangeException(nameof(declaredVisibility), declaredVisibility, null);
+                throw new ArgumentOutOfRangeException(nameof(declaredAccessibility), declaredAccessibility, null);
         }
     }
 
     private static bool IsMemberAccessible(
         NamedTypeSymbol containingType,
-        DeclaredVisibility declaredVisibility,
+        Accessibility declaredAccessibility,
         Symbol within,
         TypeSymbol? throughType,
         out bool failedThroughTypeCheck,
@@ -197,14 +197,14 @@ internal static class AccessCheck
             return false;
         }
 
-        if (declaredVisibility == DeclaredVisibility.Public)
+        if (declaredAccessibility == Accessibility.Public)
         {
             return true;
         }
 
         return IsNonPublicMemberAccessible(
             containingType,
-            declaredVisibility,
+            declaredAccessibility,
             within,
             throughType,
             out failedThroughTypeCheck,
@@ -214,7 +214,7 @@ internal static class AccessCheck
 
     private static bool IsNonPublicMemberAccessible(
         NamedTypeSymbol containingType,
-        DeclaredVisibility declaredVisibility,
+        Accessibility declaredAccessibility,
         Symbol within,
         TypeSymbol? throughType,
         out bool failedThroughTypeCheck,
@@ -229,18 +229,18 @@ internal static class AccessCheck
             ? withinType.ContainingAssembly.RequireNonNull()
             : (AssemblySymbol)within;
 
-        switch (declaredVisibility)
+        switch (declaredAccessibility)
         {
-            case DeclaredVisibility.NotApplicable:
+            case Accessibility.NotApplicable:
                 return true;
 
-            case DeclaredVisibility.Private:
+            case Accessibility.Private:
                 return withinType is not null && IsPrivateSymbolAccessible(withinType, originalContainingType);
 
-            case DeclaredVisibility.Internal:
+            case Accessibility.Internal:
                 return withinAssembly.HasInternalAccessTo(originalContainingType.ContainingAssembly.RequireNonNull());
 
-            case DeclaredVisibility.ProtectedAndInternal:
+            case Accessibility.ProtectedAndInternal:
                 if (!withinAssembly.HasInternalAccessTo(originalContainingType.ContainingAssembly.RequireNonNull()))
                 {
                     return false;
@@ -254,7 +254,7 @@ internal static class AccessCheck
                     compilation
                 );
 
-            case DeclaredVisibility.ProtectedOrInternal:
+            case Accessibility.ProtectedOrInternal:
                 if (!withinAssembly.HasInternalAccessTo(originalContainingType.ContainingAssembly.RequireNonNull()))
                 {
                     return true;
@@ -268,7 +268,7 @@ internal static class AccessCheck
                     compilation
                 );
 
-            case DeclaredVisibility.Protected:
+            case Accessibility.Protected:
                 return IsProtectedSymbolAccessible(
                     withinType,
                     throughType,
@@ -276,9 +276,9 @@ internal static class AccessCheck
                     out failedThroughTypeCheck,
                     compilation
                 );
-            case DeclaredVisibility.Public:
+            case Accessibility.Public:
             default:
-                throw new ArgumentOutOfRangeException(nameof(declaredVisibility), declaredVisibility, null);
+                throw new ArgumentOutOfRangeException(nameof(declaredAccessibility), declaredAccessibility, null);
         }
     }
 

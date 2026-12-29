@@ -32,10 +32,10 @@ public sealed class PropertyDefinitionBuilder : IAttributeHolderDefinitionBuilde
 
     internal PropertyAttributes Attributes { get; private set; }
 
-    public DeclaredVisibility Visibility
+    public Accessibility Accessibility
     {
-        get => Attributes.Visibility;
-        set => Attributes = Attributes with { Visibility = value };
+        get => Attributes.Accessibility;
+        set => Attributes = Attributes with { Accessibility = value };
     }
 
     public bool IsFileLocal

@@ -309,7 +309,7 @@ internal sealed class SourceGlobalVariableSymbol(
         }
     }
 
-    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(Modifiers);
+    public override Accessibility DeclaredAccessibility => Accessibility.FromDeclarationModifiers(Modifiers);
     public override bool IsFileLocal => Modifiers.HasFlag(DeclarationModifiers.File);
 
     protected override BindingContext CreateBindingContext()
@@ -385,7 +385,7 @@ internal sealed class SourceFieldSymbol(
         }
     }
 
-    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(Modifiers);
+    public override Accessibility DeclaredAccessibility => Accessibility.FromDeclarationModifiers(Modifiers);
     public override bool IsFileLocal => false;
 
     protected override BindingContext CreateBindingContext()

@@ -34,7 +34,7 @@ internal sealed class MetadataNamedTypeSymbol : NamedTypeSymbol
     }
 
     public override string Name => _definition.Name;
-    public override DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public override Accessibility DeclaredAccessibility => _definition.Accessibility;
     public override bool IsFileLocal => _definition.IsFileLocal;
     public override NamedTypeKind Kind => _definition.Kind;
 

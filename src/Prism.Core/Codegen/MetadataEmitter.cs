@@ -292,7 +292,7 @@ internal sealed class MetadataEmitter
         var parent = GetContainerDef(namedTypeSymbol);
         var type = parent.AddType(namedTypeSymbol.Name);
         type.Kind = namedTypeSymbol.Kind;
-        type.Visibility = namedTypeSymbol.DeclaredVisibility;
+        type.Accessibility = namedTypeSymbol.DeclaredAccessibility;
         type.SpecialType = namedTypeSymbol.SpecialType;
         _typeDefs.Add(namedTypeSymbol, type);
         AddCustomAttributes(namedTypeSymbol, type);
@@ -378,7 +378,7 @@ internal sealed class MetadataEmitter
 
         var container = GetContainerDef(typeAlias);
         var typeAliasBuilder = container.AddTypeAlias(typeAlias.Name);
-        typeAliasBuilder.Visibility = typeAlias.DeclaredVisibility;
+        typeAliasBuilder.Accessibility = typeAlias.DeclaredAccessibility;
         typeAliasBuilder.IsFileLocal = typeAlias.IsFileLocal;
         _typeAliases.Add(typeAlias, typeAliasBuilder);
         return typeAliasBuilder;
@@ -458,7 +458,7 @@ internal sealed class MetadataEmitter
         var container = GetContainerDef(variableSymbol);
         var variable = container.AddVariable(variableSymbol.Name, type);
         variable.ConstantValue = variableSymbol.ConstantValue;
-        variable.Visibility = variableSymbol.DeclaredVisibility;
+        variable.Accessibility = variableSymbol.DeclaredAccessibility;
         variable.IsFileLocal = variableSymbol.IsFileLocal;
         _variables.Add(variableSymbol, variable);
         AddCustomAttributes(variableSymbol, variable);
@@ -497,7 +497,7 @@ internal sealed class MetadataEmitter
         function.ReceiverType = GetOrAddType(functionSymbol.ReceiverType);
         function.LoweredReceiverType = GetOrAddType(functionSymbol.LoweredReceiverType);
         function.ReceiverQualifier = functionSymbol.ReceiverQualifier;
-        function.Visibility = functionSymbol.DeclaredVisibility;
+        function.Accessibility = functionSymbol.DeclaredAccessibility;
         function.IsExtern = function.IsExtern;
         function.IsFileLocal = functionSymbol.IsFileLocal;
         function.Kind = functionSymbol.Kind;
@@ -532,7 +532,7 @@ internal sealed class MetadataEmitter
         var type = GetOrAddType(propertySymbol.Type).Value;
         var property = container.AddProperty(propertySymbol.Name, type);
         _properties.Add(propertySymbol, property);
-        property.Visibility = propertySymbol.DeclaredVisibility;
+        property.Accessibility = propertySymbol.DeclaredAccessibility;
         property.IsFileLocal = propertySymbol.IsFileLocal;
         property.IsIndexer = propertySymbol.IsIndexer;
         property.IsStatic = propertySymbol.IsStatic;

@@ -21,15 +21,15 @@ internal readonly partial record struct TypeAliasAttributes
         _value = value;
     }
 
-    public static TypeAliasAttributes Create(DeclaredVisibility visibility)
+    public static TypeAliasAttributes Create(Accessibility accessibility)
     {
-        return new TypeAliasAttributes((uint)visibility);
+        return new TypeAliasAttributes((uint)accessibility);
     }
 
     [ArchiveIgnore]
-    public DeclaredVisibility Visibility
+    public Accessibility Accessibility
     {
-        get => (DeclaredVisibility)(_value & VisibilityMask);
+        get => (Accessibility)(_value & VisibilityMask);
         init => _value = (uint)value & ~VisibilityMask;
     }
 

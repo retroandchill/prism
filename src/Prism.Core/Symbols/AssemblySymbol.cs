@@ -11,7 +11,7 @@ using Prism.Utils;
 
 namespace Prism.Symbols;
 
-public abstract class AssemblySymbol : Symbol, IMetadataReferenceProvider
+public abstract class AssemblySymbol : Symbol
 {
     internal abstract AssemblySymbol StandardLibrary { get; }
 

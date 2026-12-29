@@ -94,7 +94,7 @@ public class SymbolCreationTest
         {
             Assert.That(members[0].Name, Is.EqualTo("foo"));
             Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
-            Assert.That(members[0].DeclaredVisibility, Is.EqualTo(DeclaredVisibility.Internal));
+            Assert.That(members[0].DeclaredAccessibility, Is.EqualTo(Accessibility.Internal));
         }
 
         using (Assert.EnterMultipleScope())
@@ -112,14 +112,14 @@ public class SymbolCreationTest
         {
             Assert.That(members[0].Name, Is.EqualTo("bar"));
             Assert.That(members[0], Is.InstanceOf<FunctionSymbol>());
-            Assert.That(members[0].DeclaredVisibility, Is.EqualTo(DeclaredVisibility.Internal));
+            Assert.That(members[0].DeclaredAccessibility, Is.EqualTo(Accessibility.Internal));
         }
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(members[1].Name, Is.EqualTo("baz"));
             Assert.That(members[1], Is.InstanceOf<VariableSymbol>());
-            Assert.That(members[1].DeclaredVisibility, Is.EqualTo(DeclaredVisibility.Internal));
+            Assert.That(members[1].DeclaredAccessibility, Is.EqualTo(Accessibility.Internal));
         }
     }
 
@@ -146,7 +146,7 @@ public class SymbolCreationTest
         using (Assert.EnterMultipleScope())
         {
             Assert.That(functions[0].Name, Is.EqualTo("bar"));
-            Assert.That(functions[0].DeclaredVisibility, Is.EqualTo(DeclaredVisibility.Public));
+            Assert.That(functions[0].DeclaredAccessibility, Is.EqualTo(Accessibility.Public));
         }
     }
 }

@@ -178,6 +178,6 @@ internal sealed class MetadataFunctionSymbol : FunctionSymbol
         return _attributes;
     }
 
-    public override DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public override Accessibility DeclaredAccessibility => _definition.Accessibility;
     public override bool IsFileLocal => _definition.IsFileLocal;
 }

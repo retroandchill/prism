@@ -71,7 +71,7 @@ public sealed partial class PropertyDefinition : IAttributeHolderDefinition
 
     internal PropertyAttributes Attributes { get; }
 
-    public DeclaredVisibility Visibility => Attributes.Visibility;
+    public Accessibility Accessibility => Attributes.Accessibility;
 
     public bool IsFileLocal => Attributes.IsFileLocal;
 

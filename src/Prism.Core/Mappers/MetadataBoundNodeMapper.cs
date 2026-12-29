@@ -5,6 +5,7 @@ using Prism.Semantic;
 using Prism.Semantic.Conversions;
 using Prism.Symbols;
 using Prism.Symbols.Metadata;
+using Prism.Syntax;
 using Prism.Text;
 using Riok.Mapperly.Abstractions;
 

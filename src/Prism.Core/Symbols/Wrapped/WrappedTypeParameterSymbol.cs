@@ -20,7 +20,7 @@ internal abstract class WrappedTypeParameterSymbol(TypeParameterSymbol underlyin
 
     public override ImmutableArray<Location> Locations => UnderlyingSymbol.Locations;
 
-    public override DeclaredVisibility DeclaredVisibility => UnderlyingSymbol.DeclaredVisibility;
+    public override Accessibility DeclaredAccessibility => UnderlyingSymbol.DeclaredAccessibility;
     public override bool IsFileLocal => UnderlyingSymbol.IsFileLocal;
     public override bool IsImplicitlyDeclared => UnderlyingSymbol.IsImplicitlyDeclared;
 

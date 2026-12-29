@@ -5,6 +5,7 @@
 
 using System.Collections.Immutable;
 using Cysharp.Text;
+using Prism.Syntax;
 using Prism.Text;
 
 namespace Prism.Symbols;
@@ -26,7 +27,7 @@ public static class SymbolWrapperExtensions
 
         public string MetadataName => symbol.WrappedSymbol.MetadataName;
 
-        public DeclaredVisibility Visibility => symbol.WrappedSymbol.DeclaredVisibility;
+        public Accessibility Accessibility => symbol.WrappedSymbol.DeclaredAccessibility;
 
         public ImmutableArray<Location> Locations => symbol.WrappedSymbol.Locations;
 

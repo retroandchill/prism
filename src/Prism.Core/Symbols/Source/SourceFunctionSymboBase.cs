@@ -59,7 +59,7 @@ internal closed class SourceFunctionSymbolBase : FunctionSymbol
 
     protected DeclarationSyntax Syntax { get; }
 
-    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(Modifiers);
+    public override Accessibility DeclaredAccessibility => Accessibility.FromDeclarationModifiers(Modifiers);
     public override bool IsFileLocal => Modifiers.HasFlag(DeclarationModifiers.File);
 
     public override TypeSymbol ReturnType

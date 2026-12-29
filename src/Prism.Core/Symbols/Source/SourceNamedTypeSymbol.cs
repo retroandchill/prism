@@ -306,7 +306,7 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
             return field;
         }
     }
-    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public override Accessibility DeclaredAccessibility => Accessibility.FromDeclarationModifiers(_modifiers);
 
     public override bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 
@@ -1340,7 +1340,7 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
                 );
             }
 
-            if (candidate.DeclaredVisibility != DeclaredVisibility.Public)
+            if (candidate.DeclaredAccessibility != Accessibility.Public)
             {
                 context.Diagnostics?.Add(
                     Diagnostic.ImplicitImplementationsMustBePublic(
@@ -1364,7 +1364,7 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
             }
 
             var checkedAccessibility = false;
-            if (candidate.DeclaredVisibility != DeclaredVisibility.Public)
+            if (candidate.DeclaredAccessibility != Accessibility.Public)
             {
                 context.Diagnostics?.Add(
                     Diagnostic.ImplicitImplementationsMustBePublic(
@@ -1385,7 +1385,7 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
                         Diagnostic.MissingSetter(candidate.FirstLocation(), this, requirement, concept)
                     );
                 }
-                else if (!checkedAccessibility && candidate.SetMethod.DeclaredVisibility != DeclaredVisibility.Public)
+                else if (!checkedAccessibility && candidate.SetMethod.DeclaredAccessibility != Accessibility.Public)
                 {
                     context.Diagnostics?.Add(
                         Diagnostic.ImplicitImplementationsAccessorsMustBePublic(
@@ -1414,7 +1414,7 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
                         )
                     );
                 }
-                else if (!checkedAccessibility && match.DeclaredVisibility != DeclaredVisibility.Public)
+                else if (!checkedAccessibility && match.DeclaredAccessibility != Accessibility.Public)
                 {
                     context.Diagnostics?.Add(
                         Diagnostic.ImplicitImplementationsAccessorsMustBePublic(

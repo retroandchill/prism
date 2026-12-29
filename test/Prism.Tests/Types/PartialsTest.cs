@@ -72,7 +72,7 @@ public class PartialsTest
         using (Assert.EnterMultipleScope())
         {
             Assert.That(allTypes[0].Name, Is.EqualTo("Foo"));
-            Assert.That(allTypes[0].DeclaredVisibility, Is.EqualTo(DeclaredVisibility.Public));
+            Assert.That(allTypes[0].DeclaredAccessibility, Is.EqualTo(Accessibility.Public));
             Assert.That(compilation, Has.Diagnostics());
         }
     }

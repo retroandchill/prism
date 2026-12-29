@@ -19,7 +19,7 @@ public closed class Symbol : IEquatable<Symbol>
 
     public virtual string MetadataName => Name;
 
-    public virtual DeclaredVisibility DeclaredVisibility => DeclaredVisibility.NotApplicable;
+    public virtual Accessibility DeclaredAccessibility => Accessibility.NotApplicable;
 
     public virtual bool IsFileLocal => false;
 

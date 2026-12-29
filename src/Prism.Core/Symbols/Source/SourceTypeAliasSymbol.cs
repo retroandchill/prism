@@ -34,7 +34,7 @@ internal sealed class SourceTypeAliasSymbol : TypeAliasSymbol
     public override string Name => Syntax.Identifier.IdentifierName;
     public override Symbol ContainingSymbol => ContainingMemberContainer;
 
-    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public override Accessibility DeclaredAccessibility => Accessibility.FromDeclarationModifiers(_modifiers);
     public override bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 
     public override MemberContainerSymbol ContainingMemberContainer { get; }

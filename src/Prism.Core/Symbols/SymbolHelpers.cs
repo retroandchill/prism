@@ -34,23 +34,23 @@ internal static class SymbolHelpers
 
         public bool IsAsRestrictive(Symbol other, BindingContext context)
         {
-            var visibility1 = symbol.DeclaredVisibility;
+            var visibility1 = symbol.DeclaredAccessibility;
 
-            if (visibility1 == DeclaredVisibility.Public)
+            if (visibility1 == Accessibility.Public)
                 return true;
 
             for (var s = other; s is not null and not NamespaceSymbol; s = s.ContainingSymbol)
             {
-                var visibility2 = s.DeclaredVisibility;
+                var visibility2 = s.DeclaredAccessibility;
 
                 switch (visibility1)
                 {
-                    case DeclaredVisibility.Internal:
+                    case Accessibility.Internal:
                         if (
                             visibility2
-                                is DeclaredVisibility.Private
-                                    or DeclaredVisibility.Internal
-                                    or DeclaredVisibility.ProtectedAndInternal
+                                is Accessibility.Private
+                                    or Accessibility.Internal
+                                    or Accessibility.ProtectedAndInternal
                             && s.ContainingAssembly.RequireNonNull()
                                 .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
                         )
@@ -59,21 +59,21 @@ internal static class SymbolHelpers
                         }
 
                         break;
-                    case DeclaredVisibility.ProtectedAndInternal:
+                    case Accessibility.ProtectedAndInternal:
                         if (
                             visibility2
-                                is DeclaredVisibility.Private
-                                    or DeclaredVisibility.Internal
-                                    or DeclaredVisibility.ProtectedAndInternal
+                                is Accessibility.Private
+                                    or Accessibility.Internal
+                                    or Accessibility.ProtectedAndInternal
                             && s.ContainingAssembly.RequireNonNull()
                                 .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
                         )
                         {
-                            goto case DeclaredVisibility.Protected;
+                            goto case Accessibility.Protected;
                         }
 
                         break;
-                    case DeclaredVisibility.Protected:
+                    case Accessibility.Protected:
                     {
                         var parent = symbol.ContainingType;
 
@@ -84,7 +84,7 @@ internal static class SymbolHelpers
 
                         switch (visibility2)
                         {
-                            case DeclaredVisibility.Private:
+                            case Accessibility.Private:
                             {
                                 for (var p = s.ContainingType; p is not null; p = p.ContainingType)
                                 {
@@ -96,7 +96,7 @@ internal static class SymbolHelpers
 
                                 break;
                             }
-                            case DeclaredVisibility.Protected or DeclaredVisibility.ProtectedAndInternal:
+                            case Accessibility.Protected or Accessibility.ProtectedAndInternal:
                             {
                                 var p = s.ContainingType;
                                 if (p is not null && parent.IsAccessibleViaInheritance(p, context))
@@ -110,7 +110,7 @@ internal static class SymbolHelpers
 
                         break;
                     }
-                    case DeclaredVisibility.ProtectedOrInternal:
+                    case Accessibility.ProtectedOrInternal:
                     {
                         var parent = symbol.ContainingType;
                         if (parent is null)
@@ -118,7 +118,7 @@ internal static class SymbolHelpers
 
                         switch (visibility2)
                         {
-                            case DeclaredVisibility.Private:
+                            case Accessibility.Private:
                                 if (
                                     s
                                         .ContainingAssembly.RequireNonNull()
@@ -138,7 +138,7 @@ internal static class SymbolHelpers
 
                                 break;
 
-                            case DeclaredVisibility.Internal:
+                            case Accessibility.Internal:
                                 if (
                                     s
                                         .ContainingAssembly.RequireNonNull()
@@ -150,7 +150,7 @@ internal static class SymbolHelpers
 
                                 break;
 
-                            case DeclaredVisibility.ProtectedAndInternal:
+                            case Accessibility.ProtectedAndInternal:
                                 if (
                                     s.ContainingAssembly.RequireNonNull()
                                         .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
@@ -162,7 +162,7 @@ internal static class SymbolHelpers
 
                                 break;
 
-                            case DeclaredVisibility.ProtectedOrInternal:
+                            case Accessibility.ProtectedOrInternal:
                                 if (
                                     s.ContainingAssembly.RequireNonNull()
                                         .HasInternalAccessTo(symbol.ContainingAssembly.RequireNonNull())
@@ -177,8 +177,8 @@ internal static class SymbolHelpers
 
                         break;
                     }
-                    case DeclaredVisibility.Private:
-                        if (visibility2 == DeclaredVisibility.Private)
+                    case Accessibility.Private:
+                        if (visibility2 == Accessibility.Private)
                         {
                             var parent = s.ContainingType;
 

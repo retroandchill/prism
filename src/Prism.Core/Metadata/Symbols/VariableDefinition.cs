@@ -86,7 +86,7 @@ public sealed partial class VariableDefinition : IAttributeHolderDefinition
 
     public VariableKind Kind => Attributes.Kind;
 
-    public DeclaredVisibility Visibility => Attributes.Visibility;
+    public Accessibility Accessibility => Attributes.Accessibility;
 
     public bool IsFileLocal => Attributes.IsFileLocal;
 

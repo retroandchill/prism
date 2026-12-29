@@ -1,6 +1,6 @@
 ﻿using Prism.Text;
 
-namespace Prism;
+namespace Prism.Syntax;
 
 public interface ISourceDocument
 {

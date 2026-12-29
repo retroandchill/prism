@@ -16,10 +16,10 @@ public sealed class TypeAliasBuilder(TypeAliasHandle handle, string name, Member
 
     internal TypeAliasAttributes Attributes { get; set; }
 
-    public DeclaredVisibility Visibility
+    public Accessibility Accessibility
     {
-        get => Attributes.Visibility;
-        set => Attributes = Attributes with { Visibility = value };
+        get => Attributes.Accessibility;
+        set => Attributes = Attributes with { Accessibility = value };
     }
 
     public bool IsFileLocal

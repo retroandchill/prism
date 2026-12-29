@@ -60,9 +60,9 @@ public class AttributesTest
         using (Assert.EnterMultipleScope())
         {
             Assert.That(fooType.Kind, Is.EqualTo(NamedTypeKind.Attribute));
-            Assert.That(fooType.DeclaredVisibility, Is.EqualTo(DeclaredVisibility.Public));
+            Assert.That(fooType.DeclaredAccessibility, Is.EqualTo(Accessibility.Public));
             Assert.That(barType.Kind, Is.EqualTo(NamedTypeKind.Attribute));
-            Assert.That(barType.DeclaredVisibility, Is.EqualTo(DeclaredVisibility.Internal));
+            Assert.That(barType.DeclaredAccessibility, Is.EqualTo(Accessibility.Internal));
         }
     }
 

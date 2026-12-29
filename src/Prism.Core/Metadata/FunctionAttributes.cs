@@ -34,9 +34,9 @@ internal readonly partial record struct FunctionAttributes
     }
 
     [ArchiveIgnore]
-    public DeclaredVisibility Visibility
+    public Accessibility Accessibility
     {
-        get => (DeclaredVisibility)(_value & VisibilityMask);
+        get => (Accessibility)(_value & VisibilityMask);
         init => _value = (_value & ~VisibilityMask) | (uint)value;
     }
 

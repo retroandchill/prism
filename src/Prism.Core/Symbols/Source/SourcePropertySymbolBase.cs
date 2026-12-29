@@ -44,7 +44,7 @@ internal abstract class SourcePropertySymbolBase : PropertySymbol
 
     internal sealed override Compilation DeclaringCompilation { get; }
 
-    public override DeclaredVisibility DeclaredVisibility => DeclaredVisibility.FromDeclarationModifiers(_modifiers);
+    public override Accessibility DeclaredAccessibility => Accessibility.FromDeclarationModifiers(_modifiers);
 
     public override bool IsFileLocal => _modifiers.HasFlag(DeclarationModifiers.File);
 

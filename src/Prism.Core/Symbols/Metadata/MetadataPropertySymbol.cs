@@ -46,7 +46,7 @@ internal sealed class MetadataPropertySymbol : PropertySymbol
     }
 
     public override bool IsMutable => !IsReadOnly;
-    public override DeclaredVisibility DeclaredVisibility => _definition.Visibility;
+    public override Accessibility DeclaredAccessibility => _definition.Accessibility;
     public override bool IsFileLocal => _definition.IsFileLocal;
 
     public override bool IsStatic => _definition.IsStatic;

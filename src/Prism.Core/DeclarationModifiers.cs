@@ -38,20 +38,20 @@ internal enum DeclarationModifiers : uint
 
 internal static class DeclarationModifiersExtensions
 {
-    extension(DeclaredVisibility)
+    extension(Accessibility)
     {
-        internal static DeclaredVisibility FromDeclarationModifiers(DeclarationModifiers modifiers)
+        internal static Accessibility FromDeclarationModifiers(DeclarationModifiers modifiers)
         {
             return (modifiers & DeclarationModifiers.AccessibilityMask) switch
             {
-                DeclarationModifiers.Public => DeclaredVisibility.Public,
-                DeclarationModifiers.Internal => DeclaredVisibility.Internal,
-                DeclarationModifiers.Protected => DeclaredVisibility.Protected,
-                DeclarationModifiers.ProtectedInternal => DeclaredVisibility.ProtectedOrInternal,
-                DeclarationModifiers.PrivateProtected => DeclaredVisibility.ProtectedAndInternal,
-                DeclarationModifiers.Private => DeclaredVisibility.Private,
+                DeclarationModifiers.Public => Accessibility.Public,
+                DeclarationModifiers.Internal => Accessibility.Internal,
+                DeclarationModifiers.Protected => Accessibility.Protected,
+                DeclarationModifiers.ProtectedInternal => Accessibility.ProtectedOrInternal,
+                DeclarationModifiers.PrivateProtected => Accessibility.ProtectedAndInternal,
+                DeclarationModifiers.Private => Accessibility.Private,
                 // Public is a fallback for when a malformed modifier combination is encountered (ex. public private)
-                _ => DeclaredVisibility.Public,
+                _ => Accessibility.Public,
             };
         }
     }
