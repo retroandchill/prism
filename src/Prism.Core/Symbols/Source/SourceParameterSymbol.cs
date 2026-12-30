@@ -25,7 +25,6 @@ internal abstract class SourceParameterSymbol : ParameterSymbol
         DeclaringCompilation = compilation;
         Syntax = syntax;
         Ordinal = ordinal;
-        DeclaringCompilation.CacheSymbol(Syntax, this);
     }
 
     internal sealed override Compilation DeclaringCompilation { get; }
@@ -151,8 +150,8 @@ internal abstract class SourceParameterSymbol : ParameterSymbol
     {
         var compilation = DeclaringCompilation;
         Debug.Assert(compilation is not null);
-        var semanticModel = compilation.GetSemanticModel(Syntax.SyntaxTree);
-        var binder = semanticModel.GetBinder(Syntax);
+        var binderFactory = compilation.GetBinderFactory(Syntax.SyntaxTree);
+        var binder = binderFactory.GetBinder(Syntax);
         return binder.BindAttributes(Syntax.Attributes, context);
     }
 

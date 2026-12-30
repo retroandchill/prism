@@ -52,7 +52,6 @@ internal sealed class SourceNamespaceSymbol : NamespaceSymbol
         foreach (var decl in _mergedDeclaration.Declarations)
         {
             context.Diagnostics?.AddRange(decl.Diagnostics);
-            DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, this);
         }
     }
 

@@ -392,12 +392,6 @@ internal static class SymbolHelpers
         }
     }
 
-    public static void CacheSymbol(this Compilation compilation, SyntaxNode node, Symbol symbol)
-    {
-        var semanticModel = compilation.GetSemanticModel(node.SyntaxTree);
-        semanticModel.State.CacheSymbol(symbol, node);
-    }
-
     public static SyntaxNode GetNamespaceDeclarationSyntax(SyntaxReference reference)
     {
         var node = reference.Syntax;

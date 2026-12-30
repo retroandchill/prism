@@ -70,8 +70,8 @@ internal sealed class SourceTypeParameterSymbol : TypeParameterSymbol
         if (_constraintClause is null)
             return TypeConstraints.Default;
 
-        var semanticModel = DeclaringCompilation.GetSemanticModel(_constraintClause.SyntaxTree);
-        var binder = semanticModel.GetBinder(_constraintClause);
+        var binderFactory = DeclaringCompilation.GetBinderFactory(_constraintClause.SyntaxTree);
+        var binder = binderFactory.GetBinder(_constraintClause);
         var builder = ImmutableArray.CreateBuilder<TypeSymbol>(_constraintClause.Constraints.Count);
         foreach (var constraint in _constraintClause.Constraints)
         {
@@ -113,8 +113,8 @@ internal sealed class SourceTypeParameterSymbol : TypeParameterSymbol
 
     private ImmutableArray<AttributeData> ComputeAttributes(BindingContext context)
     {
-        var semanticModel = DeclaringCompilation.GetSemanticModel(_syntax.SyntaxTree);
-        var binder = semanticModel.GetBinder(_syntax);
+        var binderFactory = DeclaringCompilation.GetBinderFactory(_syntax.SyntaxTree);
+        var binder = binderFactory.GetBinder(_syntax);
         return binder.BindAttributes(_syntax.Attributes, context);
     }
 

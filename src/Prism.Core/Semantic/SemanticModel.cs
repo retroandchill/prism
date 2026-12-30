@@ -20,7 +20,7 @@ public class SemanticModel
     public Symbol? GetDeclaredSymbol(SyntaxNode syntax)
     {
         ValidateIsPartOfCompilation(syntax);
-        return State.GetDeclaredSymbol(syntax);
+        throw new NotImplementedException();
     }
 
     public VariableSymbol? GetDeclaredSymbol(VariableDeclarationSyntax syntax)
@@ -66,23 +66,6 @@ public class SemanticModel
     public NamedTypeSymbol? GetDeclaredSymbol(TypeDeclarationSyntax syntax)
     {
         return GetDeclaredSymbol((SyntaxNode)syntax) as NamedTypeSymbol;
-    }
-
-    internal SemanticModelState State
-    {
-        get
-        {
-            if (field is not null)
-                return field;
-
-            Interlocked.CompareExchange(ref field, new SemanticModelState(Compilation, SyntaxTree), null);
-            return field;
-        }
-    }
-
-    internal Binder GetBinder(SyntaxNode syntax)
-    {
-        return State.GetBinder(syntax);
     }
 
     private void ValidateIsPartOfCompilation(SyntaxNode node)

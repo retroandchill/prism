@@ -93,10 +93,6 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
         }
 
         _memberCache = new NamedTypeMemberCache(this);
-        foreach (var decl in _mergedDeclaration.Declarations)
-        {
-            DeclaringCompilation.CacheSymbol(decl.SyntaxReference.Syntax, this);
-        }
     }
 
     internal override Compilation DeclaringCompilation { get; }
@@ -710,8 +706,8 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
             if (syntax.BaseList is null)
                 continue;
 
-            var semanticModel = DeclaringCompilation.GetSemanticModel(syntax.SyntaxTree);
-            var binder = semanticModel.GetBinder(syntax);
+            var binderFactory = DeclaringCompilation.GetBinderFactory(syntax.SyntaxTree);
+            var binder = binderFactory.GetBinder(syntax);
             foreach (var (i, typeSyntax) in syntax.BaseList.Types.AsValueEnumerable().Index())
             {
                 var type = binder.ResolveType(typeSyntax, context);
@@ -1130,9 +1126,9 @@ internal sealed class SourceNamedTypeSymbol : NamedTypeSymbol
             .Declarations.AsValueEnumerable()
             .SelectMany(x =>
             {
-                var semanticModel = compilation.GetSemanticModel(x.SyntaxReference.SyntaxTree);
+                var binderFactory = compilation.GetBinderFactory(x.SyntaxReference.SyntaxTree);
                 var typeSyntax = (BaseTypeDeclarationSyntax)x.SyntaxReference.Syntax;
-                var binder = semanticModel.GetBinder(typeSyntax);
+                var binder = binderFactory.GetBinder(typeSyntax);
                 return binder.BindAttributes(typeSyntax.Attributes, context).AsValueEnumerable();
             })
             .ToImmutableArray();

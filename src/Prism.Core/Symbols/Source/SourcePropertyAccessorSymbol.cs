@@ -42,13 +42,7 @@ internal sealed class SourcePropertyAccessorSymbol : SourceFunctionSymbolBase
         DeclarationModifiers propertyModifiers,
         PropertyDeclarationBaseSyntax syntax
     )
-        : base(
-            compilation,
-            associatedProperty.ContainingMemberContainer.RequireNonNull(),
-            syntax,
-            propertyModifiers,
-            false
-        )
+        : base(compilation, associatedProperty.ContainingMemberContainer.RequireNonNull(), syntax, propertyModifiers)
     {
         Debug.Assert(syntax.ExpressionBody is not null);
         _associatedProperty = associatedProperty;

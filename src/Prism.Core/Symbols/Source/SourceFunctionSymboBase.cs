@@ -23,19 +23,13 @@ internal closed class SourceFunctionSymbolBase : FunctionSymbol
         Compilation compilation,
         MemberContainerSymbol containingSymbol,
         DeclarationSyntax syntax,
-        DeclarationModifiers modifiers,
-        bool cacheSymbol = true
+        DeclarationModifiers modifiers
     )
     {
         Syntax = syntax;
         DeclaringCompilation = compilation;
         ContainingMemberContainer = containingSymbol;
         Modifiers = modifiers;
-
-        if (cacheSymbol)
-        {
-            DeclaringCompilation.CacheSymbol(syntax, this);
-        }
     }
 
     internal sealed override Compilation DeclaringCompilation { get; }
@@ -249,8 +243,8 @@ internal closed class SourceFunctionSymbolBase : FunctionSymbol
     {
         var compilation = DeclaringCompilation;
         Debug.Assert(compilation is not null);
-        var semanticModel = compilation.GetSemanticModel(Syntax.SyntaxTree);
-        var binder = semanticModel.GetBinder(Syntax);
+        var binderFactory = compilation.GetBinderFactory(Syntax.SyntaxTree);
+        var binder = binderFactory.GetBinder(Syntax);
         var builder = ImmutableArray.CreateBuilder<AttributeData>();
         binder.BindAttributes(builder, Syntax.Attributes, context);
         SynthesizeAttribute(builder);

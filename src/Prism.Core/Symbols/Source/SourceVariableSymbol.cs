@@ -12,12 +12,16 @@ using Prism.Utils;
 
 namespace Prism.Symbols.Source;
 
-internal abstract class SourceVariableSymbol : VariableSymbol
+internal abstract class SourceVariableSymbol(
+    Compilation compilation,
+    VariableDeclarationSyntax syntax,
+    DeclarationModifiers modifiers
+) : VariableSymbol
 {
     private SymbolCompletionState _completionState;
-    public VariableDeclarationSyntax Syntax { get; }
+    public VariableDeclarationSyntax Syntax { get; } = syntax;
 
-    protected DeclarationModifiers Modifiers { get; }
+    protected DeclarationModifiers Modifiers { get; } = modifiers;
 
     private ConstantValue? _constantValue;
     private bool _constantValueComputed;
@@ -25,19 +29,7 @@ internal abstract class SourceVariableSymbol : VariableSymbol
     private ImmutableArray<AttributeData> _attributes;
     private BoundVariableInitializer? _initializer;
 
-    protected SourceVariableSymbol(
-        Compilation compilation,
-        VariableDeclarationSyntax syntax,
-        DeclarationModifiers modifiers
-    )
-    {
-        DeclaringCompilation = compilation;
-        Syntax = syntax;
-        Modifiers = modifiers;
-        DeclaringCompilation.CacheSymbol(Syntax, this);
-    }
-
-    internal sealed override Compilation DeclaringCompilation { get; }
+    internal sealed override Compilation DeclaringCompilation { get; } = compilation;
 
     public sealed override string Name => Syntax.Identifier.IdentifierName;
 
@@ -186,8 +178,8 @@ internal abstract class SourceVariableSymbol : VariableSymbol
     {
         var compilation = DeclaringCompilation;
         Debug.Assert(compilation is not null);
-        var semanticModel = compilation.GetSemanticModel(Syntax.SyntaxTree);
-        var binder = semanticModel.GetBinder(Syntax);
+        var binderFactory = compilation.GetBinderFactory(Syntax.SyntaxTree);
+        var binder = binderFactory.GetBinder(Syntax);
         return binder.BindAttributes(Syntax.Attributes, context);
     }
 

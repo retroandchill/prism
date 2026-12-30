@@ -105,7 +105,7 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
     {
         return node switch
         {
-            CompilationUnitSyntax compilationUnit => new CompilationUnitBinder(_terminalBinder, compilationUnit),
+            CompilationUnitSyntax compilationUnit => CreateCompilationUnitBinder(compilationUnit),
             NamespaceDeclarationSyntax namespaceDecl => CreateNamespaceDeclarationBinder(namespaceDecl),
             TypeDeclarationSyntax typeDecl => CreateTypeDeclarationBinder(typeDecl),
             FunctionDeclarationSyntax functionDecl => CreateFunctionSignatureBinder(functionDecl),
@@ -115,6 +115,16 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
             PropertyDeclarationSyntax accessorDecl => CreatePropertyAccessorBinder(accessorDecl),
             _ => throw new InvalidOperationException("Unexpected declaration node"),
         };
+    }
+
+    private CompilationUnitBinder CreateCompilationUnitBinder(CompilationUnitSyntax compilationUnit)
+    {
+        return compilationUnit == syntaxTree.Root
+            ? new CompilationUnitBinder(_terminalBinder, compilationUnit)
+            : throw new ArgumentOutOfRangeException(
+                nameof(compilationUnit),
+                "Compilation Unit must be the root of the syntax tree"
+            );
     }
 
     private MemberContainerBinder CreateNamespaceDeclarationBinder(NamespaceDeclarationSyntax namespaceDecl)

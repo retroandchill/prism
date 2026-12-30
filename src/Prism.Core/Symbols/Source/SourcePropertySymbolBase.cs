@@ -39,7 +39,6 @@ internal abstract class SourcePropertySymbolBase : PropertySymbol
         _modifiers = MakeModifiers(containingSymbol, syntax, location, false, context);
         ContainingMemberContainer = containingSymbol;
         NameLocation = location;
-        DeclaringCompilation.CacheSymbol(syntax, this);
     }
 
     internal sealed override Compilation DeclaringCompilation { get; }
@@ -84,8 +83,8 @@ internal abstract class SourcePropertySymbolBase : PropertySymbol
     {
         var compilation = DeclaringCompilation;
         Debug.Assert(compilation is not null);
-        var semanticModel = compilation.GetSemanticModel(Syntax.SyntaxTree);
-        var binder = semanticModel.GetBinder(Syntax);
+        var binderFactory = compilation.GetBinderFactory(Syntax.SyntaxTree);
+        var binder = binderFactory.GetBinder(Syntax);
         return binder.BindAttributes(Syntax.Attributes, context);
     }
 
@@ -112,8 +111,8 @@ internal abstract class SourcePropertySymbolBase : PropertySymbol
     {
         var compilation = DeclaringCompilation;
         Debug.Assert(compilation is not null);
-        var semanticModel = compilation.GetSemanticModel(Syntax.SyntaxTree);
-        var binder = semanticModel.GetBinder(Syntax);
+        var binderFactory = compilation.GetBinderFactory(Syntax.SyntaxTree);
+        var binder = binderFactory.GetBinder(Syntax);
         return binder.ResolveType(Syntax.Type.Type, context);
     }
 

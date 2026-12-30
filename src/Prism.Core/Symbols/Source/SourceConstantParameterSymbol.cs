@@ -83,8 +83,8 @@ internal sealed class SourceConstantParameterSymbol(
 
     private ImmutableArray<AttributeData> ComputeAttributes(BindingContext context)
     {
-        var semanticModel = DeclaringCompilation.GetSemanticModel(_syntax.SyntaxTree);
-        var binder = semanticModel.GetBinder(_syntax);
+        var binderFactory = DeclaringCompilation.GetBinderFactory(_syntax.SyntaxTree);
+        var binder = binderFactory.GetBinder(_syntax);
         return binder.BindAttributes(_syntax.Attributes, context);
     }
 

@@ -77,8 +77,8 @@ internal sealed class SourceFunctionSymbol(
             return compilation.GetSpecialType(SpecialType.Void);
         }
 
-        var semanticModel = compilation.GetSemanticModel(Syntax.SyntaxTree);
-        var binder = semanticModel.GetBinder(Syntax);
+        var binderFactory = compilation.GetBinderFactory(Syntax.SyntaxTree);
+        var binder = binderFactory.GetBinder(Syntax);
         return binder.ResolveType(Syntax.ReturnType.Type, context);
     }
 
