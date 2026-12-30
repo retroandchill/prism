@@ -9,7 +9,7 @@ namespace Prism.Binding;
 
 internal abstract class LocalScopeBinder(Binder next) : Binder(next)
 {
-    public ImmutableArray<VariableSymbol> LocalVariables
+    public sealed override ImmutableArray<VariableSymbol> LocalVariables
     {
         get
         {

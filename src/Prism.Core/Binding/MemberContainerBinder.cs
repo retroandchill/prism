@@ -9,7 +9,7 @@ internal sealed class MemberContainerBinder(Binder next, MemberContainerSymbol c
     : Binder(next)
 {
     protected override SyntaxNode ScopeDesignator => syntax;
-    protected override Symbol ContainingSymbol => container;
+    public override Symbol ContainingSymbol => container;
     private ImmutableArray<NamespaceSymbol> _usingNamespaces;
 
     protected override void LookupLocal(

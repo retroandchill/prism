@@ -280,6 +280,33 @@ public closed class SyntaxNode : ISyntaxItem, IBoundSource
         }
     }
 
+    public TSyntax? FirstAncestorOrSelf<TSyntax>(Predicate<TSyntax>? predicate = null, bool ascendOutOfTrivia = true)
+        where TSyntax : SyntaxNode
+    {
+        for (var node = this; node is not null; node = GetParent(node, ascendOutOfTrivia))
+        {
+            if (node is TSyntax tnode && predicate?.Invoke(tnode) is not false)
+            {
+                return tnode;
+            }
+        }
+
+        return null;
+    }
+
+    private static SyntaxNode? GetParent(SyntaxNode node, bool ascendOutOfTrivia)
+    {
+        var parent = node.Parent;
+        if (parent is not null || !ascendOutOfTrivia)
+            return parent;
+        if (node is StructuredTriviaSyntax structuredTrivia)
+        {
+            parent = structuredTrivia.ParentTrivia?.Parent.Parent;
+        }
+
+        return parent;
+    }
+
     public override string ToString()
     {
         return Green.ToString();

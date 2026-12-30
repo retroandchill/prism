@@ -7,7 +7,7 @@ namespace Prism.Binding;
 
 internal sealed class TerminalBinder(Compilation compilation) : Binder(compilation)
 {
-    protected override Symbol? ContainingSymbol => null;
+    public override Symbol? ContainingSymbol => null;
 
     protected override bool IsGenericContext => false;
 

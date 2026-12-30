@@ -9,7 +9,7 @@ internal sealed class CompilationUnitBinder(Binder next, CompilationUnitSyntax s
     private ImmutableArray<NamespaceSymbol> _usingNamespaces;
 
     protected override SyntaxNode ScopeDesignator => syntax;
-    protected override Symbol ContainingSymbol => Compilation.GlobalNamespace;
+    public override Symbol ContainingSymbol => Compilation.GlobalNamespace;
 
     protected override void LookupLocal(
         LookupResult result,

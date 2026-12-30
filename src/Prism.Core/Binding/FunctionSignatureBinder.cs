@@ -7,7 +7,7 @@ namespace Prism.Binding;
 internal sealed class FunctionSignatureBinder : Binder
 {
     protected override SyntaxNode ScopeDesignator => _syntax;
-    protected override Symbol ContainingSymbol => _symbol;
+    public override Symbol ContainingSymbol => _symbol;
 
     protected override bool IsGenericContext => _symbol.IsGeneric;
 

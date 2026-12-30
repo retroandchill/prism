@@ -43,6 +43,8 @@ internal abstract class Binder : IOverloadResolutionHost
 
     private Binder? Next { get; }
 
+    public virtual ImmutableArray<VariableSymbol> LocalVariables => [];
+
     private ConversionClassifier ConversionClassifier
     {
         get
@@ -77,7 +79,7 @@ internal abstract class Binder : IOverloadResolutionHost
         return GetBinder(node) ?? throw new InvalidOperationException("No binder");
     }
 
-    protected virtual Symbol? ContainingSymbol
+    public virtual Symbol? ContainingSymbol
     {
         get
         {
@@ -208,6 +210,32 @@ internal abstract class Binder : IOverloadResolutionHost
         result.AddErrorIfExists(syntax, syntax.UnqualifiedName, context);
         var names = CollectNames(syntax);
         return CreateErrorTypeSymbol(ContainingSymbol, Compilation, CollectionsMarshal.AsSpan(names));
+    }
+
+    private VariableSymbol GetLocalVariable(LocalVariableDeclarationSyntax syntax)
+    {
+        var currentTargetSymbol = ContainingSymbol;
+        for (
+            var current = this;
+            current is not null && current.ContainingSymbol == currentTargetSymbol;
+            current = current.Next
+        )
+        {
+            var variable = current
+                .LocalVariables.SelectMany(
+                    variable => variable.DeclaringSyntaxReferences,
+                    (variable, location) => (variable, location)
+                )
+                .Where(t => t.location.Syntax == syntax)
+                .Select(t => t.variable)
+                .SingleOrDefault();
+            if (variable is not null)
+            {
+                return variable;
+            }
+        }
+
+        throw new InvalidOperationException("Unknown variable kind");
     }
 
     private void LookupFromSyntax(
@@ -1222,15 +1250,13 @@ internal abstract class Binder : IOverloadResolutionHost
     }
 
     private BoundVariableDeclaration BindVariableDeclaration(
-        VariableDeclarationSyntax syntax,
+        LocalVariableDeclarationSyntax syntax,
         BindingContext context,
         CancellationToken cancellationToken
     )
     {
-        var semanticModel = Compilation.GetSemanticModel(syntax.SyntaxTree);
         EnsureLocals();
-        var variable = semanticModel.GetDeclaredSymbol(syntax)
-            ?? throw new InvalidOperationException("Declared variable not found");
+        var variable = GetLocalVariable(syntax);
 
         var targetType = syntax.Type switch
         {

@@ -1,7 +1,10 @@
 ﻿using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using Prism.Symbols;
 using Prism.Syntax;
+using Prism.Utils;
+using ZLinq;
 
 namespace Prism.Binding;
 
@@ -21,7 +24,11 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
         if (executableRoot is null)
             return GetEnclosingDeclarationBinder(node);
 
-        var executableBinder = _executableBinders.GetOrAdd(executableRoot, CreateExecutableBinder);
+        var executableBinder = _executableBinders.GetOrAdd(
+            executableRoot,
+            static (s, t) => t.CreateExecutableBinder(s),
+            this
+        );
         return executableBinder.GetRequiredBinder(node);
     }
 
@@ -99,88 +106,235 @@ internal sealed class BinderFactory(Compilation compilation, SyntaxTree syntaxTr
         return node switch
         {
             CompilationUnitSyntax compilationUnit => new CompilationUnitBinder(_terminalBinder, compilationUnit),
-            NamespaceDeclarationSyntax namespaceDecl => new MemberContainerBinder(
-                GetEnclosingDeclarationBinder(namespaceDecl.Parent!),
-                GetDeclaredNamespaceSymbol(namespaceDecl),
-                namespaceDecl
-            ),
-            TypeDeclarationSyntax typeDecl => new MemberContainerBinder(
-                GetEnclosingDeclarationBinder(typeDecl.Parent!),
-                GetDeclaredTypeSymbol(typeDecl),
-                typeDecl
-            ),
-            FunctionDeclarationSyntax functionDecl => new FunctionSignatureBinder(
-                GetEnclosingDeclarationBinder(functionDecl.Parent!),
-                GetDeclaredFunctionSymbol(functionDecl),
-                functionDecl
-            ),
-            ConstructorDeclarationSyntax ctorDecl => new FunctionSignatureBinder(
-                GetEnclosingDeclarationBinder(ctorDecl.Parent!),
-                GetDeclaredConstructorSymbol(ctorDecl),
-                ctorDecl
-            ),
-            DestructorDeclarationSyntax dtorDecl => new FunctionSignatureBinder(
-                GetEnclosingDeclarationBinder(dtorDecl.Parent!),
-                GetDeclaredDestructorSymbol(dtorDecl),
-                dtorDecl
-            ),
-            AccessorDeclarationSyntax accessorDecl => new FunctionSignatureBinder(
-                GetEnclosingDeclarationBinder(accessorDecl.Parent!),
-                GetDeclaredAccessorSymbol(accessorDecl),
-                accessorDecl
-            ),
-            PropertyDeclarationSyntax accessorDecl => new FunctionSignatureBinder(
-                GetEnclosingDeclarationBinder(accessorDecl.Parent!),
-                GetDeclaredAccessorSymbol(accessorDecl),
-                accessorDecl
-            ),
+            NamespaceDeclarationSyntax namespaceDecl => CreateNamespaceDeclarationBinder(namespaceDecl),
+            TypeDeclarationSyntax typeDecl => CreateTypeDeclarationBinder(typeDecl),
+            FunctionDeclarationSyntax functionDecl => CreateFunctionSignatureBinder(functionDecl),
+            ConstructorDeclarationSyntax ctorDecl => CreateConstructorBinder(ctorDecl),
+            DestructorDeclarationSyntax dtorDecl => CreateDestructorBinder(dtorDecl),
+            AccessorDeclarationSyntax accessorDecl => CreateAccessorBinder(accessorDecl),
+            PropertyDeclarationSyntax accessorDecl => CreatePropertyAccessorBinder(accessorDecl),
             _ => throw new InvalidOperationException("Unexpected declaration node"),
         };
     }
 
-    private NamespaceSymbol GetDeclaredNamespaceSymbol(NamespaceDeclarationSyntax namespaceDecl)
+    private MemberContainerBinder CreateNamespaceDeclarationBinder(NamespaceDeclarationSyntax namespaceDecl)
     {
-        return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(namespaceDecl)
-            ?? throw new InvalidOperationException("Namespace is not declared");
+        var enclosingBinder = GetEnclosingDeclarationBinder(namespaceDecl.Parent!);
+        var containingSymbol = (NamespaceSymbol)enclosingBinder.ContainingSymbol.RequireNonNull();
+        return new MemberContainerBinder(
+            enclosingBinder,
+            GetDeclaredNamespaceSymbol(namespaceDecl, containingSymbol),
+            namespaceDecl
+        );
     }
 
-    private NamedTypeSymbol GetDeclaredTypeSymbol(TypeDeclarationSyntax classDeclarationSyntax)
+    private MemberContainerBinder CreateTypeDeclarationBinder(TypeDeclarationSyntax typeDecl)
     {
-        return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(classDeclarationSyntax)
-            ?? throw new InvalidOperationException("Class is not declared");
+        var enclosingBinder = GetEnclosingDeclarationBinder(typeDecl.Parent!);
+        var containingSymbol = (MemberContainerSymbol)enclosingBinder.ContainingSymbol.RequireNonNull();
+        return new MemberContainerBinder(enclosingBinder, GetDeclaredTypeSymbol(typeDecl, containingSymbol), typeDecl);
     }
 
-    private FunctionSymbol GetDeclaredFunctionSymbol(FunctionDeclarationSyntax functionDecl)
+    private FunctionSignatureBinder CreateFunctionSignatureBinder(FunctionDeclarationSyntax functionDecl)
     {
-        return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(functionDecl)
-            ?? throw new InvalidOperationException("Function is not declared");
+        var enclosingBinder = GetEnclosingDeclarationBinder(functionDecl.Parent!);
+        var containingSymbol = (MemberContainerSymbol)enclosingBinder.ContainingSymbol.RequireNonNull();
+        return new FunctionSignatureBinder(
+            enclosingBinder,
+            GetDeclaredFunctionSymbol(functionDecl, containingSymbol),
+            functionDecl
+        );
     }
 
-    private FunctionSymbol GetDeclaredConstructorSymbol(ConstructorDeclarationSyntax functionDecl)
+    private FunctionSignatureBinder CreateConstructorBinder(ConstructorDeclarationSyntax ctorDecl)
     {
-        return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(functionDecl)
-            ?? throw new InvalidOperationException("Function is not declared");
+        var enclosingBinder = GetEnclosingDeclarationBinder(ctorDecl.Parent!);
+        var containingSymbol = (MemberContainerSymbol)enclosingBinder.ContainingSymbol.RequireNonNull();
+        return new FunctionSignatureBinder(
+            enclosingBinder,
+            GetDeclaredConstructorSymbol(ctorDecl, containingSymbol),
+            ctorDecl
+        );
     }
 
-    private FunctionSymbol GetDeclaredDestructorSymbol(DestructorDeclarationSyntax functionDecl)
+    private FunctionSignatureBinder CreateDestructorBinder(DestructorDeclarationSyntax dtorDecl)
     {
-        return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(functionDecl)
-            ?? throw new InvalidOperationException("Function is not declared");
+        var enclosingBinder = GetEnclosingDeclarationBinder(dtorDecl.Parent!);
+        var containingSymbol = (MemberContainerSymbol)enclosingBinder.ContainingSymbol.RequireNonNull();
+        return new FunctionSignatureBinder(
+            enclosingBinder,
+            GetDeclaredDestructorSymbol(dtorDecl, containingSymbol),
+            dtorDecl
+        );
     }
 
-    private FunctionSymbol GetDeclaredAccessorSymbol(PropertyDeclarationBaseSyntax propertyDeclaration)
+    private FunctionSignatureBinder CreateAccessorBinder(AccessorDeclarationSyntax accessorDecl)
+    {
+        var enclosingBinder = GetEnclosingDeclarationBinder(accessorDecl.Parent!);
+        var containingSymbol = (MemberContainerSymbol)enclosingBinder.ContainingSymbol.RequireNonNull();
+        return new FunctionSignatureBinder(
+            enclosingBinder,
+            GetDeclaredAccessorSymbol(accessorDecl, containingSymbol),
+            accessorDecl
+        );
+    }
+
+    private FunctionSignatureBinder CreatePropertyAccessorBinder(PropertyDeclarationSyntax accessorDecl)
+    {
+        var enclosingBinder = GetEnclosingDeclarationBinder(accessorDecl.Parent!);
+        var containingSymbol = (MemberContainerSymbol)enclosingBinder.ContainingSymbol.RequireNonNull();
+        return new FunctionSignatureBinder(
+            enclosingBinder,
+            GetDeclaredAccessorSymbol(accessorDecl, containingSymbol),
+            accessorDecl
+        );
+    }
+
+    private static NamespaceSymbol GetDeclaredNamespaceSymbol(
+        NamespaceDeclarationSyntax namespaceDecl,
+        NamespaceSymbol containingSymbol
+    )
+    {
+        return GetDeclaredNamespaceSymbol(namespaceDecl, namespaceDecl.Name, containingSymbol);
+    }
+
+    private static NamespaceSymbol GetDeclaredNamespaceSymbol(
+        SyntaxNode declSyntax,
+        NameSyntax name,
+        NamespaceSymbol containingSymbol
+    )
+    {
+        return name switch
+        {
+            SimpleNameSyntax s => GetDeclaredNamespaceSymbol(declSyntax, s, containingSymbol),
+            QualifiedNameSyntax q => GetDeclaredNamespaceSymbol(
+                declSyntax,
+                q.Right,
+                GetDeclaredNamespaceSymbol(q.Left, q.Left, containingSymbol)
+            ),
+
+            // These two are errors, but we need to handle them for the sake of stability
+            PrimitiveQualifiedNameSyntax p => GetDeclaredNamespaceSymbol(declSyntax, p.Right, containingSymbol),
+            GloballyQualifiedNameSyntax g => GetDeclaredNamespaceSymbol(declSyntax, g.Name, containingSymbol),
+        };
+    }
+
+    private static NamespaceSymbol GetDeclaredNamespaceSymbol(
+        SyntaxNode declSyntax,
+        SimpleNameSyntax name,
+        NamespaceSymbol containingSymbol
+    )
+    {
+        return FilterByDeclarationLocation(
+            containingSymbol.GetMembers<NamespaceSymbol>(name.UnqualifiedName),
+            declSyntax
+        );
+    }
+
+    private static TSymbol FilterByDeclarationLocation<TSymbol>(ImmutableArray<TSymbol> symbols, SyntaxNode syntax)
+        where TSymbol : Symbol
+    {
+        return symbols
+            .AsValueEnumerable()
+            .SelectMany(
+                symbol => symbol.DeclaringSyntaxReferences.AsValueEnumerable(),
+                (symbol, declaringReference) => (symbol, declaringReference)
+            )
+            .Where(t => t.declaringReference.Syntax == syntax)
+            .Select(t => t.symbol)
+            .Single();
+    }
+
+    private static NamedTypeSymbol GetDeclaredTypeSymbol(
+        TypeDeclarationSyntax typeDeclarationSyntax,
+        MemberContainerSymbol container
+    )
+    {
+        return FilterByDeclarationLocation(
+            container.GetMembers<NamedTypeSymbol>(typeDeclarationSyntax.Identifier.IdentifierName),
+            typeDeclarationSyntax
+        );
+    }
+
+    private static FunctionSymbol GetDeclaredFunctionSymbol(
+        FunctionDeclarationSyntax functionDecl,
+        MemberContainerSymbol container
+    )
+    {
+        return FilterByDeclarationLocation(
+            container.GetMembers<FunctionSymbol>(functionDecl.Identifier.IdentifierName),
+            functionDecl
+        );
+    }
+
+    private static FunctionSymbol GetDeclaredConstructorSymbol(
+        ConstructorDeclarationSyntax functionDecl,
+        MemberContainerSymbol container
+    )
+    {
+        return FilterByDeclarationLocation(container.GetMembers<FunctionSymbol>(CommonNames.Ctor), functionDecl);
+    }
+
+    private static FunctionSymbol GetDeclaredDestructorSymbol(
+        DestructorDeclarationSyntax functionDecl,
+        MemberContainerSymbol container
+    )
+    {
+        return FilterByDeclarationLocation(container.GetMembers<FunctionSymbol>(CommonNames.Dtor), functionDecl);
+    }
+
+    private static PropertySymbol GetDeclaredPropertySymbol(
+        PropertyDeclarationBaseSyntax propertyDeclaration,
+        MemberContainerSymbol container
+    )
+    {
+        return propertyDeclaration switch
+        {
+            PropertyDeclarationSyntax propertyDeclarationSyntax => GetDeclaredPropertySymbol(
+                propertyDeclarationSyntax,
+                container
+            ),
+            IndexerDeclarationSyntax => throw new NotImplementedException(),
+        };
+    }
+
+    private static PropertySymbol GetDeclaredPropertySymbol(
+        PropertyDeclarationSyntax propertyDeclaration,
+        MemberContainerSymbol container
+    )
+    {
+        return FilterByDeclarationLocation(
+            container.GetMembers<PropertySymbol>(propertyDeclaration.Identifier.IdentifierName),
+            propertyDeclaration
+        );
+    }
+
+    private static FunctionSymbol GetDeclaredAccessorSymbol(
+        AccessorDeclarationSyntax accessorDecl,
+        MemberContainerSymbol container
+    )
+    {
+        var propertyDeclaration = accessorDecl.FirstAncestorOrSelf<PropertyDeclarationBaseSyntax>();
+        Debug.Assert(propertyDeclaration is not null);
+        var property = GetDeclaredPropertySymbol(propertyDeclaration, container);
+        if (accessorDecl.Keyword.Kind != SyntaxKind.SetKeyword)
+            return FilterByDeclarationLocation(property.GetMethods, accessorDecl);
+
+        var setMethod = property.SetMethod;
+        Debug.Assert(setMethod is not null);
+        Debug.Assert(setMethod.DeclaringSyntaxReferences.Any(r => r.Syntax == accessorDecl));
+        return setMethod;
+    }
+
+    private static FunctionSymbol GetDeclaredAccessorSymbol(
+        PropertyDeclarationBaseSyntax propertyDeclaration,
+        MemberContainerSymbol container
+    )
     {
         Debug.Assert(propertyDeclaration.ExpressionBody is not null);
-        var property = compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(propertyDeclaration)
-            ?? throw new InvalidOperationException("Property is not declared");
+        var property = GetDeclaredPropertySymbol(propertyDeclaration, container);
         var getters = property.GetMethods;
         Debug.Assert(getters.Length == 1);
         return getters[0];
-    }
-
-    private FunctionSymbol GetDeclaredAccessorSymbol(AccessorDeclarationSyntax accessorDecl)
-    {
-        return compilation.GetSemanticModel(syntaxTree).GetDeclaredSymbol(accessorDecl)
-            ?? throw new InvalidOperationException("Function is not declared");
     }
 }
