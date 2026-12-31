@@ -143,6 +143,7 @@ internal sealed partial class MetadataBoundNodeMapper(MetadataAssemblySymbol ass
         public Guid Id { get; } = Guid.CreateVersion7();
 
         public string Path => path;
+        public SourceText? Text => null;
 
         public FileSourcePositionSpan GetPositionSpan(TextSpan span)
         {

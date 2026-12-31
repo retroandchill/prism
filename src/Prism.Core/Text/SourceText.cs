@@ -55,6 +55,22 @@ public sealed class SourceText
         return new SourcePosition(line + 1, column);
     }
 
+    public SourcePosition RawPositionOf(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(index, Text.Length);
+
+        var line = _lineOffsets.BinarySearch(index);
+        if (line < 0)
+        {
+            line = ~line - 1;
+        }
+        var lineStart = _lineOffsets[line];
+        var utfOffset = index - lineStart;
+
+        return new SourcePosition(line + 1, utfOffset + 1);
+    }
+
     public ReadOnlySpan<char> Slice(TextSpan span)
     {
         return Text.AsSpan(span.Start, span.Length);
