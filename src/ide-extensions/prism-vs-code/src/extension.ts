@@ -1,26 +1,53 @@
 // The module 'vscode' contains the VS Code extensibility API
 // Import the module and reference it with the alias vscode in your code below
+import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { LanguageClient, ServerOptions, TransportKind } from 'vscode-languageclient/node';
+
+let client: LanguageClient | undefined;
 
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
+    const serverDll = path.join(
+        context.extensionPath,
+        '.server',
+        'Prism.LanguageServer',
+        'Prism.LanguageServer.dll'
+    );
 
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "prism-vs-code" is now active!');
+    const serverOptions: ServerOptions = {
+        run: {
+            command: 'dotnet',
+            args: [serverDll],
+            transport: TransportKind.stdio
+        },
+        debug: {
+            command: 'dotnet',
+            args: [serverDll],
+            transport: TransportKind.stdio
+        }
+    };
 
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('prism-vs-code.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from prism-vs-code!');
-	});
+    client = new LanguageClient(
+        'prismLanguageServer',
+        'Prism Language Server',
+        serverOptions,
+        {
+            documentSelector: [{ scheme: 'file', language: 'prism' }]
+        }
+    );
 
-	context.subscriptions.push(disposable);
+    await client.start();
+
+    context.subscriptions.push({
+        dispose: () => {
+            void client?.stop();
+        }
+    });
 }
 
 // This method is called when your extension is deactivated
-export function deactivate() {}
+export async function deactivate() {
+    await client?.stop();
+}

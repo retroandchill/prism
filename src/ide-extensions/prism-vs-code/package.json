@@ -43,6 +43,7 @@
     "check-types": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vscode-test",
+    "publish:server": "node scripts/publish-language-server.js",
     "launch:dev": "node scripts/launch-dev.js"
   },
   "devDependencies": {

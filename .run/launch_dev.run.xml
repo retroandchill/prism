@@ -17,6 +17,15 @@
         <node-interpreter value="project" />
         <envs />
       </option>
+      <option name="NpmBeforeRunTask" enabled="true">
+        <package-json value="$PROJECT_DIR$/src/ide-extensions/prism-vs-code/package.json" />
+        <command value="run" />
+        <scripts>
+          <script value="publish:server" />
+        </scripts>
+        <node-interpreter value="project" />
+        <envs />
+      </option>
     </method>
   </configuration>
 </component>

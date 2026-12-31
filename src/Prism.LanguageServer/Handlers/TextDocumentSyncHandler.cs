@@ -4,18 +4,17 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 
 using MediatR;
+using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
 using OmniSharp.Extensions.LanguageServer.Protocol.Models;
-using OmniSharp.Extensions.LanguageServer.Protocol.Server;
 using OmniSharp.Extensions.LanguageServer.Protocol.Server.Capabilities;
-using OmniSharp.Extensions.LanguageServer.Protocol.Window;
 using Prism.LanguageServer.Services;
 
 namespace Prism.LanguageServer.Handlers;
 
-public class TextDocumentSyncHandler(ILanguageServer router, SyntaxTreeManager syntaxTreeManager)
+public class TextDocumentSyncHandler(SyntaxTreeManager syntaxTreeManager, ILogger<TextDocumentSyncHandler> logger)
     : TextDocumentSyncHandlerBase
 {
     private readonly TextDocumentSelector _documentSelector = new(new TextDocumentFilter { Pattern = "**/*.pr" });
@@ -50,7 +49,7 @@ public class TextDocumentSyncHandler(ILanguageServer router, SyntaxTreeManager s
 
         syntaxTreeManager.UpdateSyntaxTree(documentPath, text);
 
-        router.Window.LogInfo($"Updated buffer for document: {documentPath}\n{text}");
+        logger.LogInformation("Updated buffer for document: {DocumentPath}\n{Text}", documentPath, text);
 
         return Unit.Task;
     }
