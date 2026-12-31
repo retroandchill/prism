@@ -3,8 +3,12 @@
         <Project Path="src/facet/facet.csproj" />
         <Project Path="src/Prism.Build/Prism.Build.csproj" />
         <Project Path="src/Prism.Core/Prism.Core.csproj" />
+        <Project Path="src/Prism.LanguageServer/Prism.LanguageServer.csproj" />
         <Project Path="src/Prism.SourceGenerator/Prism.SourceGenerator.csproj" />
         <Project Path="src/prismc/prismc.csproj" />
+    </Folder>
+    <Folder Name="/src/ide-extensions/">
+        <Project Path="src/ide-extensions/prism-vs-code/prism-vs-code.esproj" />
     </Folder>
     <Folder Name="/test/">
         <Project Path="test/Prism.Tests/Prism.Tests.csproj" />

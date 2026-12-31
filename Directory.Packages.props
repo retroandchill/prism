@@ -24,6 +24,7 @@
     <PackageVersion Include="NetEscapades.EnumGenerators" Version="1.0.0-beta21" />
     <PackageVersion Include="Nito.Collections.Deque" Version="1.2.1" />
     <PackageVersion Include="NonBoxingUnions.Generator" Version="3.0.0" />
+    <PackageVersion Include="OmniSharp.Extensions.LanguageServer" Version="0.19.11" />
     <PackageVersion Include="PolySharp" Version="1.17.1" />
     <PackageVersion Include="Retro.SourceGeneratorUtilities" Version="0.1.5" />
     <PackageVersion Include="RhoMicro.CodeAnalysis.UtilityGenerators" Version="24.1.9" />
