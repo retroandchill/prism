@@ -17,13 +17,18 @@ public sealed class SyntaxTreeManager
         return _syntaxTrees.GetValueOrDefault(path);
     }
 
-    public void UpdateSyntaxTree(string path, string text)
+    public SyntaxTree UpdateSyntaxTree(string path, string text)
     {
-        _syntaxTrees.AddOrUpdate(
+        return _syntaxTrees.AddOrUpdate(
             path,
             static (path, text) => SyntaxTree.Parse(path, text),
             static (path, _, text) => SyntaxTree.Parse(path, text),
             text
         );
+    }
+
+    public bool RemoveSyntaxTree(string path)
+    {
+        return _syntaxTrees.TryRemove(path, out _);
     }
 }
