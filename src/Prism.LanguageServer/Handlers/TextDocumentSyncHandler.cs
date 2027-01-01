@@ -5,7 +5,6 @@
 
 using System.Collections.Immutable;
 using MediatR;
-using Microsoft.Extensions.Logging;
 using OmniSharp.Extensions.LanguageServer.Protocol;
 using OmniSharp.Extensions.LanguageServer.Protocol.Client.Capabilities;
 using OmniSharp.Extensions.LanguageServer.Protocol.Document;
@@ -21,7 +20,7 @@ namespace Prism.LanguageServer.Handlers;
 public class TextDocumentSyncHandler(
     ILanguageServerFacade languageServer,
     SyntaxTreeManager syntaxTreeManager,
-    ILogger<TextDocumentSyncHandler> logger
+    WorkspaceManager workspaceManager
 ) : TextDocumentSyncHandlerBase
 {
     private readonly TextDocumentSelector _documentSelector = new(new TextDocumentFilter { Pattern = "**/*.pr" });
@@ -46,7 +45,7 @@ public class TextDocumentSyncHandler(
     public override Task<Unit> Handle(DidOpenTextDocumentParams request, CancellationToken cancellationToken)
     {
         var uri = request.TextDocument.Uri;
-        var tree = syntaxTreeManager.UpdateSyntaxTree(uri.ToString(), request.TextDocument.Text);
+        var tree = syntaxTreeManager.UpdateSyntaxTree(uri, request.TextDocument.Text);
         var diagnostics = tree.GetDiagnostics();
         PublishSyntaxDiagnostics(uri, diagnostics);
         return Unit.Task;
@@ -55,10 +54,9 @@ public class TextDocumentSyncHandler(
     public override Task<Unit> Handle(DidChangeTextDocumentParams request, CancellationToken cancellationToken)
     {
         var uri = request.TextDocument.Uri;
-        var documentPath = uri.ToString();
         var text = request.ContentChanges.First().Text;
 
-        var tree = syntaxTreeManager.UpdateSyntaxTree(documentPath, text);
+        var tree = syntaxTreeManager.UpdateSyntaxTree(uri, text);
 
         var diagnostics = tree.GetDiagnostics();
         PublishSyntaxDiagnostics(uri, diagnostics);
@@ -74,7 +72,7 @@ public class TextDocumentSyncHandler(
 
     public override Task<Unit> Handle(DidCloseTextDocumentParams request, CancellationToken cancellationToken)
     {
-        syntaxTreeManager.RemoveSyntaxTree(request.TextDocument.Uri.ToString());
+        syntaxTreeManager.RemoveSyntaxTree(request.TextDocument.Uri);
         return Unit.Task;
     }
 

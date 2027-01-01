@@ -20,5 +20,5 @@ return;
 
 static void ConfigureServices(IServiceCollection services)
 {
-    services.AddSingleton<SyntaxTreeManager>();
+    services.AddSingleton<SyntaxTreeManager>().AddSingleton<WorkspaceManager>().AddSingleton<WorkspaceProjectLoader>();
 }

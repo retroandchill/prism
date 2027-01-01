@@ -41,6 +41,11 @@ public sealed class SyntaxTree : ISourceDocument
         return new SyntaxTree(filename, text, root);
     }
 
+    public SyntaxTree WithNewText(string text)
+    {
+        return Text?.Text == text ? this : Parse(Path, text);
+    }
+
     public Guid Id { get; } = Guid.CreateVersion7();
     public string Path { get; } = "";
 

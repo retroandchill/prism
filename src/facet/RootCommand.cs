@@ -25,7 +25,7 @@ public class RootCommand
             }
 
             using var compilationContext = CompilationContext.CreateDefault();
-            var projectResult = Project.FromDirectory(compilationContext, folder);
+            var projectResult = IProjectLoader.Default.Load(compilationContext, folder.FullName);
             return projectResult switch
             {
                 Project project => await BuildProjectAsync(project, context),

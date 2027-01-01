@@ -12,6 +12,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\Prism.Build\Prism.Build.csproj" />
       <ProjectReference Include="..\Prism.Core\Prism.Core.csproj" />
     </ItemGroup>
 
