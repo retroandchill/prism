@@ -59,7 +59,7 @@ internal sealed class CompilationCache(Compilation compilation)
 
     public SemanticModel GetSemanticModel(SyntaxTree syntaxTree)
     {
-        return _semanticModels.GetOrAdd(syntaxTree, static (t, c) => new SemanticModel(c, t), compilation);
+        return _semanticModels.GetOrAdd(syntaxTree, static (t, c) => new SyntaxTreeSemanticModel(c, t), compilation);
     }
 
     public NamedTypeSymbol CreateErrorTypeSymbol(Symbol? container, string name)

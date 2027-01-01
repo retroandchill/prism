@@ -15,18 +15,21 @@ internal sealed class FunctionCompiler
     private readonly Compilation _compilation;
     private readonly IMirEmitter? _emitter;
     private readonly BindingContext _context;
+    private readonly Predicate<Symbol>? _filter;
     private readonly CancellationToken _cancellationToken;
 
     private FunctionCompiler(
         Compilation compilation,
         IMirEmitter? emitter,
         BindingContext context,
+        Predicate<Symbol>? filter,
         CancellationToken cancellationToken
     )
     {
         _compilation = compilation;
         _emitter = emitter;
         _context = context;
+        _filter = filter;
         _cancellationToken = cancellationToken;
     }
 
@@ -34,17 +37,33 @@ internal sealed class FunctionCompiler
         Compilation compilation,
         IMirEmitter? emitter,
         BindingContext context,
+        Predicate<Symbol>? filter,
         CancellationToken cancellationToken
     )
     {
-        var compiler = new FunctionCompiler(compilation, emitter, context, cancellationToken);
+        var compiler = new FunctionCompiler(compilation, emitter, context, filter, cancellationToken);
         compiler.CompileContainer(compilation.Assembly.GlobalNamespace);
-        compiler.AddEntryPoint();
+        if (filter is null)
+        {
+            compiler.AddEntryPoint();
+        }
+    }
+
+    private bool PassesFilter(Symbol symbol)
+    {
+        return _filter is null || _filter(symbol);
     }
 
     private void CompileContainer(MemberContainerSymbol container)
     {
         _cancellationToken.ThrowIfCancellationRequested();
+        switch (container)
+        {
+            case NamedTypeSymbol namedType when !PassesFilter(namedType):
+            case TypeAliasSymbol:
+                return;
+        }
+
         foreach (var member in container.GetMembers())
         {
             switch (member)
@@ -64,6 +83,9 @@ internal sealed class FunctionCompiler
 
     private void CompileVariable(VariableSymbol variableSymbol)
     {
+        if (!PassesFilter(variableSymbol))
+            return;
+
         _cancellationToken.ThrowIfCancellationRequested();
 
         var initializer = variableSymbol.GetBoundInitializer(_cancellationToken);
@@ -76,6 +98,9 @@ internal sealed class FunctionCompiler
 
     private void CompileFunction(FunctionSymbol functionSymbol)
     {
+        if (!PassesFilter(functionSymbol))
+            return;
+
         _cancellationToken.ThrowIfCancellationRequested();
 
         var body = functionSymbol.GetBoundBody(_cancellationToken);

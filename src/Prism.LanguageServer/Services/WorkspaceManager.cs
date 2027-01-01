@@ -28,6 +28,7 @@ public sealed class WorkspaceManager(
         CancellationToken cancellationToken
     )
     {
+        logger.LogInformation("Initializing workspace manager");
         var builder = ImmutableDictionary.CreateBuilder<DocumentUri, LoadedProject>();
         if (request.WorkspaceFolders is not null)
         {
@@ -52,19 +53,21 @@ public sealed class WorkspaceManager(
         CancellationToken cancellationToken
     )
     {
-        var files = Directory.EnumerateFiles(folder.GetFileSystemPath(), "facet.toml", SearchOption.AllDirectories);
+        var filePath = folder.GetFileSystemPath();
+        var files = Directory.EnumerateFiles(filePath, "facet.toml", SearchOption.AllDirectories);
         foreach (var file in files)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var result = projectLoader.Load(compilationContext, file);
+            var owningDirectory = Directory.GetParent(file)?.FullName!;
+            var result = projectLoader.Load(compilationContext, owningDirectory);
             switch (result)
             {
                 case Project proj:
-                    builder.TryAdd(
-                        folder,
-                        new LoadedProject { RootPath = Path.GetFullPath(folder.GetFileSystemPath()), Project = proj }
-                    );
+                    if (builder.TryAdd(folder, new LoadedProject { RootPath = owningDirectory, Project = proj }))
+                    {
+                        logger.LogInformation("Project loaded: {Project}", proj.Name);
+                    }
                     break;
                 case string error:
                     logger.LogError("An error occurred while loading project: {Error}", error);
@@ -73,7 +76,7 @@ public sealed class WorkspaceManager(
         }
     }
 
-    private Project? GetAssociatedProject(DocumentUri uri)
+    public Project? GetAssociatedProject(DocumentUri uri)
     {
         var filePath = Path.GetFullPath(uri.GetFileSystemPath());
 

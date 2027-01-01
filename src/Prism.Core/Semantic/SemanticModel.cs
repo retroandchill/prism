@@ -1,21 +1,25 @@
-﻿using Prism.Binding;
+﻿using System.Collections.Immutable;
+using Prism.Binding;
+using Prism.Diagnostics;
 using Prism.Symbols;
 using Prism.Syntax;
+using Prism.Text;
 using VariableSymbol = Prism.Symbols.VariableSymbol;
 
 namespace Prism.Semantic;
 
-public class SemanticModel
+public abstract class SemanticModel
 {
-    internal SemanticModel(Compilation compilation, SyntaxTree syntaxTree)
-    {
-        Compilation = compilation;
-        SyntaxTree = syntaxTree;
-    }
+    public abstract Compilation Compilation { get; }
 
-    public Compilation Compilation { get; }
+    public abstract SyntaxTree SyntaxTree { get; }
 
-    public SyntaxTree SyntaxTree { get; }
+    public abstract SyntaxNode Root { get; }
+
+    public abstract ImmutableArray<Diagnostic> GetDiagnostics(
+        TextSpan? span = null,
+        CancellationToken cancellationToken = default
+    );
 
     public Symbol? GetDeclaredSymbol(SyntaxNode syntax)
     {

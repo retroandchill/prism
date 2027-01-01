@@ -5,6 +5,8 @@
 
 using System.Collections.Immutable;
 using Cysharp.Text;
+using Prism.Syntax;
+using Prism.Text;
 
 namespace Prism.Diagnostics;
 
@@ -74,6 +76,32 @@ public sealed class Diagnostic
     public DiagnosticSeverity Severity => Info.Severity;
 
     public string GetMessage() => Info.GetMessage();
+
+    internal bool HasIntersectingLocation(SyntaxTree tree, TextSpan? filterSpanWithinTree = null)
+    {
+        if (IsLocationWithinSpan(Location, tree, filterSpanWithinTree))
+        {
+            return true;
+        }
+
+        foreach (var location in AdditionalLocations)
+        {
+            if (IsLocationWithinSpan(location, tree, filterSpanWithinTree))
+            {
+                return true;
+            }
+        }
+
+        return false;
+
+        static bool IsLocationWithinSpan(Location location, SyntaxTree tree, TextSpan? filterSpan)
+        {
+            if (location is not SourceLocation(var targetTree, var sourceSpan) || targetTree != tree)
+                return false;
+
+            return filterSpan is null || filterSpan.Value.IntersectsWith(sourceSpan);
+        }
+    }
 
     public override string ToString()
     {

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using Prism.Abi;
 using Prism.Binding;
 using Prism.Binding.Semantics;
@@ -14,6 +15,7 @@ using Prism.Symbols;
 using Prism.Symbols.Source;
 using Prism.Syntax;
 using Prism.Text;
+using Prism.Utils;
 using ZLinq;
 
 namespace Prism;
@@ -25,10 +27,17 @@ internal sealed record EntryPoint(FunctionSymbol? Function, ImmutableArray<Diagn
 
 public class Compilation : IAbiLookup, ISemanticContext
 {
+    private readonly record struct FunctionBodyDiagnostics(
+        SyntaxTree Tree,
+        TextSpan? Span,
+        ImmutableArray<Diagnostic> Diagnostics
+    );
+
     private readonly CompilationContext _context;
     private readonly SyntaxAndDeclarationManager _syntaxAndDeclarationManager;
     private readonly ReferenceManager _referenceManager;
     private EntryPoint? _entryPoint;
+    private ImmutableArray<FunctionBodyDiagnostics> _functionBodyDiagnostics = [];
 
     private Compilation(
         CompilationContext context,
@@ -202,7 +211,7 @@ public class Compilation : IAbiLookup, ISemanticContext
         var emitter = _context.MirEmitterFactory.CreateEmitter(this);
         using var context = BindingContext.Create();
         GetAllDiagnostics(CompilationStage.Declare, true, context, null, cancellationToken);
-        FunctionCompiler.CompileFunctions(this, emitter, context, cancellationToken);
+        FunctionCompiler.CompileFunctions(this, emitter, context, null, cancellationToken);
 
         if (context.HasErrors)
             return new EmitResult(false, context.CollectDiagnostics());
@@ -468,6 +477,67 @@ public class Compilation : IAbiLookup, ISemanticContext
         GetDiagnosticsForAllFunctionBodies(context, cancellationToken);
     }
 
+    private static IEnumerable<Diagnostic> FilterDiagnosticsByLocation(
+        IEnumerable<Diagnostic> diagnostics,
+        SyntaxTree syntaxTree,
+        TextSpan? filterSpanWithinTree
+    )
+    {
+        foreach (var diagnostic in diagnostics)
+        {
+            if (diagnostic.HasIntersectingLocation(syntaxTree, filterSpanWithinTree))
+            {
+                yield return diagnostic;
+            }
+        }
+    }
+
+    internal ImmutableArray<Diagnostic> GetDiagnosticsForSyntaxTree(
+        CompilationStage stage,
+        SyntaxTree tree,
+        TextSpan? filterSpanWithinTree,
+        bool includeEarlierStages,
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var diagnosticBag = DiagnosticBag.Create();
+        if (stage == CompilationStage.Parse || (stage > CompilationStage.Parse && includeEarlierStages))
+        {
+            var syntaxDiagnostics = tree.GetDiagnostics();
+            syntaxDiagnostics = FilterDiagnosticsByLocation(syntaxDiagnostics, tree, filterSpanWithinTree);
+            diagnosticBag.AddRange(syntaxDiagnostics);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (stage == CompilationStage.Declare || (stage > CompilationStage.Declare && includeEarlierStages))
+        {
+            var declarationDiagnostics = GetSourceDeclarationDiagnostics(
+                tree,
+                filterSpanWithinTree,
+                FilterDiagnosticsByLocation,
+                null,
+                cancellationToken
+            );
+            diagnosticBag.AddRange(declarationDiagnostics);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (stage == CompilationStage.Compile || (stage > CompilationStage.Compile && includeEarlierStages))
+        {
+            IEnumerable<Diagnostic> functionBodyDiagnostics = ImmutableCollectionsMarshal.AsArray(
+                GetDiagnosticsForFunctionBodiesInTree(tree, filterSpanWithinTree, cancellationToken)
+            )!;
+
+            functionBodyDiagnostics = FilterDiagnosticsByLocation(functionBodyDiagnostics, tree, filterSpanWithinTree);
+            diagnosticBag.AddRange(functionBodyDiagnostics);
+        }
+
+        return diagnosticBag.ToImmutableAndClear();
+    }
+
     private ImmutableArray<Diagnostic> GetSourceDeclarationDiagnostics(
         SyntaxTree? syntaxTree = null,
         TextSpan? filterSpanWithinTree = null,
@@ -497,9 +567,85 @@ public class Compilation : IAbiLookup, ISemanticContext
         return [.. result];
     }
 
+    private ImmutableArray<Diagnostic> GetDiagnosticsForFunctionBodiesInTree(
+        SyntaxTree tree,
+        TextSpan? span,
+        CancellationToken cancellationToken
+    )
+    {
+        const int maxCached = 10;
+
+        Debug.Assert(ContainsSyntaxTree(tree));
+
+        var cachedDiagnostics = _functionBodyDiagnostics;
+        foreach (var (targetTree, targetSpan, diagnostics) in cachedDiagnostics)
+        {
+            if (targetTree == tree && targetSpan == span)
+                return diagnostics;
+        }
+
+        using var bindingContext = BindingContext.Create(withDiagnostics: true, withDependencies: false);
+
+        FunctionCompiler.CompileFunctions(
+            this,
+            null,
+            bindingContext,
+            s => IsDefinedOrImplementedInSourceTree(s, tree, span),
+            cancellationToken
+        );
+
+        var result = bindingContext.CollectDiagnostics();
+
+        UpdateCachedDiagnostics();
+
+        return result;
+
+        void UpdateCachedDiagnostics()
+        {
+            var needsUpdate = true;
+            while (needsUpdate)
+            {
+                cachedDiagnostics = _functionBodyDiagnostics;
+                foreach (var (targetTree, targetSpan, diagnostics) in cachedDiagnostics)
+                {
+                    if (targetTree != tree || targetSpan != span)
+                        continue;
+                    Debug.Assert(diagnostics.SequenceEqual(result));
+                    return;
+                }
+
+                var newDiagnostics = cachedDiagnostics;
+                if (newDiagnostics.Length >= maxCached)
+                {
+                    const int halfSize = maxCached / 2;
+                    newDiagnostics = newDiagnostics[^halfSize..];
+                }
+
+                newDiagnostics = newDiagnostics.Add(new FunctionBodyDiagnostics(tree, span, result));
+
+                var originalDiagnostics = ImmutableInterlocked.InterlockedCompareExchange(
+                    ref _functionBodyDiagnostics,
+                    newDiagnostics,
+                    cachedDiagnostics
+                );
+
+                needsUpdate = originalDiagnostics != cachedDiagnostics;
+            }
+        }
+    }
+
+    private static bool IsDefinedOrImplementedInSourceTree(Symbol symbol, SyntaxTree tree, TextSpan? span)
+    {
+        if (symbol.IsDefinedInSourceTree(tree, span))
+            return true;
+
+        return symbol is FunctionSymbol { IsImplicitlyDeclared: true, Kind: FunctionKind.Constructor }
+            && IsDefinedOrImplementedInSourceTree(symbol.ContainingType.RequireNonNull(), tree, span);
+    }
+
     private void GetDiagnosticsForAllFunctionBodies(BindingContext context, CancellationToken cancellationToken)
     {
-        FunctionCompiler.CompileFunctions(this, null, context, cancellationToken);
+        FunctionCompiler.CompileFunctions(this, null, context, null, cancellationToken);
     }
 
     internal DiagnosticBag DeclarationDiagnostics { get; } = [];

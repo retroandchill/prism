@@ -2,7 +2,7 @@
 // Import the module and reference it with the alias vscode in your code below
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { LanguageClient, ServerOptions, TransportKind } from 'vscode-languageclient/node';
+import {LanguageClient, LanguageClientOptions, ServerOptions, TransportKind} from 'vscode-languageclient/node';
 
 let client: LanguageClient | undefined;
 
@@ -29,13 +29,15 @@ export async function activate(context: vscode.ExtensionContext) {
         }
     };
 
+    const clientOptions: LanguageClientOptions = {
+        documentSelector: [{ scheme: 'file', language: 'prism' }]
+    }
+
     client = new LanguageClient(
         'prismLanguageServer',
         'Prism Language Server',
         serverOptions,
-        {
-            documentSelector: [{ scheme: 'file', language: 'prism' }]
-        }
+        clientOptions
     );
 
     await client.start();

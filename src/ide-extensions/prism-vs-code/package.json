@@ -12,12 +12,17 @@
   "activationEvents": [],
   "main": "./dist/extension.js",
   "contributes": {
-    "commands": [
-      {
-        "command": "prism-vs-code.helloWorld",
-        "title": "Hello World"
+    "configuration": {
+      "properties": {
+        "prismLanguageServer.trace.server": {
+          "scope": "window",
+          "type": "string",
+          "enum": ["off", "messages", "verbose"],
+          "default": "verbose",
+          "description": "Traces the communication between VS Code and the language server."
+        }
       }
-    ],
+    },
     "languages": [{
       "id": "prism",
       "aliases": ["Prism", "prism"],

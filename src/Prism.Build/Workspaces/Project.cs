@@ -29,6 +29,8 @@ public sealed class Project
         _buildDir = buildDir;
     }
 
+    public string Name => _manifest.Package.Name;
+
     public Compilation GetCompilation(CancellationToken cancellationToken)
     {
         if (_compilation is not null)
